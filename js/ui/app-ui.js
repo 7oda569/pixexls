@@ -323,7 +323,10 @@ export class AppUI {
     this.els.sheetBody.scrollTop = 0;
     sheet.bind(this.els.sheetBody, () => this.openSheet(kind, opts));
     this.els.sheetBody.addEventListener('sheet:refresh', () => this.openSheet(kind, opts));
-    this.els.sheetBody.addEventListener('pick-image', () => this.fileInput.click());
+    this.els.sheetBody.addEventListener('pick-image', (e) => {
+      this.importMode = e.detail?.mode === 'replace' ? 'replace' : 'add';
+      this.fileInput.click();
+    });
     this.els.sheetBody.addEventListener('pointerdown', () => { this.sheetPointerDown = true; });
     window.addEventListener('pointerup', () => { this.sheetPointerDown = false; });
   }
@@ -420,6 +423,14 @@ export class AppUI {
     });
     const img = new Image();
     img.onload = () => {
+      const mode = this.importMode || 'add';
+      this.importMode = 'add';
+      if (mode === 'replace' && this.store.active?.smartId) {
+        const res = this.store.replaceSmart(this.store.active.id, dataUrl, img.naturalWidth, img.naturalHeight);
+        this.toast(res.ok ? 'smartReplaced' : (res.reason || 'loadFailed'));
+        this.refreshSheetIfOpen();
+        return;
+      }
       this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image');
       this.toast('imported');
     };

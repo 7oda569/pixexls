@@ -28,7 +28,7 @@ export function layersSheet(store) {
       <img class="layer-thumb" src="${thumbFor(layer)}" alt="">
       <div class="layer-meta">
         <div class="layer-name">${esc(layer.name)}</div>
-        <div class="layer-sub">${esc(t(layer.type))} · ${Math.round(layer.opacity * 100)}%${layer.blend !== 'normal' ? ` · ${esc(layer.blend)}` : ''}</div>
+        <div class="layer-sub">${layer.smartId ? 'Smart · ' : ''}${esc(t(layer.type))} · ${Math.round(layer.opacity * 100)}%${layer.blend !== 'normal' ? ` · ${esc(layer.blend)}` : ''}</div>
       </div>
       <div class="layer-btns">
         <button class="mini-btn ${layer.visible ? 'on' : ''}" data-act="visible" title="${t('visible')}">
@@ -55,6 +55,18 @@ export function layersSheet(store) {
       </div>
     </div>
     <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${t('noLayer')}</p>`}</div>
+    ${active && active.ops?.some((o) => o.type === 'image') ? `<div class="group">
+      <h3>${t('smartObject')}</h3>
+      <div class="row wrap">
+        ${active.smartId
+          ? `<span class="badge ok">Smart</span>
+             <button class="chip" id="smart-replace">${t('replaceSource')}</button>
+             <button class="chip" id="smart-reset">${t('resetTransform')}</button>
+             <button class="chip" id="smart-detach">${t('detachSmart')}</button>`
+          : `<button class="chip" id="smart-make">${t('makeSmart')}</button>`}
+      </div>
+      <p class="small-note">${t('smartHint')}</p>
+    </div>` : ''}
     ${active ? `<div class="group">
       <div class="field"><span class="lbl">${t('rename')}</span>
         <input type="text" id="layer-rename" value="${esc(active.name)}" maxlength="60"></div>
@@ -129,6 +141,25 @@ export function layersSheet(store) {
         window.addEventListener('pointerup', up);
       });
     });
+
+    const makeSmart = root.querySelector('#smart-make');
+    if (makeSmart) {
+      makeSmart.addEventListener('click', () => {
+        const res = store.makeSmart(active.id);
+        store.bus.emit('toast', res.ok ? 'smartDone' : (res.reason || 'noLayer'));
+        rerender();
+      });
+    }
+    const replaceBtn = root.querySelector('#smart-replace');
+    if (replaceBtn) {
+      replaceBtn.addEventListener('click', () => {
+        root.dispatchEvent(new CustomEvent('pick-image', { bubbles: true, detail: { mode: 'replace' } }));
+      });
+    }
+    const resetBtn = root.querySelector('#smart-reset');
+    if (resetBtn) resetBtn.addEventListener('click', () => { store.resetSmart(active.id); rerender(); });
+    const detachBtn = root.querySelector('#smart-detach');
+    if (detachBtn) detachBtn.addEventListener('click', () => { store.detachSmart(active.id); rerender(); });
 
     const rename = root.querySelector('#layer-rename');
     if (rename && active) {

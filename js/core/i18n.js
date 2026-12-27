@@ -151,3 +151,16 @@ Object.assign(dict.en, {
   applyToSelection: 'Apply to selection', clearFormat: 'Clear formatting',
   selectTextFirst: 'Select some text first'
 });
+
+Object.assign(dict.ar, {
+  smartObject: 'Smart Object', makeSmart: 'تحويل لـ Smart Object', replaceSource: 'استبدال الصورة',
+  detachSmart: 'فصل', smartHint: 'الصورة بتحفظ أصلها — الاستبدال بيحدّث كل النسخ المترابطة، والتحجيم مش بيبوّظ الجودة.',
+  smartDone: 'بقى Smart Object', smartReplaced: 'الصورة اتستبدلت', alreadySmart: 'دي Smart Object بالفعل',
+  notSmart: 'الطبقة مش Smart Object', notImage: 'الطبقة مش صورة'
+});
+Object.assign(dict.en, {
+  smartObject: 'Smart Object', makeSmart: 'Convert to Smart Object', replaceSource: 'Replace image',
+  detachSmart: 'Detach', smartHint: 'The original image is kept — replacing updates every linked copy, and scaling never re-compresses it.',
+  smartDone: 'Converted to Smart Object', smartReplaced: 'Image replaced', alreadySmart: 'Already a Smart Object',
+  notSmart: 'This layer is not a Smart Object', notImage: 'This layer is not an image'
+});

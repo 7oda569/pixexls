@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 37 Verified · 13 In Progress · 400 Not Started — من 450.
+**الإجمالي:** 39 Verified · 13 In Progress · 398 Not Started — من 450.
 
-> المراحل ١، ٢، ٢ب، ٢ج، ٢د هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المراحل ١، ٢، ٢ب، ٢ج، ٢د، ٢هـ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -33,7 +33,7 @@
 | 18 | إزالة العناصر | Not Started |
 | 19 | إضافة العناصر | Not Started |
 | 20 | تعديل أجزاء محددة | Not Started |
-| 21 | دعم Smart Objects | Not Started |
+| 21 | دعم Smart Objects | Verified |
 | 22 | سجل التراجع والإعادة | Verified |
 | 23 | تنفيذ سلسلة أوامر | Not Started |
 | 24 | اقتراح تحسينات | Not Started |
@@ -330,7 +330,7 @@
 | 290 | Preview Rendering | Not Started |
 | 291 | Precision Controls | Not Started |
 | 292 | Multi-selection | Not Started |
-| 293 | Smart Object Linking | Not Started |
+| 293 | Smart Object Linking | Verified |
 | 294 | Reusable Components | Not Started |
 | 295 | Cross-document Copying | Not Started |
 | 296 | Prompt Versioning | Not Started |
@@ -529,6 +529,7 @@
 | 15 | إدارة الطبقات | إدارة طبقات: إضافة/حذف/نسخ/ترتيب بالسحب/إخفاء/قفل/شفافية/بلند | `engines/layer-engine.js, ui/sheets/layers-sheet.js` | e2e/e2e2: layer panel + drag reorder |
 | 16 | تحرير النصوص | تحرير نصوص عربي RTL بخطوط عربية مع محاذاة واتجاه | `engines/text-engine.js, ui/sheets/text-sheet.js` | e2e: Arabic text layer + glyph pixels |
 | 17 | معالجة الإضاءة والألوان | معالجة الإضاءة والألوان (تعديلات غير مُدمِّرة على أي طبقة) | `engines/color-engine.js` | e2e2: levels on a text layer |
+| 21 | دعم Smart Objects | Smart Objects: مصدر محفوظ، نسخ مترابطة، استبدال يحدّث الكل، وإعادة ضبط التحويل | `engines/smart-object-engine.js, ui/sheets/layers-sheet.js` | e2e7: 7 فحوص |
 | 22 | سجل التراجع والإعادة | سجل تراجع وإعادة ٦٠ خطوة على كل عملية | `core/history.js` | e2e: undo/redo of a stroke |
 | 26 | دعم العربية والإنجليزية | دعم العربية والإنجليزية مع RTL كامل | `core/i18n.js` | e2e: language toggle |
 | 27 | إدارة المشاريع | إدارة المشاريع: قائمة مشاريع محفوظة وفتح وحذف | `engines/storage-engine.js, ui/sheets/projects-sheet.js` | e2e2: autosave list |
@@ -554,6 +555,7 @@
 | 217 | Export Validation | Export Validation: فحص بنية الملفات الناتجة في الاختبارات | `tests/e2e4.mjs` | e2e4: PSD/PDF بنية سليمة |
 | 218 | Background Autosave | Background Autosave | `engines/storage-engine.js` | e2e2: IndexedDB record |
 | 287 | Non-destructive Pipeline | Non-destructive Pipeline: كل الرسم واللون قابل لإعادة البناء | `engines/paint-engine.js, engines/color-engine.js` | e2e: undo replays ops |
+| 293 | Smart Object Linking | Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر | `engines/smart-object-engine.js` | e2e7: نسختان + استبدال واحد |
 | 371 | RTL Testing | RTL Testing | `tests/e2e.mjs` | e2e: Arabic text + RTL UI |
 
 ## بنود بدأت جزئيًا
@@ -577,4 +579,4 @@
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 
-Smart Objects، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية، ومعالجة RAW/HDR.
+الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية، ومعالجة RAW/HDR.

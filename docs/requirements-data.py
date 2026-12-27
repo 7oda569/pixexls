@@ -198,6 +198,8 @@ VERIFIED = {
     36: ("تصدير PDF صفحة واحدة للطباعة", "engines/pdf-writer.js", "e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة"),
     217: ("Export Validation: فحص بنية الملفات الناتجة في الاختبارات", "tests/e2e4.mjs", "e2e4: PSD/PDF بنية سليمة"),
     107: ("Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي", "engines/text-engine.js, ui/sheets/text-sheet.js", "e2e6: runs + بكسلات ملوّنة"),
+    21: ("Smart Objects: مصدر محفوظ، نسخ مترابطة، استبدال يحدّث الكل، وإعادة ضبط التحويل", "engines/smart-object-engine.js, ui/sheets/layers-sheet.js", "e2e7: 7 فحوص"),
+    293: ("Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر", "engines/smart-object-engine.js", "e2e7: نسختان + استبدال واحد"),
     109: ("Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path", "engines/path-engine.js, ui/canvas-view.js", "e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path"),
 }
 

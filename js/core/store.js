@@ -16,6 +16,7 @@ import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap } from '../engines/render-engine.js';
+import { convertToSmart, replaceSmartSource, resetSmartTransform, detachSmart, ensureRegistry } from '../engines/smart-object-engine.js';
 import { EMPTY_ADJUST } from '../engines/layer-engine.js';
 import { t } from './i18n.js';
 
@@ -232,6 +233,51 @@ export class Store {
     if (commit) this.commit(label, { coalesce });
     else this.bus.emit('doc:changed', this.doc);
     return layer;
+  }
+
+  // ---------- smart objects ----------
+  makeSmart(id = null) {
+    const layer = findLayer(this.doc, id || this.doc.activeLayerId);
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (layer.smartId) return { ok: false, reason: 'alreadySmart' };
+    const created = convertToSmart(this.doc, layer);
+    if (!created) return { ok: false, reason: 'notImage' };
+    this.commit('smart-convert');
+    return { ok: true, id: created };
+  }
+
+  replaceSmart(id, src, w, h) {
+    const layer = findLayer(this.doc, id || this.doc.activeLayerId);
+    if (!layer || !layer.smartId) return { ok: false, reason: 'notSmart' };
+    const smartId = layer.smartId;
+    const touched = replaceSmartSource(this.doc, smartId, src, w, h);
+    this.commit('smart-replace');
+    // The new bitmap decodes asynchronously: repaint every linked layer once it is ready.
+    const img = new Image();
+    img.onload = () => {
+      for (const l of this.doc.layers) {
+        if (l.smartId === smartId) replayOps(l);
+      }
+      this.bus.emit('doc:changed', this.doc);
+    };
+    img.src = src;
+    return { ok: true, touched };
+  }
+
+  resetSmart(id = null) {
+    const layer = findLayer(this.doc, id || this.doc.activeLayerId);
+    if (!layer || !layer.smartId) return { ok: false, reason: 'notSmart' };
+    resetSmartTransform(layer);
+    this.commit('smart-reset');
+    return { ok: true };
+  }
+
+  detachSmart(id = null) {
+    const layer = findLayer(this.doc, id || this.doc.activeLayerId);
+    if (!layer || !layer.smartId) return { ok: false, reason: 'notSmart' };
+    detachSmart(layer);
+    this.commit('smart-detach');
+    return { ok: true };
   }
 
   // ---------- rich text ----------

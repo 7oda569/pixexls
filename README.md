@@ -35,6 +35,9 @@
 ## المرحلة ٢د (النص داخل السطر)
 - علّم على جزء من النص وطبّق عليه **عريض/مائل/لون/حجم** — الباقي بيفضل زي ما هو.
 
+## المرحلة ٢هـ (Smart Objects)
+- حوّل أي صورة لـ**Smart Object**، انسخها كتير، وغيّر الصورة مرة واحدة فتتحدّث كل النسخ.
+
 ## التشغيل محليًا
 الموقع ملفات ثابتة بدون build:
 ```bash
@@ -44,11 +47,11 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-٧٤ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+٨١ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &
-node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs
+node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs
 ```
 التفاصيل والصور في `TESTING.md` و`docs/STATUS.md`.
 

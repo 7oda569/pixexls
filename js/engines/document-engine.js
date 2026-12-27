@@ -99,6 +99,7 @@ export function validateDocument(raw) {
     background: raw.background === 'color' ? 'color' : 'transparent',
     backgroundColor: normalizeColor(raw.backgroundColor),
     layers: raw.layers.filter((l) => l && typeof l === 'object').map(sanitizeLayer),
+    smartObjects: sanitizeSmartRegistry(raw.smartObjects),
     activeLayerId: null,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString()
@@ -117,6 +118,21 @@ function num(v, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+export function sanitizeSmartRegistry(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, entry] of Object.entries(raw).slice(0, 200)) {
+    if (!entry || typeof entry.src !== 'string') continue;
+    out[String(id)] = {
+      src: entry.src,
+      w: Math.min(5000, Math.max(1, num(entry.w, 1))),
+      h: Math.min(5000, Math.max(1, num(entry.h, 1))),
+      rev: num(entry.rev, 0)
+    };
+  }
+  return out;
+}
+
 function sanitizeLayer(l) {
   const type = ['raster', 'text', 'shape', 'path'].includes(l.type) ? l.type : 'raster';
   const layer = {
@@ -133,6 +149,7 @@ function sanitizeLayer(l) {
     scaleX: Math.min(20, Math.max(0.01, num(l.scaleX, 1))),
     scaleY: Math.min(20, Math.max(0.01, num(l.scaleY, 1))),
     adjust: sanitizeAdjust(l.adjust),
+    smartId: typeof l.smartId === 'string' && l.smartId ? l.smartId : null,
     filters: sanitizeFilters(l.filters),
     mask: sanitizeMask(l.mask)
   };
@@ -263,6 +280,7 @@ export function modelDoc(doc) {
     background: doc.background,
     backgroundColor: doc.backgroundColor,
     activeLayerId: doc.activeLayerId,
+    smartObjects: doc.smartObjects || {},
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     layers: doc.layers.map((l) => {
