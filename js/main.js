@@ -72,6 +72,35 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) store.autosave.flush();
 });
 
+// Crash recovery (req. 122): if the last session never closed cleanly, offer the
+// autosaved document instead of silently dropping the user into it.
+const SESSION_KEY = 'pixexls:session';
+function sessionWasUnclean() {
+  try { return localStorage.getItem(SESSION_KEY) === 'open'; } catch { return false; }
+}
+function markSession(state) {
+  try { localStorage.setItem(SESSION_KEY, state); } catch { /* private mode */ }
+}
+function showRecoveryBanner(doc) {
+  const el = document.createElement('div');
+  el.className = 'recovery-banner';
+  el.id = 'recovery-banner';
+  el.innerHTML = `
+    <div class="rb-text">فيه نسخة محفوظة من آخر جلسة: <b>${doc.name || 'بدون اسم'}</b></div>
+    <div class="rb-actions">
+      <button class="rb-btn primary" id="rb-restore">استرجاع النسخة</button>
+      <button class="rb-btn" id="rb-fresh">بداية جديدة</button>
+    </div>`;
+  document.body.appendChild(el);
+  el.querySelector('#rb-restore').addEventListener('click', () => el.remove());
+  el.querySelector('#rb-fresh').addEventListener('click', () => {
+    store.newDocument({ name: 'تصميم جديد', width: 1080, height: 1080, background: 'transparent' });
+    view.setDocument(store.doc);
+    view.fit();
+    el.remove();
+  });
+}
+
 async function boot() {
   let doc = null;
   const lastId = storage.lastId();
@@ -94,6 +123,10 @@ async function boot() {
     view.fit();
     ui.updateZoomLabel();
   });
+  if (doc && sessionWasUnclean()) showRecoveryBanner(doc);
+  markSession('open');
+  window.addEventListener('beforeunload', () => markSession('clean'));
+  window.addEventListener('pagehide', () => markSession('clean'));
   window.__pixexls = { store, bus, view, ui, shell, mobile };
 }
 

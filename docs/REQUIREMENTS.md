@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 51 Verified · 13 In Progress · 386 Not Started — من 450.
+**الإجمالي:** 52 Verified · 12 In Progress · 386 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -144,7 +144,7 @@
 | # | البند | الحالة |
 |---|---|---|
 | 121 | Version History | Verified |
-| 122 | Crash Recovery | In Progress |
+| 122 | Crash Recovery | Verified |
 | 123 | Security Sandbox | Not Started |
 | 124 | Privacy Management | Not Started |
 | 125 | License Tracking | Not Started |
@@ -558,6 +558,7 @@
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |
 | 121 | Version History: نسخ كاملة من المشروع تتحفظ في المتصفح وترجع لها في أي وقت (اسم + تاريخ + استرجاع + حذف) | engines/storage-engine.js (versions), ui/sheets/versions-sheet.js | `e2e15: ١٣ فحص` |
+| 122 | Crash Recovery: بانر استرجاع بعد إغلاق غير نظيف — استرجاع النسخة أو بداية جديدة | js/main.js (boot), css/app.css | `e2e45: بانر + استرجاع + بداية جديدة` |
 | 134 | Template Marketplace | Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل | `engines/templates.js, ui/sheets/templates-sheet.js` | e2e12: ٩ فحوص |
 | 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
 | 203 | Command Architecture | Command Architecture: كل تعديل يمر بـ Store.commit | `core/store.js` | code review + e2e |
@@ -577,7 +578,6 @@
 | 29 | سجل التعديلات | سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير |
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
 | 117 | Caching Architecture | Caching Architecture: كاش لكل طبقة (رسم + لون + نص) |
-| 122 | Crash Recovery | Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح (الحفظ التلقائي شغّال، لكن بدون شاشة استرجاع بعد الانهيار) |
 | 176 | Web Application | Web Application (هذه النسخة) |
 | 275 | Graceful Degradation | Graceful Degradation: رسائل عند فشل الحفظ المحلي |
 | 289 | Selective Re-rendering | Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم |

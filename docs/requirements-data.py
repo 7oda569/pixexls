@@ -162,6 +162,7 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    122: ("Crash Recovery: بانر استرجاع بعد إغلاق غير نظيف — استرجاع النسخة أو بداية جديدة", "js/main.js (boot), css/app.css", "e2e45: بانر + استرجاع + بداية جديدة"),
     6: ("محرك Vector: مسارات بعُقد ومنحنيات + تحويل تحديد↔مسار + سحب العُقد + إضافة/حذف/إغلاق", "engines/path-engine.js, core/store.js, ui/shell.js", "e2e37/e2e38/e2e39"),
     102: ("Advanced Selection Engine: عكس/توسيع/تضييق + تعبئة + حواف ناعمة + قص/نسخ/لصق داخل التحديد", "engines/selection-engine.js, core/store.js", "e2e40/e2e41/e2e42/e2e43"),
     109: ("Vector Shape Engine: أشكال + تدرجات خطية/دائرية على الأشكال والنصوص وخلفية المستند والطبقات النقطية", "engines/shape-engine.js, engines/color-engine.js, ui/gradient-presets.js", "e2e29/e2e30/e2e31/e2e35/e2e36"),
@@ -224,7 +225,6 @@ PARTIAL = {
 
     80: "Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات",
     117: "Caching Architecture: كاش لكل طبقة (رسم + لون + نص)",
-    122: "Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح (الحفظ التلقائي شغّال، لكن بدون شاشة استرجاع بعد الانهيار)",
     176: "Web Application (هذه النسخة)",
     275: "Graceful Degradation: رسائل عند فشل الحفظ المحلي",
     289: "Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم",
