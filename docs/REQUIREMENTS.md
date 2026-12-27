@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 52 Verified · 12 In Progress · 386 Not Started — من 450.
+**الإجمالي:** 54 Verified · 10 In Progress · 386 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -385,8 +385,8 @@
 | 340 | Privacy Compliance | Not Started |
 | 341 | First-run Experience | Not Started |
 | 342 | Onboarding System | Not Started |
-| 343 | Empty States | In Progress |
-| 344 | Loading States | In Progress |
+| 343 | Empty States | Verified |
+| 344 | Loading States | Verified |
 | 345 | Failure States | Not Started |
 | 346 | Offline Indicators | Not Started |
 | 347 | Network Recovery | Not Started |
@@ -569,6 +569,8 @@
 | 218 | Background Autosave | Background Autosave | `engines/storage-engine.js` | e2e2: IndexedDB record |
 | 287 | Non-destructive Pipeline | Non-destructive Pipeline: كل الرسم واللون قابل لإعادة البناء | `engines/paint-engine.js, engines/color-engine.js` | e2e: undo replays ops |
 | 293 | Smart Object Linking | Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر | `engines/smart-object-engine.js` | e2e7: نسختان + استبدال واحد |
+| 343 | Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع | ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js | `e2e46` |
+| 344 | Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة | ui/app-ui.js (updateSaveState) | `e2e46` |
 | 371 | RTL Testing | RTL Testing | `tests/e2e.mjs` | e2e: Arabic text + RTL UI |
 
 ## بنود بدأت جزئيًا
@@ -581,8 +583,6 @@
 | 176 | Web Application | Web Application (هذه النسخة) |
 | 275 | Graceful Degradation | Graceful Degradation: رسائل عند فشل الحفظ المحلي |
 | 289 | Selective Re-rendering | Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم |
-| 343 | Empty States | Empty States: حالة فارغة في قائمة الطبقات والمشاريع |
-| 344 | Loading States | Loading States: مؤشر «بيتحفظ…» |
 | 352 | Unit Testing | Unit Tests عبر سكربتات Node + فحص E2E |
 | 354 | End-to-End Testing | End-to-End Testing (Puppeteer, 34 فحصًا) |
 | 363 | Import Testing | Import Testing |

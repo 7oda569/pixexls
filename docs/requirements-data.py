@@ -162,6 +162,8 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    343: ("Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع", "ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js", "e2e46"),
+    344: ("Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة", "ui/app-ui.js (updateSaveState)", "e2e46"),
     122: ("Crash Recovery: بانر استرجاع بعد إغلاق غير نظيف — استرجاع النسخة أو بداية جديدة", "js/main.js (boot), css/app.css", "e2e45: بانر + استرجاع + بداية جديدة"),
     6: ("محرك Vector: مسارات بعُقد ومنحنيات + تحويل تحديد↔مسار + سحب العُقد + إضافة/حذف/إغلاق", "engines/path-engine.js, core/store.js, ui/shell.js", "e2e37/e2e38/e2e39"),
     102: ("Advanced Selection Engine: عكس/توسيع/تضييق + تعبئة + حواف ناعمة + قص/نسخ/لصق داخل التحديد", "engines/selection-engine.js, core/store.js", "e2e40/e2e41/e2e42/e2e43"),
@@ -228,8 +230,6 @@ PARTIAL = {
     176: "Web Application (هذه النسخة)",
     275: "Graceful Degradation: رسائل عند فشل الحفظ المحلي",
     289: "Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم",
-    343: "Empty States: حالة فارغة في قائمة الطبقات والمشاريع",
-    344: "Loading States: مؤشر «بيتحفظ…»",
     352: "Unit Tests عبر سكربتات Node + فحص E2E",
     354: "End-to-End Testing (Puppeteer, 34 فحصًا)",
     363: "Import Testing",
