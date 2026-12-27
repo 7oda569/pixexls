@@ -80,8 +80,12 @@ const swatches = await page.evaluate(() => document.querySelectorAll('#bottom-bo
 check('the swatches tab shows usable colour swatches', swatches >= 12, `${swatches} swatches`);
 await page.evaluate(() => document.querySelector('[data-btab="timeline"]').click());
 await wait(400);
-const timelineSoon = await page.evaluate(() => document.querySelector('#bottom-body').textContent.includes('قريبًا'));
-check('the timeline tab says plainly that it is coming soon', timelineSoon);
+const timelineUi = await page.evaluate(() => ({
+  frames: document.querySelectorAll('.tl-frame').length,
+  note: document.querySelector('#bottom-body').textContent || ''
+}));
+check('the timeline tab shows real frames and says video export is not built',
+  timelineUi.frames >= 1 && /فيديو/.test(timelineUi.note), `${timelineUi.frames} frames`);
 
 // ---------- mobile ----------
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

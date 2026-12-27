@@ -621,14 +621,80 @@ export class Shell {
       }));
       return;
     }
+    if (this.docked.bottom === 'timeline') { this.renderTimeline(host); return; }
+    host.innerHTML = '';
+  }
+
+  // ---------- timeline (real frames; video export is out of scope) ----------
+  renderTimeline(host) {
+    const store = this.store;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const frames = store.frames();
+    if (!frames.length) store.addFrame();
+    const active = store.activeFrame ?? 0;
+    const strip = store.frames().map((f, i) => `
+      <button class="tl-frame ${i === active ? 'active' : ''}" data-frame="${i}" title="${esc(f.name)}">
+        <span class="tl-frame-no">${i + 1}</span>
+        <span class="tl-frame-name">${esc(f.name)}</span>
+      </button>`).join('');
     host.innerHTML = `
-      <div class="timeline-empty">
-        <span>الخط الزمني والأنيميشن والفيديو لسه مش مبنيين — <b>قريبًا</b>.</span>
-        <div class="tl-tracks">
-          <div class="tl-track soon"></div>
-          <div class="tl-track soon"></div>
+      <div class="tl-wrap">
+        <div class="tl-bar">
+          <button class="chip" id="tl-add">${L('إطار جديد', 'New frame')}</button>
+          <button class="chip" id="tl-dup">${L('تكرار', 'Duplicate')}</button>
+          <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
+          <button class="chip" id="tl-save">${L('حفظ الحالة في الإطار', 'Save state into frame')}</button>
+          <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
+          <span class="small-note">${L('تصدير فيديو مش مبني — الإطارات بس.', 'Video export is not built — frames only.')}</span>
         </div>
+        <div class="tl-strip">${strip}</div>
       </div>`;
+    host.querySelectorAll('[data-frame]').forEach((b) => b.addEventListener('click', () => {
+      const r = store.applyFrame(Number(b.dataset.frame));
+      if (r.ok) { this.ui.toast('frameApplied'); this.renderBottom(); }
+    }));
+    host.querySelector('#tl-add').addEventListener('click', () => {
+      store.saveCurrentFrame();
+      store.addFrame();
+      this.renderBottom();
+    });
+    host.querySelector('#tl-dup').addEventListener('click', () => {
+      const r = store.duplicateFrame(active);
+      this.ui.toast(r.ok ? 'frameDuplicated' : (r.reason || 'noFrame'));
+      this.renderBottom();
+    });
+    host.querySelector('#tl-del').addEventListener('click', () => {
+      const r = store.deleteFrame(active);
+      this.ui.toast(r.ok ? 'frameDeleted' : (r.reason || 'noFrame'));
+      this.renderBottom();
+    });
+    host.querySelector('#tl-save').addEventListener('click', () => {
+      const r = store.saveCurrentFrame();
+      this.ui.toast(r.ok ? 'frameSaved' : (r.reason || 'noFrame'));
+    });
+    const playBtn = host.querySelector('#tl-play');
+    playBtn.addEventListener('click', () => {
+      if (this.playing) {
+        clearInterval(this.playing);
+        this.playing = null;
+        this.renderBottom();
+        return;
+      }
+      const total = store.frames().length;
+      if (total < 2) { this.ui.toast('needTwoFrames'); return; }
+      let i = 0;
+      this.playing = setInterval(() => {
+        store.applyFrame(i % total);
+        i += 1;
+        this.renderBottom();
+        if (i >= total * 3) {
+          clearInterval(this.playing);
+          this.playing = null;
+          this.renderBottom();
+        }
+      }, 450);
+    });
   }
 
 

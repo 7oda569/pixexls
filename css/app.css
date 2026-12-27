@@ -684,3 +684,16 @@ body{background:var(--bg);color:var(--txt)}
 .rb-actions{display:flex;gap:8px;flex:0 0 auto}
 .rb-btn{padding:7px 12px;border-radius:9px;font-size:12px;font-weight:600;background:var(--panel-3);border:1px solid var(--line);color:var(--txt)}
 .rb-btn.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);border:0;color:#fff}
+
+/* timeline frames */
+.tl-wrap{display:flex;flex-direction:column;gap:8px}
+.tl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-bar .chip.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);border:0;color:#fff}
+.tl-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tl-frame{
+  flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;
+  padding:8px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
+}
+.tl-frame.active{border-color:rgba(139,92,246,.75);background:rgba(139,92,246,.18)}
+.tl-frame-no{font-size:10px;color:var(--muted)}
+.tl-frame-name{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}

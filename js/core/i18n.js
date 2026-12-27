@@ -263,3 +263,6 @@ Object.assign(dict.en, { sharedOk: 'Share sheet opened', shareDownloaded: 'Shari
 
 Object.assign(dict.ar, { stepLog: 'سجل الخطوات', noSteps: 'مفيش خطوات مسجّلة لسه' });
 Object.assign(dict.en, { stepLog: 'Step log', noSteps: 'No steps recorded yet' });
+
+Object.assign(dict.ar, { frameApplied: 'الإطار اتطبّق', frameDuplicated: 'الإطار اتكرر', frameDeleted: 'الإطار اتحذف', frameSaved: 'حالة الإطار اتحفظت', needTwoFrames: 'محتاج إطارين على الأقل للتشغيل', lastFrame: 'مش ممكن تحذف آخر إطار' });
+Object.assign(dict.en, { frameApplied: 'Frame applied', frameDuplicated: 'Frame duplicated', frameDeleted: 'Frame deleted', frameSaved: 'Frame state saved', needTwoFrames: 'You need at least two frames to play', lastFrame: 'The last frame cannot be deleted' });

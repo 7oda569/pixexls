@@ -1205,6 +1205,79 @@ export class Store {
     this.bus.emit('selection:changed');
   }
 
+  // ---------- timeline frames (req. 77: real frames, no video export) ----------
+  frames() {
+    if (!this.doc) return [];
+    if (!Array.isArray(this.doc.frames)) this.doc.frames = [];
+    return this.doc.frames;
+  }
+
+  snapshotForFrame() {
+    const snap = modelDoc(this.doc);
+    delete snap.frames;
+    return snap;
+  }
+
+  addFrame() {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const frames = this.frames();
+    const snap = frames.length ? this.snapshotForFrame() : this.snapshotForFrame();
+    frames.push({ id: makeId('frame'), name: `إطار ${frames.length + 1}`, snap });
+    this.activeFrame = frames.length - 1;
+    this.commit('frame-add', { coalesce: false });
+    return { ok: true, index: frames.length - 1 };
+  }
+
+  duplicateFrame(index) {
+    const frames = this.frames();
+    const src = frames[index];
+    if (!src) return { ok: false, reason: 'noFrame' };
+    frames.splice(index + 1, 0, { id: makeId('frame'), name: `${src.name} نسخة`, snap: JSON.parse(JSON.stringify(src.snap)) });
+    this.activeFrame = index + 1;
+    this.commit('frame-duplicate', { coalesce: false });
+    return { ok: true, index: index + 1 };
+  }
+
+  deleteFrame(index) {
+    const frames = this.frames();
+    if (!frames[index]) return { ok: false, reason: 'noFrame' };
+    if (frames.length === 1) return { ok: false, reason: 'lastFrame' };
+    frames.splice(index, 1);
+    this.activeFrame = Math.max(0, Math.min(index, frames.length - 1));
+    this.commit('frame-delete', { coalesce: false });
+    return { ok: true };
+  }
+
+  // Apply a frame's saved state to the document (frames list is kept).
+  applyFrame(index) {
+    const frames = this.frames();
+    const frame = frames[index];
+    if (!frame) return { ok: false, reason: 'noFrame' };
+    const keepFrames = frames;
+    const keepId = this.doc.id;
+    const next = validateDocument(JSON.parse(JSON.stringify(frame.snap)));
+    next.id = keepId;
+    next.frames = keepFrames;
+    this.doc = next;
+    for (const layer of this.doc.layers) if (layer.type === 'raster') replayOps(layer);
+    this.selection.clear();
+    this.activeFrame = index;
+    this.bus.emit('doc:loaded', this.doc);
+    this.bus.emit('doc:changed', this.doc);
+    this.autosave.schedule(this.doc);
+    return { ok: true, index };
+  }
+
+  // Save the current document state into the frame you are standing on.
+  saveCurrentFrame() {
+    const frames = this.frames();
+    const i = this.activeFrame ?? 0;
+    if (!frames[i]) return { ok: false, reason: 'noFrame' };
+    frames[i].snap = this.snapshotForFrame();
+    this.commit('frame-save', { coalesce: false });
+    return { ok: true };
+  }
+
   // ---------- projects ----------
   async saveProject() {
     if (!this.doc) return null;

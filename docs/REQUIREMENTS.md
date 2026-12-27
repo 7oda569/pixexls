@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 57 Verified · 7 In Progress · 386 Not Started — من 450.
+**الإجمالي:** 57 Verified · 8 In Progress · 385 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -94,7 +94,7 @@
 | 74 | Technical Drawing Engine | Not Started |
 | 75 | 3D Modeling Engine | Not Started |
 | 76 | Materials and Lighting Engine | Not Started |
-| 77 | Animation Engine | Not Started |
+| 77 | Animation Engine | In Progress |
 | 78 | Video Editing Engine | Not Started |
 | 79 | Audio Engine | Not Started |
 | 80 | Visual Effects Engine | In Progress |
@@ -580,6 +580,7 @@
 
 | # | البند | ما ينقص |
 |---|---|---|
+| 77 | Animation Engine | Animation Engine: إطارات حقيقية (إضافة/تكرار/حذف/ترتيب/تشغيل) بتحفظ حالة كل إطار — ناقص الأنيميشن بين الإطارات (keyframes/انتقالات) وتصدير فيديو |
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
 | 176 | Web Application | Web Application (هذه النسخة) |
 | 289 | Selective Re-rendering | Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس |
