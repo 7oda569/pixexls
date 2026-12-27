@@ -16,10 +16,30 @@ function roundedRect(ctx, w, h, r) {
   ctx.closePath();
 }
 
+// Real gradient fills: layer.gradient = { type: 'linear'|'radial', from, to, angle }
+export function gradientStyle(ctx, layer, w, h) {
+  const g = layer.gradient;
+  if (!g || !g.from || !g.to) return null;
+  let style;
+  if (g.type === 'radial') {
+    const r = Math.max(w, h) / 2;
+    style = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, r);
+  } else {
+    const a = ((g.angle ?? 0) * Math.PI) / 180;
+    const cx = w / 2, cy = h / 2;
+    const len = Math.abs(w * Math.cos(a)) / 2 + Math.abs(h * Math.sin(a)) / 2;
+    style = ctx.createLinearGradient(cx - Math.cos(a) * len, cy - Math.sin(a) * len,
+      cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+  }
+  style.addColorStop(0, g.from);
+  style.addColorStop(1, g.to);
+  return style;
+}
+
 export function drawShapeLayer(ctx, layer) {
   const w = layer.w, h = layer.h;
   ctx.save();
-  ctx.fillStyle = layer.fill;
+  ctx.fillStyle = gradientStyle(ctx, layer, w, h) || layer.fill;
   ctx.strokeStyle = layer.stroke;
   ctx.lineWidth = layer.strokeWidth || 0;
   ctx.lineJoin = 'round';
@@ -44,7 +64,7 @@ export function drawShapeLayer(ctx, layer) {
 }
 
 export function renderShapeLayer(layer) {
-  const key = JSON.stringify([layer.shape, layer.fill, layer.stroke, layer.strokeWidth, layer.radius, layer.w, layer.h]);
+  const key = JSON.stringify([layer.shape, layer.fill, layer.stroke, layer.strokeWidth, layer.radius, layer.w, layer.h, layer.gradient || null]);
   if (layer._shapeKey === key && layer._shapeCanvas) return layer._shapeCanvas;
   const canvas = makeCanvas(layer.w, layer.h);
   drawShapeLayer(canvas.getContext('2d'), layer);

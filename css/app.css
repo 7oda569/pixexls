@@ -647,3 +647,12 @@ body{background:var(--bg);color:var(--txt)}
   background:var(--panel-3);border:1px solid var(--line);color:var(--txt);
 }
 .dock-btn:hover{background:var(--panel-2)}
+
+/* gradients dock */
+.grad-block{padding:2px}
+.grad-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:8px}
+.grad-sw{height:34px;border-radius:8px;border:1px solid var(--line)}
+.grad-sw[disabled]{opacity:.4;cursor:not-allowed}
+.grad-actions{display:flex;gap:8px}
+.grad-actions .dock-btn{width:auto;padding:6px 12px}
+.grad-actions .dock-btn[disabled]{opacity:.45;cursor:not-allowed}

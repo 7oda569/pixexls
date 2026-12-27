@@ -551,6 +551,7 @@ export class Shell {
       });
       return;
     }
+    if (this.docked.bottom === 'gradients') { this.renderGradients(host); return; }
     if (this.docked.bottom === 'swatches') {
       host.innerHTML = `<div class="swatch-grid">${SWATCHES.map((c) => `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
       host.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => {
@@ -568,6 +569,57 @@ export class Shell {
           <div class="tl-track soon"></div>
         </div>
       </div>`;
+  }
+
+
+  // ---------- gradients (real fills on shape layers) ----------
+  renderGradients(host) {
+    const layer = this.store.active;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const isShape = !!layer && layer.type === 'shape';
+    const GRADS = [
+      { id: 'purple', type: 'linear', angle: 90, from: '#a78bfa', to: '#7c3aed' },
+      { id: 'sunset', type: 'linear', angle: 120, from: '#f59e0b', to: '#ef4444' },
+      { id: 'ocean', type: 'linear', angle: 90, from: '#22d3ee', to: '#1d4ed8' },
+      { id: 'mint', type: 'linear', angle: 135, from: '#34d399', to: '#0f766e' },
+      { id: 'mono', type: 'linear', angle: 90, from: '#ffffff', to: '#111827' },
+      { id: 'rose', type: 'radial', from: '#fda4af', to: '#9f1239' },
+      { id: 'glow', type: 'radial', from: '#fde68a', to: '#7c3aed' },
+      { id: 'night', type: 'radial', from: '#312e81', to: '#0b0616' }
+    ];
+    const css = (g) => (g.type === 'radial'
+      ? `radial-gradient(circle, ${g.from}, ${g.to})`
+      : `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`);
+    host.innerHTML = `
+      <div class="grad-block">
+        <div class="grad-grid">
+          ${GRADS.map((g) => `<button class="grad-sw" data-grad="${g.id}" style="background:${css(g)}" title="${g.id}" ${isShape ? '' : 'disabled'}></button>`).join('')}
+        </div>
+        <div class="grad-actions">
+          <button class="dock-btn" id="grad-clear" ${isShape && layer.gradient ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
+        </div>
+        <p class="small-note">${isShape
+          ? L('التدرج بيتطبّق على الشكل المحدد فعلًا.', 'The gradient is applied to the selected shape for real.')
+          : L('اختار شكل الأول — التدرجات بتتطبّق على الأشكال.', 'Select a shape first — gradients apply to shapes.')}</p>
+      </div>`;
+    host.querySelectorAll('[data-grad]').forEach((b) => {
+      if (b.disabled) return;
+      b.addEventListener('click', () => {
+        const g = GRADS.find((x) => x.id === b.dataset.grad);
+        if (!g || !layer) return;
+        this.store.updateLayer(layer.id, { gradient: { type: g.type, angle: g.angle ?? 0, from: g.from, to: g.to } },
+          { label: 'shape-gradient', coalesce: false });
+        this.ui.toast('lookApplied');
+        this.renderBottom();
+      });
+    });
+    const clear = host.querySelector('#grad-clear');
+    if (clear) clear.addEventListener('click', () => {
+      if (!layer) return;
+      this.store.updateLayer(layer.id, { gradient: null }, { label: 'shape-gradient', coalesce: false });
+      this.renderBottom();
+    });
   }
 
   // ---------- quick tools ----------
