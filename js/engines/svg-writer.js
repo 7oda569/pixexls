@@ -2,7 +2,7 @@
 // Layers that carry a mask or filters are rasterised so the file matches what you see.
 import { layerBitmap } from './render-engine.js';
 import { fontStack } from './text-engine.js';
-import { layoutText } from './text-engine.js';
+import { layoutText, layoutRich } from './text-engine.js';
 import { makeCanvas } from './canvas-factory.js';
 import { pathToSvgD } from './path-engine.js';
 
@@ -63,6 +63,34 @@ function gradientFill(defs, layer, id) {
   return `url(#${id})`;
 }
 
+
+// Rich text (layer.runs): every run becomes its own <tspan> with its real style.
+function richTextElement(layer, fillOverride) {
+  const { lines } = layoutRich(layer);
+  const total = lines.reduce((sum, line) => sum + (line.height || layer.size * layer.lineHeight), 0);
+  const anchor = layer.align === 'left' ? 'start' : layer.align === 'right' ? 'end' : 'middle';
+  const x = layer.align === 'left' ? 4 : layer.align === 'right' ? layer.w - 4 : layer.w / 2;
+  let y = (layer.h - total) / 2;
+  const rows = lines.map((line) => {
+    const height = line.height || layer.size * layer.lineHeight;
+    const cy = y + height / 2;
+    y += height;
+    const segs = layer.direction === 'ltr' ? line.segments : [...line.segments].reverse();
+    const spans = segs.map((seg) => {
+      const st = seg.style || {};
+      const bits = [`fill="${esc(fillOverride || st.color || layer.color)}"`];
+      if (st.size) bits.push(`font-size="${round(st.size)}"`);
+      if (st.bold) bits.push('font-weight="700"');
+      if (st.italic) bits.push('font-style="italic"');
+      if (st.font) bits.push(`font-family="${esc(fontStack(st.font))}"`);
+      return `<tspan ${bits.join(' ')}>${esc(seg.text)}</tspan>`;
+    }).join('');
+    return `<text x="${round(x)}" y="${round(cy)}" text-anchor="${anchor}" dominant-baseline="middle" ` +
+      `direction="${layer.direction}" xml:lang="${layer.direction === 'rtl' ? 'ar' : 'en'}">${spans}</text>`;
+  }).join('');
+  return rows;
+}
+
 export function buildSvg(doc) {
   const defs = [];
   const body = [];
@@ -95,7 +123,8 @@ export function buildSvg(doc) {
     }
     if (layer.type === 'text' && !hasRasterOnlyEffects(layer)) {
       const textGrad = gradientFill(defs, layer, `grad${++gradSeq}`);
-      body.push(`<g transform="${tf}"${style}>${textElement(layer, textGrad)}</g>`);
+      const rich = Array.isArray(layer.runs) && layer.runs.length;
+      body.push(`<g transform="${tf}"${style}>${rich ? richTextElement(layer, textGrad) : textElement(layer, textGrad)}</g>`);
       continue;
     }
     // everything else: embed the rendered layer as PNG

@@ -19,8 +19,8 @@ const out = await page.evaluate(async () => {
     type: 'text', text: 'نص غني', font: 'sans', size: 48, color: '#ffffff', align: 'center', direction: 'rtl',
     lineHeight: 1.2, w: 400, h: 160, bold: false, italic: false, letterSpacing: 0, verticalAlign: 'middle',
     runs: [
-      { text: 'نص ', color: '#ff0000', size: 48, font: 'sans', bold: true },
-      { text: 'غني', color: '#00ff00', size: 48, font: 'sans', bold: false }
+      { start: 0, end: 3, color: '#ff0000', size: 48, font: 'sans', bold: true },
+      { start: 3, end: 6, color: '#00ff00', size: 48, font: 'sans', bold: false }
     ],
     ...extra
   });
