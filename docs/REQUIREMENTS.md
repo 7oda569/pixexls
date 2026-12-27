@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 57 Verified · 8 In Progress · 385 Not Started — من 450.
+**الإجمالي:** 58 Verified · 7 In Progress · 385 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -94,7 +94,7 @@
 | 74 | Technical Drawing Engine | Not Started |
 | 75 | 3D Modeling Engine | Not Started |
 | 76 | Materials and Lighting Engine | Not Started |
-| 77 | Animation Engine | In Progress |
+| 77 | Animation Engine | Verified |
 | 78 | Video Editing Engine | Not Started |
 | 79 | Audio Engine | Not Started |
 | 80 | Visual Effects Engine | In Progress |
@@ -548,6 +548,7 @@
 | 55 | إزالة التشويش | إزالة التشويش: فلتر median ٣×٣ (بمرورين عند الشدة العالية) | `engines/filter-engine.js` | e2e11: sd 74 → 30 |
 | 56 | تحسين دقة الصور | تحسين دقة الصور: وضوح محلي (Clarity / unsharp واسع) | `engines/filter-engine.js` | e2e11: sd 30 → 54 |
 | 61 | تصحيح المنظور | تصحيح المنظور: سحب ٤ أركان + homography + إعادة عيّنة bilinear (بدون سيرفر) | `engines/perspective-engine.js, ui/sheets/perspective-sheet.js` | e2e13: ٨ فحوص + بكسل أحمر في الأركان |
+| 77 | Animation Engine: إطارات (إضافة/تكرار/حذف/ترتيب/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة + تصدير WebM حقيقي من الإطارات (من غير صوت، وMP4 لسه) | core/store.js (frames/tween), engines/video-engine.js | `e2e50, e2e54, e2e55, e2e56` |
 | 102 | Advanced Selection Engine | Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd) | `engines/selection-engine.js` | e2e10: ثقب مطروح + منطقة مضافة |
 | 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
 | 104 | Advanced Layer System | Advanced Layer System: دمج لأسفل + تسطيح الكل مع الحفاظ على الشكل والتراجع | `core/store.js, ui/sheets/layers-sheet.js` | e2e14: ٨ فحوص |
@@ -580,7 +581,6 @@
 
 | # | البند | ما ينقص |
 |---|---|---|
-| 77 | Animation Engine | Animation Engine: إطارات حقيقية (إضافة/تكرار/حذف/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة (موضع/مقاس/شفافية/دوران/تحجيم/لون) — ناقص تصدير فيديو بس |
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
 | 176 | Web Application | Web Application (هذه النسخة) |
 | 289 | Selective Re-rendering | Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس |
