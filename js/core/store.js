@@ -5,7 +5,7 @@ import {
   createDocument, validateDocument, modelDoc, touch, duplicateDocument, makeId
 } from '../engines/document-engine.js';
 import {
-  createRasterLayer, createTextLayer, createShapeLayer, addLayer, removeLayer, findLayer,
+  createRasterLayer, createTextLayer, createShapeLayer, createPathLayer, addLayer, removeLayer, findLayer,
   activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
@@ -30,6 +30,7 @@ export class Store {
       brush: { size: 28, hardness: 0.8, opacity: 1, color: '#e8b464' },
       eraser: { size: 40, hardness: 0.85, opacity: 1 },
       shape: { shape: 'rect', fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0, radius: 24 },
+      pen: { fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0 },
       wand: { tolerance: 42, feather: 2 },
       text: { font: 'Cairo', size: 72, color: '#ffffff', align: 'center', direction: 'rtl' }
     };
@@ -137,7 +138,8 @@ export class Store {
   addLayer(type, opts = {}) {
     if (!this.doc) return null;
     let layer;
-    if (type === 'text') layer = createTextLayer(this.doc, { name: t('text'), ...this.toolSettings.text, ...opts });
+    if (type === 'path') layer = createPathLayer(this.doc, { name: t('pen'), ...opts });
+    else if (type === 'text') layer = createTextLayer(this.doc, { name: t('text'), ...this.toolSettings.text, ...opts });
     else if (type === 'shape') layer = createShapeLayer(this.doc, { name: t('shape'), ...this.toolSettings.shape, ...opts });
     else layer = createRasterLayer(this.doc, { name: t('raster'), ...opts });
     layer.name = uniqueName(this.doc, layer.name);
@@ -230,6 +232,36 @@ export class Store {
     if (commit) this.commit(label, { coalesce });
     else this.bus.emit('doc:changed', this.doc);
     return layer;
+  }
+
+  // ---------- vector paths ----------
+  activePath() {
+    const layer = this.active;
+    return layer && layer.type === 'path' ? layer : null;
+  }
+
+  addPathNode(pt, { coalesce = false } = {}) {
+    let layer = this.activePath();
+    if (!layer) layer = this.addLayer('path', { ...this.toolSettings.pen, nodes: [] });
+    layer.nodes.push({ x: Math.round(pt.x), y: Math.round(pt.y), inX: 0, inY: 0, outX: 0, outY: 0, smooth: true });
+    this.commit('path-node', { coalesce });
+    return { layer, index: layer.nodes.length - 1 };
+  }
+
+  closePath() {
+    const layer = this.activePath();
+    if (!layer || layer.nodes.length < 3) return false;
+    layer.closed = true;
+    this.commit('path-close');
+    return true;
+  }
+
+  deleteLastNode() {
+    const layer = this.activePath();
+    if (!layer || !layer.nodes.length) return false;
+    layer.nodes.pop();
+    this.commit('path-delete-node');
+    return true;
   }
 
   // ---------- filters ----------

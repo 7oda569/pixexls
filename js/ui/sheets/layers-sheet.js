@@ -51,6 +51,7 @@ export function layersSheet(store) {
         <button class="chip" data-add="text">${t('addText')}</button>
         <button class="chip" data-add="shape">${t('addShape')}</button>
         <button class="chip" data-add="image">${t('addImage')}</button>
+        <button class="chip" data-add="path">${t('pen')}</button>
       </div>
     </div>
     <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${t('noLayer')}</p>`}</div>

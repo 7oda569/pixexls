@@ -28,6 +28,10 @@
 - **SVG** — الأشكال والنص يفضلوا متجهين، والطبقات المعالجة بفلاتر/ماسك تتضمّن كصورة.
 - **PDF** — صفحة واحدة بمقاس المستند للطباعة.
 
+## المرحلة ٢ج (المسارات المتجهة)
+- **أداة قلم**: اضغط تضيف نقطة، اسحب تحدد الانحناء، واضغط أول نقطة تقفل الشكل.
+- تحرير النقط والمقابض بأداة التحريك، والمسارات بتتصدّر SVG كـ`<path>` حقيقي.
+
 ## التشغيل محليًا
 الموقع ملفات ثابتة بدون build:
 ```bash
@@ -37,11 +41,11 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-٥٧ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+٦٦ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &
-node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs
+node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs
 ```
 التفاصيل والصور في `TESTING.md` و`docs/STATUS.md`.
 

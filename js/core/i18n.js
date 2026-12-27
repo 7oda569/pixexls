@@ -131,3 +131,12 @@ Object.assign(dict.en, {
   exportPsd: 'Export PSD', exportSvg: 'Export SVG', exportPdf: 'Export PDF',
   exportHint: 'PSD keeps every layer (name/opacity/blend/visibility); text and shapes are baked inside their layer. SVG stays vector for text and shapes. PDF is one flattened print page.'
 });
+
+Object.assign(dict.ar, {
+  pen: 'قلم', closePath: 'إغلاق المسار', deleteNode: 'حذف نقطة', finishPath: 'إنهاء',
+  pathNeedsNodes: 'محتاج نقطتين على الأقل', pathHint: 'اضغط لإضافة نقطة، واسحب لتحديد انحناء'
+});
+Object.assign(dict.en, {
+  pen: 'Pen', closePath: 'Close path', deleteNode: 'Delete point', finishPath: 'Finish',
+  pathNeedsNodes: 'Needs at least two points', pathHint: 'Tap to add a point, drag to bend it'
+});

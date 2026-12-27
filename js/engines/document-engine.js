@@ -118,7 +118,7 @@ function num(v, fallback) {
 }
 
 function sanitizeLayer(l) {
-  const type = ['raster', 'text', 'shape'].includes(l.type) ? l.type : 'raster';
+  const type = ['raster', 'text', 'shape', 'path'].includes(l.type) ? l.type : 'raster';
   const layer = {
     id: typeof l.id === 'string' && l.id ? l.id : makeId('layer'),
     name: typeof l.name === 'string' && l.name ? l.name.slice(0, 60) : type,
@@ -150,6 +150,20 @@ function sanitizeLayer(l) {
     layer.lineHeight = Math.min(3, Math.max(0.8, num(l.lineHeight, 1.35)));
     layer.w = clampDim(l.w) ?? 1080;
     layer.h = clampDim(l.h) ?? 400;
+  } else if (type === 'path') {
+    layer.nodes = Array.isArray(l.nodes) ? l.nodes.slice(0, 2000).map((n) => ({
+      x: num(n.x, 0), y: num(n.y, 0),
+      inX: num(n.inX, 0), inY: num(n.inY, 0),
+      outX: num(n.outX, 0), outY: num(n.outY, 0),
+      smooth: n.smooth !== false
+    })) : [];
+    layer.closed = l.closed === true;
+    layer.fill = normalizeColor(l.fill);
+    layer.stroke = normalizeColor(l.stroke);
+    layer.strokeWidth = Math.min(200, Math.max(0, num(l.strokeWidth, 0)));
+    layer.fillEnabled = l.fillEnabled !== false;
+    layer.w = clampDim(l.w) ?? 1080;
+    layer.h = clampDim(l.h) ?? 1080;
   } else {
     layer.shape = ['rect', 'ellipse', 'line'].includes(l.shape) ? l.shape : 'rect';
     layer.fill = normalizeColor(l.fill);
@@ -240,7 +254,7 @@ export function modelDoc(doc) {
     updatedAt: doc.updatedAt,
     layers: doc.layers.map((l) => {
       const { canvas, rev, _adjKey, _adjCanvas, _textKey, _textCanvas, _shapeKey, _shapeCanvas,
-        _filterKey, _filteredCanvas, _maskKey, _maskCanvas, ...rest } = l;
+        _filterKey, _filteredCanvas, _maskKey, _maskCanvas, _pathKey, _pathCanvas, ...rest } = l;
       return rest;
     })
   };

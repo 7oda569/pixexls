@@ -4,6 +4,7 @@ import { renderDocument, layerBounds } from '../engines/render-engine.js';
 import { drawSegment, replayOps } from '../engines/paint-engine.js';
 import { ensureCanvas } from '../engines/canvas-factory.js';
 import { renderMask, hasMask } from '../engines/mask-engine.js';
+import { nodeHitTest } from '../engines/path-engine.js';
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
@@ -131,6 +132,22 @@ export class CanvasView {
     const pt = this.toDoc(e.clientX, e.clientY);
     const tool = store.tool;
 
+    if (tool === 'pen') {
+      const layer = store.activePath();
+      const nodes = layer ? layer.nodes : [];
+      const tol = 18 / this.store.view.zoom;
+      if (layer && nodes.length >= 2 && Math.hypot(nodes[0].x - pt.x, nodes[0].y - pt.y) <= tol) {
+        store.closePath();
+        store.setTool('move');
+        this.requestRender();
+        return;
+      }
+      const res = store.addPathNode(pt);
+      this.penDrag = { id: res.layer.id, index: res.index };
+      this.requestRender();
+      return;
+    }
+
     if (tool === 'wand') {
       store.removeBackground({ mode: 'seed', seed: pt }).then((res) => {
         this.bus.emit('toast', res.ok ? 'bgDone' : (res.reason || 'bgNothing'));
@@ -207,6 +224,13 @@ export class CanvasView {
       const layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
+      if (layer.type === 'path') {
+        const hit = nodeHitTest(layer, pt, 18 / this.store.view.zoom);
+        if (hit) {
+          this.nodeDrag = { id: layer.id, index: hit.index, handle: hit.handle };
+          return;
+        }
+      }
       this.moveDraft = { start: pt, x: layer.x, y: layer.y, id: layer.id };
       return;
     }
@@ -286,6 +310,42 @@ export class CanvasView {
       return;
     }
 
+    if (this.penDrag) {
+      const layer = store.doc.layers.find((l) => l.id === this.penDrag.id);
+      const node = layer?.nodes?.[this.penDrag.index];
+      if (node) {
+        node.outX = Math.round(pt.x - node.x);
+        node.outY = Math.round(pt.y - node.y);
+        node.inX = -node.outX;
+        node.inY = -node.outY;
+        store.commit('path-handle', { coalesce: true });
+      }
+      this.requestRender();
+      return;
+    }
+
+    if (this.nodeDrag) {
+      const layer = store.doc.layers.find((l) => l.id === this.nodeDrag.id);
+      const node = layer?.nodes?.[this.nodeDrag.index];
+      if (node) {
+        if (this.nodeDrag.handle === 'node') {
+          node.x = Math.round(pt.x);
+          node.y = Math.round(pt.y);
+        } else if (this.nodeDrag.handle === 'out') {
+          node.outX = Math.round(pt.x - node.x);
+          node.outY = Math.round(pt.y - node.y);
+          if (node.smooth) { node.inX = -node.outX; node.inY = -node.outY; }
+        } else {
+          node.inX = Math.round(pt.x - node.x);
+          node.inY = Math.round(pt.y - node.y);
+          if (node.smooth) { node.outX = -node.inX; node.outY = -node.inY; }
+        }
+        store.commit('path-node-move', { coalesce: true });
+      }
+      this.requestRender();
+      return;
+    }
+
     if (this.shapeDraft) {
       this.shapeDraft.current = pt;
       this.requestRender();
@@ -348,6 +408,20 @@ export class CanvasView {
     if (store.selection.active) {
       const ok = store.selection.finish();
       if (ok) store.bus.emit('selection:changed');
+      this.requestRender();
+      return;
+    }
+
+    if (this.penDrag) {
+      this.penDrag = null;
+      store.commit('path-node');
+      this.requestRender();
+      return;
+    }
+
+    if (this.nodeDrag) {
+      this.nodeDrag = null;
+      store.commit('path-node-move');
       this.requestRender();
       return;
     }
@@ -464,6 +538,34 @@ export class CanvasView {
     }
     const tool = this.store.tool;
     const layer = this.store.active;
+    if (layer && layer.type === 'path' && (tool === 'pen' || tool === 'move')) {
+      ctx.save();
+      ctx.strokeStyle = '#e8b464';
+      ctx.lineWidth = 1 / zoom;
+      for (const node of layer.nodes) {
+        if (node.outX || node.outY || node.inX || node.inY) {
+          ctx.beginPath();
+          ctx.moveTo(node.x + node.inX, node.y + node.inY);
+          ctx.lineTo(node.x, node.y);
+          ctx.lineTo(node.x + node.outX, node.y + node.outY);
+          ctx.stroke();
+          ctx.fillStyle = '#e8b464';
+          ctx.beginPath();
+          ctx.arc(node.x + node.outX, node.y + node.outY, 4 / zoom, 0, Math.PI * 2);
+          ctx.arc(node.x + node.inX, node.y + node.inY, 4 / zoom, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#f4efe8';
+        ctx.strokeStyle = '#231a10';
+        const s = 7 / zoom;
+        ctx.beginPath();
+        ctx.rect(node.x - s / 2, node.y - s / 2, s, s);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#e8b464';
+      }
+      ctx.restore();
+    }
     if (layer && (tool === 'move' || tool === 'transform')) {
       const { corners } = layerBounds(layer);
       ctx.save();

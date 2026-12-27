@@ -32,10 +32,10 @@
 | تصدير PSD بطبقات (اسم/شفافية/بلند/إخفاء + أسماء عربية) | Verified | e2e4: 3 طبقات مقروءة بـparser + RLE |
 | تصدير SVG (أشكال ونص متجه + صور مضمّنة) | Verified | e2e4 + رندر فعلي في Chrome |
 | تصدير PDF صفحة للطباعة | Verified | e2e4 + pdfinfo/pdftoppm (غير فارغة) |
-| Smart Objects · محرر مسارات Vector · نص داخل السطر | Not Started | — |
+| Smart Objects · نص داخل السطر · عمليات Boolean | Not Started | — |
 | فيديو/أنيميشن/3D | Not Started | — |
 | وكلاء ذكاء اصطناعي | Not Started | — |
 | حسابات/سحابة/تعاون | Not Started | — |
 | إضافات/متاجر | Not Started | — |
 
-**النتيجة:** ٥٧ فحص End-to-End ناجح من ٥٧ (Chrome، مقاس ٣٩٠×٨٤٤) — ٢٤ + ١٠ + ١١ + ١٢.
+**النتيجة:** ٦٦ فحص End-to-End ناجح من ٦٦ (Chrome، مقاس ٣٩٠×٨٤٤) — ٢٤ + ١٠ + ١١ + ١٢ + ٩.

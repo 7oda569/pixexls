@@ -24,6 +24,7 @@ const TOOLS = [
   { id: 'shape', icon: '<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/><circle cx="16.5" cy="16.5" r="4.5"/>' },
   { id: 'eyedropper', icon: '<path d="M15 4l5 5-8 8H7v-5z"/><path d="M13 6l5 5"/>' },
   { id: 'wand', icon: '<path d="M5 19L17 7"/><path d="M15 5l2-2 2 2-2 2z"/><path d="M4 4v4M2 6h4M18 16v4M16 18h4"/>' },
+  { id: 'pen', icon: '<path d="M12 3l6 9-6 9-6-9z"/><path d="M12 12v6"/><circle cx="12" cy="10" r="1.4"/>' },
   { id: 'hand', icon: '<path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-1.5V6a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-3a1.5 1.5 0 0 1 3 0"/>' }
 ];
 
@@ -127,6 +128,15 @@ export class AppUI {
       </div>`;
     } else if (tool === 'move') {
       html = `<div class="row"><button class="chip" id="opt-transform">${t('transform')}</button><span class="small-note">${t('tipPinch')}</span></div>`;
+    } else if (tool === 'pen') {
+      const cfg = s.pen;
+      html = `<div class="row" style="gap:8px">
+        ${colorField({ id: 'opt-pen-fill', label: t('fill'), value: cfg.fill })}
+        <div style="min-width:110px">${slider({ id: 'opt-pen-sw', label: t('strokeWidth'), value: cfg.strokeWidth, min: 0, max: 40 })}</div>
+        <button class="chip" id="opt-pen-close">${t('closePath')}</button>
+        <button class="chip" id="opt-pen-del">${t('deleteNode')}</button>
+        <button class="chip" id="opt-pen-done">${t('finishPath')}</button>
+      </div>`;
     } else if (tool === 'wand') {
       html = `<div class="row" style="gap:10px">
         <div style="min-width:150px">${slider({ id: 'opt-wand-tol', label: t('tolerance'), value: this.store.toolSettings.wand.tolerance, min: 4, max: 120 })}</div>
@@ -166,6 +176,24 @@ export class AppUI {
       bindSeg(bar, 'opt-shape-kind', (v) => { this.store.toolSettings.shape.shape = v; });
       bindColor(bar, 'opt-shape-fill', (v) => { this.store.toolSettings.shape.fill = v; });
       bindSlider(bar, 'opt-shape-sw', (v) => { this.store.toolSettings.shape.strokeWidth = v; });
+    } else if (tool === 'pen') {
+      bindColor(bar, 'opt-pen-fill', (v) => {
+        this.store.toolSettings.pen.fill = v;
+        const layer = this.store.activePath();
+        if (layer) this.store.updateLayer(layer.id, { fill: v }, { label: 'path-fill' });
+      });
+      bindSlider(bar, 'opt-pen-sw', (v) => {
+        this.store.toolSettings.pen.strokeWidth = v;
+        const layer = this.store.activePath();
+        if (layer) this.store.updateLayer(layer.id, { strokeWidth: v }, { label: 'path-stroke' });
+      });
+      bar.querySelector('#opt-pen-close').addEventListener('click', () => {
+        if (!this.store.closePath()) this.toast('pathNeedsNodes');
+      });
+      bar.querySelector('#opt-pen-del').addEventListener('click', () => {
+        if (!this.store.deleteLastNode()) this.toast('pathNeedsNodes');
+      });
+      bar.querySelector('#opt-pen-done').addEventListener('click', () => this.store.setTool('move'));
     } else if (tool === 'wand') {
       bindSlider(bar, 'opt-wand-tol', (v) => { this.store.toolSettings.wand.tolerance = v; });
       bindSlider(bar, 'opt-wand-feather', (v) => { this.store.toolSettings.wand.feather = v; });

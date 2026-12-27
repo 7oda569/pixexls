@@ -6,11 +6,13 @@ import { filteredCanvas } from './filter-engine.js';
 import { maskedCanvas } from './mask-engine.js';
 import { renderTextLayer } from './text-engine.js';
 import { renderShapeLayer } from './shape-engine.js';
+import { renderPathLayer } from './path-engine.js';
 
 export function layerBitmap(layer) {
   let base;
   if (layer.type === 'text') base = renderTextLayer(layer);
   else if (layer.type === 'shape') base = renderShapeLayer(layer);
+  else if (layer.type === 'path') base = renderPathLayer(layer);
   else {
     if (!layer.canvas) replayOps(layer);
     base = ensureCanvas(layer);

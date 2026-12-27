@@ -63,6 +63,19 @@ export function createShapeLayer(doc, opts = {}) {
   return layer;
 }
 
+export function createPathLayer(doc, opts = {}) {
+  const layer = baseLayer('path', opts.name || 'Path', doc);
+  layer.nodes = opts.nodes || [];
+  layer.closed = opts.closed === true;
+  layer.fill = opts.fill || '#e8b464';
+  layer.stroke = opts.stroke || '#ffffff';
+  layer.strokeWidth = opts.strokeWidth ?? 0;
+  layer.fillEnabled = opts.fillEnabled !== false;
+  layer.w = doc.width;
+  layer.h = doc.height;
+  return layer;
+}
+
 export function uniqueName(doc, base) {
   const used = new Set(doc.layers.map((l) => l.name));
   if (!used.has(base)) return base;

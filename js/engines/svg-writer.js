@@ -4,6 +4,7 @@ import { layerBitmap } from './render-engine.js';
 import { fontStack } from './text-engine.js';
 import { layoutText } from './text-engine.js';
 import { makeCanvas } from './canvas-factory.js';
+import { pathToSvgD } from './path-engine.js';
 
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -63,6 +64,15 @@ export function buildSvg(doc) {
         body.push(`<g transform="${tf}"${style}><ellipse cx="${round(layer.w / 2)}" cy="${round(layer.h / 2)}" rx="${round(layer.w / 2)}" ry="${round(layer.h / 2)}" fill="${layer.fill}"${stroke}/></g>`);
       } else {
         body.push(`<g transform="${tf}"${style}><rect x="0" y="0" width="${round(layer.w)}" height="${round(layer.h)}" rx="${round(layer.radius || 0)}" fill="${layer.fill}"${stroke}/></g>`);
+      }
+      continue;
+    }
+    if (layer.type === 'path' && !hasRasterOnlyEffects(layer)) {
+      const d = pathToSvgD(layer);
+      if (d) {
+        const fill = layer.fillEnabled === false ? 'none' : layer.fill;
+        const stroke = layer.strokeWidth > 0 ? ` stroke="${layer.stroke}" stroke-width="${round(layer.strokeWidth)}"` : '';
+        body.push(`<g transform="${tf}"${style}><path d="${d}" fill="${fill}"${stroke} stroke-linejoin="round" stroke-linecap="round"/></g>`);
       }
       continue;
     }

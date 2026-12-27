@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 35 Verified · 15 In Progress · 400 Not Started — من 450.
+**الإجمالي:** 36 Verified · 14 In Progress · 400 Not Started — من 450.
 
-> المراحل ١ و٢ و٢ب هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المراحل ١ و٢ و٢ب و٢ج هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -126,7 +126,7 @@
 | 106 | Filter Engine | Verified |
 | 107 | Advanced Typography System | In Progress |
 | 108 | Guides and Alignment | Not Started |
-| 109 | Vector Shape Engine | In Progress |
+| 109 | Vector Shape Engine | Verified |
 | 110 | Advanced Color Management | Not Started |
 | 111 | Universal Document Engine | Verified |
 | 112 | Rendering Architecture | Verified |
@@ -542,6 +542,7 @@
 | 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
 | 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |
+| 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path |
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |
 | 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
@@ -558,7 +559,7 @@
 
 | # | البند | ما ينقص |
 |---|---|---|
-| 6 | محرك Vector | أشكال متجهة أساسية (مستطيل/دايرة/خط) — بدون محرر مسارات كامل |
+| 6 | محرك Vector | محرر مسارات بالقلم موجود — ناقص عمليات Boolean ودمج المسارات |
 | 29 | سجل التعديلات | سجل تعديلات ضمن جلسة التراجع — بدون سجل دائم |
 | 107 | Advanced Typography System | نصوص أساسية (خط/حجم/لون/محاذاة/اتجاه) — بدون تنسيق داخل السطر |
 | 109 | Vector Shape Engine | Vector Shape Engine مبسّط للأشكال الثلاثة |
