@@ -21,7 +21,9 @@ function baseLayer(type, name, doc) {
     rotation: 0,
     scaleX: 1,
     scaleY: 1,
-    adjust: { ...EMPTY_ADJUST }
+    adjust: { ...EMPTY_ADJUST },
+    group: null,
+    groupHidden: false
   };
 }
 
@@ -135,6 +137,35 @@ export function duplicateLayer(doc, id) {
   const i = doc.layers.findIndex((l) => l.id === id);
   addLayer(doc, copy, i + 1);
   return copy;
+}
+
+// ---------- groups ----------
+export function createGroup(doc, name) {
+  const group = {
+    id: makeId('group'),
+    name: name || uniqueGroupName(doc, 'مجموعة'),
+    visible: true,
+    collapsed: false
+  };
+  if (!Array.isArray(doc.groups)) doc.groups = [];
+  doc.groups.push(group);
+  return group;
+}
+
+export function uniqueGroupName(doc, base) {
+  const used = new Set((doc.groups || []).map((g) => g.name));
+  if (!used.has(base)) return base;
+  let i = 2;
+  while (used.has(`${base} ${i}`)) i += 1;
+  return `${base} ${i}`;
+}
+
+export function findGroup(doc, id) {
+  return (doc.groups || []).find((g) => g.id === id) || null;
+}
+
+export function groupLayers(doc, groupId) {
+  return doc.layers.filter((l) => l.group === groupId);
 }
 
 export function setLayerProps(layer, patch) {

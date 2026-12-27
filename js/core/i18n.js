@@ -188,3 +188,6 @@ Object.assign(dict.en, { mergeDown: 'Merge down', flatten: 'Flatten all', merged
 
 Object.assign(dict.ar, { versionHistory: 'سجل الإصدارات', versionLabel: 'اسم النسخة (اختياري)', saveVersion: 'حفظ نسخة', noVersions: 'مفيش نسخ محفوظة', untitledVersion: 'نسخة بدون اسم', restore: 'استرجاع', versionSaved: 'النسخة اتحفظت', versionRestored: 'النسخة اترجعت' });
 Object.assign(dict.en, { versionHistory: 'Version history', versionLabel: 'Version name (optional)', saveVersion: 'Save version', noVersions: 'No saved versions yet', untitledVersion: 'Untitled version', restore: 'Restore', versionSaved: 'Version saved', versionRestored: 'Version restored' });
+
+Object.assign(dict.ar, { newGroup: 'مجموعة جديدة', group: 'المجموعة', noGroup: 'بدون مجموعة', groupName: 'اسم المجموعة', ungroup: 'فك المجموعة', collapseGroup: 'اقفل المجموعة', expandGroup: 'افتح المجموعة', groupCreated: 'اتعملت مجموعة جديدة', groupHint: 'المجموعة بتخلي الطبقات تتقفل وتتخفي وتتحرك مع بعض.' });
+Object.assign(dict.en, { newGroup: 'New group', group: 'Group', noGroup: 'No group', groupName: 'Group name', ungroup: 'Ungroup', collapseGroup: 'Collapse group', expandGroup: 'Expand group', groupCreated: 'Group created', groupHint: 'A group folds, hides and moves its layers together.' });

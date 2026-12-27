@@ -24,7 +24,7 @@ export function layerBitmap(layer) {
 }
 
 export function drawLayer(ctx, layer, scale = 1) {
-  if (!layer.visible) return;
+  if (!layer.visible || layer.groupHidden) return;
   const bitmap = layerBitmap(layer);
   if (!bitmap) return;
   const w = layer.w, h = layer.h;

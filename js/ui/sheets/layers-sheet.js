@@ -21,9 +21,12 @@ function thumbFor(layer) {
 export function layersSheet(store) {
   const doc = store.doc;
   const active = store.active;
-  const rows = [...doc.layers].reverse().map((layer) => {
+  const groups = doc.groups || [];
+  const findGroup = (id) => groups.find((g) => g.id === id) || null;
+
+  const layerRow = (layer, inGroup) => {
     const realIndex = doc.layers.findIndex((l) => l.id === layer.id);
-    return `<div class="layer-item ${layer.id === doc.activeLayerId ? 'active' : ''}" data-id="${layer.id}" data-index="${realIndex}">
+    return `<div class="layer-item ${inGroup ? 'in-group' : ''} ${layer.id === doc.activeLayerId ? 'active' : ''}" data-id="${layer.id}" data-index="${realIndex}">
       <div class="drag-handle" data-drag="1">⠿</div>
       <img class="layer-thumb" src="${thumbFor(layer)}" alt="">
       <div class="layer-meta">
@@ -43,7 +46,49 @@ export function layersSheet(store) {
         <button class="mini-btn" data-act="del" title="${t('deleteLayer')}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
       </div>
     </div>`;
-  }).join('');
+  };
+
+  const groupHeader = (group) => {
+    const count = doc.layers.filter((l) => l.group === group.id).length;
+    return `<div class="layer-group ${group.visible ? '' : 'off'}" data-gid="${group.id}">
+      <button class="mini-btn" data-gact="collapse" title="${group.collapsed ? t('expandGroup') : t('collapseGroup')}">
+        <svg viewBox="0 0 24 24">${group.collapsed ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M6 9l6 6 6-6"/>'}</svg>
+      </button>
+      <span class="folder-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </span>
+      <div class="layer-meta">
+        <div class="layer-name">${esc(group.name)}</div>
+        <div class="layer-sub">${count} ${t('layersCount')}</div>
+      </div>
+      <div class="layer-btns">
+        <button class="mini-btn ${group.visible ? 'on' : ''}" data-gact="visible" title="${t('visible')}">
+          <svg viewBox="0 0 24 24">${group.visible ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M3 3l18 18"/><path d="M2 12s3.5-7 10-7c2 0 3.7.7 5.2 1.7M22 12s-3.5 7-10 7c-2 0-3.7-.7-5.2-1.7"/>'}</svg>
+        </button>
+        <button class="mini-btn" data-gact="del" title="${t('ungroup')}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+      </div>
+    </div>`;
+  };
+
+  // top-first list, with a folder header above each group's layers
+  const rows = (() => {
+    const seen = new Set();
+    let out = '';
+    for (const layer of [...doc.layers].reverse()) {
+      if (layer.group) {
+        const group = findGroup(layer.group);
+        if (group && !seen.has(group.id)) {
+          seen.add(group.id);
+          out += groupHeader(group);
+        }
+        if (group && group.collapsed) continue;
+        out += layerRow(layer, true);
+      } else {
+        out += layerRow(layer, false);
+      }
+    }
+    return out;
+  })();
 
   const html = `<div class="group">
       <div class="row wrap">
@@ -54,6 +99,7 @@ export function layersSheet(store) {
         <button class="chip" data-add="path">${t('pen')}</button>
         <button class="chip" id="layer-merge">${t('mergeDown')}</button>
         <button class="chip" id="layer-flatten">${t('flatten')}</button>
+        <button class="chip" id="layer-group-new">${t('newGroup')}</button>
       </div>
     </div>
     <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${t('noLayer')}</p>`}</div>
@@ -70,6 +116,15 @@ export function layersSheet(store) {
       <p class="small-note">${t('smartHint')}</p>
     </div>` : ''}
     ${active ? `<div class="group">
+      <div class="field"><span class="lbl">${t('group')}</span>
+        ${select({
+          id: 'layer-group',
+          options: [{ value: '', label: t('noGroup') }].concat(groups.map((g) => ({ value: g.id, label: g.name }))),
+          value: active.group || ''
+        })}
+      </div>
+      ${active.group ? `<div class="field"><span class="lbl">${t('groupName')}</span>
+        <input type="text" id="group-rename" value="${esc((findGroup(active.group) || {}).name || '')}" maxlength="60"></div>` : ''}
       <div class="field"><span class="lbl">${t('rename')}</span>
         <input type="text" id="layer-rename" value="${esc(active.name)}" maxlength="60"></div>
       ${slider({ id: 'layer-opacity', label: t('opacity'), value: Math.round(active.opacity * 100), min: 0, max: 100, step: 1 })}
@@ -133,8 +188,17 @@ export function layersSheet(store) {
           window.removeEventListener('pointerup', up);
           row.classList.remove('dragging');
           const list = root.querySelector('#layer-list');
-          const ordered = [...list.querySelectorAll('.layer-item')];
-          const newIds = ordered.map((r) => r.dataset.id).reverse();
+          const newIds = [];
+          for (const el of [...list.children]) {
+            if (el.classList.contains('layer-item')) { newIds.push(el.dataset.id); continue; }
+            if (el.classList.contains('layer-group')) {
+              const g = findGroup(el.dataset.gid);
+              if (g && g.collapsed) {
+                doc.layers.filter((l) => l.group === g.id).slice().reverse().forEach((l) => newIds.push(l.id));
+              }
+            }
+          }
+          newIds.reverse();
           dragRow = null;
           store.setLayerOrder(newIds);
           rerender();
@@ -143,6 +207,46 @@ export function layersSheet(store) {
         window.addEventListener('pointerup', up);
       });
     });
+
+    root.querySelectorAll('.layer-group').forEach((header) => {
+      const gid = header.dataset.gid;
+      const group = findGroup(gid);
+      if (!group) return;
+      header.querySelectorAll('[data-gact]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const act = btn.dataset.gact;
+          if (act === 'visible') store.setGroupVisible(gid, !group.visible);
+          if (act === 'collapse') store.setGroupCollapsed(gid, !group.collapsed);
+          if (act === 'del') store.deleteGroup(gid);
+          rerender();
+        });
+      });
+    });
+
+    const newGroupBtn = root.querySelector('#layer-group-new');
+    if (newGroupBtn) {
+      newGroupBtn.addEventListener('click', () => {
+        const group = store.addGroup();
+        store.bus.emit('toast', group ? 'groupCreated' : 'noLayer');
+        rerender();
+      });
+    }
+    const groupSelect = root.querySelector('#layer-group');
+    if (groupSelect && active) {
+      groupSelect.addEventListener('change', () => {
+        store.moveLayerToGroup(active.id, groupSelect.value || null);
+        rerender();
+      });
+    }
+    const groupRename = root.querySelector('#group-rename');
+    if (groupRename && active && active.group) {
+      groupRename.addEventListener('input', () => {
+        store.renameGroup(active.group, groupRename.value);
+        const head = root.querySelector(`.layer-group[data-gid="${active.group}"] .layer-name`);
+        if (head) head.textContent = groupRename.value;
+      });
+    }
 
     const mergeBtn = root.querySelector('#layer-merge');
     if (mergeBtn) {

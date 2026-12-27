@@ -44,6 +44,7 @@ export function createDocument({ name = 'Untitled', width = 1080, height = 1080,
     background: background === 'color' ? 'color' : 'transparent',
     backgroundColor: normalizeColor(backgroundColor),
     layers: [],
+    groups: [],
     activeLayerId: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -99,11 +100,17 @@ export function validateDocument(raw) {
     background: raw.background === 'color' ? 'color' : 'transparent',
     backgroundColor: normalizeColor(raw.backgroundColor),
     layers: raw.layers.filter((l) => l && typeof l === 'object').map(sanitizeLayer),
+    groups: sanitizeGroups(raw.groups),
     smartObjects: sanitizeSmartRegistry(raw.smartObjects),
     activeLayerId: null,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString()
   };
+  // a layer can only point at a group that still exists
+  const groupIds = new Set(doc.groups.map((g) => g.id));
+  for (const layer of doc.layers) {
+    if (layer.group && !groupIds.has(layer.group)) { layer.group = null; layer.groupHidden = false; }
+  }
   doc.activeLayerId = doc.layers.some((l) => l.id === raw.activeLayerId)
     ? raw.activeLayerId
     : doc.layers[doc.layers.length - 1]?.id ?? null;
@@ -133,6 +140,19 @@ export function sanitizeSmartRegistry(raw) {
   return out;
 }
 
+function sanitizeGroups(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((g) => g && typeof g === 'object' && typeof g.id === 'string' && g.id)
+    .slice(0, 200)
+    .map((g) => ({
+      id: g.id,
+      name: typeof g.name === 'string' && g.name ? g.name.slice(0, 60) : 'Group',
+      visible: g.visible !== false,
+      collapsed: g.collapsed === true
+    }));
+}
+
 function sanitizeLayer(l) {
   const type = ['raster', 'text', 'shape', 'path'].includes(l.type) ? l.type : 'raster';
   const layer = {
@@ -151,7 +171,9 @@ function sanitizeLayer(l) {
     adjust: sanitizeAdjust(l.adjust),
     smartId: typeof l.smartId === 'string' && l.smartId ? l.smartId : null,
     filters: sanitizeFilters(l.filters),
-    mask: sanitizeMask(l.mask)
+    mask: sanitizeMask(l.mask),
+    group: typeof l.group === 'string' && l.group ? l.group : null,
+    groupHidden: l.groupHidden === true
   };
   if (type === 'raster') {
     layer.w = clampDim(l.w) ?? 1080;
@@ -284,6 +306,7 @@ export function modelDoc(doc) {
     height: doc.height,
     background: doc.background,
     backgroundColor: doc.backgroundColor,
+    groups: sanitizeGroups(doc.groups),
     activeLayerId: doc.activeLayerId,
     smartObjects: doc.smartObjects || {},
     createdAt: doc.createdAt,

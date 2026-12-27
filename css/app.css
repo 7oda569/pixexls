@@ -198,3 +198,11 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 .range-row{display:flex;align-items:center;gap:8px}
 .range-row input[type=range]{flex:1}
 .range-row .num{width:52px;flex:0 0 auto}
+
+.layer-group{
+  display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #4a4034;
+  border-radius:12px;background:#241f1a;margin:6px 0 4px;
+}
+.layer-group.off{opacity:.55}
+.layer-group .folder-icon svg{width:18px;height:18px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round}
+.layer-item.in-group{margin-inline-start:14px;border-inline-start:2px solid #4a4034}

@@ -6,7 +6,8 @@ import {
 } from '../engines/document-engine.js';
 import {
   createRasterLayer, createTextLayer, createShapeLayer, createPathLayer, addLayer, removeLayer, findLayer,
-  activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName
+  activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName,
+  createGroup, findGroup, groupLayers, uniqueGroupName
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave, versions } from '../engines/storage-engine.js';
@@ -298,6 +299,72 @@ export class Store {
   // ---------- layer merging ----------
   // Merge a layer into the one below it: both are rendered, then the lower layer
   // keeps a single image op with the result.
+  // ---------- layer groups ----------
+  // A group is a named folder: its layers move together, and hiding the group
+  // hides every layer inside it (each layer carries the derived `groupHidden`).
+  ensureGroups() {
+    if (!Array.isArray(this.doc.groups)) this.doc.groups = [];
+    return this.doc.groups;
+  }
+
+  addGroup(name = '', { layerId = null } = {}) {
+    if (!this.doc) return null;
+    this.ensureGroups();
+    const group = createGroup(this.doc, name || undefined);
+    const target = layerId || this.doc.activeLayerId;
+    if (target) {
+      const layer = findLayer(this.doc, target);
+      if (layer) { layer.group = group.id; layer.groupHidden = !group.visible; }
+    }
+    this.commit('add-group');
+    return group;
+  }
+
+  renameGroup(id, name) {
+    const group = findGroup(this.doc, id);
+    if (!group) return false;
+    group.name = String(name || '').slice(0, 60) || group.name;
+    this.commit('rename-group');
+    return true;
+  }
+
+  setGroupVisible(id, visible) {
+    const group = findGroup(this.doc, id);
+    if (!group) return false;
+    group.visible = visible !== false;
+    for (const layer of groupLayers(this.doc, id)) layer.groupHidden = !group.visible;
+    this.commit('group-visible');
+    return true;
+  }
+
+  setGroupCollapsed(id, collapsed) {
+    const group = findGroup(this.doc, id);
+    if (!group) return false;
+    group.collapsed = collapsed === true;
+    this.commit('group-collapsed');
+    return true;
+  }
+
+  moveLayerToGroup(layerId, groupId) {
+    const layer = findLayer(this.doc, layerId);
+    if (!layer) return false;
+    const group = groupId ? findGroup(this.doc, groupId) : null;
+    layer.group = group ? group.id : null;
+    layer.groupHidden = group ? !group.visible : false;
+    this.commit('layer-to-group');
+    return true;
+  }
+
+  // Deleting a group never deletes artwork: its layers go back to the root list.
+  deleteGroup(id) {
+    const group = findGroup(this.doc, id);
+    if (!group) return false;
+    for (const layer of groupLayers(this.doc, id)) { layer.group = null; layer.groupHidden = false; }
+    this.doc.groups = this.doc.groups.filter((g) => g.id !== id);
+    this.commit('delete-group');
+    return true;
+  }
+
   mergeDown(id = null) {
     const targetId = id || this.doc.activeLayerId;
     const index = this.doc.layers.findIndex((l) => l.id === targetId);
