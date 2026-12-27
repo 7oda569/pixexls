@@ -457,6 +457,11 @@ export class Shell {
         </div>`).join('') : `<p class="small-note">${L('مفيش مسارات في المستند. ارسم مسار بأداة القلم أو حوّل شكل لمسار.', 'No paths in this document yet. Draw one with the pen tool.')}</p>`}</div>
       <button class="dock-btn" id="path-new">${L('مسار جديد (قلم)', 'New path (pen)')}</button>
       <div class="grad-actions">
+        <button class="dock-btn" id="path-add-node" ${activeId && paths.some((p) => p.id === activeId) ? '' : 'disabled'}>${L('عُقدة +', 'Add node')}</button>
+        <button class="dock-btn" id="path-del-node" ${activeId && paths.some((p) => p.id === activeId) ? '' : 'disabled'}>${L('عُقدة −', 'Remove node')}</button>
+        <button class="dock-btn" id="path-close" ${activeId && paths.some((p) => p.id === activeId && !p.closed && (p.nodes || []).length >= 3) ? '' : 'disabled'}>${L('إغلاق المسار', 'Close path')}</button>
+      </div>
+      <div class="grad-actions">
         <button class="dock-btn" id="path-from-selection">${L('تحديد ← مسار', 'Selection → path')}</button>
         <button class="dock-btn" id="path-to-selection" ${activeId && paths.some((p) => p.id === activeId) ? '' : 'disabled'}>${L('مسار ← تحديد', 'Path → selection')}</button>
       </div>
@@ -489,6 +494,29 @@ export class Shell {
     if (fromSel) fromSel.addEventListener('click', () => {
       const r = this.store.selectionToPath();
       this.ui.toast(r.ok ? 'pathFromSelection' : (r.reason || 'noSelection'));
+      this.renderSide();
+    });
+    const addNode = host.querySelector('#path-add-node');
+    if (addNode && !addNode.disabled) addNode.addEventListener('click', () => {
+      const layer = this.store.activePath();
+      if (!layer) return;
+      const nodes = layer.nodes || [];
+      const last = nodes[nodes.length - 1];
+      const prev = nodes[nodes.length - 2] || { x: last.x - 60, y: last.y };
+      this.store.addPathNode({ x: Math.min(layer.w - 8, last.x + (last.x - prev.x || 40)), y: Math.min(layer.h - 8, last.y + (last.y - prev.y || 40)) });
+      this.ui.toast('pathNodeAdded');
+      this.renderSide();
+    });
+    const delNode = host.querySelector('#path-del-node');
+    if (delNode && !delNode.disabled) delNode.addEventListener('click', () => {
+      const ok = this.store.deleteLastNode();
+      this.ui.toast(ok ? 'pathNodeRemoved' : 'pathTooFewNodes');
+      this.renderSide();
+    });
+    const closePath = host.querySelector('#path-close');
+    if (closePath && !closePath.disabled) closePath.addEventListener('click', () => {
+      const ok = this.store.closePath();
+      this.ui.toast(ok ? 'pathClosed' : 'pathTooFewNodes');
       this.renderSide();
     });
     const toSel = host.querySelector('#path-to-selection');

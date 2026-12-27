@@ -239,3 +239,6 @@ Object.assign(dict.en, {
   pathTooFewNodes: 'A path needs at least 3 nodes',
   noPath: 'No path selected'
 });
+
+Object.assign(dict.ar, { pathNodeAdded: 'اتضافت عُقدة', pathNodeRemoved: 'اتشالت عُقدة', pathClosed: 'المسار اتقفل' });
+Object.assign(dict.en, { pathNodeAdded: 'Node added', pathNodeRemoved: 'Node removed', pathClosed: 'Path closed' });
