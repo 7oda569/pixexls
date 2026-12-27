@@ -13,6 +13,7 @@ import { projectsSheet } from './sheets/projects-sheet.js';
 import { aboutSheet } from './sheets/about-sheet.js';
 import { shortcutsSheet } from './sheets/shortcuts-sheet.js';
 import { matchAction } from '../core/shortcuts.js';
+import { suggestionsFor } from './suggestions.js';
 import { filtersSheet } from './sheets/filters-sheet.js';
 import { maskSheet } from './sheets/mask-sheet.js';
 import { shapesSheet } from './sheets/shapes-sheet.js';
@@ -88,6 +89,9 @@ export class AppUI {
       if (!btn) return;
       this.store.setTool(btn.dataset.tool);
     });
+    this.bus.on('doc:changed', () => this.renderSuggestions());
+    this.bus.on('selection:changed', () => this.renderSuggestions());
+    this.bus.on('layer:selected', () => this.renderSuggestions());
     this.bus.on('tool:changed', (tool) => {
       bar.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
       this.renderOptions();
@@ -260,6 +264,24 @@ export class AppUI {
       });
       bindSlider(bar, 'opt-grid-size', (v) => { this.store.setGrid({ size: v }); });
     }
+    this.renderSuggestions();
+  }
+
+  // Contextual suggestions: chips that follow the tool and the selection.
+  renderSuggestions() {
+    const host = document.getElementById('suggest-bar');
+    if (!host || !this.store.doc) return;
+    const items = suggestionsFor(this.store);
+    if (!items.length) { host.innerHTML = ''; host.hidden = true; return; }
+    host.hidden = false;
+    host.innerHTML = `<span class="sg-label">${getLang() === 'ar' ? 'مقترح:' : 'Suggested:'}</span>` + items.map((it, i) => `
+      <button class="sg-chip" data-sg="${i}">${esc(it.label)}${it.hint ? `<span class="sg-hint">${esc(it.hint)}</span>` : ''}</button>`).join('');
+    host.querySelectorAll('[data-sg]').forEach((b) => b.addEventListener('click', () => {
+      const it = items[Number(b.dataset.sg)];
+      if (!it) return;
+      it.run();
+      this.renderSuggestions();
+    }));
   }
 
   // ---------- top bar + bus ----------

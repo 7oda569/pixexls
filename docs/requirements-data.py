@@ -162,6 +162,7 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    151: ("Contextual Tool Suggestions: شريط «مقترح» بيتغيّر حسب الأداة والتحديد وكل اقتراح بينفّذ فعل حقيقي (قواعد من حالة التطبيق، مفيش موديل AI)", "ui/suggestions.js, ui/app-ui.js", "e2e59"),
     150: ("Keyboard Shortcut Editor: تغيير أي اختصار من الشيت، حفظه محليًا، تفعيل فوري، ورجوع للافتراضي (مزامنة بين الأجهزة لسه)", "core/shortcuts.js, ui/sheets/shortcuts-sheet.js", "e2e58"),
     149: ("Command Palette: Ctrl/Cmd + K بيفتح لوحة أوامر بفلترة حية و↑↓/Enter/Esc، وكل صف فيها مربوط بأكشن حقيقي (٦٩ أمر)", "ui/shell.js (openPalette)", "e2e57"),
     77: ("Animation Engine: إطارات (إضافة/تكرار/حذف/ترتيب/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة + تصدير WebM حقيقي من الإطارات (من غير صوت، وMP4 لسه)", "core/store.js (frames/tween), engines/video-engine.js", "e2e50, e2e54, e2e55, e2e56"),

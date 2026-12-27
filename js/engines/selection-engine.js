@@ -138,6 +138,9 @@ export class SelectionEngine {
     this.active = true;
     this.mode = 'all';
     this.points = [];
+    // Bounds matter: fill / invert / crop all read them, not just the path.
+    this.bounds = { x: 0, y: 0, w: doc.width, h: doc.height };
+    this.inverted = false;
     this.rev += 1;
     return true;
   }

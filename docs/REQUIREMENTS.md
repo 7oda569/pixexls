@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 60 Verified · 7 In Progress · 383 Not Started — من 450.
+**الإجمالي:** 61 Verified · 7 In Progress · 382 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -173,7 +173,7 @@
 | 148 | Dockable Panels | Not Started |
 | 149 | Command Palette | Verified |
 | 150 | Keyboard Shortcut Editor | Verified |
-| 151 | Contextual Tool Suggestions | Not Started |
+| 151 | Contextual Tool Suggestions | Verified |
 | 152 | Interactive Tutorials | Not Started |
 | 153 | Beginner Mode | Not Started |
 | 154 | Professional Mode | Not Started |
@@ -565,6 +565,7 @@
 | 134 | Template Marketplace | Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل | `engines/templates.js, ui/sheets/templates-sheet.js` | e2e12: ٩ فحوص |
 | 149 | Command Palette: Ctrl/Cmd + K بيفتح لوحة أوامر بفلترة حية و↑↓/Enter/Esc، وكل صف فيها مربوط بأكشن حقيقي (٦٩ أمر) | ui/shell.js (openPalette) | `e2e57` |
 | 150 | Keyboard Shortcut Editor: تغيير أي اختصار من الشيت، حفظه محليًا، تفعيل فوري، ورجوع للافتراضي (مزامنة بين الأجهزة لسه) | core/shortcuts.js, ui/sheets/shortcuts-sheet.js | `e2e58` |
+| 151 | Contextual Tool Suggestions: شريط «مقترح» بيتغيّر حسب الأداة والتحديد وكل اقتراح بينفّذ فعل حقيقي (قواعد من حالة التطبيق، مفيش موديل AI) | ui/suggestions.js, ui/app-ui.js | `e2e59` |
 | 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
 | 203 | Command Architecture | Command Architecture: كل تعديل يمر بـ Store.commit | `core/store.js` | code review + e2e |
 | 211 | International Text Engine | International Text Engine (نسخة الويب): RTL + تشكيل عربي | `engines/text-engine.js` | e2e: Arabic shaping pixels |

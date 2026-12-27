@@ -739,3 +739,10 @@ body{background:var(--bg);color:var(--txt)}
 .kb-reset{color:var(--muted)}
 .kbd.capturing{border-color:#a78bfa;color:#e9e3ff;animation:kbPulse 1s ease-in-out infinite}
 @keyframes kbPulse{0%,100%{background:rgba(139,92,246,.1)}50%{background:rgba(139,92,246,.35)}}
+
+/* contextual suggestions */
+.suggest-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;border-top:1px dashed rgba(139,92,246,.22)}
+.sg-label{font-size:10.5px;color:var(--muted)}
+.sg-chip{background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.4);border-radius:999px;color:var(--txt);font-family:inherit;font-size:11px;padding:4px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sg-chip:hover{background:rgba(139,92,246,.28)}
+.sg-hint{font-size:9.5px;color:var(--muted)}
