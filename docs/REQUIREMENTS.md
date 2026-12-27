@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 40 Verified · 13 In Progress · 397 Not Started — من 450.
+**الإجمالي:** 42 Verified · 13 In Progress · 395 Not Started — من 450.
 
-> المراحل ١ و٢ (بأجزائها ب→ح) هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المراحل ١ و٢ (بأجزائها) وبداية المرحلة ٣ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -67,8 +67,8 @@
 | 52 | Grid System | Not Started |
 | 53 | Responsive Design | Not Started |
 | 54 | Design Tokens | Not Started |
-| 55 | إزالة التشويش | Not Started |
-| 56 | تحسين دقة الصور | Not Started |
+| 55 | إزالة التشويش | Verified |
+| 56 | تحسين دقة الصور | Verified |
 | 57 | استعادة الصور القديمة | Not Started |
 | 58 | تصحيح الألوان | Not Started |
 | 59 | معالجة RAW | Not Started |
@@ -540,6 +540,8 @@
 | 34 | تصدير JPG | تصدير JPG بجودة قابلة للضبط | `engines/export-engine.js` | e2e: JPG bytes |
 | 35 | تصدير SVG | تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة | `engines/svg-writer.js` | e2e4: parse + render في Chrome |
 | 36 | تصدير PDF | تصدير PDF صفحة واحدة للطباعة | `engines/pdf-writer.js` | e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة |
+| 55 | إزالة التشويش | إزالة التشويش: فلتر median ٣×٣ (بمرورين عند الشدة العالية) | `engines/filter-engine.js` | e2e11: sd 74 → 30 |
+| 56 | تحسين دقة الصور | تحسين دقة الصور: وضوح محلي (Clarity / unsharp واسع) | `engines/filter-engine.js` | e2e11: sd 30 → 54 |
 | 102 | Advanced Selection Engine | Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd) | `engines/selection-engine.js` | e2e10: ثقب مطروح + منطقة مضافة |
 | 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
@@ -580,4 +582,4 @@
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 
-الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية، ومعالجة RAW/HDR.
+تصحيح المنظور والـRAW/HDR، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية.

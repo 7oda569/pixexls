@@ -173,3 +173,6 @@ Object.assign(dict.en, { shapeLibrary: 'Shape library', shapeLibraryHint: 'Each 
 
 Object.assign(dict.ar, { selNew: 'تحديد جديد', selAdd: 'إضافة', selSub: 'طرح' });
 Object.assign(dict.en, { selNew: 'New', selAdd: 'Add', selSub: 'Subtract' });
+
+Object.assign(dict.ar, { denoise: 'تقليل التشويش', clarity: 'وضوح (Clarity)', cropDoc: 'قص المستند على التحديد', cropped: 'اتقص', noSelectionCrop: 'حدّد منطقة الأول', selectionTooSmall: 'التحديد صغير أوي' });
+Object.assign(dict.en, { denoise: 'Denoise', clarity: 'Clarity', cropDoc: 'Crop document to selection', cropped: 'Cropped', noSelectionCrop: 'Select an area first', selectionTooSmall: 'Selection is too small' });

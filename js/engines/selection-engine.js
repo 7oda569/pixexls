@@ -6,6 +6,7 @@ export class SelectionEngine {
     this.path = null;      // Path2D
     this.start = null;
     this.points = [];
+    this.bounds = null;
     this.rev = 0;
   }
 
@@ -36,6 +37,10 @@ export class SelectionEngine {
       const p = new Path2D();
       p.rect(Math.min(x0, last.x), Math.min(y0, last.y), w, h);
       this.path = this.merge(p);
+      this.bounds = {
+        x: Math.min(x0, last.x), y: Math.min(y0, last.y),
+        w, h
+      };
       return true;
     }
     if (this.mode === 'lasso' && pts.length >= 3) {
@@ -44,6 +49,12 @@ export class SelectionEngine {
       for (let i = 1; i < pts.length; i += 1) p.lineTo(pts[i].x, pts[i].y);
       p.closePath();
       this.path = this.merge(p);
+      const xs = pts.map((pt) => pt.x), ys = pts.map((pt) => pt.y);
+      this.bounds = {
+        x: Math.min(...xs), y: Math.min(...ys),
+        w: Math.max(...xs) - Math.min(...xs),
+        h: Math.max(...ys) - Math.min(...ys)
+      };
       return true;
     }
     this.clear();
@@ -71,6 +82,7 @@ export class SelectionEngine {
   }
 
   clear() {
+    this.bounds = null;
     this.active = false;
     this.mode = null;
     this.path = null;

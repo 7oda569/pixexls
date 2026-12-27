@@ -165,6 +165,15 @@ export class Store {
     layer.name = uniqueName(this.doc, name);
     addLayer(this.doc, layer);
     replayOps(layer);
+    // If the bitmap was not decoded yet, repaint as soon as it is.
+    const probe = new Image();
+    probe.onload = () => {
+      if (this.doc.layers.includes(layer)) {
+        replayOps(layer);
+        this.bus.emit('doc:changed', this.doc);
+      }
+    };
+    probe.src = src;
     this.commit('add-image');
     this.bus.emit('layer:selected', layer.id);
     return layer;
@@ -472,6 +481,49 @@ export class Store {
   setSelectCombine(mode) {
     this.selectCombine = ['new', 'add', 'subtract'].includes(mode) ? mode : 'new';
     this.bus.emit('select:combine', this.selectCombine);
+  }
+
+  // Crop the whole document down to the current selection.
+  cropToSelection() {
+    const b = this.selection.bounds;
+    if (!this.selection.active || !b) return { ok: false, reason: 'noSelectionCrop' };
+    const x0 = Math.max(0, Math.floor(b.x));
+    const y0 = Math.max(0, Math.floor(b.y));
+    const x1 = Math.min(this.doc.width, Math.ceil(b.x + b.w));
+    const y1 = Math.min(this.doc.height, Math.ceil(b.y + b.h));
+    const w = x1 - x0, h = y1 - y0;
+    if (w < 16 || h < 16) return { ok: false, reason: 'selectionTooSmall' };
+    this.doc.width = w;
+    this.doc.height = h;
+    for (const layer of this.doc.layers) {
+      layer.x = Math.round(layer.x - x0);
+      layer.y = Math.round(layer.y - y0);
+      if (layer.type === 'raster') {
+        layer.w = w;
+        layer.h = h;
+        layer.canvas = null;
+        layer.rev = (layer.rev || 0) + 1;
+        layer._adjKey = '';
+        layer._filterKey = '';
+        layer._maskKey = '';
+        if (layer.mask) layer.mask.rev = (layer.mask.rev || 0) + 1;
+        for (const op of layer.ops || []) {
+          if (Array.isArray(op.points)) {
+            for (const pt of op.points) { pt.x -= x0; pt.y -= y0; }
+          }
+          if (op.type === 'image') { op.x -= x0; op.y -= y0; }
+        }
+        replayOps(layer);
+      } else if (layer.type === 'path') {
+        layer.w = w;
+        layer.h = h;
+        for (const node of layer.nodes || []) { node.x -= x0; node.y -= y0; }
+      }
+    }
+    this.selection.clear();
+    this.commit('crop');
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true, width: w, height: h };
   }
 
   selectAll() {

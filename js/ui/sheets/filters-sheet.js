@@ -13,6 +13,8 @@ export function filtersSheet(store) {
       ${slider({ id: 'fl-glow', label: t('glow'), value: Math.round(f.glow || 0), min: 0, max: 100 })}
       ${slider({ id: 'fl-noise', label: t('noise'), value: Math.round(f.noise || 0), min: 0, max: 100 })}
       ${slider({ id: 'fl-vignette', label: t('vignette'), value: Math.round(f.vignette || 0), min: 0, max: 100 })}
+      ${slider({ id: 'fl-denoise', label: t('denoise'), value: Math.round(f.denoise || 0), min: 0, max: 100 })}
+      ${slider({ id: 'fl-clarity', label: t('clarity'), value: Math.round(f.clarity || 0), min: 0, max: 100 })}
     </div>
     <div class="group">
       <h3>${t('motionBlur')}</h3>
@@ -34,6 +36,8 @@ export function filtersSheet(store) {
     bindSlider(root, 'fl-glow', (v) => store.setFilters({ glow: v }));
     bindSlider(root, 'fl-noise', (v) => store.setFilters({ noise: v }));
     bindSlider(root, 'fl-vignette', (v) => store.setFilters({ vignette: v }));
+    bindSlider(root, 'fl-denoise', (v) => store.setFilters({ denoise: v }));
+    bindSlider(root, 'fl-clarity', (v) => store.setFilters({ clarity: v }));
     bindSlider(root, 'fl-motion', (v) => store.setFilters({ motion: v }));
     bindSlider(root, 'fl-motion-angle', (v) => store.setFilters({ motionAngle: v }));
     bindSlider(root, 'fl-gradmap', (v) => store.setFilters({ gradMap: v }));

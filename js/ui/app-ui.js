@@ -109,6 +109,7 @@ export class AppUI {
       html = `<div class="row">
         <button class="chip" id="opt-sel-all">${t('selectAll')}</button>
         <button class="chip" id="opt-sel-none">${t('deselect')}</button>
+        <button class="chip" id="opt-sel-crop">${t('cropDoc')}</button>
         ${seg({ id: 'opt-sel-combine', value: this.store.selectCombine, options: [
           { value: 'new', label: t('selNew') }, { value: 'add', label: t('selAdd') }, { value: 'subtract', label: t('selSub') }] })}
       </div>`;
@@ -167,6 +168,11 @@ export class AppUI {
       bindSeg(bar, 'opt-sel-combine', (v) => this.store.setSelectCombine(v));
       bar.querySelector('#opt-sel-all').addEventListener('click', () => this.store.selectAll());
       bar.querySelector('#opt-sel-none').addEventListener('click', () => this.store.deselect());
+      bar.querySelector('#opt-sel-crop').addEventListener('click', () => {
+        const res = this.store.cropToSelection();
+        this.toast(res.ok ? 'cropped' : (res.reason || 'noSelectionCrop'));
+        if (res.ok) this.view.setDocument(this.store.doc);
+      });
     } else if (tool === 'text') {
       bindColor(bar, 'opt-text-color', (v) => { this.store.toolSettings.text.color = v; const l = this.store.active; if (l?.type === 'text') this.store.updateLayer(l.id, { color: v }, { label: 'text-color' }); });
       const font = bar.querySelector('#opt-text-font');

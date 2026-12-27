@@ -2,10 +2,10 @@
 // Non-destructive: the parameters live on the layer and the result is cached per revision.
 import { makeCanvas } from './canvas-factory.js';
 
-export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap'];
+export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap', 'denoise', 'clarity'];
 
 export function defaultFilters() {
-  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464' };
+  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464', denoise: 0, clarity: 0 };
 }
 
 export function isIdentityFilters(f) {
@@ -140,6 +140,61 @@ function gradientMap(src, amount, fromHex, toHex) {
   return out;
 }
 
+// 3x3 median on each colour channel — kills speckle without smearing edges.
+function denoise(src, strength) {
+  const w = src.width, h = src.height;
+  const ctx = src.getContext('2d', { willReadFrequently: true });
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const copy = new Uint8ClampedArray(d);
+  const passes = strength > 66 ? 2 : 1;
+  const win = [];
+  for (let pass = 0; pass < passes; pass += 1) {
+    const srcData = pass === 0 ? copy : d.slice();
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const o = (y * w + x) * 4;
+        if (srcData[o + 3] === 0) continue;
+        for (let c = 0; c < 3; c += 1) {
+          win.length = 0;
+          for (let dy = -1; dy <= 1; dy += 1) {
+            for (let dx = -1; dx <= 1; dx += 1) {
+              const nx = x + dx, ny = y + dy;
+              if (nx < 0 || ny < 0 || nx >= w || ny >= h) { win.push(srcData[o + c]); continue; }
+              win.push(srcData[(ny * w + nx) * 4 + c]);
+            }
+          }
+          win.sort((a, b) => a - b);
+          d[o + c] = win[4];
+        }
+      }
+    }
+  }
+  const out = makeCanvas(w, h);
+  out.getContext('2d').putImageData(img, 0, 0);
+  return out;
+}
+
+// Local contrast (clarity): unsharp mask with a wide radius.
+function clarity(src, amount) {
+  const w = src.width, h = src.height;
+  const soft = blurCanvas(src, Math.max(3, Math.round(Math.max(w, h) / 220)));
+  const a = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
+  const b = soft.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
+  const da = a.data, db = b.data;
+  const k = (amount / 100) * 1.2;
+  for (let i = 0; i < da.length; i += 4) {
+    if (da[i + 3] === 0) continue;
+    for (let c = 0; c < 3; c += 1) {
+      const v = da[i + c] + k * (da[i + c] - db[i + c]);
+      da[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  const out = makeCanvas(w, h);
+  out.getContext('2d').putImageData(a, 0, 0);
+  return out;
+}
+
 export function applyFilters(srcCanvas, filters) {
   if (!srcCanvas || isIdentityFilters(filters)) return srcCanvas;
   let canvas = srcCanvas;
@@ -148,6 +203,8 @@ export function applyFilters(srcCanvas, filters) {
   if (filters.glow > 0) canvas = glow(canvas, filters.glow / 100);
   if (filters.noise > 0) canvas = grain(canvas, filters.noise / 100);
   if (filters.vignette > 0) canvas = vignette(canvas, filters.vignette / 100);
+  if (filters.denoise > 0) canvas = denoise(canvas, filters.denoise);
+  if (filters.clarity > 0) canvas = clarity(canvas, filters.clarity);
   if (filters.motion > 0) canvas = motionBlur(canvas, filters.motion / 2, filters.motionAngle || 0);
   if (filters.gradMap > 0) canvas = gradientMap(canvas, filters.gradMap, filters.gradFrom || '#1b1b3a', filters.gradTo || '#e8b464');
   return canvas;
