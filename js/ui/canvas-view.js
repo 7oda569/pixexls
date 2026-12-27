@@ -282,6 +282,8 @@ export class CanvasView {
         const hit = nodeHitTest(layer, pt, 18 / this.store.view.zoom);
         if (hit) {
           this.nodeDrag = { id: layer.id, index: hit.index, handle: hit.handle };
+          // snapshot BEFORE the drag so one undo returns the node to where it was
+          store.commit('path-node-pick', { coalesce: false });
           return;
         }
       }
@@ -514,8 +516,9 @@ export class CanvasView {
     }
 
     if (this.nodeDrag) {
+      // the moves already committed (coalesced); a second commit here would make
+      // the first undo a no-op, so the drag ends without pushing again.
       this.nodeDrag = null;
-      store.commit('path-node-move');
       this.requestRender();
       return;
     }
