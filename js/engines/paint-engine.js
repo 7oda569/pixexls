@@ -1,6 +1,6 @@
 // Paint Engine — raster layers are a replayable list of ops (non-destructive, req. 287).
 // Replaying ops rebuilds any layer bitmap, which is what makes undo cheap and safe.
-import { ensureCanvas } from './canvas-factory.js';
+import { ensureCanvas, makeCanvas, cloneCanvas } from './canvas-factory.js';
 
 const imageCache = new Map();
 const pending = new Set();
@@ -80,6 +80,93 @@ export function drawSegment(ctx, op, from, to, selectionPath) {
   ctx.restore();
 }
 
+// ---------- clone stamp / spot healing ----------
+// One soft dab that copies pixels from an offset source (clone stamp).
+function cloneDab(ctx, op, snap, x, y) {
+  const r = Math.max(1, op.size / 2);
+  const sx = x + (op.offsetX || 0);
+  const sy = y + (op.offsetY || 0);
+  const size = Math.ceil(r * 2);
+  const tmp = makeCanvas(size, size);
+  const tctx = tmp.getContext('2d');
+  tctx.drawImage(snap, sx - r, sy - r, size, size, 0, 0, size, size);
+  const hard = Math.max(0, Math.min(1, op.hardness ?? 0.7));
+  if (hard < 0.99) {
+    tctx.globalCompositeOperation = 'destination-in';
+    const g = tctx.createRadialGradient(r, r, r * hard, r, r, r);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    tctx.fillStyle = g;
+    tctx.fillRect(0, 0, size, size);
+  }
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity ?? 1));
+  ctx.drawImage(tmp, x - r, y - r);
+  ctx.restore();
+}
+
+// One soft dab filled with the average of the ring around it (spot healing).
+function healDab(ctx, op, snap, x, y) {
+  const r = Math.max(2, op.size / 2);
+  const outer = r * 1.6;
+  const sctx = snap.getContext('2d');
+  const bx = Math.max(0, Math.floor(x - outer));
+  const by = Math.max(0, Math.floor(y - outer));
+  const bw = Math.min(snap.width - bx, Math.ceil(outer * 2));
+  const bh = Math.min(snap.height - by, Math.ceil(outer * 2));
+  if (bw <= 0 || bh <= 0) return;
+  let data;
+  try { data = sctx.getImageData(bx, by, bw, bh).data; } catch { return; }
+  let rr = 0, gg = 0, bb = 0, aa = 0, n = 0;
+  for (let i = 0; i < 40; i += 1) {
+    const a = (i / 40) * Math.PI * 2;
+    const px = Math.round(x + Math.cos(a) * r * 1.25) - bx;
+    const py = Math.round(y + Math.sin(a) * r * 1.25) - by;
+    if (px < 0 || py < 0 || px >= bw || py >= bh) continue;
+    const o = (py * bw + px) * 4;
+    const alpha = data[o + 3] / 255;
+    rr += data[o] * alpha; gg += data[o + 1] * alpha; bb += data[o + 2] * alpha;
+    aa += alpha; n += 1;
+  }
+  if (!n || aa < 0.5) return;
+  const col = `rgb(${Math.round(rr / aa)}, ${Math.round(gg / aa)}, ${Math.round(bb / aa)})`;
+  const g = ctx.createRadialGradient(x, y, r * 0.15, x, y, r);
+  g.addColorStop(0, col);
+  g.addColorStop(0.7, col);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity ?? 1));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Draw every dab of a clone/heal stroke; `snap` is the layer as it looked when the stroke started.
+export function drawDab(ctx, op, snap, x, y) {
+  if (op.type === 'clone') cloneDab(ctx, op, snap, x, y);
+  else if (op.type === 'heal') healDab(ctx, op, snap, x, y);
+}
+
+export function drawDabStroke(ctx, op, snap) {
+  const pts = op.points || [];
+  const step = Math.max(1, op.size * 0.22);
+  for (let i = 0; i < pts.length; i += 1) {
+    if (i === 0) { drawDab(ctx, op, snap, pts[0].x, pts[0].y); continue; }
+    const a = pts[i - 1], b = pts[i];
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.max(1, Math.ceil(dist / step));
+    for (let k = 1; k <= steps; k += 1) {
+      drawDab(ctx, op, snap, a.x + ((b.x - a.x) * k) / steps, a.y + ((b.y - a.y) * k) / steps);
+    }
+  }
+}
+
+export function snapshotCanvas(canvas) {
+  return cloneCanvas(canvas);
+}
+
 export function replayOps(layer, { selectionPath = null } = {}) {
   const canvas = ensureCanvas(layer);
   const ctx = canvas.getContext('2d');
@@ -91,6 +178,11 @@ export function replayOps(layer, { selectionPath = null } = {}) {
   for (const op of layer.ops || []) {
     if (op.type === 'clear') {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      continue;
+    }
+    if (op.type === 'clone' || op.type === 'heal') {
+      // the source is the layer as it looked when this stroke started
+      drawDabStroke(ctx, op, cloneCanvas(canvas));
       continue;
     }
     if (op.type === 'image') {

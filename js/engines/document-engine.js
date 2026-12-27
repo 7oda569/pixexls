@@ -263,6 +263,17 @@ function sanitizeLayer(l) {
 function sanitizeOp(op) {
   if (op.type === 'image') return { type: 'image', src: String(op.src || ''), x: num(op.x, 0), y: num(op.y, 0), w: num(op.w, 0), h: num(op.h, 0) };
   if (op.type === 'clear') return { type: 'clear' };
+  if (op.type === 'clone' || op.type === 'heal') {
+    return {
+      type: op.type,
+      size: Math.min(400, Math.max(1, num(op.size, 90))),
+      hardness: Math.min(1, Math.max(0, num(op.hardness, 0.6))),
+      opacity: Math.min(1, Math.max(0, num(op.opacity, 1))),
+      offsetX: num(op.offsetX, 0),
+      offsetY: num(op.offsetY, 0),
+      points: Array.isArray(op.points) ? op.points.map((p) => ({ x: num(p.x, 0), y: num(p.y, 0) })) : []
+    };
+  }
   return {
     type: op.type === 'eraser' ? 'eraser' : 'brush',
     color: normalizeColor(op.color),

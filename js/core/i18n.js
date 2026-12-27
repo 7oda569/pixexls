@@ -194,3 +194,6 @@ Object.assign(dict.en, { newGroup: 'New group', group: 'Group', noGroup: 'No gro
 
 Object.assign(dict.ar, { layerEffects: 'تأثيرات الطبقة', dropShadow: 'ظل', outline: 'حدود', outerGlow: 'توهج خارجي', resetEffects: 'إلغاء التأثيرات', blurAmount: 'نعومة', offsetY: 'الإزاحة لتحت', width: 'العرض', effectsHint: 'التأثيرات غير مدمّرة — بتظهر في الشاشة وفي التصدير، وتقدر تشيلها في أي وقت.' });
 Object.assign(dict.en, { layerEffects: 'Layer effects', dropShadow: 'Drop shadow', outline: 'Outline', outerGlow: 'Outer glow', resetEffects: 'Clear effects', blurAmount: 'Softness', offsetY: 'Offset Y', width: 'Width', effectsHint: 'Effects are non-destructive: they show on screen and in exports, and you can remove them any time.' });
+
+Object.assign(dict.ar, { clone: 'نسخ ومعالجة', cloneStamp: 'ختم النسخ', spotHeal: 'معالجة البقع', clonePickSource: 'حدد المصدر', cloneTapSource: 'دوس على المكان اللي هتنسخ منه', cloneSource: 'المصدر', cloneNoSource: 'لسه مفيش', cloneSourceSet: 'المصدر اتحدد', clonePickSourceFirst: 'حدد المصدر الأول' });
+Object.assign(dict.en, { clone: 'Clone & heal', cloneStamp: 'Clone stamp', spotHeal: 'Spot heal', clonePickSource: 'Pick source', cloneTapSource: 'Tap the spot to copy from', cloneSource: 'Source', cloneNoSource: 'not set', cloneSourceSet: 'Source set', clonePickSourceFirst: 'Pick a source first' });

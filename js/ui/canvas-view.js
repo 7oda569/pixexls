@@ -1,8 +1,8 @@
 // CanvasView — the interactive surface: pointer input, view transform and the render loop.
 // It owns no document data; every change goes back through the Store.
 import { renderDocument, layerBounds } from '../engines/render-engine.js';
-import { drawSegment, replayOps } from '../engines/paint-engine.js';
-import { ensureCanvas } from '../engines/canvas-factory.js';
+import { drawSegment, replayOps, drawDab, snapshotCanvas } from '../engines/paint-engine.js';
+import { ensureCanvas, cloneCanvas } from '../engines/canvas-factory.js';
 import { renderMask, hasMask } from '../engines/mask-engine.js';
 import { nodeHitTest } from '../engines/path-engine.js';
 
@@ -211,6 +211,46 @@ export class CanvasView {
       return;
     }
 
+    if (tool === 'clone') {
+      const layer = store.active;
+      if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
+      if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
+      if (layer.type !== 'raster') { this.bus.emit('toast', 'selectToolFirst'); return; }
+      const cfg = store.toolSettings.clone;
+      if (store.clonePickSource) {
+        store.setCloneSource(pt.x, pt.y);
+        this.bus.emit('toast', 'cloneSourceSet');
+        this.requestRender();
+        return;
+      }
+      if (cfg.mode === 'clone' && (cfg.srcX === null || cfg.srcY === null)) {
+        store.pickCloneSource();
+        this.bus.emit('toast', 'clonePickSource');
+        return;
+      }
+      this.liveLayer = layer;
+      // rebuild the layer from its ops first, so the source pixels are the model's,
+      // not whatever the last painted frame happened to show
+      ensureCanvas(layer);
+      replayOps(layer);
+      this.liveSnapshot = snapshotCanvas(layer.canvas);
+      this.liveOp = cfg.mode === 'heal'
+        ? { type: 'heal', size: cfg.size, hardness: cfg.hardness, opacity: cfg.opacity, points: [{ x: pt.x, y: pt.y }] }
+        : {
+          type: 'clone',
+          size: cfg.size,
+          hardness: cfg.hardness,
+          opacity: cfg.opacity,
+          offsetX: cfg.srcX - pt.x,
+          offsetY: cfg.srcY - pt.y,
+          points: [{ x: pt.x, y: pt.y }]
+        };
+      const ctx = layer.canvas.getContext('2d');
+      drawDab(ctx, this.liveOp, this.liveSnapshot, pt.x, pt.y);
+      this.requestRender();
+      return;
+    }
+
     if (tool === 'select-rect' || tool === 'lasso') {
       store.selection.begin(tool === 'select-rect' ? 'rect' : 'lasso', pt, store.selectCombine || 'new');
       this.requestRender();
@@ -309,10 +349,20 @@ export class CanvasView {
     if (this.liveOp && this.liveLayer) {
       const pts = this.liveOp.points;
       const last = pts[pts.length - 1];
-      if (Math.hypot(pt.x - last.x, pt.y - last.y) < 1.2) return;
+      const isDab = this.liveOp.type === 'clone' || this.liveOp.type === 'heal';
+      if (Math.hypot(pt.x - last.x, pt.y - last.y) < (isDab ? 2 : 1.2)) return;
       pts.push({ x: pt.x, y: pt.y });
       const ctx = ensureCanvas(this.liveLayer).getContext('2d');
-      drawSegment(ctx, this.liveOp, last, { x: pt.x, y: pt.y }, store.selection.path);
+      if (isDab) {
+        const step = Math.max(2, this.liveOp.size * 0.2);
+        const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
+        const n = Math.max(1, Math.ceil(dist / step));
+        for (let k = 1; k <= n; k += 1) {
+          drawDab(ctx, this.liveOp, this.liveSnapshot, last.x + ((pt.x - last.x) * k) / n, last.y + ((pt.y - last.y) * k) / n);
+        }
+      } else {
+        drawSegment(ctx, this.liveOp, last, { x: pt.x, y: pt.y }, store.selection.path);
+      }
       this.requestRender();
       return;
     }
@@ -413,12 +463,14 @@ export class CanvasView {
     if (this.liveOp && this.liveLayer) {
       const op = this.liveOp;
       const layer = this.liveLayer;
+      const isDab = op.type === 'clone' || op.type === 'heal';
       this.liveOp = null;
       this.liveLayer = null;
+      this.liveSnapshot = null;
       if (op.points.length) {
         layer.ops.push(op);
         layer.rev = (layer.rev || 0) + 1;
-        store.commit('paint');
+        store.commit(isDab ? (op.type === 'clone' ? 'clone-stamp' : 'spot-heal') : 'paint');
       }
       this.requestRender();
       return;

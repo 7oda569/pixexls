@@ -39,8 +39,10 @@ export class Store {
       shape: { shape: 'rect', fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0, radius: 24 },
       pen: { fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0 },
       wand: { tolerance: 42, feather: 2 },
-      text: { font: 'Cairo', size: 72, color: '#ffffff', align: 'center', direction: 'rtl' }
+      text: { font: 'Cairo', size: 72, color: '#ffffff', align: 'center', direction: 'rtl' },
+      clone: { mode: 'clone', size: 90, hardness: 0.6, opacity: 1, srcX: null, srcY: null }
     };
+    this.clonePickSource = false;
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
     this.maskEditing = false;
     this.selectCombine = 'new';
@@ -134,7 +136,29 @@ export class Store {
 
   setTool(tool) {
     this.tool = tool;
+    this.clonePickSource = false;
     this.bus.emit('tool:changed', tool);
+  }
+
+  // Clone stamp: the next tap on the canvas marks the source point.
+  pickCloneSource() {
+    this.clonePickSource = true;
+    this.bus.emit('tool:changed', this.tool);
+    return true;
+  }
+
+  setCloneSource(x, y) {
+    this.toolSettings.clone.srcX = Math.round(x);
+    this.toolSettings.clone.srcY = Math.round(y);
+    this.clonePickSource = false;
+    this.bus.emit('tool:changed', this.tool);
+    return true;
+  }
+
+  setCloneMode(mode) {
+    this.toolSettings.clone.mode = mode === 'heal' ? 'heal' : 'clone';
+    this.bus.emit('tool:changed', this.tool);
+    return this.toolSettings.clone.mode;
   }
 
   setActiveLayer(id) {

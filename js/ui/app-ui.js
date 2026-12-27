@@ -21,6 +21,7 @@ import { versionsSheet } from './sheets/versions-sheet.js';
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
   { id: 'brush', icon: '<path d="M4 20c3 1 5-1 5-4 0-2-2-3-3-2"/><path d="M14 4l6 6-8 6-4-4z"/>' },
+  { id: 'clone', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>' },
   { id: 'eraser', icon: '<path d="M4 16l8-8 6 6-6 6H8z"/><path d="M10 8l6 6"/>' },
   { id: 'select-rect', icon: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"/>' },
   { id: 'lasso', icon: '<path d="M12 4c4 0 7 2.4 7 5.4 0 3-3 5.4-7 5.4-2.4 0-4.5-.8-5.8-2"/><path d="M6.5 13c-.3 1.4.3 2.6 1.5 3.2-.4 1.6-1.2 2.4-2.5 3"/>' },
@@ -119,6 +120,17 @@ export class AppUI {
         ${seg({ id: 'opt-sel-combine', value: this.store.selectCombine, options: [
           { value: 'new', label: t('selNew') }, { value: 'add', label: t('selAdd') }, { value: 'subtract', label: t('selSub') }] })}
       </div>`;
+    } else if (tool === 'clone') {
+      const cfg = s.clone;
+      const src = cfg.srcX === null ? t('cloneNoSource') : `${cfg.srcX}, ${cfg.srcY}`;
+      html = `<div class="row" style="gap:8px">
+        ${seg({ id: 'opt-clone-mode', value: cfg.mode, options: [{ value: 'clone', label: t('cloneStamp') }, { value: 'heal', label: t('spotHeal') }] })}
+        <button class="chip" id="opt-clone-src">${t('clonePickSource')}</button>
+        <span class="small-note">${t('cloneSource')}: ${src}</span>
+        <div style="min-width:110px">${slider({ id: 'opt-clone-size', label: t('size'), value: cfg.size, min: 10, max: 300 })}</div>
+        <div style="min-width:110px">${slider({ id: 'opt-clone-hard', label: t('hardness'), value: Math.round(cfg.hardness * 100), min: 0, max: 100 })}</div>
+        <div style="min-width:110px">${slider({ id: 'opt-clone-op', label: t('opacity'), value: Math.round(cfg.opacity * 100), min: 0, max: 100 })}</div>
+      </div>`;
     } else if (tool === 'text') {
       const cfg = s.text;
       html = `<div class="row" style="gap:8px">
@@ -170,6 +182,15 @@ export class AppUI {
       bindSlider(bar, 'opt-er-size', (v) => { this.store.toolSettings.eraser.size = v; });
       bindSlider(bar, 'opt-er-hard', (v) => { this.store.toolSettings.eraser.hardness = v / 100; });
       bindSlider(bar, 'opt-er-op', (v) => { this.store.toolSettings.eraser.opacity = v / 100; });
+    } else if (tool === 'clone') {
+      bindSeg(bar, 'opt-clone-mode', (v) => this.store.setCloneMode(v));
+      bar.querySelector('#opt-clone-src').addEventListener('click', () => {
+        this.store.pickCloneSource();
+        this.toast('cloneTapSource');
+      });
+      bindSlider(bar, 'opt-clone-size', (v) => { this.store.toolSettings.clone.size = v; });
+      bindSlider(bar, 'opt-clone-hard', (v) => { this.store.toolSettings.clone.hardness = v / 100; });
+      bindSlider(bar, 'opt-clone-op', (v) => { this.store.toolSettings.clone.opacity = v / 100; });
     } else if (tool === 'select-rect' || tool === 'lasso') {
       bindSeg(bar, 'opt-sel-combine', (v) => this.store.setSelectCombine(v));
       bar.querySelector('#opt-sel-all').addEventListener('click', () => this.store.selectAll());
