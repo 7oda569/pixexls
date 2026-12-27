@@ -224,3 +224,18 @@ Object.assign(dict.en, { saveProjectFile: 'Save project file', openProjectFile: 
 
 Object.assign(dict.ar, { export: 'تصدير', comingSoon: 'ده الجزء ده لسه مش مبني — قريبًا' });
 Object.assign(dict.en, { export: 'Export', comingSoon: 'This part is not built yet — coming soon' });
+
+Object.assign(dict.ar, {
+  pathFromSelection: 'اتعمل مسار من التحديد',
+  selectionFromPath: 'المسار اتحوّل لتحديد',
+  noSelection: 'مفيش تحديد — اعمل تحديد الأول',
+  pathTooFewNodes: 'المسار محتاج ٣ عُقد على الأقل',
+  noPath: 'مفيش مسار محدد'
+});
+Object.assign(dict.en, {
+  pathFromSelection: 'Path created from the selection',
+  selectionFromPath: 'Path turned into a selection',
+  noSelection: 'No selection — make one first',
+  pathTooFewNodes: 'A path needs at least 3 nodes',
+  noPath: 'No path selected'
+});

@@ -456,6 +456,10 @@ export class Shell {
           </button>
         </div>`).join('') : `<p class="small-note">${L('مفيش مسارات في المستند. ارسم مسار بأداة القلم أو حوّل شكل لمسار.', 'No paths in this document yet. Draw one with the pen tool.')}</p>`}</div>
       <button class="dock-btn" id="path-new">${L('مسار جديد (قلم)', 'New path (pen)')}</button>
+      <div class="grad-actions">
+        <button class="dock-btn" id="path-from-selection">${L('تحديد ← مسار', 'Selection → path')}</button>
+        <button class="dock-btn" id="path-to-selection" ${activeId && paths.some((p) => p.id === activeId) ? '' : 'disabled'}>${L('مسار ← تحديد', 'Path → selection')}</button>
+      </div>
       <p class="small-note">${L('المسارات دي عناصر متجه حقيقية في المستند — بتتحدّد وتتخفي وتتحذف من هنا.', 'These are real vector layers in the document — select, hide and delete them here.')}</p>
     </div>`;
     host.querySelectorAll('[data-pathrow]').forEach((row) => {
@@ -481,6 +485,18 @@ export class Shell {
     });
     const nb = host.querySelector('#path-new');
     if (nb) nb.addEventListener('click', () => { this.store.setTool('pen'); });
+    const fromSel = host.querySelector('#path-from-selection');
+    if (fromSel) fromSel.addEventListener('click', () => {
+      const r = this.store.selectionToPath();
+      this.ui.toast(r.ok ? 'pathFromSelection' : (r.reason || 'noSelection'));
+      this.renderSide();
+    });
+    const toSel = host.querySelector('#path-to-selection');
+    if (toSel && !toSel.disabled) toSel.addEventListener('click', () => {
+      const r = this.store.pathToSelection();
+      this.ui.toast(r.ok ? 'selectionFromPath' : (r.reason || 'noPath'));
+      this.renderSide();
+    });
   }
 
   // ---------- bottom panel ----------

@@ -33,7 +33,7 @@ export function pathToPath2D(layer) {
 export function drawPathLayer(ctx, layer) {
   const path = pathToPath2D(layer);
   ctx.save();
-  if (layer.closed || layer.fillEnabled !== false) {
+  if (layer.fillEnabled !== false) {
     ctx.fillStyle = layer.fill;
     ctx.fill(path);
   }

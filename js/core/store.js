@@ -18,6 +18,7 @@ import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap, drawLayer } from '../engines/render-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
+import { makeNode } from '../engines/path-engine.js';
 import { transformDocument, resizeDocument } from '../engines/transform-doc-engine.js';
 import { findLook } from '../engines/looks.js';
 import { defaultEffects } from '../engines/effects-engine.js';
@@ -930,6 +931,60 @@ export class Store {
   setSelectCombine(mode) {
     this.selectCombine = ['new', 'add', 'subtract'].includes(mode) ? mode : 'new';
     this.bus.emit('select:combine', this.selectCombine);
+  }
+
+  // ---------- selection ↔ path (req. vector workflows) ----------
+  // Turn the current selection into a real, editable vector path layer.
+  selectionToPath() {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const sel = this.selection;
+    let pts = [];
+    if (sel.active && Array.isArray(sel.points) && sel.points.length >= 3 && sel.mode !== 'rect') {
+      pts = sel.points.map((p) => ({ x: p.x, y: p.y }));
+    } else if (sel.active && sel.bounds) {
+      const b = sel.bounds;
+      pts = [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }];
+    } else if (sel.active && sel.mode === 'all') {
+      pts = [{ x: 0, y: 0 }, { x: this.doc.width, y: 0 }, { x: this.doc.width, y: this.doc.height }, { x: 0, y: this.doc.height }];
+    }
+    if (pts.length < 3) return { ok: false, reason: 'noSelection' };
+    const layer = this.addLayer('path', {
+      name: 'مسار من التحديد',
+      nodes: pts.map((p) => makeNode(p.x, p.y)),
+      closed: true,
+      strokeWidth: 2,
+      fillEnabled: false
+    });
+    this.commit('selection-to-path');
+    return { ok: true, layer, nodes: pts.length };
+  }
+
+  // Turn a vector path layer into a real selection (ants + bounds).
+  pathToSelection(layerId = null) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const id = layerId || this.doc.activeLayerId;
+    const layer = this.doc.layers.find((l) => l.id === id && l.type === 'path');
+    if (!layer) return { ok: false, reason: 'noPath' };
+    const nodes = layer.nodes || [];
+    if (nodes.length < 3) return { ok: false, reason: 'pathTooFewNodes' };
+    const path = new Path2D();
+    path.moveTo(nodes[0].x, nodes[0].y);
+    for (let i = 1; i < nodes.length; i += 1) path.lineTo(nodes[i].x, nodes[i].y);
+    path.closePath();
+    const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
+    const sel = this.selection;
+    sel.path = path;
+    sel.active = true;
+    sel.mode = 'path';
+    sel.points = nodes.map((n) => ({ x: n.x, y: n.y }));
+    sel.bounds = {
+      x: Math.min(...xs), y: Math.min(...ys),
+      w: Math.max(...xs) - Math.min(...xs),
+      h: Math.max(...ys) - Math.min(...ys)
+    };
+    sel.rev += 1;
+    this.bus.emit('selection:changed');
+    return { ok: true, nodes: nodes.length };
   }
 
   // Crop the whole document down to the current selection.
