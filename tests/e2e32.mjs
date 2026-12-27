@@ -15,7 +15,7 @@ await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
 await wait(1500);
 
 const svg = await page.evaluate(async () => {
-  const { buildSvg } = await import('/js/engines/svg-writer.js');
+  const { buildSvg } = await import(new URL('js/engines/svg-writer.js', location.href).href);
   const base = (extra = {}) => ({ name: 'grad-test', width: 200, height: 100, background: 'transparent', backgroundColor: '#ffffff', gradient: null, layers: [], ...extra });
   const shapeLayer = (grad) => ({ id: 'l1', type: 'shape', shape: 'rect', name: 'شكل', x: 10, y: 10, w: 80, h: 60, opacity: 1, blend: 'normal',
     scaleX: 1, scaleY: 1, rotation: 0, fill: '#e8b464', stroke: '#000000', strokeWidth: 0, radius: 0, visible: true, ...(grad ? { gradient: grad } : {}) });
