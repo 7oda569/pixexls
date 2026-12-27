@@ -9,6 +9,7 @@ import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
+import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
@@ -665,7 +666,9 @@ export class Shell {
           </span>
           <button class="chip" id="tl-tween" ${store.frames().length >= 2 ? '' : 'disabled'}>${L('انتقال بين إطارين', 'Tween two frames')}</button>
           <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
-          <span class="small-note">${L('تصدير فيديو مش مبني — الإطارات بس.', 'Video export is not built — frames only.')}</span>
+          <button class="chip" id="tl-video" ${store.frames().length >= 2 && videoSupported() ? '' : 'disabled'}
+            title="${videoSupported() ? L('بيسجّل الإطارات كفيديو WebM من غير صوت', 'Records the frames as a WebM video, no audio') : L('المتصفح ده مش بيدعم تسجيل الفيديو', 'This browser cannot record video')}">${L('تصدير فيديو (WebM)', 'Export video (WebM)')}</button>
+          <span class="small-note" id="tl-video-note">${videoSupported() ? L('فيديو WebM · من غير صوت', 'WebM video · no audio') : L('تسجيل الفيديو مش مدعوم في المتصفح ده', 'Video recording is not supported in this browser')}</span>
         </div>
         <div class="tl-strip">${strip}</div>
       </div>`;
@@ -723,6 +726,26 @@ export class Shell {
       const r = store.tweenFrames(from, from + 1, 4, easing, this.tweenProps);
       this.ui.toast(r.ok ? 'framesTweened' : (r.reason || 'noFrame'));
       this.renderBottom();
+    });
+    const videoBtn = host.querySelector('#tl-video');
+    if (videoBtn && !videoBtn.disabled) videoBtn.addEventListener('click', async () => {
+      const note = host.querySelector('#tl-video-note');
+      videoBtn.disabled = true;
+      if (note) note.textContent = (getLang() === 'ar') ? 'بيسجّل…' : 'Recording…';
+      const r = await exportFramesVideo(store, {
+        fps: 6,
+        scale: 1,
+        onProgress: (i, total) => { if (note) note.textContent = `${(getLang() === 'ar') ? 'بيسجّل' : 'Recording'} ${i}/${total}`; }
+      });
+      if (r.ok) {
+        downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.webm`);
+        this.ui.toast('videoExported');
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · WebM`;
+      } else {
+        this.ui.toast(r.reason === 'noVideoSupport' ? 'noVideoSupport' : (r.reason || 'needTwoFrames'));
+        if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
+      }
+      videoBtn.disabled = false;
     });
     const playBtn = host.querySelector('#tl-play');
     playBtn.addEventListener('click', () => {

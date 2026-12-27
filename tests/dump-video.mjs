@@ -1,0 +1,26 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'], userDataDir: '/tmp/pxprofile58' });
+const page = await browser.newPage();
+await page.goto('http://127.0.0.1:8453/index.html', { waitUntil: 'networkidle2' });
+await new Promise(r => setTimeout(r, 1600));
+const b64 = await page.evaluate(async () => {
+  const { store } = window.__pixexls;
+  store.doc.layers.slice().forEach((l) => store.deleteLayer(l.id));
+  const a = store.addLayer('shape');
+  store.updateLayer(a.id, { x: 60, y: 300, w: 200, h: 200, fill: '#8b5cf6' }, { coalesce: false });
+  store.addFrame(); store.addFrame();
+  store.updateLayer(a.id, { x: 400 }, { coalesce: false });
+  store.saveCurrentFrame();
+  store.addFrame();
+  store.updateLayer(a.id, { x: 800, fill: '#22d3ee' }, { coalesce: false });
+  store.saveCurrentFrame();
+  const { exportFramesVideo } = await import('/js/engines/video-engine.js');
+  const r = await exportFramesVideo(store, { fps: 6, scale: 1 });
+  const buf = new Uint8Array(await r.blob.arrayBuffer());
+  let s = ''; for (const b of buf) s += String.fromCharCode(b);
+  return { b64: btoa(s), frames: r.frames, ms: r.ms };
+});
+fs.writeFileSync('/downloads/pixexls-export-test.webm', Buffer.from(b64.b64, 'base64'));
+console.log('bytes', Buffer.from(b64.b64, 'base64').length, 'timeline frames', b64.frames, 'expected ms', b64.ms);
+await browser.close();

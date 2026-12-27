@@ -162,6 +162,7 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    77: "Animation Engine: إطارات (إضافة/تكرار/حذف/ترتيب/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة + تصدير WebM حقيقي من الإطارات (من غير صوت، وMP4 لسه)",
     275: ("Graceful Degradation: لو التخزين المحلي متعطّل، التطبيق بيفتح والرسم شغال وشريط الحالة بيقول «الحفظ فشل»", "engines/storage-engine.js (autosave), ui/app-ui.js", "e2e49"),
     117: ("Caching Architecture: كاش لكل طبقة (رسم + لون + نص + شكل + مسار) بمفتاح إصدار، وبيتبطّل لما المحتوى يتغيّر", "engines/color-engine.js, engines/text-engine.js, engines/shape-engine.js, engines/path-engine.js", "e2e48"),
     29: ("سجل التعديلات: سجل خطوة-بخطوة لكل عملية (اسم عربي + وقت + تكرار) جوه شيت الإصدارات، جانب نسخ الإصدارات الكاملة", "core/store.js (stepLog), ui/sheets/versions-sheet.js", "e2e47"),
@@ -226,7 +227,6 @@ VERIFIED = {
 }
 
 PARTIAL = {
-    77: "Animation Engine: إطارات حقيقية (إضافة/تكرار/حذف/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة (موضع/مقاس/شفافية/دوران/تحجيم/لون) — ناقص تصدير فيديو بس",
 
     80: "Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات",
     176: "Web Application (هذه النسخة)",

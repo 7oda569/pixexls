@@ -275,3 +275,6 @@ Object.assign(dict.en, { needOneProp: 'Keep at least one property animating', fr
 
 Object.assign(dict.ar, { frameMoved: 'الإطار اتحرك في الترتيب', frameEdge: 'الإطار على الطرف — مفيش مكان يتحرك فيه', shortcuts: 'الاختصارات', shortcutsHint: 'دي الاختصارات اللي شغالة فعلًا في البرنامج.' });
 Object.assign(dict.en, { frameMoved: 'Frame moved', frameEdge: 'The frame is already at the edge', shortcuts: 'Keyboard shortcuts', shortcutsHint: 'These are the shortcuts that actually work in the app.' });
+
+Object.assign(dict.ar, { videoExported: 'الفيديو اتصدّر (WebM)', noVideoSupport: 'المتصفح ده مش بيدعم تسجيل الفيديو' });
+Object.assign(dict.en, { videoExported: 'Video exported (WebM)', noVideoSupport: 'This browser cannot record video' });
