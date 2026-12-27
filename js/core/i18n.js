@@ -185,3 +185,6 @@ Object.assign(dict.en, { perspective: 'Perspective', perspHint: 'Tap Start and d
 
 Object.assign(dict.ar, { mergeDown: 'دمج لأسفل', flatten: 'تسطيح الكل', merged: 'اتدمجت', flattened: 'اتسطّحت', noLayerBelow: 'مفيش طبقة تحتها', nothingToFlatten: 'محتاج طبقتين على الأقل' });
 Object.assign(dict.en, { mergeDown: 'Merge down', flatten: 'Flatten all', merged: 'Merged', flattened: 'Flattened', noLayerBelow: 'No layer below', nothingToFlatten: 'Needs at least two layers' });
+
+Object.assign(dict.ar, { versionHistory: 'سجل الإصدارات', versionLabel: 'اسم النسخة (اختياري)', saveVersion: 'حفظ نسخة', noVersions: 'مفيش نسخ محفوظة', untitledVersion: 'نسخة بدون اسم', restore: 'استرجاع', versionSaved: 'النسخة اتحفظت', versionRestored: 'النسخة اترجعت' });
+Object.assign(dict.en, { versionHistory: 'Version history', versionLabel: 'Version name (optional)', saveVersion: 'Save version', noVersions: 'No saved versions yet', untitledVersion: 'Untitled version', restore: 'Restore', versionSaved: 'Version saved', versionRestored: 'Version restored' });

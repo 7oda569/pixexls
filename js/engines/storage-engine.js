@@ -53,6 +53,37 @@ export const storage = {
   }
 };
 
+// ---------- version history ----------
+export const versions = {
+  async save(doc, label = '') {
+    const record = {
+      id: `ver-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      docId: doc.id,
+      label: String(label || '').slice(0, 60),
+      createdAt: new Date().toISOString(),
+      width: doc.width,
+      height: doc.height,
+      layers: doc.layers.length,
+      data: modelDoc(doc)
+    };
+    await idb.versions.put(record);
+    return record;
+  },
+  async list(docId = null) {
+    const all = await idb.versions.all();
+    return all
+      .filter((v) => !docId || v.docId === docId)
+      .map(({ data, ...meta }) => meta)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  },
+  async load(id) {
+    const rec = await idb.versions.get(id);
+    if (!rec) return null;
+    return validateDocument(rec.data);
+  },
+  async remove(id) { return idb.versions.remove(id); }
+};
+
 // Debounced autosave with a status callback so the UI can show "saving/saved".
 export function createAutosave(onStatus, delay = 900) {
   let timer = null;

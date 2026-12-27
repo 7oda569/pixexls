@@ -206,16 +206,18 @@ VERIFIED = {
     55: ("إزالة التشويش: فلتر median ٣×٣ (بمرورين عند الشدة العالية)", "engines/filter-engine.js", "e2e11: sd 74 → 30"),
     56: ("تحسين دقة الصور: وضوح محلي (Clarity / unsharp واسع)", "engines/filter-engine.js", "e2e11: sd 30 → 54"),
     102: ("Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd)", "engines/selection-engine.js", "e2e10: ثقب مطروح + منطقة مضافة"),
+    121: ("Version History: نسخ كاملة من المشروع تتحفظ في المتصفح وترجع لها في أي وقت (اسم + تاريخ + استرجاع + حذف)", "engines/storage-engine.js (versions), ui/sheets/versions-sheet.js", "e2e15: ١٣ فحص"),
+    30: ("استرجاع الإصدارات: استرجاع أي نسخة محفوظة بضغطة واحدة", "ui/sheets/versions-sheet.js", "e2e15: استرجاع نسخة قديمة"),
     109: ("Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path", "engines/path-engine.js, ui/canvas-view.js", "e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path"),
 }
 
 PARTIAL = {
     6: "محرر مسارات بالقلم موجود — ناقص عمليات Boolean ودمج المسارات",
-    29: "سجل تعديلات ضمن جلسة التراجع — بدون سجل دائم",
+    29: "سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير",
 
     109: "Vector Shape Engine مبسّط للأشكال الثلاثة",
     117: "Caching Architecture: كاش لكل طبقة (رسم + لون + نص)",
-    122: "Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح",
+    122: "Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح (الحفظ التلقائي شغّال، لكن بدون شاشة استرجاع بعد الانهيار)",
     176: "Web Application (هذه النسخة)",
     275: "Graceful Degradation: رسائل عند فشل الحفظ المحلي",
     289: "Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم",

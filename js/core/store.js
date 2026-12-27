@@ -9,7 +9,7 @@ import {
   activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
-import { storage, createAutosave } from '../engines/storage-engine.js';
+import { storage, createAutosave, versions } from '../engines/storage-engine.js';
 import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf } from '../engines/export-engine.js';
 import { replayOps } from '../engines/paint-engine.js';
 import { defaultFilters } from '../engines/filter-engine.js';
@@ -683,6 +683,24 @@ export class Store {
     await storage.remove(id);
     return true;
   }
+
+  // ---------- version history ----------
+  async createVersion(label = '') {
+    if (!this.doc) return null;
+    return versions.save(this.doc, label);
+  }
+
+  async listVersions() { return versions.list(); }
+
+  async restoreVersion(id) {
+    const doc = await versions.load(id);
+    if (!doc) return false;
+    this.setDocument(doc);
+    this.autosave.schedule(this.doc);
+    return true;
+  }
+
+  async deleteVersion(id) { return versions.remove(id); }
 
   duplicateCurrent(name) {
     const copy = duplicateDocument(this.doc, name);

@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 45 Verified · 13 In Progress · 392 Not Started — من 450.
+**الإجمالي:** 47 Verified · 13 In Progress · 390 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -42,7 +42,7 @@
 | 27 | إدارة المشاريع | Verified |
 | 28 | الحفظ التلقائي | Verified |
 | 29 | سجل التعديلات | In Progress |
-| 30 | استرجاع الإصدارات | Not Started |
+| 30 | استرجاع الإصدارات | Verified |
 | 31 | استيراد الملفات | Verified |
 | 32 | تصدير PSD | Verified |
 | 33 | تصدير PNG | Verified |
@@ -143,7 +143,7 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 121 | Version History | Not Started |
+| 121 | Version History | Verified |
 | 122 | Crash Recovery | In Progress |
 | 123 | Security Sandbox | Not Started |
 | 124 | Privacy Management | Not Started |
@@ -534,6 +534,7 @@
 | 26 | دعم العربية والإنجليزية | دعم العربية والإنجليزية مع RTL كامل | `core/i18n.js` | e2e: language toggle |
 | 27 | إدارة المشاريع | إدارة المشاريع: قائمة مشاريع محفوظة وفتح وحذف | `engines/storage-engine.js, ui/sheets/projects-sheet.js` | e2e2: autosave list |
 | 28 | الحفظ التلقائي | حفظ تلقائي بعد كل تعديل (debounce) | `engines/storage-engine.js` | e2e2: saved state after idle |
+| 30 | استرجاع الإصدارات: استرجاع أي نسخة محفوظة بضغطة واحدة | ui/sheets/versions-sheet.js | `e2e15: استرجاع نسخة قديمة` |
 | 31 | استيراد الملفات | استيراد PNG/JPG/WEBP من الموبايل كطبقة | `ui/app-ui.js (handleImport)` | e2e2: image import |
 | 32 | تصدير PSD | تصدير PSD حقيقي بطبقاته (8-bit RGB + RLE + أسماء عربية unicode) | `engines/psd-writer.js` | e2e4 + فحص بنية Python: 3 طبقات، قنوات -1..2 |
 | 33 | تصدير PNG | تصدير PNG | `engines/export-engine.js` | e2e: PNG bytes |
@@ -552,6 +553,7 @@
 | 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path |
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |
+| 121 | Version History: نسخ كاملة من المشروع تتحفظ في المتصفح وترجع لها في أي وقت (اسم + تاريخ + استرجاع + حذف) | engines/storage-engine.js (versions), ui/sheets/versions-sheet.js | `e2e15: ١٣ فحص` |
 | 134 | Template Marketplace | Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل | `engines/templates.js, ui/sheets/templates-sheet.js` | e2e12: ٩ فحوص |
 | 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
 | 203 | Command Architecture | Command Architecture: كل تعديل يمر بـ Store.commit | `core/store.js` | code review + e2e |
@@ -569,10 +571,10 @@
 | # | البند | ما ينقص |
 |---|---|---|
 | 6 | محرك Vector | محرر مسارات بالقلم موجود — ناقص عمليات Boolean ودمج المسارات |
-| 29 | سجل التعديلات | سجل تعديلات ضمن جلسة التراجع — بدون سجل دائم |
+| 29 | سجل التعديلات | سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير |
 | 109 | Vector Shape Engine | Vector Shape Engine مبسّط للأشكال الثلاثة |
 | 117 | Caching Architecture | Caching Architecture: كاش لكل طبقة (رسم + لون + نص) |
-| 122 | Crash Recovery | Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح |
+| 122 | Crash Recovery | Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح (الحفظ التلقائي شغّال، لكن بدون شاشة استرجاع بعد الانهيار) |
 | 176 | Web Application | Web Application (هذه النسخة) |
 | 275 | Graceful Degradation | Graceful Degradation: رسائل عند فشل الحفظ المحلي |
 | 289 | Selective Re-rendering | Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم |
