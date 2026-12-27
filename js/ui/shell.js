@@ -578,8 +578,14 @@ export class Shell {
     const layer = this.store.active;
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
-    const layerTarget = !!layer && (layer.type === 'shape' || layer.type === 'text');
-    const hasGrad = layerTarget ? !!layer.gradient : doc.background === 'gradient';
+    const fillTarget = !!layer && (layer.type === 'shape' || layer.type === 'text');
+    // A raster layer is only a gradient target when it actually has pixels;
+    // an empty background layer would otherwise swallow the click and show nothing.
+    const rasterHasPixels = !!layer && layer.type === 'raster' && Array.isArray(layer.ops) &&
+      layer.ops.some((op) => op && op.type !== 'clear');
+    const tintTarget = rasterHasPixels;
+    const layerTarget = fillTarget || tintTarget;
+    const hasGrad = fillTarget ? !!layer.gradient : tintTarget ? !!layer.gradientTint : doc.background === 'gradient';
     const GRADS = [
       { id: 'purple', type: 'linear', angle: 90, from: '#a78bfa', to: '#7c3aed' },
       { id: 'sunset', type: 'linear', angle: 120, from: '#f59e0b', to: '#ef4444' },
@@ -603,14 +609,16 @@ export class Shell {
           <button class="dock-btn" id="grad-clear" ${hasGrad ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
         </div>
         <p class="small-note">${L('هيتطبّق على:', 'Applies to:')} <b>${esc(targetName)}</b>${
-          layerTarget ? '' : ' — ' + L('اختار شكل أو نص لو عايز التدرج عليهم', 'select a shape or text to gradient that instead')}</p>
+          fillTarget ? '' : tintTarget ? ' — ' + L('تلوين بتدرج فوق بكسلات الطبقة', 'tints the layer pixels with the gradient')
+            : ' — ' + L('اختار طبقة لو عايز التدرج عليها', 'select a layer to gradient that instead')}</p>
       </div>`;
     host.querySelectorAll('[data-grad]').forEach((b) => {
       b.addEventListener('click', () => {
         const g = GRADS.find((x) => x.id === b.dataset.grad);
         if (!g) return;
         const spec = { type: g.type, angle: g.angle ?? 0, from: g.from, to: g.to };
-        if (layerTarget) this.store.updateLayer(layer.id, { gradient: spec }, { label: 'shape-gradient', coalesce: false });
+        if (fillTarget) this.store.updateLayer(layer.id, { gradient: spec }, { label: 'shape-gradient', coalesce: false });
+        else if (tintTarget) this.store.updateLayer(layer.id, { gradientTint: { ...spec, strength: 100 } }, { label: 'raster-gradient', coalesce: false });
         else this.store.setBackgroundGradient(spec);
         this.ui.toast('lookApplied');
         this.renderBottom();
@@ -618,7 +626,8 @@ export class Shell {
     });
     const clear = host.querySelector('#grad-clear');
     if (clear) clear.addEventListener('click', () => {
-      if (layerTarget) this.store.updateLayer(layer.id, { gradient: null }, { label: 'shape-gradient', coalesce: false });
+      if (fillTarget) this.store.updateLayer(layer.id, { gradient: null }, { label: 'shape-gradient', coalesce: false });
+      else if (tintTarget) this.store.updateLayer(layer.id, { gradientTint: null }, { label: 'raster-gradient', coalesce: false });
       else this.store.setBackgroundGradient(null);
       this.renderBottom();
     });

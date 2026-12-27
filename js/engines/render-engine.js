@@ -1,7 +1,7 @@
 // Render Engine — composites layers with transforms, opacity and blend modes.
 import { ensureCanvas } from './canvas-factory.js';
 import { replayOps } from './paint-engine.js';
-import { adjustedCanvas } from './color-engine.js';
+import { adjustedCanvas, gradientTinted } from './color-engine.js';
 import { filteredCanvas } from './filter-engine.js';
 import { maskedCanvas } from './mask-engine.js';
 import { renderTextLayer } from './text-engine.js';
@@ -19,8 +19,10 @@ export function layerBitmap(layer) {
     if (!layer.canvas) replayOps(layer);
     base = ensureCanvas(layer);
   }
+  // Raster gradient tint paints over the layer's own pixels, then adjustments follow.
+  const tinted = layer.type === 'raster' ? gradientTinted(layer, base) : base;
   // Colour adjustments and filters apply to every layer type, then the layer mask.
-  const adjusted = adjustedCanvas(layer, base);
+  const adjusted = adjustedCanvas(layer, tinted);
   const filtered = filteredCanvas(layer, adjusted);
   const masked = maskedCanvas(layer, filtered);
   return applyEffects(layer, masked);

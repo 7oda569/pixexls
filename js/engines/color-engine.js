@@ -140,10 +140,43 @@ export function adjustKey(adjust) {
 // Cached per layer: repaint only when the ops revision or the adjustment changes.
 export function adjustedCanvas(layer, rawCanvas) {
   const contentKey = layer._textKey || layer._shapeKey || '';
-  const key = `${layer.rev || 0}|${contentKey}|${adjustKey(layer.adjust)}`;
+  const key = `${layer.rev || 0}|${contentKey}|${adjustKey(layer.adjust)}|${gradientTintKey(layer.gradientTint)}`;
   if (layer._adjKey === key && layer._adjCanvas) return layer._adjCanvas;
   const out = applyAdjust(rawCanvas, layer.adjust);
   layer._adjKey = key;
   layer._adjCanvas = out === rawCanvas ? null : out;
+  return out;
+}
+
+// Gradient tint for raster layers: paint the gradient only where the layer has pixels.
+export function gradientTintKey(tint) {
+  if (!tint || !tint.from || !tint.to) return 'none';
+  return JSON.stringify([tint.type, tint.angle, tint.from, tint.to, tint.strength]);
+}
+
+export function gradientTinted(layer, canvas) {
+  const tint = layer.gradientTint;
+  if (!tint || !tint.from || !tint.to || !canvas) return canvas;
+  const w = canvas.width, h = canvas.height;
+  const out = makeCanvas(w, h);
+  const ctx = out.getContext('2d');
+  ctx.drawImage(canvas, 0, 0);
+  let style;
+  if (tint.type === 'radial') {
+    style = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) / 2);
+  } else {
+    const a = ((tint.angle || 0) * Math.PI) / 180;
+    const len = Math.abs(w * Math.cos(a)) / 2 + Math.abs(h * Math.sin(a)) / 2;
+    style = ctx.createLinearGradient(w / 2 - Math.cos(a) * len, h / 2 - Math.sin(a) * len,
+      w / 2 + Math.cos(a) * len, h / 2 + Math.sin(a) * len);
+  }
+  style.addColorStop(0, tint.from);
+  style.addColorStop(1, tint.to);
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = Math.max(0, Math.min(1, (tint.strength ?? 100) / 100));
+  ctx.fillStyle = style;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
   return out;
 }
