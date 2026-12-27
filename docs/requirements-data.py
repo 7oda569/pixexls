@@ -162,6 +162,7 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    117: ("Caching Architecture: كاش لكل طبقة (رسم + لون + نص + شكل + مسار) بمفتاح إصدار، وبيتبطّل لما المحتوى يتغيّر", "engines/color-engine.js, engines/text-engine.js, engines/shape-engine.js, engines/path-engine.js", "e2e48"),
     29: ("سجل التعديلات: سجل خطوة-بخطوة لكل عملية (اسم عربي + وقت + تكرار) جوه شيت الإصدارات، جانب نسخ الإصدارات الكاملة", "core/store.js (stepLog), ui/sheets/versions-sheet.js", "e2e47"),
     343: ("Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع", "ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js", "e2e46"),
     344: ("Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة", "ui/app-ui.js (updateSaveState)", "e2e46"),
@@ -226,7 +227,6 @@ VERIFIED = {
 PARTIAL = {
 
     80: "Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات",
-    117: "Caching Architecture: كاش لكل طبقة (رسم + لون + نص)",
     176: "Web Application (هذه النسخة)",
     275: "Graceful Degradation: رسائل عند فشل الحفظ المحلي",
     289: "Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم",

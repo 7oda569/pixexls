@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 55 Verified · 9 In Progress · 386 Not Started — من 450.
+**الإجمالي:** 56 Verified · 8 In Progress · 386 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -134,7 +134,7 @@
 | 114 | Memory Architecture | Not Started |
 | 115 | Task Scheduler | Not Started |
 | 116 | Background Processing | Not Started |
-| 117 | Caching Architecture | In Progress |
+| 117 | Caching Architecture | Verified |
 | 118 | File Format Engine | Not Started |
 | 119 | Interoperability Layer | Not Started |
 | 120 | Plugin Runtime | Not Started |
@@ -558,6 +558,7 @@
 | 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path |
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |
+| 117 | Caching Architecture: كاش لكل طبقة (رسم + لون + نص + شكل + مسار) بمفتاح إصدار، وبيتبطّل لما المحتوى يتغيّر | engines/color-engine.js, engines/text-engine.js, engines/shape-engine.js, engines/path-engine.js | `e2e48` |
 | 121 | Version History: نسخ كاملة من المشروع تتحفظ في المتصفح وترجع لها في أي وقت (اسم + تاريخ + استرجاع + حذف) | engines/storage-engine.js (versions), ui/sheets/versions-sheet.js | `e2e15: ١٣ فحص` |
 | 122 | Crash Recovery: بانر استرجاع بعد إغلاق غير نظيف — استرجاع النسخة أو بداية جديدة | js/main.js (boot), css/app.css | `e2e45: بانر + استرجاع + بداية جديدة` |
 | 134 | Template Marketplace | Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل | `engines/templates.js, ui/sheets/templates-sheet.js` | e2e12: ٩ فحوص |
@@ -579,7 +580,6 @@
 | # | البند | ما ينقص |
 |---|---|---|
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
-| 117 | Caching Architecture | Caching Architecture: كاش لكل طبقة (رسم + لون + نص) |
 | 176 | Web Application | Web Application (هذه النسخة) |
 | 275 | Graceful Degradation | Graceful Degradation: رسائل عند فشل الحفظ المحلي |
 | 289 | Selective Re-rendering | Selective Re-rendering: إعادة رسم الطبقة المتغيرة فقط عند الرسم |
