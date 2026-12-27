@@ -98,7 +98,6 @@ const shape = await page.evaluate(async () => {
   store.deselect();
   store.setTool('select-rect');
   await new Promise((r) => setTimeout(r, 400));
-  const { suggestionsFor } = await import('../js/ui/suggestions.js').catch(() => ({}));
   const labels = [...document.querySelectorAll('.sg-chip')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
   return { labels, unique: new Set(labels).size === labels.length, few: labels.length <= 5 };
 });
