@@ -251,3 +251,6 @@ Object.assign(dict.en, {
   copiedSelection: 'Selection copied', cutSelectionDone: 'Selection cut', pasted: 'Pasted as a new layer',
   emptyClipboard: 'Clipboard is empty', rasterOnly: 'Cut works on raster layers only', noPixels: 'This layer has no pixels'
 });
+
+Object.assign(dict.ar, { filledSelection: 'اتعبّى التحديد', selectionToLayerDone: 'التحديد بقى طبقة جديدة' });
+Object.assign(dict.en, { filledSelection: 'Selection filled', selectionToLayerDone: 'Selection moved to a new layer' });

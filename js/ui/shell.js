@@ -127,6 +127,10 @@ export class Shell {
       deleteLayer: () => { if (store.doc.activeLayerId) store.deleteLayer(store.doc.activeLayerId); },
       selectAll: () => store.selectAll(),
       deselect: () => store.deselect(),
+      fillSelection: () => { const r = store.fillSelection({ feather: store.fillFeather || 0 }); ui.toast(r.ok ? 'filledSelection' : (r.reason || 'noSelection')); },
+      selectionToLayer: () => { const r = store.selectionToLayer(); ui.toast(r.ok ? 'selectionToLayerDone' : (r.reason || 'noSelection')); },
+      featherMore: () => { store.fillFeather = Math.min(60, (store.fillFeather || 0) + 4); ui.toast(`feather: ${store.fillFeather}px`, true); },
+      featherLess: () => { store.fillFeather = Math.max(0, (store.fillFeather || 0) - 4); ui.toast(`feather: ${store.fillFeather}px`, true); },
       cropToSelection: () => { const r = store.cropToSelection(); ui.toast(r.ok ? 'cropped' : (r.reason || 'noSelectionCrop')); if (r.ok) this.view.setDocument(store.doc); },
       addRaster: () => store.addLayer('raster'),
       addText: () => store.addLayer('text'),
@@ -217,6 +221,12 @@ export class Shell {
         { label: L('تحديد الكل', 'Select all'), run: A.selectAll },
         { label: L('إلغاء التحديد', 'Deselect'), run: A.deselect },
         { label: L('قص على التحديد', 'Crop to selection'), run: A.cropToSelection },
+        { sep: true },
+        { label: L('تعبئة التحديد باللون', 'Fill selection'), run: A.fillSelection, key: 'Shift F' },
+        { label: L('تحديد ← طبقة جديدة', 'Selection to new layer'), run: A.selectionToLayer, key: 'Ctrl J' },
+        { label: L('حواف أنعم (+4)', 'Soften edges (+4)'), run: A.featherMore },
+        { label: L('حواف أحد (+4)', 'Sharpen edges (−4)'), run: A.featherLess },
+        { sep: true },
         { label: L('عكس التحديد', 'Invert selection'), soon: true }
       ] },
       { id: 'filter', label: L('فلتر', 'Filter'), items: [

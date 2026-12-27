@@ -205,6 +205,27 @@ export function replayOps(layer, { selectionPath = null } = {}) {
       }
       continue;
     }
+    if (op.type === 'fill-region') {
+      const pts = op.points || [];
+      if (pts.length >= 3) {
+        const region = new Path2D();
+        region.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i += 1) region.lineTo(pts[i].x, pts[i].y);
+        region.closePath();
+        const tmp = makeCanvas(canvas.width, canvas.height);
+        const tctx = tmp.getContext('2d');
+        tctx.fillStyle = op.color || '#ffffff';
+        tctx.fill(region);
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity ?? 1));
+        const feather = Number(op.feather) || 0;
+        if (feather > 0 && 'filter' in ctx) ctx.filter = `blur(${feather}px)`;
+        ctx.drawImage(tmp, 0, 0);
+        ctx.restore();
+      }
+      continue;
+    }
     if (op.type === 'image') {
       const img = loadImage(op.src);
       if (img) ctx.drawImage(img, op.x || 0, op.y || 0, op.w || img.naturalWidth, op.h || img.naturalHeight);

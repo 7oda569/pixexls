@@ -974,6 +974,48 @@ export class Store {
     return { ok: true, w, h };
   }
 
+  // Fill the current selection with a colour (optionally with soft edges).
+  fillSelection({ color = null, feather = 0, opacity = 1 } = {}) {
+    const layer = this.active;
+    if (!layer || layer.type !== 'raster') return { ok: false, reason: 'rasterOnly' };
+    const pts = this.selectionPoints();
+    if (!pts) return { ok: false, reason: 'noSelection' };
+    const paint = color || this.toolSettings.brush.color || '#8b5cf6';
+    layer.ops = layer.ops || [];
+    layer.ops.push({
+      type: 'fill-region',
+      points: pts.map((p) => ({ x: p.x - layer.x, y: p.y - layer.y })),
+      color: paint,
+      feather: Math.max(0, Math.min(60, Number(feather) || 0)),
+      opacity: Math.max(0, Math.min(1, Number(opacity) || 1))
+    });
+    replayOps(layer);
+    this.commit('fill-selection', { coalesce: false });
+    return { ok: true, color: paint, feather: feather || 0 };
+  }
+
+  // Move the selected pixels onto their own new layer (keeps the source intact).
+  selectionToLayer() {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const copied = this.copySelection();
+    if (!copied.ok) return copied;
+    const clip = this.clipboard;
+    const src = clip.canvas.toDataURL('image/png');
+    const next = createRasterLayer(this.doc, { name: 'من التحديد', x: clip.x, y: clip.y, w: clip.w, h: clip.h });
+    next.ops = [{ type: 'image', src, x: 0, y: 0, w: clip.w, h: clip.h }];
+    addLayer(this.doc, next);
+    replayOps(next);
+    const probe = new Image();
+    probe.onload = () => {
+      if (this.doc.layers.includes(next)) { replayOps(next); this.bus.emit('doc:changed', this.doc); }
+    };
+    probe.src = src;
+    this.commit('selection-to-layer', { coalesce: false });
+    this.bus.emit('layer:selected', next.id);
+    return { ok: true, id: next.id, w: clip.w, h: clip.h };
+  }
+
   cutSelection() {
     const layer = this.active;
     if (!layer || layer.type !== 'raster') return { ok: false, reason: 'rasterOnly' };

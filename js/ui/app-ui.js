@@ -292,6 +292,15 @@ export class AppUI {
         const r = this.store.pasteClipboard();
         this.toast(r.ok ? 'pasted' : (r.reason || 'emptyClipboard'));
       }
+      else if (meta && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        const r = this.store.selectionToLayer();
+        this.toast(r.ok ? 'selectionToLayerDone' : (r.reason || 'noSelection'));
+      } else if (e.shiftKey && !meta && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        const r = this.store.fillSelection({ feather: this.store.fillFeather || 0 });
+        this.toast(r.ok ? 'filledSelection' : (r.reason || 'noSelection'));
+      }
       else if (e.key === '[') { this.store.toolSettings.brush.size = Math.max(1, this.store.toolSettings.brush.size - 4); this.renderOptions(); }
       else if (e.key === ']') { this.store.toolSettings.brush.size = Math.min(200, this.store.toolSettings.brush.size + 4); this.renderOptions(); }
     });
