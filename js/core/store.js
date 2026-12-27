@@ -38,6 +38,7 @@ export class Store {
     };
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
     this.maskEditing = false;
+    this.selectCombine = 'new';
     this.saveState = 'saved';
     this.lastLabel = '';
     this.lastCommitAt = 0;
@@ -468,6 +469,11 @@ export class Store {
   }
 
   // ---------- selection ----------
+  setSelectCombine(mode) {
+    this.selectCombine = ['new', 'add', 'subtract'].includes(mode) ? mode : 'new';
+    this.bus.emit('select:combine', this.selectCombine);
+  }
+
   selectAll() {
     if (!this.doc) return;
     this.selection.selectAll(this.doc);

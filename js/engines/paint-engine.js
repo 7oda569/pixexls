@@ -29,7 +29,7 @@ export function drawStroke(ctx, op, selectionPath) {
   const pts = op.points || [];
   if (!pts.length) return;
   ctx.save();
-  if (selectionPath) ctx.clip(selectionPath);
+  if (selectionPath) ctx.clip(selectionPath, 'evenodd');
   ctx.globalCompositeOperation = op.type === 'eraser' ? 'destination-out' : 'source-over';
   ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity));
   const paint = op.type === 'eraser' ? '#000000' : op.color;
@@ -62,7 +62,7 @@ export function drawStroke(ctx, op, selectionPath) {
 // Live drawing: paint only the newest segment so a finger move stays instant.
 export function drawSegment(ctx, op, from, to, selectionPath) {
   ctx.save();
-  if (selectionPath) ctx.clip(selectionPath);
+  if (selectionPath) ctx.clip(selectionPath, 'evenodd');
   ctx.globalCompositeOperation = op.type === 'eraser' ? 'destination-out' : 'source-over';
   ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity));
   const paint = op.type === 'eraser' ? '#000000' : op.color;

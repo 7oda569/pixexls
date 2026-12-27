@@ -170,3 +170,6 @@ Object.assign(dict.en, { motionBlur: 'Motion blur', angle: 'Angle', gradMap: 'Gr
 
 Object.assign(dict.ar, { shapeLibrary: 'مكتبة الأشكال', shapeLibraryHint: 'الشكل بيتضاف كمسار قابل للتعديل — حرّك نقطه زي أي مسار.', points: 'نقطة', shapeInserted: 'الشكل اتضاف' });
 Object.assign(dict.en, { shapeLibrary: 'Shape library', shapeLibraryHint: 'Each shape is an editable path — move its points like any path.', points: 'points', shapeInserted: 'Shape added' });
+
+Object.assign(dict.ar, { selNew: 'تحديد جديد', selAdd: 'إضافة', selSub: 'طرح' });
+Object.assign(dict.en, { selNew: 'New', selAdd: 'Add', selSub: 'Subtract' });

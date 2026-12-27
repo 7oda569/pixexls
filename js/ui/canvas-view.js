@@ -199,7 +199,7 @@ export class CanvasView {
     }
 
     if (tool === 'select-rect' || tool === 'lasso') {
-      store.selection.begin(tool === 'select-rect' ? 'rect' : 'lasso', pt);
+      store.selection.begin(tool === 'select-rect' ? 'rect' : 'lasso', pt, store.selectCombine || 'new');
       this.requestRender();
       return;
     }

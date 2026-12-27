@@ -44,6 +44,9 @@
 ## المرحلة ٢ز (مكتبة أشكال)
 - من القائمة → **مكتبة الأشكال**: نجمة/قلب/سهم/معيّن/سداسي/فقاعة كلام/شكل حر — كل واحد بيتضاف كمسار قابل للتعديل.
 
+## المرحلة ٢ح (تحديد متقدم)
+- تحديد جديد / **إضافة** / **طرح** من التحديد، والرسم بيتقصّ على الناتج (الثقب المطروح بيفضل نضيف).
+
 ## التشغيل محليًا
 الموقع ملفات ثابتة بدون build:
 ```bash
@@ -53,11 +56,11 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-٩٣ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+٩٩ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &
-node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs && node tests/e2e8.mjs && node tests/e2e9.mjs
+node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs && node tests/e2e8.mjs && node tests/e2e9.mjs && node tests/e2e10.mjs
 ```
 التفاصيل والصور في `TESTING.md` و`docs/STATUS.md`.
 

@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 39 Verified · 13 In Progress · 398 Not Started — من 450.
+**الإجمالي:** 40 Verified · 13 In Progress · 397 Not Started — من 450.
 
-> المراحل ١، ٢، ٢ب، ٢ج، ٢د، ٢هـ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المراحل ١ و٢ (بأجزائها ب→ح) هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -119,7 +119,7 @@
 | 99 | AI Agent Collaboration | Not Started |
 | 100 | AI Human Approval | Not Started |
 | 101 | Advanced Brush Engine | Not Started |
-| 102 | Advanced Selection Engine | Not Started |
+| 102 | Advanced Selection Engine | Verified |
 | 103 | Advanced Masking | Verified |
 | 104 | Advanced Layer System | Not Started |
 | 105 | Color Adjustment System | Verified |
@@ -540,6 +540,7 @@
 | 34 | تصدير JPG | تصدير JPG بجودة قابلة للضبط | `engines/export-engine.js` | e2e: JPG bytes |
 | 35 | تصدير SVG | تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة | `engines/svg-writer.js` | e2e4: parse + render في Chrome |
 | 36 | تصدير PDF | تصدير PDF صفحة واحدة للطباعة | `engines/pdf-writer.js` | e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة |
+| 102 | Advanced Selection Engine | Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd) | `engines/selection-engine.js` | e2e10: ثقب مطروح + منطقة مضافة |
 | 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
 | 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |

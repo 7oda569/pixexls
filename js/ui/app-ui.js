@@ -109,7 +109,8 @@ export class AppUI {
       html = `<div class="row">
         <button class="chip" id="opt-sel-all">${t('selectAll')}</button>
         <button class="chip" id="opt-sel-none">${t('deselect')}</button>
-        <span class="small-note">${t('tipPan')}</span>
+        ${seg({ id: 'opt-sel-combine', value: this.store.selectCombine, options: [
+          { value: 'new', label: t('selNew') }, { value: 'add', label: t('selAdd') }, { value: 'subtract', label: t('selSub') }] })}
       </div>`;
     } else if (tool === 'text') {
       const cfg = s.text;
@@ -163,6 +164,7 @@ export class AppUI {
       bindSlider(bar, 'opt-er-hard', (v) => { this.store.toolSettings.eraser.hardness = v / 100; });
       bindSlider(bar, 'opt-er-op', (v) => { this.store.toolSettings.eraser.opacity = v / 100; });
     } else if (tool === 'select-rect' || tool === 'lasso') {
+      bindSeg(bar, 'opt-sel-combine', (v) => this.store.setSelectCombine(v));
       bar.querySelector('#opt-sel-all').addEventListener('click', () => this.store.selectAll());
       bar.querySelector('#opt-sel-none').addEventListener('click', () => this.store.deselect());
     } else if (tool === 'text') {

@@ -11,6 +11,7 @@
 | فرشاة (حجم/صلابة/شفافية/لون) | Verified | e2e: brush stroke op |
 | ممحاة | Verified | e2e2: paint=255 → erase=0 |
 | تحديد مستطيل + حر + تحديد الكل + قص الرسم | Verified | e2e: clipped stroke · e2e2: lasso path |
+| تحديد متقدم: جديد / إضافة / طرح (even-odd) | Verified | e2e10: ثقب مطروح + منطقة مضافة |
 | نص عربي RTL + خطوط عربية + محاذاة/اتجاه | Verified | e2e: Arabic layer · e2e2: 29,475 glyph px |
 | أشكال: مستطيل/دايرة/خط | Verified | e2e: shape layer 352×235 |
 | قطارة | Verified | e2e: picks #ff0000 painted pixel |
@@ -39,4 +40,4 @@
 | حسابات/سحابة/تعاون | Not Started | — |
 | إضافات/متاجر | Not Started | — |
 
-**النتيجة:** ٩٣ فحص End-to-End ناجح من ٩٣ (Chrome، مقاس ٣٩٠×٨٤٤).
+**النتيجة:** ٩٩ فحص End-to-End ناجح من ٩٩ (Chrome، مقاس ٣٩٠×٨٤٤).

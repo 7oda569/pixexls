@@ -9,9 +9,11 @@ export class SelectionEngine {
     this.rev = 0;
   }
 
-  begin(mode, point) {
+  begin(mode, point, combine = 'new') {
     this.active = true;
     this.mode = mode;
+    this.combine = combine;
+    this.previous = this.path && combine !== 'new' ? this.path : null;
     this.start = { ...point };
     this.points = [{ ...point }];
     this.rev += 1;
@@ -33,7 +35,7 @@ export class SelectionEngine {
       if (w < 2 || h < 2) { this.clear(); return false; }
       const p = new Path2D();
       p.rect(Math.min(x0, last.x), Math.min(y0, last.y), w, h);
-      this.path = p;
+      this.path = this.merge(p);
       return true;
     }
     if (this.mode === 'lasso' && pts.length >= 3) {
@@ -41,11 +43,20 @@ export class SelectionEngine {
       p.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i += 1) p.lineTo(pts[i].x, pts[i].y);
       p.closePath();
-      this.path = p;
+      this.path = this.merge(p);
       return true;
     }
     this.clear();
     return false;
+  }
+
+  // add keeps both shapes; subtract appends the new shape and the clip uses even-odd.
+  merge(shapePath) {
+    if (!this.previous) return shapePath;
+    const combined = new Path2D();
+    combined.addPath(this.previous);
+    combined.addPath(shapePath);
+    return combined;
   }
 
   selectAll(doc) {
