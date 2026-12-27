@@ -131,6 +131,37 @@ export function layersSheet(store) {
       <div class="field"><span class="lbl">${t('blendMode')}</span>
         ${select({ id: 'layer-blend', options: BLEND_MODES.map((b) => ({ value: b, label: t(b.replace(/-([a-z])/g, (m, c) => c.toUpperCase())) || b })), value: active.blend })}
       </div>
+    </div>` : ''}
+    ${active ? `<div class="group">
+      <h3>${t('layerEffects')}</h3>
+      <div class="row wrap">
+        <button class="chip ${active.effects?.shadow?.on ? 'on' : ''}" data-fx-toggle="shadow">${t('dropShadow')}</button>
+        <button class="chip ${active.effects?.stroke?.on ? 'on' : ''}" data-fx-toggle="stroke">${t('outline')}</button>
+        <button class="chip ${active.effects?.glow?.on ? 'on' : ''}" data-fx-toggle="glow">${t('outerGlow')}</button>
+        <button class="chip" id="fx-reset">${t('resetEffects')}</button>
+      </div>
+      <div class="field"><span class="lbl">${t('dropShadow')}</span>
+        <div class="row">
+          <input type="color" id="fx-shadow-color" value="${active.effects?.shadow?.color || '#000000'}">
+          ${slider({ id: 'fx-shadow-blur', label: t('blurAmount'), value: Math.round(active.effects?.shadow?.blur ?? 18), min: 0, max: 80, step: 1 })}
+        </div>
+        ${slider({ id: 'fx-shadow-dy', label: t('offsetY'), value: Math.round(active.effects?.shadow?.dy ?? 12), min: -80, max: 80, step: 1 })}
+        ${slider({ id: 'fx-shadow-opacity', label: t('opacity'), value: Math.round((active.effects?.shadow?.opacity ?? 0.55) * 100), min: 0, max: 100, step: 1 })}
+      </div>
+      <div class="field"><span class="lbl">${t('outline')}</span>
+        <div class="row">
+          <input type="color" id="fx-stroke-color" value="${active.effects?.stroke?.color || '#ffffff'}">
+          ${slider({ id: 'fx-stroke-width', label: t('width'), value: Math.round(active.effects?.stroke?.width ?? 6), min: 1, max: 40, step: 1 })}
+        </div>
+      </div>
+      <div class="field"><span class="lbl">${t('outerGlow')}</span>
+        <div class="row">
+          <input type="color" id="fx-glow-color" value="${active.effects?.glow?.color || '#e8b464'}">
+          ${slider({ id: 'fx-glow-blur', label: t('blurAmount'), value: Math.round(active.effects?.glow?.blur ?? 22), min: 0, max: 80, step: 1 })}
+        </div>
+        ${slider({ id: 'fx-glow-opacity', label: t('opacity'), value: Math.round((active.effects?.glow?.opacity ?? 0.8) * 100), min: 0, max: 100, step: 1 })}
+      </div>
+      <p class="small-note">${t('effectsHint')}</p>
     </div>` : ''}`;
 
   function bind(root, rerender) {
@@ -246,6 +277,33 @@ export function layersSheet(store) {
         const head = root.querySelector(`.layer-group[data-gid="${active.group}"] .layer-name`);
         if (head) head.textContent = groupRename.value;
       });
+    }
+
+    if (active) {
+      root.querySelectorAll('[data-fx-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kind = btn.dataset.fxToggle;
+          const current = active.effects?.[kind]?.on === true;
+          store.setLayerEffect(active.id, kind, { on: !current });
+          rerender();
+        });
+      });
+      const bindColor = (id, kind) => {
+        const el = root.querySelector(id);
+        if (!el) return;
+        el.addEventListener('input', () => store.setLayerEffect(active.id, kind, { color: el.value }));
+      };
+      bindColor('#fx-shadow-color', 'shadow');
+      bindColor('#fx-stroke-color', 'stroke');
+      bindColor('#fx-glow-color', 'glow');
+      bindSlider(root, 'fx-shadow-blur', (v) => store.setLayerEffect(active.id, 'shadow', { blur: v }));
+      bindSlider(root, 'fx-shadow-dy', (v) => store.setLayerEffect(active.id, 'shadow', { dy: v }));
+      bindSlider(root, 'fx-shadow-opacity', (v) => store.setLayerEffect(active.id, 'shadow', { opacity: v / 100 }));
+      bindSlider(root, 'fx-stroke-width', (v) => store.setLayerEffect(active.id, 'stroke', { width: v }));
+      bindSlider(root, 'fx-glow-blur', (v) => store.setLayerEffect(active.id, 'glow', { blur: v }));
+      bindSlider(root, 'fx-glow-opacity', (v) => store.setLayerEffect(active.id, 'glow', { opacity: v / 100 }));
+      const resetFx = root.querySelector('#fx-reset');
+      if (resetFx) resetFx.addEventListener('click', () => { store.resetLayerEffects(active.id); rerender(); });
     }
 
     const mergeBtn = root.querySelector('#layer-merge');

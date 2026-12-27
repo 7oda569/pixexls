@@ -1,6 +1,7 @@
 // Layer Engine — structure only: create / add / remove / reorder / duplicate / properties.
 // Bitmaps live in the paint engine; the document engine owns serialization.
 import { makeId } from './document-engine.js';
+import { defaultEffects } from './effects-engine.js';
 
 export const BLEND_MODES = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten',
   'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion'];
@@ -23,7 +24,8 @@ function baseLayer(type, name, doc) {
     scaleY: 1,
     adjust: { ...EMPTY_ADJUST },
     group: null,
-    groupHidden: false
+    groupHidden: false,
+    effects: defaultEffects()
   };
 }
 

@@ -191,3 +191,6 @@ Object.assign(dict.en, { versionHistory: 'Version history', versionLabel: 'Versi
 
 Object.assign(dict.ar, { newGroup: 'مجموعة جديدة', group: 'المجموعة', noGroup: 'بدون مجموعة', groupName: 'اسم المجموعة', ungroup: 'فك المجموعة', collapseGroup: 'اقفل المجموعة', expandGroup: 'افتح المجموعة', groupCreated: 'اتعملت مجموعة جديدة', groupHint: 'المجموعة بتخلي الطبقات تتقفل وتتخفي وتتحرك مع بعض.' });
 Object.assign(dict.en, { newGroup: 'New group', group: 'Group', noGroup: 'No group', groupName: 'Group name', ungroup: 'Ungroup', collapseGroup: 'Collapse group', expandGroup: 'Expand group', groupCreated: 'Group created', groupHint: 'A group folds, hides and moves its layers together.' });
+
+Object.assign(dict.ar, { layerEffects: 'تأثيرات الطبقة', dropShadow: 'ظل', outline: 'حدود', outerGlow: 'توهج خارجي', resetEffects: 'إلغاء التأثيرات', blurAmount: 'نعومة', offsetY: 'الإزاحة لتحت', width: 'العرض', effectsHint: 'التأثيرات غير مدمّرة — بتظهر في الشاشة وفي التصدير، وتقدر تشيلها في أي وقت.' });
+Object.assign(dict.en, { layerEffects: 'Layer effects', dropShadow: 'Drop shadow', outline: 'Outline', outerGlow: 'Outer glow', resetEffects: 'Clear effects', blurAmount: 'Softness', offsetY: 'Offset Y', width: 'Width', effectsHint: 'Effects are non-destructive: they show on screen and in exports, and you can remove them any time.' });

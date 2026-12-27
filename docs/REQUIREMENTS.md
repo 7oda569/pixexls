@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 47 Verified · 13 In Progress · 390 Not Started — من 450.
+**الإجمالي:** 47 Verified · 14 In Progress · 389 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -97,7 +97,7 @@
 | 77 | Animation Engine | Not Started |
 | 78 | Video Editing Engine | Not Started |
 | 79 | Audio Engine | Not Started |
-| 80 | Visual Effects Engine | Not Started |
+| 80 | Visual Effects Engine | In Progress |
 | 81 | AI Orchestrator | Not Started |
 | 82 | AI Vision | Not Started |
 | 83 | AI Design Reasoning | Not Started |
@@ -572,6 +572,7 @@
 |---|---|---|
 | 6 | محرك Vector | محرر مسارات بالقلم موجود — ناقص عمليات Boolean ودمج المسارات |
 | 29 | سجل التعديلات | سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير |
+| 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
 | 109 | Vector Shape Engine | Vector Shape Engine مبسّط للأشكال الثلاثة |
 | 117 | Caching Architecture | Caching Architecture: كاش لكل طبقة (رسم + لون + نص) |
 | 122 | Crash Recovery | Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح (الحفظ التلقائي شغّال، لكن بدون شاشة استرجاع بعد الانهيار) |

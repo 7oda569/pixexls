@@ -18,6 +18,7 @@ import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap, drawLayer } from '../engines/render-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
+import { defaultEffects } from '../engines/effects-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
 import { buildFromTemplate } from '../engines/templates.js';
 import { defaultQuad, warpPerspective } from '../engines/perspective-engine.js';
@@ -299,6 +300,24 @@ export class Store {
   // ---------- layer merging ----------
   // Merge a layer into the one below it: both are rendered, then the lower layer
   // keeps a single image op with the result.
+  // ---------- layer effects ----------
+  setLayerEffect(layerId, kind, patch = {}) {
+    const layer = findLayer(this.doc, layerId);
+    if (!layer || !['shadow', 'stroke', 'glow'].includes(kind)) return false;
+    if (!layer.effects) layer.effects = { shadow: {}, stroke: {}, glow: {} };
+    layer.effects[kind] = { ...(layer.effects[kind] || {}), ...patch };
+    this.commit(`effect-${kind}`);
+    return true;
+  }
+
+  resetLayerEffects(layerId) {
+    const layer = findLayer(this.doc, layerId);
+    if (!layer) return false;
+    layer.effects = defaultEffects();
+    this.commit('effects-reset');
+    return true;
+  }
+
   // ---------- layer groups ----------
   // A group is a named folder: its layers move together, and hiding the group
   // hides every layer inside it (each layer carries the derived `groupHidden`).

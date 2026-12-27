@@ -7,6 +7,7 @@ import { maskedCanvas } from './mask-engine.js';
 import { renderTextLayer } from './text-engine.js';
 import { renderShapeLayer } from './shape-engine.js';
 import { renderPathLayer } from './path-engine.js';
+import { applyEffects } from './effects-engine.js';
 
 export function layerBitmap(layer) {
   let base;
@@ -20,7 +21,8 @@ export function layerBitmap(layer) {
   // Colour adjustments and filters apply to every layer type, then the layer mask.
   const adjusted = adjustedCanvas(layer, base);
   const filtered = filteredCanvas(layer, adjusted);
-  return maskedCanvas(layer, filtered);
+  const masked = maskedCanvas(layer, filtered);
+  return applyEffects(layer, masked);
 }
 
 export function drawLayer(ctx, layer, scale = 1) {
@@ -28,13 +30,14 @@ export function drawLayer(ctx, layer, scale = 1) {
   const bitmap = layerBitmap(layer);
   if (!bitmap) return;
   const w = layer.w, h = layer.h;
+  const pad = bitmap._effectsPad || 0;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
   ctx.globalCompositeOperation = layer.blend === 'normal' ? 'source-over' : layer.blend;
   ctx.translate(layer.x + w / 2, layer.y + h / 2);
   if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
   ctx.scale(layer.scaleX || 1, layer.scaleY || 1);
-  ctx.drawImage(bitmap, -w / 2, -h / 2, w, h);
+  ctx.drawImage(bitmap, -w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2);
   ctx.restore();
 }
 

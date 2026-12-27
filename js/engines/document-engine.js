@@ -1,6 +1,7 @@
 // Document Engine — owns the document model, presets and serialization.
 // Everything here is plain JSON so it can be saved to IndexedDB or exported (req. 215/276).
 import { cloneDoc } from '../core/clone.js';
+import { defaultEffects } from './effects-engine.js';
 
 export const DOC_VERSION = 1;
 
@@ -153,6 +154,36 @@ function sanitizeGroups(raw) {
     }));
 }
 
+export function sanitizeEffects(raw) {
+  const d = defaultEffects();
+  if (!raw || typeof raw !== 'object') return d;
+  const numOr = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+  const sh = raw.shadow || {};
+  const st = raw.stroke || {};
+  const gl = raw.glow || {};
+  return {
+    shadow: {
+      on: sh.on === true,
+      color: normalizeColor(sh.color || d.shadow.color),
+      blur: Math.min(120, Math.max(0, numOr(sh.blur, d.shadow.blur))),
+      dx: Math.min(300, Math.max(-300, numOr(sh.dx, d.shadow.dx))),
+      dy: Math.min(300, Math.max(-300, numOr(sh.dy, d.shadow.dy))),
+      opacity: Math.min(1, Math.max(0, numOr(sh.opacity, d.shadow.opacity)))
+    },
+    stroke: {
+      on: st.on === true,
+      color: normalizeColor(st.color || d.stroke.color),
+      width: Math.min(60, Math.max(1, numOr(st.width, d.stroke.width)))
+    },
+    glow: {
+      on: gl.on === true,
+      color: normalizeColor(gl.color || d.glow.color),
+      blur: Math.min(120, Math.max(0, numOr(gl.blur, d.glow.blur))),
+      opacity: Math.min(1, Math.max(0, numOr(gl.opacity, d.glow.opacity)))
+    }
+  };
+}
+
 function sanitizeLayer(l) {
   const type = ['raster', 'text', 'shape', 'path'].includes(l.type) ? l.type : 'raster';
   const layer = {
@@ -173,7 +204,8 @@ function sanitizeLayer(l) {
     filters: sanitizeFilters(l.filters),
     mask: sanitizeMask(l.mask),
     group: typeof l.group === 'string' && l.group ? l.group : null,
-    groupHidden: l.groupHidden === true
+    groupHidden: l.groupHidden === true,
+    effects: sanitizeEffects(l.effects)
   };
   if (type === 'raster') {
     layer.w = clampDim(l.w) ?? 1080;
