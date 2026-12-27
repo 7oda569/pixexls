@@ -36,7 +36,7 @@ function hasRasterOnlyEffects(layer) {
       layer.adjust.hue || layer.adjust.levels || (layer.adjust.curves && layer.adjust.curves.length > 1)));
 }
 
-function textElement(layer) {
+function textElement(layer, fillOverride) {
   const { lines, lineH } = layoutText(layer);
   const anchor = layer.align === 'left' ? 'start' : layer.align === 'right' ? 'end' : 'middle';
   const x = layer.align === 'left' ? 4 : layer.align === 'right' ? layer.w - 4 : layer.w / 2;
@@ -44,26 +44,43 @@ function textElement(layer) {
   const startY = (layer.h - totalH) / 2 + lineH / 2;
   const spans = lines.map((line, i) =>
     `<tspan x="${round(x)}" y="${round(startY + i * lineH)}">${esc(line)}</tspan>`).join('');
-  return `<text font-family="${esc(fontStack(layer.font))}" font-size="${round(layer.size)}" fill="${layer.color}" ` +
+  return `<text font-family="${esc(fontStack(layer.font))}" font-size="${round(layer.size)}" fill="${fillOverride || layer.color}" ` +
     `text-anchor="${anchor}" dominant-baseline="middle" direction="${layer.direction}" ` +
     `xml:lang="${layer.direction === 'rtl' ? 'ar' : 'en'}">${spans}</text>`;
+}
+
+function gradientFill(defs, layer, id) {
+  const g = layer.gradient;
+  if (!g || !g.from || !g.to) return null;
+  if (g.type === 'radial') {
+    defs.push(`<radialGradient id="${id}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${esc(g.from)}"/><stop offset="1" stop-color="${esc(g.to)}"/></radialGradient>`);
+  } else {
+    const a = ((g.angle || 0) * Math.PI) / 180;
+    const dx = Math.cos(a) / 2, dy = Math.sin(a) / 2;
+    const x1 = round(0.5 - dx), y1 = round(0.5 - dy), x2 = round(0.5 + dx), y2 = round(0.5 + dy);
+    defs.push(`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${esc(g.from)}"/><stop offset="1" stop-color="${esc(g.to)}"/></linearGradient>`);
+  }
+  return `url(#${id})`;
 }
 
 export function buildSvg(doc) {
   const defs = [];
   const body = [];
+  let gradSeq = 0;
   for (const layer of doc.layers) {
     if (layer.visible === false) continue;
     const tf = transformFor(layer);
     const style = styleFor(layer);
     if (layer.type === 'shape' && !hasRasterOnlyEffects(layer)) {
       const stroke = layer.strokeWidth > 0 ? ` stroke="${layer.stroke}" stroke-width="${round(layer.strokeWidth)}"` : '';
+      const grad = layer.shape === 'line' ? null : gradientFill(defs, layer, `grad${++gradSeq}`);
+      const fill = grad || layer.fill;
       if (layer.shape === 'line') {
         body.push(`<g transform="${tf}"${style}><line x1="0" y1="${round(layer.h / 2)}" x2="${round(layer.w)}" y2="${round(layer.h / 2)}" stroke="${layer.fill}" stroke-width="${round(Math.max(1, layer.strokeWidth || 4))}"/></g>`);
       } else if (layer.shape === 'ellipse') {
-        body.push(`<g transform="${tf}"${style}><ellipse cx="${round(layer.w / 2)}" cy="${round(layer.h / 2)}" rx="${round(layer.w / 2)}" ry="${round(layer.h / 2)}" fill="${layer.fill}"${stroke}/></g>`);
+        body.push(`<g transform="${tf}"${style}><ellipse cx="${round(layer.w / 2)}" cy="${round(layer.h / 2)}" rx="${round(layer.w / 2)}" ry="${round(layer.h / 2)}" fill="${fill}"${stroke}/></g>`);
       } else {
-        body.push(`<g transform="${tf}"${style}><rect x="0" y="0" width="${round(layer.w)}" height="${round(layer.h)}" rx="${round(layer.radius || 0)}" fill="${layer.fill}"${stroke}/></g>`);
+        body.push(`<g transform="${tf}"${style}><rect x="0" y="0" width="${round(layer.w)}" height="${round(layer.h)}" rx="${round(layer.radius || 0)}" fill="${fill}"${stroke}/></g>`);
       }
       continue;
     }
@@ -77,7 +94,8 @@ export function buildSvg(doc) {
       continue;
     }
     if (layer.type === 'text' && !hasRasterOnlyEffects(layer)) {
-      body.push(`<g transform="${tf}"${style}>${textElement(layer)}</g>`);
+      const textGrad = gradientFill(defs, layer, `grad${++gradSeq}`);
+      body.push(`<g transform="${tf}"${style}>${textElement(layer, textGrad)}</g>`);
       continue;
     }
     // everything else: embed the rendered layer as PNG
@@ -86,9 +104,21 @@ export function buildSvg(doc) {
     const png = bitmap.toDataURL('image/png');
     body.push(`<g transform="${tf}"${style}><image x="0" y="0" width="${round(layer.w)}" height="${round(layer.h)}" href="${png}" preserveAspectRatio="none"/></g>`);
   }
-  const bg = doc.background === 'color'
-    ? `<rect x="0" y="0" width="${doc.width}" height="${doc.height}" fill="${doc.backgroundColor}"/>`
-    : '';
+  let bg = '';
+  if (doc.background === 'color') {
+    bg = `<rect x="0" y="0" width="${doc.width}" height="${doc.height}" fill="${doc.backgroundColor}"/>`;
+  } else if (doc.background === 'gradient' && doc.gradient && doc.gradient.from && doc.gradient.to) {
+    const gid = 'bgGrad';
+    const g = doc.gradient;
+    if (g.type === 'radial') {
+      defs.push(`<radialGradient id="${gid}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${esc(g.from)}"/><stop offset="1" stop-color="${esc(g.to)}"/></radialGradient>`);
+    } else {
+      const a = ((g.angle || 0) * Math.PI) / 180;
+      const dx = Math.cos(a) / 2, dy = Math.sin(a) / 2;
+      defs.push(`<linearGradient id="${gid}" x1="${round(0.5 - dx)}" y1="${round(0.5 - dy)}" x2="${round(0.5 + dx)}" y2="${round(0.5 + dy)}"><stop offset="0" stop-color="${esc(g.from)}"/><stop offset="1" stop-color="${esc(g.to)}"/></linearGradient>`);
+    }
+    bg = `<rect x="0" y="0" width="${doc.width}" height="${doc.height}" fill="url(#${gid})"/>`;
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${doc.width}" height="${doc.height}" viewBox="0 0 ${doc.width} ${doc.height}">
 <title>${esc(doc.name)}</title>
