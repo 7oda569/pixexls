@@ -933,6 +933,17 @@ export class Store {
     this.bus.emit('select:combine', this.selectCombine);
   }
 
+  // Grow or shrink the current selection by N pixels.
+  expandSelection(delta) {
+    const sel = this.selection;
+    if (!sel.active) return { ok: false, reason: 'noSelection' };
+    const ok = sel.expand(Number(delta) || 0);
+    if (!ok) return { ok: false, reason: 'selectionTooSmall' };
+    this.bus.emit('selection:changed');
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, delta: Number(delta) || 0 };
+  }
+
   // Invert the current selection (everything outside it becomes selected).
   invertSelection() {
     const sel = this.selection;

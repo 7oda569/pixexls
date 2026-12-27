@@ -1,4 +1,11 @@
 // Selection Engine — rectangle + freehand lasso, stored as a Path2D in document space.
+
+// Outward normal of the edge a->b (90° clockwise), used to grow/shrink a polygon.
+function norm(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return { x: dy / len, y: -dx / len };
+}
 export class SelectionEngine {
   constructor() {
     this.active = false;
@@ -69,6 +76,59 @@ export class SelectionEngine {
     combined.addPath(this.previous);
     combined.addPath(shapePath);
     return combined;
+  }
+
+
+  // Grow (delta > 0) or shrink (delta < 0) the selection. Rect selections grow by
+  // their bounds; polygon selections move every vertex along its outward bisector.
+  expand(delta) {
+    if (!this.active) return false;
+    const d = Number(delta) || 0;
+    if (!d) return true;
+    if (this.mode === 'rect' && this.bounds) {
+      const b = this.bounds;
+      const nb = {
+        x: b.x - d, y: b.y - d,
+        w: Math.max(2, b.w + d * 2), h: Math.max(2, b.h + d * 2)
+      };
+      this.bounds = nb;
+      this.points = [
+        { x: nb.x, y: nb.y }, { x: nb.x + nb.w, y: nb.y },
+        { x: nb.x + nb.w, y: nb.y + nb.h }, { x: nb.x, y: nb.y + nb.h }
+      ];
+      const p = new Path2D();
+      p.rect(nb.x, nb.y, nb.w, nb.h);
+      this.path = p;
+      this.rev += 1;
+      return true;
+    }
+    const pts = this.points || [];
+    if (pts.length < 3) return false;
+    let area = 0;
+    for (let i = 0; i < pts.length; i += 1) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      area += a.x * b.y - b.x * a.y;
+    }
+    const sign = area >= 0 ? 1 : -1;
+    const moved = pts.map((pt, i) => {
+      const prev = pts[(i - 1 + pts.length) % pts.length];
+      const next = pts[(i + 1) % pts.length];
+      const n1 = norm(prev, pt), n2 = norm(pt, next);
+      let nx = (n1.x + n2.x) / 2, ny = (n1.y + n2.y) / 2;
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len; ny /= len;
+      return { x: pt.x + nx * d * sign, y: pt.y + ny * d * sign };
+    });
+    this.points = moved;
+    const p = new Path2D();
+    p.moveTo(moved[0].x, moved[0].y);
+    for (let i = 1; i < moved.length; i += 1) p.lineTo(moved[i].x, moved[i].y);
+    p.closePath();
+    this.path = p;
+    const xs = moved.map((q) => q.x), ys = moved.map((q) => q.y);
+    this.bounds = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    this.rev += 1;
+    return true;
   }
 
   selectAll(doc) {
