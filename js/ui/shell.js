@@ -8,6 +8,7 @@ import { esc } from './ui-kit.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
+import { validateDocument } from '../engines/document-engine.js';
 
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
@@ -635,6 +636,7 @@ export class Shell {
     const active = store.activeFrame ?? 0;
     const strip = store.frames().map((f, i) => `
       <button class="tl-frame ${i === active ? 'active' : ''}" data-frame="${i}" title="${esc(f.name)}">
+        <canvas class="tl-thumb" width="72" height="54" data-thumb="${i}"></canvas>
         <span class="tl-frame-no">${i + 1}</span>
         <span class="tl-frame-name">${esc(f.name)}</span>
       </button>`).join('');
@@ -657,6 +659,7 @@ export class Shell {
         </div>
         <div class="tl-strip">${strip}</div>
       </div>`;
+    this.drawFrameThumbs(host);
     host.querySelectorAll('[data-frame]').forEach((b) => b.addEventListener('click', () => {
       const r = store.applyFrame(Number(b.dataset.frame));
       if (r.ok) { this.ui.toast('frameApplied'); this.renderBottom(); }
@@ -713,6 +716,26 @@ export class Shell {
     });
   }
 
+
+
+  // Real previews for the timeline: each frame's saved state rendered small.
+  drawFrameThumbs(host) {
+    const frames = this.store.frames();
+    host.querySelectorAll('[data-thumb]').forEach((cv) => {
+      const frame = frames[Number(cv.dataset.thumb)];
+      if (!frame || !frame.snap) return;
+      let doc = null;
+      try { doc = validateDocument(JSON.parse(JSON.stringify(frame.snap))); } catch (err) { return; }
+      if (!doc) return;
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const s = Math.min(cv.width / doc.width, cv.height / doc.height);
+      ctx.save();
+      ctx.translate((cv.width - doc.width * s) / 2, (cv.height - doc.height * s) / 2);
+      renderDocument(doc, ctx, { scale: s });
+      ctx.restore();
+    });
+  }
 
   // ---------- gradients (real fills on shapes, text and the document background) ----------
   renderGradients(host) {

@@ -82,6 +82,13 @@ await page.screenshot({ path: '/workspace/pixexls/tests/shots/550-timeline.png' 
 await wait(2600);
 const stopped = await page.evaluate(() => document.querySelector('#tl-play')?.textContent.trim() || '');
 check('التشغيل بيقف لوحده بعد الدورة', /تشغيل/.test(stopped), stopped);
+// each frame shows a real preview thumbnail
+const thumbs = await page.evaluate(() => [...document.querySelectorAll('.tl-thumb')].map((cv) => {
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 30) n++;
+  return n;
+}));
+check('كل إطار ليه معاينة حقيقية (مش مربع فاضي)', thumbs.length >= 2 && thumbs.every((n) => n > 20), thumbs.join(','));
 check('مفيش أخطاء كونسول', errors.length === 0, errors.slice(0, 2).join(' | '));
 await browser.close();
 

@@ -192,4 +192,4 @@ node --input-type=module -e "import('./js/engines/document-engine.js').then(m=>c
 
 ## المرحلة ٦ز — حفظ الإطارات
 `tests/e2e53.mjs` (٥ فحص): الإطارات بعد modelDoc/validateDocument · حالة كل إطار · الحجم · سلامة المستند.
-المجموع بقى **٥٣ مجموعة · ٥٠٩/٥٠٩ فحص**.
+المجموع بقى **٥٣ مجموعة · ٥١٠/٥١٠ فحص** (e2e50 بقى ١٢).
