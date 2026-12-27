@@ -17,6 +17,7 @@ import { shapesSheet } from './sheets/shapes-sheet.js';
 import { templatesSheet } from './sheets/templates-sheet.js';
 import { perspectiveSheet } from './sheets/perspective-sheet.js';
 import { versionsSheet } from './sheets/versions-sheet.js';
+import { exportSheet } from './sheets/export-sheet.js';
 
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
@@ -364,6 +365,7 @@ export class AppUI {
       case 'templates': return templatesSheet(this.store, { onLoad: () => this.closeSheet() });
       case 'perspective': return perspectiveSheet(this.store);
       case 'versions': return versionsSheet(this.store);
+      case 'export': return exportSheet(this.store, handlers);
       case 'about': return aboutSheet();
       case 'menu':
       default:

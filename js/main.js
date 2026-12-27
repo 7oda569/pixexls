@@ -3,6 +3,7 @@ import { EventBus } from './core/eventbus.js';
 import { Store } from './core/store.js';
 import { CanvasView } from './ui/canvas-view.js';
 import { AppUI } from './ui/app-ui.js';
+import { Shell } from './ui/shell.js';
 import { setLang, getLang, onLangChange } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
@@ -31,7 +32,10 @@ const els = {
   zoomIn: document.getElementById('btn-zoom-in'),
   zoomOut: document.getElementById('btn-zoom-out'),
   zoomFit: document.getElementById('btn-zoom-fit'),
-  docBadge: document.getElementById('doc-badge')
+  docBadge: document.getElementById('doc-badge'),
+  menus: document.getElementById('menubar-menus'),
+  sideBody: document.getElementById('side-body'),
+  bottomBody: document.getElementById('bottom-body')
 };
 
 const bus = new EventBus();
@@ -54,6 +58,7 @@ onLangChange((lang) => {
 });
 
 const ui = new AppUI({ store, bus, view, els });
+const shell = new Shell({ store, bus, ui, view, els });
 
 els.zoomIn.addEventListener('click', () => view.zoomAt(1.25));
 els.zoomOut.addEventListener('click', () => view.zoomAt(0.8));
@@ -78,12 +83,15 @@ async function boot() {
   }
   els.docName.value = store.doc.name;
   ui.refreshAll();
+  shell.renderSide();
+  shell.renderBottom();
+  shell.updateStatus();
   requestAnimationFrame(() => {
     view.setDocument(store.doc);
     view.fit();
     ui.updateZoomLabel();
   });
-  window.__pixexls = { store, bus, view, ui };
+  window.__pixexls = { store, bus, view, ui, shell };
 }
 
 boot().catch((err) => {

@@ -3,52 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#141210">
-<meta name="description" content="Pixexls — محرر تصميم حقيقي يفتح من المتصفح على الموبايل. المرحلة ١: نواة المحرر.">
+<meta name="theme-color" content="#0d0a14">
+<meta name="description" content="Pixexls — محرر تصميم حقيقي يفتح من المتصفح على الموبايل والكمبيوتر.">
 <title>Pixexls</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Tajawal:wght@400;700&family=Almarai:wght@400;700&family=Amiri&family=Reem+Kufi&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8b464'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23231a10'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238b5cf6'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EP%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="app">
-  <header class="topbar">
-    <button id="btn-menu" class="icon-btn" data-i18n-title="menu" title="القائمة">
+<div id="app" class="app-shell">
+
+  <!-- ============ menu bar ============ -->
+  <header class="menubar">
+    <button id="btn-menu" class="icon-btn ghost only-mobile" data-i18n-title="menu" title="القائمة">
       <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <div class="brand">
       <span class="brand-mark">P</span>
-      <input id="doc-name" class="doc-name" value="Untitled" spellcheck="false" aria-label="اسم المستند">
+      <span class="brand-name">Pixexls</span>
     </div>
-    <div class="top-actions">
+    <nav class="menubar-menus" id="menubar-menus" aria-label="menus"></nav>
+    <div class="menubar-search only-desktop">
+      <svg viewBox="0 0 24 24" class="search-icon"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="cmd-search" type="search" placeholder="ابحث عن أداة أو أمر…" aria-label="search">
+      <span class="kbd">Ctrl K</span>
+    </div>
+    <div class="menubar-actions">
       <span id="save-state" class="save-state" data-i18n-title="savedHint"></span>
       <button id="btn-lang" class="text-btn" title="Language">EN</button>
-      <button id="btn-undo" class="icon-btn" data-i18n-title="undo" title="تراجع">
-        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12H8"/></svg>
+      <button id="btn-share" class="text-btn share-btn" disabled title="قريبًا">مشاركة · قريبًا</button>
+      <button id="btn-export" class="btn-export" title="تصدير">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+        <span>تصدير</span>
       </button>
-      <button id="btn-redo" class="icon-btn" data-i18n-title="redo" title="إعادة">
-        <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h5"/></svg>
-      </button>
+      <div class="win-controls only-desktop" aria-hidden="true">
+        <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+      </div>
     </div>
   </header>
 
-  <main class="stage" id="stage">
-    <div class="canvas-wrap" id="canvas-wrap">
-      <canvas id="view" class="view-canvas"></canvas>
-      <canvas id="overlay" class="overlay-canvas"></canvas>
-    </div>
-    <div class="zoom-bar">
-      <button id="btn-zoom-out" class="icon-btn small" title="-">−</button>
-      <button id="btn-zoom-fit" class="text-btn small" id="zoom-label">100%</button>
-      <button id="btn-zoom-in" class="icon-btn small" title="+">+</button>
-    </div>
-    <div class="doc-badge" id="doc-badge"></div>
-  </main>
+  <!-- ============ tool strip ============ -->
+  <div class="toolstrip">
+    <button class="strip-btn" id="strip-open" title="فتح صورة">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </button>
+    <button class="strip-btn" id="strip-save" title="حفظ">
+      <svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3"/><rect x="8" y="13" width="8" height="6"/></svg>
+    </button>
+    <span class="strip-sep"></span>
+    <button class="strip-btn" id="btn-undo" data-i18n-title="undo" title="تراجع">
+      <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12H8"/></svg>
+    </button>
+    <button class="strip-btn" id="btn-redo" data-i18n-title="redo" title="إعادة">
+      <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h5"/></svg>
+    </button>
+    <span class="strip-sep"></span>
+    <button class="strip-btn" id="strip-transform" title="تحويل">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+    <button class="strip-btn" id="strip-crop" title="قص على التحديد">
+      <svg viewBox="0 0 24 24"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg>
+    </button>
+    <button class="strip-btn" id="strip-versions" title="سجل الإصدارات">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+    </button>
+    <span class="grow"></span>
+    <button class="strip-btn" id="strip-zoom-out" title="تصغير">−</button>
+    <button class="strip-btn wide" id="btn-zoom-fit" title="ملاءمة">100%</button>
+    <button class="strip-btn" id="strip-zoom-in" title="تكبير">+</button>
+  </div>
 
-  <div id="options-bar" class="options-bar"></div>
-  <nav class="toolbar" id="toolbar" aria-label="tools"></nav>
+  <!-- ============ workspace ============ -->
+  <div class="workspace">
+
+    <nav class="toolrail" id="toolbar" aria-label="tools"></nav>
+
+    <section class="center">
+      <div class="doc-tabs">
+        <div class="doc-tab active">
+          <span class="doc-dot"></span>
+          <input id="doc-name" class="doc-name" value="Untitled" spellcheck="false" aria-label="اسم المستند">
+          <span class="doc-tab-close" data-soon="close-tab" title="إغلاق">×</span>
+        </div>
+        <button class="doc-tab-add" id="doc-tab-add" title="مستند جديد">+</button>
+      </div>
+
+      <main class="stage" id="stage">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="view" class="view-canvas"></canvas>
+          <canvas id="overlay" class="overlay-canvas"></canvas>
+        </div>
+        <div class="zoom-bar">
+          <button id="btn-zoom-out" class="icon-btn small" title="-">−</button>
+          <button id="btn-zoom-fit-2" class="text-btn small" title="ملاءمة">100%</button>
+          <button id="btn-zoom-in" class="icon-btn small" title="+">+</button>
+        </div>
+        <div class="doc-badge" id="doc-badge"></div>
+      </main>
+
+      <div id="options-bar" class="options-bar"></div>
+
+      <div class="bottom-panel only-desktop" id="bottom-panel">
+        <div class="panel-tabs" id="bottom-tabs">
+          <button class="ptab active" data-btab="properties">الخصائص</button>
+          <button class="ptab" data-btab="color">اللون</button>
+          <button class="ptab" data-btab="swatches">العينات</button>
+          <button class="ptab" data-btab="timeline">الخط الزمني</button>
+        </div>
+        <div class="bottom-body" id="bottom-body"></div>
+      </div>
+    </section>
+
+    <aside class="sidepanel only-desktop" id="sidepanel">
+      <div class="panel-tabs" id="side-tabs">
+        <button class="ptab active" data-stab="layers">الطبقات</button>
+        <button class="ptab" data-stab="channels" data-soon="channels">القنوات</button>
+        <button class="ptab" data-stab="paths" data-soon="paths">المسارات</button>
+      </div>
+      <div class="side-body" id="side-body"></div>
+    </aside>
+
+    <aside class="aipanel only-desktop" id="aipanel">
+      <div class="aipanel-head">
+        <span class="ai-badge">AI</span>
+        <span>مساعد الذكاء الاصطناعي</span>
+        <span class="soon-pill">قريبًا</span>
+      </div>
+      <div class="ai-body" id="ai-body"></div>
+      <div class="ai-input">
+        <input id="ai-input" type="text" placeholder="مساعد الذكاء الاصطناعي هيوصلك قريبًا" disabled>
+        <button class="ai-send" id="ai-send" disabled>➤</button>
+      </div>
+      <div class="quick-tools">
+        <div class="qt-title">أدوات سريعة</div>
+        <div class="qt-grid" id="quick-tools"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ============ status bar ============ -->
+  <footer class="statusbar">
+    <span class="status-dot" id="status-dot"></span>
+    <span id="status-text">جاهز</span>
+    <span class="status-sep"></span>
+    <span class="status-meta">Pixexls v1.0</span>
+    <span class="status-sep"></span>
+    <span class="status-meta" id="status-size">1080 × 1080</span>
+    <span class="grow"></span>
+    <span class="status-meta" id="status-zoom-label">100%</span>
+    <input type="range" id="status-zoom" class="zoom-slider" min="10" max="400" value="100" aria-label="zoom">
+  </footer>
 
   <div id="sheet" class="sheet" hidden>
     <div class="sheet-head">

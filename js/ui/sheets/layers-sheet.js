@@ -18,7 +18,7 @@ function thumbFor(layer) {
   } catch { return ''; }
 }
 
-export function layersSheet(store) {
+export function layersSheet(store, { compact = false } = {}) {
   const doc = store.doc;
   const active = store.active;
   const groups = doc.groups || [];
@@ -94,7 +94,7 @@ export function layersSheet(store) {
     return out;
   })();
 
-  const html = `<div class="group">
+  const html = `${compact ? '' : `<div class="group">
       <div class="row wrap">
         <button class="chip" data-add="raster">${t('addRaster')}</button>
         <button class="chip" data-add="text">${t('addText')}</button>
@@ -106,7 +106,7 @@ export function layersSheet(store) {
         <button class="chip" id="layer-group-new">${t('newGroup')}</button>
         <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi">${t('multiSelect')}</button>
       </div>
-    </div>
+    </div>`}
     <div class="group">
       <input type="text" id="layer-search" class="grow" placeholder="${t('searchLayers')}" value="${esc(filter.query || '')}">
       <div class="row wrap" style="margin-top:8px">
@@ -132,7 +132,7 @@ export function layersSheet(store) {
       </div>
       <p class="small-note">${t('alignHint')}</p>
     </div>` : `<div class="group"><div class="row wrap"><button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button></div></div>`}
-    ${active && active.ops?.some((o) => o.type === 'image') ? `<div class="group">
+    ${!compact && active && active.ops?.some((o) => o.type === 'image') ? `<div class="group">
       <h3>${t('smartObject')}</h3>
       <div class="row wrap">
         ${active.smartId
@@ -144,7 +144,7 @@ export function layersSheet(store) {
       </div>
       <p class="small-note">${t('smartHint')}</p>
     </div>` : ''}
-    ${active ? `<div class="group">
+    ${!compact && active ? `<div class="group">
       <div class="field"><span class="lbl">${t('group')}</span>
         ${select({
           id: 'layer-group',
@@ -161,7 +161,7 @@ export function layersSheet(store) {
         ${select({ id: 'layer-blend', options: BLEND_MODES.map((b) => ({ value: b, label: t(b.replace(/-([a-z])/g, (m, c) => c.toUpperCase())) || b })), value: active.blend })}
       </div>
     </div>` : ''}
-    ${active ? `<div class="group">
+    ${!compact && active ? `<div class="group">
       <h3>${t('layerEffects')}</h3>
       <div class="row wrap">
         <button class="chip ${active.effects?.shadow?.on ? 'on' : ''}" data-fx-toggle="shadow">${t('dropShadow')}</button>

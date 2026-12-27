@@ -1,0 +1,474 @@
+// Shell — the desktop workspace chrome from the mockup: menu bar, tool strip,
+// docked panels (layers / properties / colour), quick tools, status bar.
+// Everything here calls real actions; anything not built yet is disabled and
+// labelled «قريبًا» so no button ever looks alive while doing nothing.
+import { t, getLang, onLangChange } from '../core/i18n.js';
+import { layersSheet } from './sheets/layers-sheet.js';
+import { esc } from './ui-kit.js';
+
+const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
+  '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
+  '#1f2937', '#111827', '#78350f', '#f5f5f4'];
+
+const ICONS = {
+  removeBg: '<path d="M4 20h16"/><path d="M12 4v10"/><path d="M8 10l4 4 4-4"/>',
+  enhance: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',
+  generate: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l4-4 4 4 3-3 4 4"/>',
+  vector: '<path d="M5 19L17 7"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="3" y="16" width="6" height="6" rx="1"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  video: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
+  text: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
+};
+
+export class Shell {
+  constructor({ store, bus, ui, view, els }) {
+    this.store = store;
+    this.bus = bus;
+    this.ui = ui;
+    this.view = view;
+    this.els = els;
+    this.openMenu = null;
+    this.docked = { side: 'layers', bottom: 'properties' };
+    this.mount();
+  }
+
+  isDesktop() {
+    return window.matchMedia('(min-width: 981px)').matches;
+  }
+
+  mount() {
+    this.desktop = this.isDesktop();
+    window.addEventListener('resize', () => {
+      const now = this.isDesktop();
+      if (now !== this.desktop) { this.desktop = now; this.renderSide(); this.renderBottom(); }
+    });
+    this.buildMenus();
+    this.bindStrip();
+    this.buildQuickTools();
+    this.bindBottomTabs();
+    this.bindSideTabs();
+    this.bindStatus();
+    this.bindSearch();
+    this.renderSide();
+    this.renderBottom();
+    this.bus.on('doc:changed', () => { this.renderSide(); this.renderBottom(); this.updateStatus(); });
+    this.bus.on('layer:selected', () => { this.renderSide(); this.renderBottom(); });
+    this.bus.on('layers:filter', () => this.renderSide());
+    this.bus.on('doc:loaded', () => { this.renderSide(); this.renderBottom(); this.updateStatus(); });
+    this.bus.on('view:changed', () => this.syncZoom());
+    this.bus.on('grid:changed', () => this.renderBottom());
+    onLangChange(() => { this.buildMenus(); this.renderSide(); this.renderBottom(); });
+    this.updateStatus();
+    this.syncZoom();
+  }
+
+  // ---------- menu bar ----------
+  actions() {
+    const store = this.store;
+    const ui = this.ui;
+    return {
+      newDoc: () => ui.openNewDocModal(),
+      importImage: () => ui.fileInput.click(),
+      openProjectFile: () => { ui.projectMode = true; ui.fileInput.accept = '.json,application/json'; ui.fileInput.click(); },
+      save: () => ui.saveNow(),
+      saveProjectFile: () => { const r = store.saveProjectFile(); ui.toast(r.ok ? 'projectFileSaved' : (r.reason || 'noDoc')); },
+      exportPng: () => ui.exportAs('png'),
+      exportJpg: () => ui.exportAs('jpg', 0.92),
+      exportPsd: () => ui.exportAs('psd'),
+      exportSvg: () => ui.exportAs('svg'),
+      exportPdf: () => ui.exportAs('pdf'),
+      undo: () => { if (!store.undo()) ui.toast('nothingToUndo'); },
+      redo: () => { if (!store.redo()) ui.toast('nothingToRedo'); },
+      duplicateLayer: () => { if (store.doc.activeLayerId) store.duplicateLayerById(store.doc.activeLayerId); },
+      deleteLayer: () => { if (store.doc.activeLayerId) store.deleteLayer(store.doc.activeLayerId); },
+      selectAll: () => store.selectAll(),
+      deselect: () => store.deselect(),
+      cropToSelection: () => { const r = store.cropToSelection(); ui.toast(r.ok ? 'cropped' : (r.reason || 'noSelectionCrop')); if (r.ok) this.view.setDocument(store.doc); },
+      addRaster: () => store.addLayer('raster'),
+      addText: () => store.addLayer('text'),
+      addShape: () => store.addLayer('shape'),
+      addPath: () => { store.addLayer('path'); store.setTool('pen'); },
+      mergeDown: () => { const r = store.mergeDown(); ui.toast(r.ok ? 'merged' : (r.reason || 'noLayerBelow')); },
+      flatten: () => { const r = store.flattenLayers(); ui.toast(r.ok ? 'flattened' : (r.reason || 'nothingToFlatten')); },
+      newGroup: () => { const g = store.addGroup(); ui.toast(g ? 'groupCreated' : 'noLayer'); },
+      openLayers: () => ui.openSheet('layers'),
+      openAdjust: () => ui.openSheet('adjust'),
+      openFilters: () => ui.openSheet('filters'),
+      openMasks: () => ui.openSheet('mask'),
+      openDoc: () => ui.openSheet('doc'),
+      openTransform: () => ui.openSheet('transform'),
+      openVersions: () => ui.openSheet('versions'),
+      openTemplates: () => ui.openSheet('templates'),
+      openShapes: () => ui.openSheet('shapes'),
+      openPerspective: () => ui.openSheet('perspective'),
+      openAbout: () => ui.openSheet('about'),
+      openMenuSheet: () => ui.openSheet('menu'),
+      removeBg: async () => {
+        const r = await store.removeBackground({ mode: 'edges' });
+        ui.toast(r.ok ? 'bgDone' : (r.reason || 'bgNothing'));
+        this.view.requestRender();
+      },
+      enhance: () => {
+        const layer = store.active;
+        if (!layer) { ui.toast('noLayer'); return; }
+        store.setFilters({ clarity: Math.min(100, (layer.filters?.clarity || 0) + 30) });
+        ui.toast('lookApplied');
+      },
+      toggleGrid: () => store.setGrid({ on: !store.grid.on }),
+      toggleSnap: () => store.setGrid({ snap: !store.grid.snap, on: true }),
+      zoomFit: () => this.view.fit(),
+      zoomIn: () => this.view.zoomAt(1.25),
+      zoomOut: () => this.view.zoomAt(0.8),
+      setTool: (id) => store.setTool(id)
+    };
+  }
+
+  menuDefs() {
+    const ar = getLang() === 'ar';
+    const L = (arText, enText) => (ar ? arText : enText);
+    const A = this.actions();
+    return [
+      { id: 'file', label: L('ملف', 'File'), items: [
+        { label: L('مستند جديد', 'New document'), run: A.newDoc },
+        { label: L('فتح صورة', 'Open image'), run: A.importImage },
+        { label: L('فتح ملف مشروع', 'Open project file'), run: A.openProjectFile },
+        { sep: true },
+        { label: L('حفظ', 'Save'), run: A.save, key: 'Ctrl S' },
+        { label: L('حفظ ملف المشروع', 'Save project file'), run: A.saveProjectFile },
+        { sep: true },
+        { label: L('تصدير PNG', 'Export PNG'), run: A.exportPng },
+        { label: L('تصدير JPG', 'Export JPG'), run: A.exportJpg },
+        { label: L('تصدير PSD', 'Export PSD'), run: A.exportPsd },
+        { label: L('تصدير SVG', 'Export SVG'), run: A.exportSvg },
+        { label: L('تصدير PDF', 'Export PDF'), run: A.exportPdf }
+      ] },
+      { id: 'edit', label: L('تحرير', 'Edit'), items: [
+        { label: L('تراجع', 'Undo'), run: A.undo, key: 'Ctrl Z' },
+        { label: L('إعادة', 'Redo'), run: A.redo, key: 'Ctrl Y' },
+        { sep: true },
+        { label: L('تكرار الطبقة', 'Duplicate layer'), run: A.duplicateLayer },
+        { label: L('حذف الطبقة', 'Delete layer'), run: A.deleteLayer }
+      ] },
+      { id: 'image', label: L('صورة', 'Image'), items: [
+        { label: L('مقاس اللوحة والتحويلات', 'Canvas size & transforms'), run: A.openDoc },
+        { label: L('تعديلات الألوان', 'Adjustments'), run: A.openAdjust },
+        { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
+        { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective },
+        { label: L('إزالة الخلفية', 'Remove background'), run: A.removeBg }
+      ] },
+      { id: 'layer', label: L('طبقة', 'Layer'), items: [
+        { label: L('طبقة رسم', 'Paint layer'), run: A.addRaster },
+        { label: L('طبقة نص', 'Text layer'), run: A.addText },
+        { label: L('طبقة شكل', 'Shape layer'), run: A.addShape },
+        { label: L('مسار بالقلم', 'Pen path'), run: A.addPath },
+        { sep: true },
+        { label: L('مجموعة جديدة', 'New group'), run: A.newGroup },
+        { label: L('دمج لأسفل', 'Merge down'), run: A.mergeDown },
+        { label: L('تسطيح الكل', 'Flatten'), run: A.flatten },
+        { sep: true },
+        { label: L('الأقنعة', 'Masks'), run: A.openMasks },
+        { label: L('لوحة الطبقات', 'Layers panel'), run: A.openLayers }
+      ] },
+      { id: 'select', label: L('تحديد', 'Select'), items: [
+        { label: L('تحديد الكل', 'Select all'), run: A.selectAll },
+        { label: L('إلغاء التحديد', 'Deselect'), run: A.deselect },
+        { label: L('قص على التحديد', 'Crop to selection'), run: A.cropToSelection },
+        { label: L('عكس التحديد', 'Invert selection'), soon: true }
+      ] },
+      { id: 'filter', label: L('فلتر', 'Filter'), items: [
+        { label: L('كل الفلاتر', 'All filters'), run: A.openFilters },
+        { label: L('تحسين الصورة', 'Enhance image'), run: A.enhance },
+        { label: L('لوكات جاهزة', 'Looks'), run: A.openFilters }
+      ] },
+      { id: 'view', label: L('عرض', 'View'), items: [
+        { label: L('الشبكة', 'Grid'), run: A.toggleGrid },
+        { label: L('محاذاة للشبكة', 'Snap to grid'), run: A.toggleSnap },
+        { sep: true },
+        { label: L('ملاءمة الشاشة', 'Fit to screen'), run: A.zoomFit },
+        { label: L('تكبير', 'Zoom in'), run: A.zoomIn },
+        { label: L('تصغير', 'Zoom out'), run: A.zoomOut },
+        { sep: true },
+        { label: L('سجل الإصدارات', 'Version history'), run: A.openVersions }
+      ] },
+      { id: 'plugins', label: L('إضافات', 'Plugins'), soon: true, items: [
+        { label: L('سوق الإضافات', 'Plugin marketplace'), soon: true }
+      ] },
+      { id: 'ai', label: L('AI', 'AI'), soon: true, items: [
+        { label: L('مساعد الذكاء الاصطناعي', 'AI assistant'), soon: true },
+        { label: L('توليد تصميم', 'Generate design'), soon: true }
+      ] },
+      { id: 'help', label: L('مساعدة', 'Help'), items: [
+        { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
+        { label: L('كل الأوامر', 'All commands'), run: A.openMenuSheet },
+        { label: L('الاختصارات', 'Keyboard shortcuts'), soon: true }
+      ] }
+    ];
+  }
+
+  buildMenus() {
+    const nav = this.els.menus;
+    if (!nav) return;
+    const defs = this.menuDefs();
+    nav.innerHTML = defs.map((m) => `<button class="menu-btn" data-menu="${m.id}" ${m.soon ? 'disabled title="قريبًا"' : ''}>${esc(m.label)}${m.soon ? '<span class="soon-pill">قريبًا</span>' : ''}</button>`).join('');
+    nav.querySelectorAll('[data-menu]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const def = defs.find((m) => m.id === btn.dataset.menu);
+        if (!def || def.soon) return;
+        this.showMenu(btn, def);
+      });
+    });
+    document.addEventListener('click', () => this.closeMenu(), { once: false });
+  }
+
+  showMenu(anchor, def) {
+    this.closeMenu();
+    const pop = document.createElement('div');
+    pop.className = 'menu-pop';
+    pop.innerHTML = def.items.map((it, i) => {
+      if (it.sep) return '<div class="menu-sep"></div>';
+      const soon = it.soon ? '<span class="mi-soon">قريبًا</span>' : (it.key ? `<span class="mi-key">${it.key}</span>` : '');
+      return `<button class="mi" data-i="${i}" ${it.soon ? 'disabled' : ''}>${esc(it.label)}${soon}</button>`;
+    }).join('');
+    document.body.appendChild(pop);
+    const r = anchor.getBoundingClientRect();
+    pop.style.top = `${r.bottom + 6}px`;
+    pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 240, r.left))}px`;
+    pop.querySelectorAll('[data-i]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const it = def.items[Number(b.dataset.i)];
+        this.closeMenu();
+        if (it && it.run) it.run();
+      });
+    });
+    this.openMenu = pop;
+  }
+
+  closeMenu() {
+    if (this.openMenu) { this.openMenu.remove(); this.openMenu = null; }
+  }
+
+  // ---------- tool strip ----------
+  bindStrip() {
+    const A = this.actions();
+    const wire = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    wire('strip-open', A.importImage);
+    wire('strip-save', A.save);
+    wire('strip-transform', A.openTransform);
+    wire('strip-crop', A.cropToSelection);
+    wire('strip-versions', A.openVersions);
+    wire('strip-zoom-in', A.zoomIn);
+    wire('strip-zoom-out', A.zoomOut);
+    wire('btn-zoom-fit-2', A.zoomFit);
+    wire('btn-export', () => this.ui.openSheet('export'));
+    wire('btn-share', () => this.ui.toast('comingSoon'));
+    wire('doc-tab-add', A.newDoc);
+  }
+
+  // ---------- docked side panel ----------
+  bindSideTabs() {
+    const tabs = document.getElementById('side-tabs');
+    if (!tabs) return;
+    tabs.querySelectorAll('[data-stab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.soon) { this.ui.toast('comingSoon'); return; }
+        tabs.querySelectorAll('.ptab').forEach((b) => b.classList.toggle('active', b === btn));
+        this.docked.side = btn.dataset.stab;
+        this.renderSide();
+      });
+    });
+  }
+
+  renderSide() {
+    const host = this.els.sideBody;
+    if (!host) return;
+    // on phones the layers live in a sheet, so the dock stays empty (no duplicate ids)
+    if (!this.isDesktop() || !this.store.doc) { host.innerHTML = ''; return; }
+    const sheet = layersSheet(this.store, { compact: true });
+    host.innerHTML = `<div class="dock-block">${sheet.html}</div>`;
+    try { sheet.bind(host, () => this.renderSide()); } catch (err) { console.warn('[dock] layers bind', err); }
+  }
+
+  // ---------- bottom panel ----------
+  bindBottomTabs() {
+    const tabs = document.getElementById('bottom-tabs');
+    if (!tabs) return;
+    tabs.querySelectorAll('[data-btab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.soon) { this.ui.toast('comingSoon'); return; }
+        tabs.querySelectorAll('.ptab').forEach((b) => b.classList.toggle('active', b === btn));
+        this.docked.bottom = btn.dataset.btab;
+        this.renderBottom();
+      });
+    });
+  }
+
+  renderBottom() {
+    const host = this.els.bottomBody;
+    if (!host) return;
+    if (!this.isDesktop() || !this.store.doc) { host.innerHTML = ''; return; }
+    const layer = this.store.active;
+    if (this.docked.bottom === 'properties') {
+      if (!layer) { host.innerHTML = `<p class="small-note">${t('noLayer')}</p>`; return; }
+      host.innerHTML = `
+        <div class="prop-grid">
+          <label class="prop-cell"><span class="lbl">W</span><input type="number" id="pp-w" value="${Math.round(layer.w)}"></label>
+          <label class="prop-cell"><span class="lbl">H</span><input type="number" id="pp-h" value="${Math.round(layer.h)}"></label>
+          <label class="prop-cell"><span class="lbl">X</span><input type="number" id="pp-x" value="${Math.round(layer.x)}"></label>
+          <label class="prop-cell"><span class="lbl">Y</span><input type="number" id="pp-y" value="${Math.round(layer.y)}"></label>
+          <label class="prop-cell"><span class="lbl">↻</span><input type="number" id="pp-rot" value="${Math.round(layer.rotation || 0)}"></label>
+          <label class="prop-cell"><span class="lbl">${t('opacity')}</span><input type="number" id="pp-op" min="0" max="100" value="${Math.round((layer.opacity ?? 1) * 100)}"></label>
+        </div>`;
+      const bindNum = (id, apply) => {
+        const el = host.querySelector(id);
+        if (!el) return;
+        el.addEventListener('change', () => { apply(Number(el.value)); });
+      };
+      bindNum('#pp-w', (v) => this.store.updateLayer(layer.id, { w: Math.max(4, v) }, { label: 'prop-w', coalesce: false }));
+      bindNum('#pp-h', (v) => this.store.updateLayer(layer.id, { h: Math.max(4, v) }, { label: 'prop-h', coalesce: false }));
+      bindNum('#pp-x', (v) => this.store.updateLayer(layer.id, { x: v }, { label: 'prop-x', coalesce: false }));
+      bindNum('#pp-y', (v) => this.store.updateLayer(layer.id, { y: v }, { label: 'prop-y', coalesce: false }));
+      bindNum('#pp-rot', (v) => this.store.updateLayer(layer.id, { rotation: v }, { label: 'prop-rot', coalesce: false }));
+      bindNum('#pp-op', (v) => this.store.updateLayer(layer.id, { opacity: Math.max(0, Math.min(1, v / 100)) }, { label: 'prop-op', coalesce: false }));
+      return;
+    }
+    if (this.docked.bottom === 'color') {
+      const current = this.store.toolSettings.brush.color;
+      host.innerHTML = `
+        <div class="color-big">
+          <div>
+            <div class="color-preview" id="cp-preview" style="background:${esc(current)}"></div>
+            <div class="row" style="margin-top:6px">
+              <input type="color" id="cp-input" value="${esc(current)}">
+              <span class="mono small-note">${esc(current)}</span>
+            </div>
+          </div>
+          <div class="small-note">${t('color')}: اللون بيتغيّر للفرشاة والأشكال والنص الجديد.</div>
+        </div>`;
+      const input = host.querySelector('#cp-input');
+      input.addEventListener('input', () => {
+        this.store.toolSettings.brush.color = input.value;
+        this.store.toolSettings.shape.fill = input.value;
+        this.store.toolSettings.text.color = input.value;
+        host.querySelector('#cp-preview').style.background = input.value;
+        host.querySelector('.mono').textContent = input.value;
+        const l = this.store.active;
+        if (l && l.type === 'text') this.store.updateLayer(l.id, { color: input.value }, { label: 'text-color' });
+        if (l && l.type === 'shape') this.store.updateLayer(l.id, { fill: input.value }, { label: 'shape-fill' });
+      });
+      return;
+    }
+    if (this.docked.bottom === 'swatches') {
+      host.innerHTML = `<div class="swatch-grid">${SWATCHES.map((c) => `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
+      host.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => {
+        this.store.toolSettings.brush.color = b.dataset.c;
+        this.store.toolSettings.shape.fill = b.dataset.c;
+        this.ui.toast('lookApplied');
+      }));
+      return;
+    }
+    host.innerHTML = `
+      <div class="timeline-empty">
+        <span>الخط الزمني والأنيميشن والفيديو لسه مش مبنيين — <b>قريبًا</b>.</span>
+        <div class="tl-tracks">
+          <div class="tl-track soon"></div>
+          <div class="tl-track soon"></div>
+        </div>
+      </div>`;
+  }
+
+  // ---------- quick tools ----------
+  buildQuickTools() {
+    const host = document.getElementById('quick-tools');
+    if (!host) return;
+    const A = this.actions();
+    const items = [
+      { icon: 'removeBg', label: 'إزالة الخلفية', run: A.removeBg },
+      { icon: 'enhance', label: 'تحسين الصورة', run: A.enhance },
+      { icon: 'generate', label: 'تصميم جاهز', run: A.openTemplates },
+      { icon: 'vector', label: 'إنشاء متجه', run: A.addPath },
+      { icon: 'cube', label: '3D Model', soon: true },
+      { icon: 'video', label: 'Edit Video', soon: true },
+      { icon: 'text', label: 'إضافة نص', run: A.addText },
+      { icon: 'more', label: 'كل الأدوات', run: A.openMenuSheet }
+    ];
+    host.innerHTML = items.map((it, i) => `
+      <button class="qt" data-qt="${i}" ${it.soon ? 'disabled' : ''}>
+        <svg viewBox="0 0 24 24">${ICONS[it.icon]}</svg>
+        <span>${esc(it.label)}</span>
+        ${it.soon ? '<span class="qt-soon">قريبًا</span>' : ''}
+      </button>`).join('');
+    host.querySelectorAll('[data-qt]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const it = items[Number(b.dataset.qt)];
+        if (it && it.run) it.run();
+      });
+    });
+    const aiBody = document.getElementById('ai-body');
+    if (aiBody) {
+      aiBody.innerHTML = `
+        <div class="ai-bubble">مساعد الذكاء الاصطناعي هيبقى هنا: تعديلات بالكلام، توليد تصميم، وتحسين الصور.</div>
+        <div class="ai-bubble">الحالة: <b>قريبًا</b> — لسه مش متوصّل بموديل، فمفيش أزرار شغالة هنا.</div>`;
+    }
+  }
+
+  // ---------- status bar ----------
+  bindStatus() {
+    const slider = document.getElementById('status-zoom');
+    if (slider) {
+      slider.addEventListener('input', () => {
+        const z = Number(slider.value) / 100;
+        this.store.view.zoom = z;
+        this.store.view.fit = false;
+        this.view.applyTransform();
+        this.syncZoom();
+      });
+    }
+    this.bus.on('save:status', (status) => {
+      const el = document.getElementById('status-text');
+      if (!el) return;
+      el.textContent = status === 'saving' ? 'بيتحفظ…' : status === 'error' ? 'خطأ في الحفظ' : 'جاهز';
+      const dot = document.getElementById('status-dot');
+      if (dot) dot.style.background = status === 'error' ? '#e2635a' : status === 'saving' ? '#e8b464' : '#7bbf6a';
+    });
+  }
+
+  updateStatus() {
+    const doc = this.store.doc;
+    const size = document.getElementById('status-size');
+    if (size && doc) size.textContent = `${doc.width} × ${doc.height}`;
+    const badge = document.getElementById('doc-badge');
+    if (badge && doc) badge.textContent = `${doc.width}×${doc.height}`;
+  }
+
+  syncZoom() {
+    const zoom = Math.round(this.store.view.zoom * 100);
+    const label = document.getElementById('status-zoom-label');
+    if (label) label.textContent = `${zoom}%`;
+    const slider = document.getElementById('status-zoom');
+    if (slider) slider.value = String(zoom);
+    const fit = document.getElementById('btn-zoom-fit');
+    if (fit) fit.textContent = `${zoom}%`;
+    const fit2 = document.getElementById('btn-zoom-fit-2');
+    if (fit2) fit2.textContent = `${zoom}%`;
+  }
+
+  // ---------- command search ----------
+  bindSearch() {
+    const input = document.getElementById('cmd-search');
+    if (!input) return;
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const q = input.value.trim().toLowerCase();
+      if (!q) return;
+      for (const menu of this.menuDefs()) {
+        for (const item of menu.items) {
+          if (item.sep || !item.run) continue;
+          if (item.label.toLowerCase().includes(q)) { item.run(); input.value = ''; return; }
+        }
+      }
+      this.ui.toast('comingSoon');
+    });
+  }
+}
