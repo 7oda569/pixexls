@@ -344,6 +344,11 @@ export class AppUI {
       newDocument: () => this.openNewDocModal(),
       duplicateDocument: () => { this.store.duplicateCurrent(); this.toast('projectSaved'); },
       openProject: (id) => this.openProject(id),
+      openProjectFile: () => {
+        this.projectMode = true;
+        this.fileInput.accept = '.json,application/json';
+        this.fileInput.click();
+      },
       refresh: () => { this.updateZoomLabel(); if (this.currentSheet) this.openSheet(this.currentSheet.kind, this.currentSheet.opts); }
     };
     switch (kind) {
@@ -471,9 +476,29 @@ export class AppUI {
   }
 
   // ---------- actions ----------
+  async handleProjectImport(file) {
+    if (!file) return;
+    const text = await file.text();
+    const res = await this.store.importProjectFile(text);
+    if (res.ok) {
+      this.toast('projectOpened');
+      this.els.docName.value = this.store.doc.name;
+      this.view.setDocument(this.store.doc);
+      this.refreshAll();
+    } else {
+      this.toast(res.reason === 'notProject' ? 'notProjectFile' : (res.reason === 'notJson' ? 'notJsonFile' : 'loadFailed'));
+    }
+  }
+
   async handleImport() {
     const file = this.fileInput.files?.[0];
     this.fileInput.value = '';
+    if (this.projectMode) {
+      this.projectMode = false;
+      this.fileInput.accept = 'image/png,image/jpeg,image/webp';
+      if (file) await this.handleProjectImport(file);
+      return;
+    }
     if (!file) return;
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { this.toast('loadFailed'); return; }
     const dataUrl = await new Promise((resolve, reject) => {

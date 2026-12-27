@@ -11,7 +11,7 @@ import {
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave, versions } from '../engines/storage-engine.js';
-import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf } from '../engines/export-engine.js';
+import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf, exportProject, parseProjectFile } from '../engines/export-engine.js';
 import { replayOps } from '../engines/paint-engine.js';
 import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
@@ -169,6 +169,27 @@ export class Store {
   }
 
   // ---------- multi-layer selection ----------
+  // ---------- project file ----------
+  saveProjectFile() {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    exportProject(this.doc);
+    return { ok: true };
+  }
+
+  async importProjectFile(text) {
+    let doc;
+    try {
+      doc = parseProjectFile(text);
+    } catch (err) {
+      return { ok: false, reason: err.message || 'badFile' };
+    }
+    doc.id = makeId('doc');
+    this.setDocument(doc);
+    await this.saveProject();
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true, name: doc.name, layers: doc.layers.length };
+  }
+
   // ---------- looks (one-tap colour grades) ----------
   applyLook(id) {
     const layer = this.active;

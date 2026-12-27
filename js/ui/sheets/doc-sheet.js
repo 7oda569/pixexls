@@ -29,6 +29,11 @@ export function docSheet(store, handlers) {
         <button class="btn" id="doc-export-pdf">${t('exportPdf')}</button>
       </div>
       <p class="small-note">${t('exportHint')}</p>
+      <div class="row wrap">
+        <button class="btn" id="doc-save-file">${t('saveProjectFile')}</button>
+        <button class="btn" id="doc-open-file">${t('openProjectFile')}</button>
+      </div>
+      <p class="small-note">${t('projectFileHint')}</p>
       <div class="row"><span class="lbl">${t('exportJpegQuality')}</span><span class="grow"></span>
         <input type="number" class="num" id="doc-jpg-q" value="92" min="30" max="100">
       </div>
@@ -108,6 +113,11 @@ export function docSheet(store, handlers) {
     });
     root.querySelector('#doc-flip-h').addEventListener('click', () => { store.flipCanvas('h'); handlers.refresh(); });
     root.querySelector('#doc-flip-v').addEventListener('click', () => { store.flipCanvas('v'); handlers.refresh(); });
+    root.querySelector('#doc-save-file').addEventListener('click', () => {
+      const res = store.saveProjectFile();
+      store.bus.emit('toast', res.ok ? 'projectFileSaved' : (res.reason || 'noDoc'));
+    });
+    root.querySelector('#doc-open-file').addEventListener('click', () => handlers.openProjectFile());
     root.querySelector('#doc-save').addEventListener('click', () => handlers.saveNow());
     root.querySelector('#doc-new').addEventListener('click', () => handlers.newDocument());
     root.querySelector('#doc-duplicate').addEventListener('click', () => handlers.duplicateDocument());

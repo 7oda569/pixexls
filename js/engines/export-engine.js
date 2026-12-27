@@ -1,6 +1,7 @@
 // Export Engine — flatten the document and produce PNG/JPG files (req. 33/34).
 import { makeCanvas } from './canvas-factory.js';
 import { renderDocument } from './render-engine.js';
+import { modelDoc, validateDocument } from './document-engine.js';
 
 export function flatten(doc, { opaque = false } = {}) {
   const canvas = makeCanvas(doc.width, doc.height);
@@ -61,6 +62,32 @@ export async function exportPdf(doc, quality = 0.92) {
   const { buildPdf } = await import('./pdf-writer.js');
   const blob = await buildPdf(doc, quality);
   return { blob, fileName: safeFileName(doc.name, 'pdf') };
+}
+
+// The whole project as a portable JSON file — the backup you can move between devices.
+export function projectFileBlob(doc) {
+  const payload = {
+    app: 'pixexls',
+    kind: 'project',
+    formatVersion: 1,
+    exportedAt: new Date().toISOString(),
+    document: modelDoc(doc)
+  };
+  return new Blob([JSON.stringify(payload)], { type: 'application/json' });
+}
+
+export function exportProject(doc) {
+  const safe = String(doc.name || 'project').replace(/[^\w\u0600-\u06FF-]+/g, '-').slice(0, 40) || 'project';
+  downloadBlob(projectFileBlob(doc), `${safe}.pixexls.json`);
+  return true;
+}
+
+// Reads a project file back. Throws a readable error for anything that is not one.
+export function parseProjectFile(text) {
+  let raw;
+  try { raw = JSON.parse(text); } catch { throw new Error('notJson'); }
+  if (!raw || typeof raw !== 'object' || raw.app !== 'pixexls' || !raw.document) throw new Error('notProject');
+  return validateDocument(raw.document);
 }
 
 export function downloadBlob(blob, fileName) {

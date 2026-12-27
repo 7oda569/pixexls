@@ -218,3 +218,6 @@ Object.assign(dict.en, { searchLayers: 'Search layers by name…', allLayers: 'A
 
 Object.assign(dict.ar, { looks: 'لوكات جاهزة', clearLook: 'إلغاء اللوك', looksHint: 'كل لوك بيضبط التعديلات والفلاتر مع بعض في ضغطة — وكلها غير مدمّرة، فتقدر تشيلها في أي وقت.', lookApplied: 'اللوك اتطبق', lookCleared: 'اللوك اتشال' });
 Object.assign(dict.en, { looks: 'Looks', clearLook: 'Clear look', looksHint: 'Each look sets the adjustments and filters together in one tap, all non-destructive, so you can remove it any time.', lookApplied: 'Look applied', lookCleared: 'Look cleared' });
+
+Object.assign(dict.ar, { saveProjectFile: 'حفظ ملف المشروع', openProjectFile: 'فتح ملف مشروع', projectFileHint: 'ملف .pixexls.json فيه المشروع كله بطبقاته — تحفظه على جهازك وتفتحه على أي جهاز تاني.', projectFileSaved: 'ملف المشروع اتحفظ', projectOpened: 'المشروع اتفتح', notProjectFile: 'ده مش ملف مشروع بيكسلز', notJsonFile: 'الملف مش JSON صالح' });
+Object.assign(dict.en, { saveProjectFile: 'Save project file', openProjectFile: 'Open project file', projectFileHint: 'A .pixexls.json file holds the whole project with its layers — keep it on your device and open it anywhere.', projectFileSaved: 'Project file saved', projectOpened: 'Project opened', notProjectFile: 'That is not a Pixexls project file', notJsonFile: 'That file is not valid JSON' });
