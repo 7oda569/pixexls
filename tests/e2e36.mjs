@@ -63,6 +63,24 @@ await page.evaluate(() => [...document.querySelectorAll('.mep-tab')].find((b) =>
 await wait(400);
 const chips = await page.evaluate(() => document.querySelectorAll('[data-flt]').length);
 check('تاب الفلاتر لسه شغال', chips > 3, String(chips));
+// the timeline tab works on the phone too
+const tlTab = await page.evaluate(() => {
+  const btn = [...document.querySelectorAll('.mep-tab')].find((b) => b.textContent.trim() === 'خط زمني');
+  if (btn) btn.click();
+  return !!btn;
+});
+await wait(600);
+const tlState = await page.evaluate(() => ({
+  frames: document.querySelectorAll('[data-mframe]').length,
+  add: !!document.querySelector('#mtl-add'),
+  play: !!document.querySelector('#mtl-play')
+}));
+check('تاب «خط زمني» موجود على الموبايل وشغال', tlTab && tlState.frames >= 1 && tlState.add && tlState.play, JSON.stringify(tlState));
+await page.evaluate(() => document.querySelector('#mtl-add').click());
+await wait(600);
+const tlFrames = await page.evaluate(() => document.querySelectorAll('[data-mframe]').length);
+check('إضافة إطار من الموبايل شغالة', tlFrames >= 2, `${tlFrames} frames`);
+
 // Discover opens our real template library (not a placeholder)
 await page.evaluate(() => document.querySelector('[data-nav="discover"]').click());
 await wait(700);

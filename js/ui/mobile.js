@@ -293,6 +293,7 @@ export class MobileShell {
         <button class="mep-tab" data-mtab="filters">${L('فلاتر', 'Filters')}</button>
         <button class="mep-tab" data-mtab="effects">${L('تأثيرات', 'Effects')}</button>
         <button class="mep-tab" data-mtab="gradients">${L('تدرجات', 'Gradients')}</button>
+        <button class="mep-tab" data-mtab="timeline">${L('خط زمني', 'Timeline')}</button>
         <button class="mep-tab" data-mtab="layers">${L('طبقات', 'Layers')}</button>
       </div>
       <div class="mep-body" id="mep-body"></div>
@@ -397,6 +398,45 @@ export class MobileShell {
         b.classList.toggle('on', !on);
       }));
       body.querySelector('#mep-effects-more').addEventListener('click', () => this.ui.openSheet('layers'));
+      return;
+    }
+    if (this.activeTab === 'timeline') {
+      const frames = this.store.frames();
+      if (!frames.length) this.store.addFrame();
+      const active = this.store.activeFrame ?? 0;
+      body.innerHTML = `
+        <div class="mtl-row">
+          ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
+          <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
+          <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
+          <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
+        </div>`;
+      body.querySelectorAll('[data-mframe]').forEach((b) => b.addEventListener('click', () => {
+        this.store.applyFrame(Number(b.dataset.mframe));
+        this.renderEditorTab();
+      }));
+      body.querySelector('#mtl-add').addEventListener('click', () => {
+        this.store.saveCurrentFrame();
+        this.store.addFrame();
+        this.renderEditorTab();
+      });
+      body.querySelector('#mtl-tween').addEventListener('click', () => {
+        const total = this.store.frames().length;
+        if (total < 2) { this.ui.toast('needTwoFrames'); return; }
+        const r = this.store.tweenFrames(0, total - 1, 3, 'linear');
+        this.ui.toast(r.ok ? 'framesTweened' : (r.reason || 'noFrame'));
+        this.renderEditorTab();
+      });
+      body.querySelector('#mtl-play').addEventListener('click', () => {
+        const total = this.store.frames().length;
+        if (total < 2) { this.ui.toast('needTwoFrames'); return; }
+        let i = 0;
+        const timer = setInterval(() => {
+          this.store.applyFrame(i % total);
+          i += 1;
+          if (i >= total * 2) clearInterval(timer);
+        }, 450);
+      });
       return;
     }
     if (this.activeTab === 'gradients') {

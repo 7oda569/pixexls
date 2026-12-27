@@ -708,3 +708,7 @@ body{background:var(--bg);color:var(--txt)}
 .tl-thumb{width:44px;height:33px}
 .tl-frame-no{font-size:9.5px}
 .tl-frame-name{font-size:10.5px;max-width:84px}
+@media (max-width: 760px){
+  .mtl-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .mtl-row .chip{padding:5px 9px;font-size:10.5px}
+}
