@@ -219,6 +219,8 @@ function sanitizeLayer(l) {
     layer.align = ['left', 'center', 'right'].includes(l.align) ? l.align : 'center';
     layer.direction = l.direction === 'ltr' ? 'ltr' : 'rtl';
     layer.lineHeight = Math.min(3, Math.max(0.8, num(l.lineHeight, 1.35)));
+    layer.letterSpacing = Math.min(100, Math.max(-20, num(l.letterSpacing, 0)));
+    layer.verticalAlign = ['top', 'middle', 'bottom'].includes(l.verticalAlign) ? l.verticalAlign : 'middle';
     layer.bold = l.bold === true;
     layer.italic = l.italic === true;
     layer.runs = Array.isArray(l.runs) ? l.runs

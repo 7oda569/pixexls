@@ -16,6 +16,13 @@ export const LATIN_FONTS = [
   { family: 'monospace', ar: 'Mono', stack: 'ui-monospace, Menlo, monospace' }
 ];
 
+// Canvas letter spacing where the browser supports it (keeps Arabic shaping intact).
+export function applyLetterSpacing(ctx, layer) {
+  const spacing = Number(layer.letterSpacing) || 0;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
+  return spacing;
+}
+
 export function fontStack(family) {
   const all = [...ARABIC_FONTS, ...LATIN_FONTS];
   return (all.find((f) => f.family === family) || all[0]).stack;
@@ -113,10 +120,11 @@ export function drawRichText(ctx, layer) {
   const { lines } = layoutRich(layer);
   const total = lines.reduce((sum, line) => sum + (line.height || layer.size * layer.lineHeight), 0);
   ctx.save();
+  applyLetterSpacing(ctx, layer);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.direction = layer.direction === 'ltr' ? 'ltr' : 'rtl';
-  let y = (layer.h - total) / 2;
+  let y = verticalStart(layer, total);
   for (const line of lines) {
     const height = line.height || layer.size * layer.lineHeight;
     const cy = y + height / 2;
@@ -141,9 +149,18 @@ export function drawRichText(ctx, layer) {
   ctx.restore();
 }
 
+// Where the block of text starts inside the layer box.
+export function verticalStart(layer, totalHeight) {
+  const mode = layer.verticalAlign || 'middle';
+  if (mode === 'top') return 4;
+  if (mode === 'bottom') return Math.max(4, layer.h - totalHeight - 4);
+  return (layer.h - totalHeight) / 2;
+}
+
 export function layoutText(layer) {
   const canvas = makeCanvas(4, 4);
   const ctx = canvas.getContext('2d');
+  applyLetterSpacing(ctx, layer);
   ctx.font = `${layer.size}px ${fontStack(layer.font)}`;
   const maxWidth = Math.max(20, layer.w - 8);
   const lines = wrapLines(ctx, layer.text, maxWidth);
@@ -156,6 +173,7 @@ export function drawTextLayer(ctx, layer) {
   if (Array.isArray(layer.runs) && layer.runs.length) { drawRichText(ctx, layer); return; }
   const { lines, lineH } = layoutText(layer);
   ctx.save();
+  applyLetterSpacing(ctx, layer);
   ctx.font = `${layer.size}px ${fontStack(layer.font)}`;
   ctx.fillStyle = layer.color;
   ctx.textBaseline = 'middle';
@@ -163,7 +181,7 @@ export function drawTextLayer(ctx, layer) {
   ctx.textAlign = layer.align === 'left' ? 'left' : layer.align === 'right' ? 'right' : 'center';
   const x = layer.align === 'left' ? 4 : layer.align === 'right' ? layer.w - 4 : layer.w / 2;
   const totalH = lines.length * lineH;
-  let y = (layer.h - totalH) / 2 + lineH / 2;
+  let y = verticalStart(layer, totalH) + lineH / 2;
   for (const line of lines) {
     ctx.fillText(line, x, y);
     y += lineH;
@@ -173,7 +191,8 @@ export function drawTextLayer(ctx, layer) {
 
 export function renderTextLayer(layer) {
   const key = JSON.stringify([layer.text, layer.font, layer.size, layer.color, layer.align, layer.direction,
-    layer.lineHeight, layer.w, layer.h, layer.bold, layer.italic, layer.runs]);
+    layer.lineHeight, layer.w, layer.h, layer.bold, layer.italic, layer.runs,
+    layer.letterSpacing || 0, layer.verticalAlign || 'middle']);
   if (layer._textKey === key && layer._textCanvas) return layer._textCanvas;
   const canvas = makeCanvas(layer.w, layer.h);
   drawTextLayer(canvas.getContext('2d'), layer);

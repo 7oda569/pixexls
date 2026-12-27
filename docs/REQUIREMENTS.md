@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 47 Verified · 14 In Progress · 389 Not Started — من 450.
+**الإجمالي:** 48 Verified · 14 In Progress · 388 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -19,7 +19,7 @@
 | 4 | تحليل الريفيرنس | Not Started |
 | 5 | محرك Raster | Verified |
 | 6 | محرك Vector | In Progress |
-| 7 | محرك Typography | Not Started |
+| 7 | محرك Typography | Verified |
 | 8 | محرك الألوان | Verified |
 | 9 | محرك التأثيرات | Verified |
 | 10 | أدوات الفرشاة | Verified |
@@ -519,6 +519,7 @@
 | # | البند | ما تم تنفيذه | الملفات | الاختبار |
 |---|---|---|---|---|
 | 5 | محرك Raster | محرك Raster حقيقي على Canvas: طبقات رسم تُعاد من قائمة عمليات | `engines/paint-engine.js, engines/render-engine.js` | e2e: brush/eraser pixels |
+| 7 | محرك Typography: نص عربي/إنجليزي RTL، خطوط، أحجام، محاذاة أفقية ورأسية، تباعد أسطر وتباعد حروف، ونص غني (Bold/Italic/لون/حجم لجزء من النص) | engines/text-engine.js, ui/sheets/text-sheet.js | `e2e: نص عربي · e2e6: نص غني · e2e21: تباعد ومحاذاة رأسية` |
 | 8 | محرك الألوان | محرك ألوان: سطوع/تباين/تشبع/Hue/Levels/Curves على مستوى البكسل | `engines/color-engine.js` | e2e2: levels + curves change pixels |
 | 9 | محرك التأثيرات | محرك التأثيرات: بلور/شارب/توهج/حبيبات/فينييت على أي طبقة | `engines/filter-engine.js` | e2e3: blur changes pixels |
 | 10 | أدوات الفرشاة | فرشاة بحجم وصلابة وشفافية ولون | `engines/paint-engine.js, ui/canvas-view.js` | e2e: brush stroke |

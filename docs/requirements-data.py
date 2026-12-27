@@ -208,6 +208,8 @@ VERIFIED = {
     102: ("Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd)", "engines/selection-engine.js", "e2e10: ثقب مطروح + منطقة مضافة"),
     121: ("Version History: نسخ كاملة من المشروع تتحفظ في المتصفح وترجع لها في أي وقت (اسم + تاريخ + استرجاع + حذف)", "engines/storage-engine.js (versions), ui/sheets/versions-sheet.js", "e2e15: ١٣ فحص"),
     30: ("استرجاع الإصدارات: استرجاع أي نسخة محفوظة بضغطة واحدة", "ui/sheets/versions-sheet.js", "e2e15: استرجاع نسخة قديمة"),
+    7: ("محرك Typography: نص عربي/إنجليزي RTL، خطوط، أحجام، محاذاة أفقية ورأسية، تباعد أسطر وتباعد حروف، ونص غني (Bold/Italic/لون/حجم لجزء من النص)", "engines/text-engine.js, ui/sheets/text-sheet.js", "e2e: نص عربي · e2e6: نص غني · e2e21: تباعد ومحاذاة رأسية"),
+    107: ("Advanced Typography System (نسخة الويب): تباعد حروف وأسطر + محاذاة رأسية + نصوص غنية داخل الطبقة", "engines/text-engine.js", "e2e21: ١٠ فحوص"),
     109: ("Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path", "engines/path-engine.js, ui/canvas-view.js", "e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path"),
 }
 

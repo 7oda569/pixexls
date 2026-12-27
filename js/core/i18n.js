@@ -203,3 +203,9 @@ Object.assign(dict.en, { canvasTransform: 'Canvas transforms', scaleContent: 'Sc
 
 Object.assign(dict.ar, { multiSelect: 'تحديد متعدد', alignDistribute: 'محاذاة وتوزيع', alignLeft: 'يسار', alignCenterH: 'توسيط أفقي', alignRight: 'يمين', alignTop: 'فوق', alignCenterV: 'توسيط رأسي', alignBottom: 'تحت', distributeH: 'توزيع أفقي', distributeV: 'توزيع رأسي', selectAllLayers: 'تحديد الكل', clearSelection: 'إلغاء التحديد', layersAligned: 'الطبقات اتحاذت', layersDistributed: 'الطبقات اتوزّعت', needThreeLayers: 'محتاج ٣ طبقات على الأقل للتوزيع', alignHint: 'المحاذاة بتتم على حدود اللوحة. مع التحديد المتعدد، السحب على اللوحة بيحرّك كل الطبقات المحددة مع بعض.' });
 Object.assign(dict.en, { multiSelect: 'Multi-select', alignDistribute: 'Align & distribute', alignLeft: 'Left', alignCenterH: 'Center H', alignRight: 'Right', alignTop: 'Top', alignCenterV: 'Center V', alignBottom: 'Bottom', distributeH: 'Distribute H', distributeV: 'Distribute V', selectAllLayers: 'Select all', clearSelection: 'Clear selection', layersAligned: 'Layers aligned', layersDistributed: 'Layers distributed', needThreeLayers: 'Pick at least 3 layers to distribute', alignHint: 'Aligning uses the canvas edges. With a multi-selection, dragging on the canvas moves every selected layer together.' });
+
+Object.assign(dict.ar, { letterSpacing: 'تباعد الحروف', lineSpacing: 'تباعد الأسطر', verticalAlign: 'المحاذاة الرأسية', top: 'فوق', bottom: 'تحت' });
+Object.assign(dict.en, { letterSpacing: 'Letter spacing', lineSpacing: 'Line spacing', verticalAlign: 'Vertical align', top: 'Top', bottom: 'Bottom' });
+
+Object.assign(dict.ar, { letterSpacingArabicNote: 'ملاحظة: تباعد الحروف بيتطبّق على الحروف المنفصلة (اللاتيني والأرقام) — العربي المتصل مش بيتغيّر شكله لأنه بيلتزم بالوصل.' });
+Object.assign(dict.en, { letterSpacingArabicNote: 'Note: letter spacing applies to detached letters (Latin and digits). Connected Arabic keeps its joined shape.' });

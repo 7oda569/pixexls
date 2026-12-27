@@ -20,7 +20,14 @@ export function textSheet(store, layerId = null) {
       ${colorField({ id: 'txt-color', label: t('color'), value: layer.color })}
     </div>
     ${slider({ id: 'txt-size', label: t('fontSize'), value: Math.round(layer.size), min: 6, max: 400, step: 1 })}
-    ${slider({ id: 'txt-line', label: 'line height', value: layer.lineHeight, min: 0.8, max: 3, step: 0.05 })}
+    ${slider({ id: 'txt-line', label: t('lineSpacing'), value: layer.lineHeight, min: 0.8, max: 3, step: 0.05 })}
+    ${slider({ id: 'txt-track', label: t('letterSpacing'), value: Math.round(layer.letterSpacing || 0), min: -20, max: 100, step: 1 })}
+    ${/[\u0600-\u06FF]/.test(layer.text || '') ? `<p class="small-note" id="txt-track-note">${t('letterSpacingArabicNote')}</p>` : ''}
+    <div class="row">
+      <div class="field grow"><span class="lbl">${t('verticalAlign')}</span>
+        ${seg({ id: 'txt-valign', value: layer.verticalAlign || 'middle', options: [{ value: 'top', label: t('top') }, { value: 'middle', label: t('center') }, { value: 'bottom', label: t('bottom') }] })}
+      </div>
+    </div>
     <div class="row">
       <div class="field grow"><span class="lbl">${t('align')}</span>
         ${seg({ id: 'txt-align', value: layer.align, options: [{ value: 'left', label: t('left') }, { value: 'center', label: t('center') }, { value: 'right', label: t('right') }] })}
@@ -73,6 +80,8 @@ export function textSheet(store, layerId = null) {
     bindColor(root, 'txt-color', (v) => store.updateLayer(layer.id, { color: v }, { label: 'text-color' }));
     bindSlider(root, 'txt-size', (v) => store.updateLayer(layer.id, { size: v }, { label: 'text-size' }));
     bindSlider(root, 'txt-line', (v) => store.updateLayer(layer.id, { lineHeight: v }, { label: 'text-line' }));
+    bindSlider(root, 'txt-track', (v) => store.updateLayer(layer.id, { letterSpacing: v }, { label: 'text-track' }));
+    bindSeg(root, 'txt-valign', (v) => store.updateLayer(layer.id, { verticalAlign: v }, { label: 'text-valign', coalesce: false }));
     bindSeg(root, 'txt-align', (v) => store.updateLayer(layer.id, { align: v }, { label: 'text-align', coalesce: false }));
     bindSeg(root, 'txt-dir', (v) => store.updateLayer(layer.id, { direction: v }, { label: 'text-dir', coalesce: false }));
   }
