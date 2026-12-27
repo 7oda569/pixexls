@@ -139,3 +139,10 @@ boot().catch((err) => {
 window.addEventListener('error', (e) => {
   console.error('[app error]', e.message);
 });
+
+// Offline shell: register the service worker (skipped on file:// and in tests).
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* offline shell is a bonus, not a requirement */ });
+  });
+}

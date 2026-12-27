@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 64 Verified · 4 In Progress · 382 Not Started — من 450.
+**الإجمالي:** 65 Verified · 3 In Progress · 382 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -203,7 +203,7 @@
 | 173 | Support Center | Not Started |
 | 174 | Account Recovery | Not Started |
 | 175 | Admin Dashboard | Not Started |
-| 176 | Web Application | In Progress |
+| 176 | Web Application | Verified |
 | 177 | Desktop Application | Not Started |
 | 178 | Android Application | Not Started |
 | 179 | Responsive Interface | Verified |
@@ -566,6 +566,7 @@
 | 149 | Command Palette: Ctrl/Cmd + K بيفتح لوحة أوامر بفلترة حية و↑↓/Enter/Esc، وكل صف فيها مربوط بأكشن حقيقي (٦٩ أمر) | ui/shell.js (openPalette) | `e2e57` |
 | 150 | Keyboard Shortcut Editor: تغيير أي اختصار من الشيت، حفظه محليًا، تفعيل فوري، ورجوع للافتراضي (مزامنة بين الأجهزة لسه) | core/shortcuts.js, ui/sheets/shortcuts-sheet.js | `e2e58` |
 | 151 | Contextual Tool Suggestions: شريط «مقترح» بيتغيّر حسب الأداة والتحديد وكل اقتراح بينفّذ فعل حقيقي (قواعد من حالة التطبيق، مفيش موديل AI) | ui/suggestions.js, ui/app-ui.js | `e2e59` |
+| 176 | Web Application: يشتغل من المتصفح على GitHub Pages، قابل للتثبيت (manifest + أيقونات + standalone)، ويفتح أوفلاين بـservice worker — من غير Push/مزامنة خلفية | manifest.webmanifest, sw.js, js/main.js | `e2e61` |
 | 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
 | 203 | Command Architecture | Command Architecture: كل تعديل يمر بـ Store.commit | `core/store.js` | code review + e2e |
 | 211 | International Text Engine | International Text Engine (نسخة الويب): RTL + تشكيل عربي | `engines/text-engine.js` | e2e: Arabic shaping pixels |
@@ -588,7 +589,6 @@
 | # | البند | ما ينقص |
 |---|---|---|
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
-| 176 | Web Application | Web Application (هذه النسخة) |
 | 289 | Selective Re-rendering | Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس |
 | 354 | End-to-End Testing | End-to-End Testing (Puppeteer, 34 فحصًا) |
 

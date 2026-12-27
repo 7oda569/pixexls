@@ -162,6 +162,7 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    176: ("Web Application: يشتغل من المتصفح على GitHub Pages، قابل للتثبيت (manifest + أيقونات + standalone)، ويفتح أوفلاين بـservice worker — من غير Push/مزامنة خلفية", "manifest.webmanifest, sw.js, js/main.js", "e2e61"),
     352: ("Unit Tests: ٣٣ فحص Node على المحرّكات النقية (document/animation/path/text/shortcuts) + ٦٠ مجموعة E2E بـPuppeteer", "tests/unit.mjs", "node tests/unit.mjs"),
     363: ("Import Testing: مشروع JSON راجع بنفس التصميم، صورة PNG كطبقة، وملف تالف بيترفض برسالة", "tests/e2e60.mjs", "e2e60"),
     364: ("Export Testing: PNG/JPEG/SVG/PSD/PDF بتواقيع ملفات حقيقية + ملف مشروع سليم", "tests/e2e60.mjs", "e2e60"),
@@ -235,7 +236,6 @@ VERIFIED = {
 PARTIAL = {
 
     80: "Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات",
-    176: "Web Application (هذه النسخة)",
     289: "Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس",
     354: "End-to-End Testing (Puppeteer, 34 فحصًا)",
 }
