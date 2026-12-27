@@ -164,3 +164,6 @@ Object.assign(dict.en, {
   smartDone: 'Converted to Smart Object', smartReplaced: 'Image replaced', alreadySmart: 'Already a Smart Object',
   notSmart: 'This layer is not a Smart Object', notImage: 'This layer is not an image'
 });
+
+Object.assign(dict.ar, { motionBlur: 'موشن بلور', angle: 'الزاوية', gradMap: 'تدرّج خريطة', shadowColor: 'لون الظل', highlightColor: 'لون الضوء' });
+Object.assign(dict.en, { motionBlur: 'Motion blur', angle: 'Angle', gradMap: 'Gradient map', shadowColor: 'Shadow colour', highlightColor: 'Highlight colour' });

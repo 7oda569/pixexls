@@ -2,10 +2,10 @@
 // Non-destructive: the parameters live on the layer and the result is cached per revision.
 import { makeCanvas } from './canvas-factory.js';
 
-export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette'];
+export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap'];
 
 export function defaultFilters() {
-  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0 };
+  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464' };
 }
 
 export function isIdentityFilters(f) {
@@ -98,6 +98,48 @@ function vignette(src, amount) {
   return out;
 }
 
+function motionBlur(src, amount, angleDeg) {
+  const w = src.width, h = src.height;
+  const out = makeCanvas(w, h);
+  const ctx = out.getContext('2d');
+  const steps = Math.max(3, Math.min(24, Math.round(amount / 3) + 3));
+  const dist = Math.max(1, amount);
+  const rad = (angleDeg * Math.PI) / 180;
+  ctx.globalAlpha = 1 / steps;
+  for (let i = 0; i < steps; i += 1) {
+    const t = (i / (steps - 1) - 0.5) * dist;
+    ctx.drawImage(src, Math.cos(rad) * t, Math.sin(rad) * t);
+  }
+  ctx.globalAlpha = 1;
+  return out;
+}
+
+function hexToRgb(hex) {
+  const v = /^#([0-9a-f]{6})$/i.test(hex) ? hex.slice(1) : '000000';
+  return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+}
+
+function gradientMap(src, amount, fromHex, toHex) {
+  const w = src.width, h = src.height;
+  const out = makeCanvas(w, h);
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const from = hexToRgb(fromHex), to = hexToRgb(toHex);
+  const k = Math.min(1, Math.max(0, amount / 100));
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    for (let c = 0; c < 3; c += 1) {
+      const mapped = from[c] + (to[c] - from[c]) * lum;
+      d[i + c] = d[i + c] * (1 - k) + mapped * k;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return out;
+}
+
 export function applyFilters(srcCanvas, filters) {
   if (!srcCanvas || isIdentityFilters(filters)) return srcCanvas;
   let canvas = srcCanvas;
@@ -106,6 +148,8 @@ export function applyFilters(srcCanvas, filters) {
   if (filters.glow > 0) canvas = glow(canvas, filters.glow / 100);
   if (filters.noise > 0) canvas = grain(canvas, filters.noise / 100);
   if (filters.vignette > 0) canvas = vignette(canvas, filters.vignette / 100);
+  if (filters.motion > 0) canvas = motionBlur(canvas, filters.motion / 2, filters.motionAngle || 0);
+  if (filters.gradMap > 0) canvas = gradientMap(canvas, filters.gradMap, filters.gradFrom || '#1b1b3a', filters.gradTo || '#e8b464');
   return canvas;
 }
 

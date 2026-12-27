@@ -14,6 +14,19 @@ export function filtersSheet(store) {
       ${slider({ id: 'fl-noise', label: t('noise'), value: Math.round(f.noise || 0), min: 0, max: 100 })}
       ${slider({ id: 'fl-vignette', label: t('vignette'), value: Math.round(f.vignette || 0), min: 0, max: 100 })}
     </div>
+    <div class="group">
+      <h3>${t('motionBlur')}</h3>
+      ${slider({ id: 'fl-motion', label: t('motionBlur'), value: Math.round(f.motion || 0), min: 0, max: 100 })}
+      ${slider({ id: 'fl-motion-angle', label: t('angle'), value: Math.round(f.motionAngle || 0), min: 0, max: 360 })}
+    </div>
+    <div class="group">
+      <h3>${t('gradMap')}</h3>
+      ${slider({ id: 'fl-gradmap', label: t('gradMap'), value: Math.round(f.gradMap || 0), min: 0, max: 100 })}
+      <div class="row">
+        <div class="field"><span class="lbl">${t('shadowColor')}</span><input type="color" id="fl-grad-from" value="${f.gradFrom || '#1b1b3a'}"></div>
+        <div class="field"><span class="lbl">${t('highlightColor')}</span><input type="color" id="fl-grad-to" value="${f.gradTo || '#e8b464'}"></div>
+      </div>
+    </div>
     <button class="btn block" id="fl-reset">${t('resetFilters')}</button>`;
   function bind(root) {
     bindSlider(root, 'fl-blur', (v) => store.setFilters({ blur: v }));
@@ -21,6 +34,13 @@ export function filtersSheet(store) {
     bindSlider(root, 'fl-glow', (v) => store.setFilters({ glow: v }));
     bindSlider(root, 'fl-noise', (v) => store.setFilters({ noise: v }));
     bindSlider(root, 'fl-vignette', (v) => store.setFilters({ vignette: v }));
+    bindSlider(root, 'fl-motion', (v) => store.setFilters({ motion: v }));
+    bindSlider(root, 'fl-motion-angle', (v) => store.setFilters({ motionAngle: v }));
+    bindSlider(root, 'fl-gradmap', (v) => store.setFilters({ gradMap: v }));
+    const from = root.querySelector('#fl-grad-from');
+    const to = root.querySelector('#fl-grad-to');
+    from.addEventListener('input', () => store.setFilters({ gradFrom: from.value }));
+    to.addEventListener('input', () => store.setFilters({ gradTo: to.value }));
     root.querySelector('#fl-reset').addEventListener('click', () => {
       store.resetFilters();
       root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));

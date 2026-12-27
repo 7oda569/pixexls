@@ -220,9 +220,14 @@ function sanitizeOp(op) {
 }
 
 export function sanitizeFilters(f) {
-  const out = { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0 };
+  const out = { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464' };
   if (!f || typeof f !== 'object') return out;
-  for (const k of Object.keys(out)) out[k] = Math.min(100, Math.max(0, num(f[k], 0)));
+  for (const k of ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap']) {
+    out[k] = Math.min(100, Math.max(0, num(f[k], 0)));
+  }
+  out.motionAngle = Math.min(360, Math.max(0, num(f.motionAngle, 0)));
+  out.gradFrom = normalizeColor(f.gradFrom);
+  out.gradTo = normalizeColor(f.gradTo);
   return out;
 }
 

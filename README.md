@@ -38,6 +38,9 @@
 ## المرحلة ٢هـ (Smart Objects)
 - حوّل أي صورة لـ**Smart Object**، انسخها كتير، وغيّر الصورة مرة واحدة فتتحدّث كل النسخ.
 
+## المرحلة ٢و (فلاتر إضافية)
+- **موشن بلور** بزاوية، و**تدرّج خريطة** بين لونين، زيادة على البلور والشارب والتوهج والحبيبات والفينييت.
+
 ## التشغيل محليًا
 الموقع ملفات ثابتة بدون build:
 ```bash
@@ -47,11 +50,11 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-٨١ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+٨٧ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &
-node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs
+node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs && node tests/e2e8.mjs
 ```
 التفاصيل والصور في `TESTING.md` و`docs/STATUS.md`.
 
