@@ -162,6 +162,9 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    352: ("Unit Tests: ٣٣ فحص Node على المحرّكات النقية (document/animation/path/text/shortcuts) + ٦٠ مجموعة E2E بـPuppeteer", "tests/unit.mjs", "node tests/unit.mjs"),
+    363: ("Import Testing: مشروع JSON راجع بنفس التصميم، صورة PNG كطبقة، وملف تالف بيترفض برسالة", "tests/e2e60.mjs", "e2e60"),
+    364: ("Export Testing: PNG/JPEG/SVG/PSD/PDF بتواقيع ملفات حقيقية + ملف مشروع سليم", "tests/e2e60.mjs", "e2e60"),
     151: ("Contextual Tool Suggestions: شريط «مقترح» بيتغيّر حسب الأداة والتحديد وكل اقتراح بينفّذ فعل حقيقي (قواعد من حالة التطبيق، مفيش موديل AI)", "ui/suggestions.js, ui/app-ui.js", "e2e59"),
     150: ("Keyboard Shortcut Editor: تغيير أي اختصار من الشيت، حفظه محليًا، تفعيل فوري، ورجوع للافتراضي (مزامنة بين الأجهزة لسه)", "core/shortcuts.js, ui/sheets/shortcuts-sheet.js", "e2e58"),
     149: ("Command Palette: Ctrl/Cmd + K بيفتح لوحة أوامر بفلترة حية و↑↓/Enter/Esc، وكل صف فيها مربوط بأكشن حقيقي (٦٩ أمر)", "ui/shell.js (openPalette)", "e2e57"),
@@ -234,8 +237,5 @@ PARTIAL = {
     80: "Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات",
     176: "Web Application (هذه النسخة)",
     289: "Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس",
-    352: "Unit Tests عبر سكربتات Node + فحص E2E",
     354: "End-to-End Testing (Puppeteer, 34 فحصًا)",
-    363: "Import Testing",
-    364: "Export Testing",
 }

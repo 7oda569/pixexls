@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 61 Verified · 7 In Progress · 382 Not Started — من 450.
+**الإجمالي:** 64 Verified · 4 In Progress · 382 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -399,7 +399,7 @@
 | # | البند | الحالة |
 |---|---|---|
 | 351 | Functional Testing | Not Started |
-| 352 | Unit Testing | In Progress |
+| 352 | Unit Testing | Verified |
 | 353 | Integration Testing | Not Started |
 | 354 | End-to-End Testing | In Progress |
 | 355 | Visual Regression Testing | Not Started |
@@ -410,8 +410,8 @@
 | 360 | GPU Testing | Not Started |
 | 361 | Browser Testing | Not Started |
 | 362 | Device Testing | Not Started |
-| 363 | Import Testing | In Progress |
-| 364 | Export Testing | In Progress |
+| 363 | Import Testing | Verified |
+| 364 | Export Testing | Verified |
 | 365 | Recovery Testing | Not Started |
 | 366 | Backup Restore Testing | Not Started |
 | 367 | Security Testing | Not Started |
@@ -578,6 +578,9 @@
 | 293 | Smart Object Linking | Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر | `engines/smart-object-engine.js` | e2e7: نسختان + استبدال واحد |
 | 343 | Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع | ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js | `e2e46` |
 | 344 | Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة | ui/app-ui.js (updateSaveState) | `e2e46` |
+| 352 | Unit Tests: ٣٣ فحص Node على المحرّكات النقية (document/animation/path/text/shortcuts) + ٦٠ مجموعة E2E بـPuppeteer | tests/unit.mjs | `node tests/unit.mjs` |
+| 363 | Import Testing: مشروع JSON راجع بنفس التصميم، صورة PNG كطبقة، وملف تالف بيترفض برسالة | tests/e2e60.mjs | `e2e60` |
+| 364 | Export Testing: PNG/JPEG/SVG/PSD/PDF بتواقيع ملفات حقيقية + ملف مشروع سليم | tests/e2e60.mjs | `e2e60` |
 | 371 | RTL Testing | RTL Testing | `tests/e2e.mjs` | e2e: Arabic text + RTL UI |
 
 ## بنود بدأت جزئيًا
@@ -587,10 +590,7 @@
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
 | 176 | Web Application | Web Application (هذه النسخة) |
 | 289 | Selective Re-rendering | Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس |
-| 352 | Unit Testing | Unit Tests عبر سكربتات Node + فحص E2E |
 | 354 | End-to-End Testing | End-to-End Testing (Puppeteer, 34 فحصًا) |
-| 363 | Import Testing | Import Testing |
-| 364 | Export Testing | Export Testing |
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 
