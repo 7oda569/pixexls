@@ -73,20 +73,32 @@ await drag(cx - 20, cy - 10, cx + 20, cy + 10, 8);
 const eraserOps = await page.evaluate(() => window.__pixexls.store.active.ops.map((o) => o.type));
 check('eraser adds an eraser op', eraserOps.includes('eraser'), eraserOps.join(','));
 
+// selection work in document coordinates so the check does not depend on the zoom level
+const toClient = (dx, dy) => page.evaluate(([dx, dy]) => {
+  const v = window.__pixexls.view;
+  const r = v.wrap.getBoundingClientRect();
+  const z = window.__pixexls.store.view.zoom;
+  return [r.left + dx * z, r.top + dy * z];
+}, [dx, dy]);
+
 await page.click('[data-tool="select-rect"]');
-await drag(box.x + 12, box.y + 12, box.x + 70, box.y + 70, 8);
+const selA = await toClient(40, 40);
+const selB = await toClient(240, 240);
+await drag(selA[0], selA[1], selB[0], selB[1], 8);
 const selActive = await page.evaluate(() => window.__pixexls.store.selection.active);
 check('rectangle selection is active', selActive === true);
 await page.click('[data-tool="brush"]');
-await drag(box.x + 20, box.y + 20, box.x + 60, box.y + 60, 6);
+const paintA = await toClient(60, 60);
+const paintB = await toClient(200, 200);
+await drag(paintA[0], paintA[1], paintB[0], paintB[1], 6);
 const clipped = await page.evaluate(() => {
   const { store, view } = window.__pixexls;
   const ctx = view.vctx;
-  const inside = ctx.getImageData(30, 30, 1, 1).data[3];
-  const outside = ctx.getImageData(200, 200, 1, 1).data[3];
+  const inside = ctx.getImageData(120, 120, 1, 1).data[3];
+  const outside = ctx.getImageData(600, 600, 1, 1).data[3];
   return { inside, outside, ops: store.active.ops.length };
 });
-check('brush is clipped to the selection', clipped.outside === 0, JSON.stringify(clipped));
+check('brush is clipped to the selection', clipped.inside > 0 && clipped.outside === 0, JSON.stringify(clipped));
 await page.evaluate(() => window.__pixexls.store.deselect());
 
 await page.click('[data-tool="text"]');

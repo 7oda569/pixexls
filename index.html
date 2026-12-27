@@ -46,6 +46,9 @@
 
   <!-- ============ tool strip ============ -->
   <div class="toolstrip">
+    <button class="strip-btn only-mobile" id="me-close" title="رجوع">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
     <button class="strip-btn" id="strip-open" title="فتح صورة">
       <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
     </button>
@@ -69,14 +72,30 @@
     <button class="strip-btn" id="strip-versions" title="سجل الإصدارات">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
     </button>
+    <button class="strip-btn only-mobile" id="me-layers" title="الطبقات">
+      <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+    </button>
     <span class="grow"></span>
     <button class="strip-btn" id="strip-zoom-out" title="تصغير">−</button>
     <button class="strip-btn wide" id="btn-zoom-fit" title="ملاءمة">100%</button>
     <button class="strip-btn" id="strip-zoom-in" title="تكبير">+</button>
   </div>
 
+  <!-- ============ mobile screens ============ -->
+  <section class="m-screen" id="home-screen" data-screen-panel="home">
+    <div id="home-body"></div>
+  </section>
+
+  <section class="m-screen" id="ai-screen" data-screen-panel="ai">
+    <div id="ai-screen-body"></div>
+  </section>
+
+  <section class="m-screen" id="projects-screen" data-screen-panel="projects">
+    <div id="projects-body"></div>
+  </section>
+
   <!-- ============ workspace ============ -->
-  <div class="workspace">
+  <div class="workspace" data-screen-panel="editor">
 
     <nav class="toolrail" id="toolbar" aria-label="tools"></nav>
 
@@ -104,6 +123,8 @@
       </main>
 
       <div id="options-bar" class="options-bar"></div>
+
+      <div class="mobile-editor-panel only-mobile" id="mobile-editor-panel"></div>
 
       <div class="bottom-panel only-desktop" id="bottom-panel">
         <div class="panel-tabs" id="bottom-tabs">
@@ -142,6 +163,8 @@
       </div>
     </aside>
   </div>
+
+  <nav class="mobile-nav only-mobile" id="mobile-nav" aria-label="التنقل"></nav>
 
   <!-- ============ status bar ============ -->
   <footer class="statusbar">

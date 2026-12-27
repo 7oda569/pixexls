@@ -33,13 +33,54 @@ export class Shell {
     this.mount();
   }
 
+  // On phones the tool options float under the top bar so they are always tappable.
+  fixMobileOptionsBar() {
+    const bar = this.els.optionsBar;
+    if (!bar) return;
+    const apply = () => {
+      if (window.matchMedia('(max-width: 760px)').matches) {
+        bar.style.position = 'fixed';
+        bar.style.top = '80px';
+        bar.style.left = '0';
+        bar.style.right = '0';
+        bar.style.bottom = 'auto';
+        bar.style.zIndex = '90';
+        bar.style.background = '#171128';
+        bar.style.boxShadow = '0 8px 24px rgba(0,0,0,.45)';
+      } else {
+        bar.removeAttribute('style');
+      }
+    };
+    apply();
+    window.addEventListener('resize', apply);
+  }
+
+  // Phones: the tool options live inside the editor panel so nothing overlaps them.
+  placeOptionsBar() {
+    const bar = this.els.optionsBar;
+    const panel = document.getElementById('mobile-editor-panel');
+    const center = document.querySelector('.center');
+    if (!bar || !panel || !center) return;
+    const mobile = window.matchMedia('(max-width: 760px)').matches;
+    if (mobile && bar.parentElement !== panel) panel.insertBefore(bar, panel.firstChild);
+    if (!mobile && bar.parentElement !== center) center.insertBefore(bar, panel);
+    bar.style.position = 'static';
+    bar.style.top = '';
+    bar.style.left = '';
+    bar.style.right = '';
+    bar.style.bottom = '';
+    bar.style.zIndex = '';
+  }
+
   isDesktop() {
     return window.matchMedia('(min-width: 981px)').matches;
   }
 
   mount() {
     this.desktop = this.isDesktop();
+    this.placeOptionsBar();
     window.addEventListener('resize', () => {
+      this.placeOptionsBar();
       const now = this.isDesktop();
       if (now !== this.desktop) { this.desktop = now; this.renderSide(); this.renderBottom(); }
     });

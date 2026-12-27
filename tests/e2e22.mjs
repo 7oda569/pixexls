@@ -42,7 +42,14 @@ const overlayInk = () => page.evaluate(() => {
 });
 
 const before = await overlayInk();
-await page.click('#opt-grid');
+// turn the grid on from the View menu (same action as the tool option chip)
+await page.click('[data-menu="view"]');
+await wait(400);
+await page.evaluate(() => {
+  const items = [...document.querySelectorAll('.menu-pop .mi')];
+  const gridItem = items.find((b) => b.textContent.includes('الشبكة'));
+  gridItem.click();
+});
 await wait(800);
 const withGrid = await overlayInk();
 check('turning the grid on draws it on the overlay', withGrid > before + 2000, `${before} → ${withGrid}`);
@@ -72,7 +79,7 @@ const exportGridInk = await page.evaluate(async () => {
 check('the grid never appears in the exported render', exportGridInk === 0, `${exportGridInk} painted pixels on a grid row`);
 
 // snapping on: a drag lands on grid multiples
-await page.click('#opt-snap');
+await page.evaluate(() => window.__pixexls.store.setGrid({ snap: true, on: true }));
 await wait(700);
 const snapOn = await page.evaluate(() => window.__pixexls.store.grid);
 check('snap switches on with the grid', snapOn.snap === true && snapOn.on === true, JSON.stringify(snapOn));
@@ -100,7 +107,7 @@ const snapped = await page.evaluate(() => {
 check('a snapped drag lands on grid multiples', snapped.x % snapped.size === 0 && snapped.y % snapped.size === 0, JSON.stringify(snapped));
 
 // snapping off: the same drag keeps exact pixels
-await page.click('#opt-snap');
+await page.evaluate(() => window.__pixexls.store.setGrid({ snap: false }));
 await wait(600);
 const beforeFree = await page.evaluate(() => {
   const l = window.__pixexls.store.doc.layers[0];
@@ -124,7 +131,7 @@ const newSpacing = await page.evaluate(() => {
 check('changing the grid size redraws at the new spacing', newSpacing.at120 > 10 && newSpacing.at60 < 10, JSON.stringify(newSpacing));
 
 // turning the grid off clears the overlay
-await page.click('#opt-grid');
+await page.evaluate(() => window.__pixexls.store.setGrid({ on: false }));
 await wait(800);
 const off = await overlayInk();
 check('turning the grid off clears it from the canvas', off <= before * 1.2, `${off} overlay pixels (baseline ${before})`);

@@ -1,0 +1,414 @@
+// Mobile shell — the phone screens from the mockup: Home, Editor chrome,
+// AI Assistant, Projects, Discover and Profile, with the bottom nav.
+// Every control calls a real action; anything not built is disabled and
+// labelled «قريبًا». The AI panel never invents answers: it says plainly
+// that no model is connected yet.
+import { t, getLang, onLangChange } from '../core/i18n.js';
+import { TEMPLATES, buildFromTemplate } from '../engines/templates.js';
+import { renderDocument } from '../engines/render-engine.js';
+import { esc } from './ui-kit.js';
+
+const QT_ICONS = {
+  photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 17l4-4 3 3 3-3 5 5"/>',
+  vector: '<path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 12l7-4M12 12v9M12 12L5 8"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  video: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
+  ai: '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 16l.9 2.2L21 19l-2.1.8L18 22l-.9-2.2L15 19l2.1-.8z"/>',
+  filters: '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+  text: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+  more: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>'
+};
+
+export class MobileShell {
+  constructor({ store, bus, ui, view, shell }) {
+    this.store = store;
+    this.bus = bus;
+    this.ui = ui;
+    this.view = view;
+    this.shell = shell;
+    this.screen = 'editor';
+    this.templateThumbs = new Map();
+    this.mount();
+  }
+
+  isMobile() {
+    return window.matchMedia('(max-width: 760px)').matches;
+  }
+
+  mount() {
+    this.buildHome();
+    this.buildAI();
+    this.buildNav();
+    this.buildEditorBar();
+    this.buildEditorTabs();
+    this.go('editor');
+    onLangChange(() => { this.buildHome(); this.buildAI(); this.buildEditorTabs(); });
+    this.bus.on('doc:changed', () => this.syncEditorTabs());
+    this.bus.on('layer:selected', () => this.syncEditorTabs());
+  }
+
+  // ---------- screens ----------
+  go(screen) {
+    this.screen = screen;
+    const app = document.getElementById('app');
+    if (!app) return;
+    app.dataset.screen = screen;
+    document.querySelectorAll('[data-screen-panel]').forEach((el) => {
+      el.hidden = el.dataset.screenPanel !== screen;
+    });
+    document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === screen));
+    if (screen === 'projects') this.renderProjects();
+    if (screen === 'editor') requestAnimationFrame(() => { this.view.fit(); this.view.requestRender(); });
+    if (screen === 'home') this.refreshTemplates();
+  }
+
+  // ---------- home ----------
+  buildHome() {
+    const host = document.getElementById('home-body');
+    if (!host) return;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    host.innerHTML = `
+      <div class="mhome-head">
+        <span class="brand-mark">P</span>
+        <span class="mhome-title">Pixexls</span>
+        <span class="pro-badge">Pro</span>
+        <span class="grow"></span>
+        <button class="m-icon" id="m-settings" title="${L('إعدادات', 'Settings')}">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-4l-.4 2.1a7 7 0 0 0-1.7 1l-2.3-1-2 3.4L6 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.1h4l.4-2.1a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>
+        </button>
+      </div>
+
+      <div class="mhero">
+        <div class="mhero-text">
+          <h2>${L('اعمل أي حاجة…', 'Create Anything…')}<br>${L('مع بيكسلز', 'With Pixexls')}</h2>
+          <button class="mhero-btn" id="m-start">${L('ابدأ التصميم', 'Start Designing')}
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="mhero-art" aria-hidden="true"></div>
+      </div>
+
+      <div class="msection-head"><h3>${L('أدوات سريعة', 'Quick Tools')}</h3><span class="small-note">${L('كلها شغالة', 'All working')}</span></div>
+      <div class="mqt-grid" id="m-quick"></div>
+
+      <div class="msection-head"><h3>${L('قوالب', 'Templates')}</h3><button class="mlink" id="m-see-all">${L('الكل', 'See All')} ›</button></div>
+      <div class="mtpl-row" id="m-templates"></div>`;
+    this.buildQuickTools();
+    this.refreshTemplates();
+    host.querySelector('#m-start').addEventListener('click', () => { this.go('editor'); this.ui.openNewDocModal(); });
+    host.querySelector('#m-see-all').addEventListener('click', () => this.ui.openSheet('templates'));
+    host.querySelector('#m-settings').addEventListener('click', () => this.ui.openSheet('about'));
+  }
+
+  buildQuickTools() {
+    const host = document.getElementById('m-quick');
+    if (!host) return;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const items = [
+      { icon: 'photo', label: L('محرر صور', 'Photo Editor'), run: () => { this.go('editor'); this.ui.fileInput.click(); } },
+      { icon: 'vector', label: L('تصميم متجه', 'Design Vector'), run: () => { this.go('editor'); this.store.setTool('pen'); this.store.addLayer('path'); } },
+      { icon: 'cube', label: L('3D Design', '3D Design'), soon: true },
+      { icon: 'video', label: L('Video Editor', 'Video Editor'), soon: true },
+      { icon: 'ai', label: L('أدوات AI', 'AI Tools'), run: () => this.go('ai') },
+      { icon: 'filters', label: L('فلاتر', 'Filters'), run: () => { this.go('editor'); this.ui.openSheet('filters'); } },
+      { icon: 'text', label: L('نص', 'Text'), run: () => { this.go('editor'); this.store.setTool('text'); this.store.addLayer('text'); } },
+      { icon: 'more', label: L('المزيد', 'More'), run: () => this.ui.openSheet('menu') }
+    ];
+    host.innerHTML = items.map((it, i) => `
+      <button class="mqt" data-mqt="${i}" ${it.soon ? 'disabled' : ''}>
+        <span class="mqt-ico"><svg viewBox="0 0 24 24">${QT_ICONS[it.icon]}</svg></span>
+        <span class="mqt-lbl">${esc(it.label)}</span>
+        ${it.soon ? '<span class="mqt-soon">قريبًا</span>' : ''}
+      </button>`).join('');
+    host.querySelectorAll('[data-mqt]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const it = items[Number(b.dataset.mqt)];
+        if (it && it.run) it.run();
+      });
+    });
+  }
+
+  // real template previews rendered from the actual template documents
+  refreshTemplates() {
+    const host = document.getElementById('m-templates');
+    if (!host) return;
+    const ar = getLang() === 'ar';
+    host.innerHTML = TEMPLATES.map((tpl) => `
+      <button class="mtpl" data-mtpl="${tpl.id}">
+        <img class="mtpl-img" data-thumb="${tpl.id}" alt="${esc(ar ? tpl.ar : tpl.en)}">
+        <span class="mtpl-name">${esc(ar ? tpl.ar : tpl.en)}</span>
+      </button>`).join('');
+    host.querySelectorAll('[data-mtpl]').forEach((b) => {
+      b.addEventListener('click', () => this.loadTemplate(b.dataset.mtpl));
+    });
+    // draw the previews once the fonts are ready so Arabic shapes correctly
+    const paint = () => {
+      for (const tpl of TEMPLATES) {
+        const img = host.querySelector(`[data-thumb="${tpl.id}"]`);
+        if (!img) continue;
+        img.src = this.templateThumb(tpl);
+      }
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint).catch(paint);
+    else paint();
+  }
+
+  templateThumb(tpl) {
+    if (this.templateThumbs.has(tpl.id)) return this.templateThumbs.get(tpl.id);
+    const doc = buildFromTemplate(tpl);
+    const w = 220;
+    const h = Math.round((doc.height / doc.width) * w);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    const s = Math.min(w / doc.width, h / doc.height);
+    renderDocument(doc, ctx, { scale: s });
+    const url = c.toDataURL('image/png');
+    this.templateThumbs.set(tpl.id, url);
+    return url;
+  }
+
+  loadTemplate(id) {
+    const tpl = TEMPLATES.find((x) => x.id === id);
+    if (!tpl) return;
+    const doc = buildFromTemplate(tpl);
+    this.store.setDocument(doc);
+    this.store.autosave.schedule(this.store.doc);
+    this.ui.els.docName.value = doc.name;
+    this.view.setDocument(doc);
+    this.go('editor');
+    this.ui.toast('templatesLoaded');
+  }
+
+  // ---------- AI screen ----------
+  buildAI() {
+    const host = document.getElementById('ai-screen-body');
+    if (!host) return;
+    const ar = getLang() === 'ar';
+    host.innerHTML = `
+      <div class="mai-head">
+        <span class="ai-badge">AI</span>
+        <span class="mai-title">${ar ? 'مساعد الذكاء الاصطناعي' : 'AI Assistant'}</span>
+        <span class="soon-pill">${ar ? 'قريبًا' : 'soon'}</span>
+      </div>
+      <div class="mai-chat">
+        <div class="mai-row user">
+          <div class="mai-bubble">${ar ? 'مثال: خلي الصورة سينمائية بإضاءة أهدى' : 'Example: make this photo cinematic with softer light'}</div>
+        </div>
+        <div class="mai-row bot">
+          <div class="mai-avatar">P</div>
+          <div class="mai-bubble muted">
+            ${ar
+              ? 'المساعد لسه مش متوصّل بموديل، فمش هيرد ولا هيعدّل حاجة. لما يتوصّل، هنا هيظهر ملخص التعديلات مع أزرار Apply وRegenerate.'
+              : 'No model is connected yet, so the assistant will not reply or change anything. Once it is, edits will show here with Apply and Regenerate.'}
+          </div>
+        </div>
+      </div>
+      <div class="mai-actions">
+        <button class="mai-btn primary" id="mai-apply" disabled>${ar ? 'تطبيق' : 'Apply'}</button>
+        <button class="mai-btn" id="mai-regen" disabled>${ar ? 'توليد تاني' : 'Regenerate'}</button>
+      </div>
+      <div class="mai-input">
+        <input id="mai-field" type="text" placeholder="${ar ? 'اسأل عن أي حاجة…' : 'Ask anything…'}" disabled>
+        <button class="mai-send" id="mai-send" disabled>➤</button>
+      </div>`;
+  }
+
+  // ---------- projects ----------
+  async renderProjects() {
+    const host = document.getElementById('projects-body');
+    if (!host) return;
+    host.innerHTML = `<div class="msection-head"><h3>${t('projects')}</h3></div><div id="mproj-list"><p class="small-note">…</p></div>`;
+    let items = [];
+    try { items = await this.store.listProjects(); } catch { items = []; }
+    const list = host.querySelector('#mproj-list');
+    if (!items.length) {
+      list.innerHTML = `<p class="small-note">${t('noProjects')}</p>`;
+      return;
+    }
+    list.innerHTML = items.slice(0, 12).map((p) => `
+      <button class="mproj" data-open="${p.id}">
+        <span class="mproj-name">${esc(p.name || 'Untitled')}</span>
+        <span class="mproj-meta">${p.width}×${p.height}</span>
+      </button>`).join('');
+    list.querySelectorAll('[data-open]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const ok = await this.ui.openProject(b.dataset.open);
+        if (ok !== false) this.go('editor');
+      });
+    });
+  }
+
+  // ---------- bottom nav ----------
+  buildNav() {
+    const nav = document.getElementById('mobile-nav');
+    if (!nav) return;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    nav.innerHTML = `
+      <button class="mnav" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg><span>${L('الرئيسية', 'Home')}</span></button>
+      <button class="mnav" data-nav="projects"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>${L('مشاريعي', 'Projects')}</span></button>
+      <button class="mnav-fab" id="mnav-new" title="${L('تصميم جديد', 'New design')}">+</button>
+      <button class="mnav" data-nav="discover"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-4 2 2-5z"/></svg><span>${L('استكشاف', 'Discover')}</span></button>
+      <button class="mnav" data-nav="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>${L('حسابي', 'Profile')}</span></button>`;
+    nav.querySelectorAll('[data-nav]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const target = b.dataset.nav;
+        if (target === 'discover') { this.ui.openSheet('templates'); return; }
+        if (target === 'profile') { this.ui.openSheet('about'); return; }
+        this.go(target);
+      });
+    });
+    nav.querySelector('#mnav-new').addEventListener('click', () => { this.go('editor'); this.ui.openNewDocModal(); });
+  }
+
+  // ---------- editor chrome ----------
+  buildEditorBar() {
+    const bar = document.getElementById('mobile-editor-bar');
+    if (!bar) return;
+    const A = this.shell.actions();
+    const wire = (id, fn) => { const el = bar.querySelector(id); if (el) el.addEventListener('click', fn); };
+    wire('#me-close', () => this.go('home'));
+    wire('#me-undo', A.undo);
+    wire('#me-redo', A.redo);
+    wire('#me-layers', () => this.ui.openSheet('layers'));
+    wire('#me-export', () => this.ui.openSheet('export'));
+    wire('#me-ai', () => this.go('ai'));
+  }
+
+  buildEditorTabs() {
+    const host = document.getElementById('mobile-editor-panel');
+    if (!host) return;
+    // the tool options bar lives in this panel; keep it across re-renders
+    const optionsBar = document.getElementById('options-bar');
+    if (optionsBar && optionsBar.parentElement === host) optionsBar.remove();
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    host.innerHTML = `
+      <div class="mep-tabs">
+        <button class="mep-tab active" data-mtab="adjust">${L('تعديل', 'Adjust')}</button>
+        <button class="mep-tab" data-mtab="filters">${L('فلاتر', 'Filters')}</button>
+        <button class="mep-tab" data-mtab="effects">${L('تأثيرات', 'Effects')}</button>
+        <button class="mep-tab" data-mtab="layers">${L('طبقات', 'Layers')}</button>
+      </div>
+      <div class="mep-body" id="mep-body"></div>
+      <div class="mep-actions">
+        <button class="mep-act" id="mea-crop"><svg viewBox="0 0 24 24"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg><span>${L('قص', 'Crop')}</span></button>
+        <button class="mep-act" id="mea-rotate"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg><span>${L('تدوير', 'Rotate')}</span></button>
+        <button class="mep-act" id="mea-flip"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7L4 12l4 5z"/><path d="M16 7l4 5-4 5z"/></svg><span>${L('قلب', 'Flip')}</span></button>
+        <button class="mep-act" id="mea-more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${L('المزيد', 'More')}</span></button>
+      </div>`;
+    if (optionsBar) host.insertBefore(optionsBar, host.firstChild);
+    host.querySelectorAll('[data-mtab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        host.querySelectorAll('.mep-tab').forEach((x) => x.classList.toggle('active', x === b));
+        this.activeTab = b.dataset.mtab;
+        this.renderEditorTab();
+      });
+    });
+    host.querySelector('#mea-crop').addEventListener('click', () => {
+      const r = this.store.cropToSelection();
+      this.ui.toast(r.ok ? 'cropped' : (r.reason || 'noSelectionCrop'));
+      if (r.ok) this.view.setDocument(this.store.doc);
+    });
+    host.querySelector('#mea-rotate').addEventListener('click', () => {
+      const r = this.store.rotateCanvas('cw');
+      if (r.ok) this.view.setDocument(this.store.doc);
+      this.ui.toast(r.ok ? 'canvasRotated' : (r.reason || 'noDoc'));
+    });
+    host.querySelector('#mea-flip').addEventListener('click', () => {
+      this.store.flipCanvas('h');
+      this.view.setDocument(this.store.doc);
+    });
+    host.querySelector('#mea-more').addEventListener('click', () => this.ui.openSheet('menu'));
+    this.activeTab = this.activeTab || 'adjust';
+    this.renderEditorTab();
+  }
+
+  renderEditorTab() {
+    const body = document.getElementById('mep-body');
+    if (!body) return;
+    if (!this.store.doc) { body.innerHTML = ''; return; }
+    const layer = this.store.active;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    if (!layer) { body.innerHTML = `<p class="small-note">${t('noLayer')}</p>`; return; }
+    if (this.activeTab === 'adjust') {
+      const a = layer.adjust || {};
+      const rows = [
+        ['brightness', L('السطوع', 'Brightness'), Math.round(a.brightness || 0), -100, 100],
+        ['contrast', L('التباين', 'Contrast'), Math.round(a.contrast || 0), -100, 100],
+        ['saturation', L('التشبع', 'Saturation'), Math.round(a.saturation || 0), -100, 100],
+        ['hue', L('درجة اللون', 'Hue'), Math.round(a.hue || 0), -180, 180]
+      ];
+      body.innerHTML = rows.map(([key, label, val, min, max]) => `
+        <div class="madjust">
+          <span class="madjust-lbl">${label}</span>
+          <input type="range" class="madjust-range" data-adj="${key}" min="${min}" max="${max}" value="${val}">
+          <input type="number" class="madjust-num" data-adjnum="${key}" value="${val}">
+        </div>`).join('');
+      body.querySelectorAll('[data-adj]').forEach((sl) => {
+        sl.addEventListener('input', () => {
+          const key = sl.dataset.adj;
+          this.store.setAdjust({ [key]: Number(sl.value) });
+          const num = body.querySelector(`[data-adjnum="${key}"]`);
+          if (num) num.value = sl.value;
+        });
+      });
+      body.querySelectorAll('[data-adjnum]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const key = inp.dataset.adjnum;
+          this.store.setAdjust({ [key]: Number(inp.value) });
+          const sl = body.querySelector(`[data-adj="${key}"]`);
+          if (sl) sl.value = inp.value;
+        });
+      });
+      return;
+    }
+    if (this.activeTab === 'filters') {
+      body.innerHTML = `<div class="row wrap">${['blur', 'sharpen', 'glow', 'noise', 'vignette', 'clarity', 'denoise']
+        .map((k) => `<button class="chip" data-flt="${k}">${t(k === 'denoise' ? 'denoise' : k)}</button>`).join('')}
+        <button class="chip" id="mep-open-filters">${L('كل الفلاتر', 'All filters')}</button></div>`;
+      body.querySelectorAll('[data-flt]').forEach((b) => b.addEventListener('click', () => {
+        const key = b.dataset.flt;
+        const cur = layer.filters?.[key] || 0;
+        this.store.setFilters({ [key]: cur > 0 ? 0 : 40 });
+        b.classList.toggle('on', !(cur > 0));
+      }));
+      body.querySelector('#mep-open-filters').addEventListener('click', () => this.ui.openSheet('filters'));
+      return;
+    }
+    if (this.activeTab === 'effects') {
+      const fx = layer.effects || {};
+      body.innerHTML = `<div class="row wrap">
+        <button class="chip ${fx.shadow?.on ? 'on' : ''}" data-fx="shadow">${t('dropShadow')}</button>
+        <button class="chip ${fx.stroke?.on ? 'on' : ''}" data-fx="stroke">${t('outline')}</button>
+        <button class="chip ${fx.glow?.on ? 'on' : ''}" data-fx="glow">${t('outerGlow')}</button>
+        <button class="chip" id="mep-effects-more">${L('كل التأثيرات', 'All effects')}</button>
+      </div>`;
+      body.querySelectorAll('[data-fx]').forEach((b) => b.addEventListener('click', () => {
+        const kind = b.dataset.fx;
+        const on = layer.effects?.[kind]?.on === true;
+        this.store.setLayerEffect(layer.id, kind, { on: !on });
+        b.classList.toggle('on', !on);
+      }));
+      body.querySelector('#mep-effects-more').addEventListener('click', () => this.ui.openSheet('layers'));
+      return;
+    }
+    body.innerHTML = `<div class="row wrap">
+      <button class="chip" id="mep-open-layers">${L('لوحة الطبقات الكاملة', 'Full layers panel')}</button>
+      <button class="chip" id="mep-add-layer">${L('طبقة جديدة', 'New layer')}</button>
+      <button class="chip" id="mep-add-text">${L('نص', 'Text')}</button>
+    </div>`;
+    body.querySelector('#mep-open-layers').addEventListener('click', () => this.ui.openSheet('layers'));
+    body.querySelector('#mep-add-layer').addEventListener('click', () => this.store.addLayer('raster'));
+    body.querySelector('#mep-add-text').addEventListener('click', () => this.store.addLayer('text'));
+  }
+
+  syncEditorTabs() {
+    if (!this.store.doc) return;
+    if (this.screen === 'editor' && this.activeTab) this.renderEditorTab();
+  }
+}

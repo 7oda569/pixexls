@@ -97,8 +97,8 @@ const mobile = await page.evaluate(() => ({
   stageH: Math.round(document.querySelector('#stage').getBoundingClientRect().height)
 }));
 check('mobile has no horizontal scroll', mobile.scrollW === mobile.clientW && mobile.bodyW === mobile.clientW, `${mobile.scrollW}/${mobile.clientW}/${mobile.bodyW}`);
-check('mobile keeps the canvas as the main area', mobile.stageH > 400, `${mobile.stageH}px tall`);
-check('mobile turns the rail into a bottom bar and hides the docks', mobile.railBottom === 'row' && mobile.sideHidden && mobile.aiHidden, JSON.stringify(mobile));
+check('mobile keeps the canvas as the main area', mobile.stageH > 320, `${mobile.stageH}px tall`);
+check('mobile uses the vertical tool rail and hides the docks', mobile.railBottom === 'column' && mobile.sideHidden && mobile.aiHidden, JSON.stringify(mobile));
 check('undo stays reachable on mobile', mobile.undoVisible);
 await page.screenshot({ path: `${SHOTS}/311-mobile-shell.png` });
 

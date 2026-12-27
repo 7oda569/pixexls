@@ -4,6 +4,7 @@ import { Store } from './core/store.js';
 import { CanvasView } from './ui/canvas-view.js';
 import { AppUI } from './ui/app-ui.js';
 import { Shell } from './ui/shell.js';
+import { MobileShell } from './ui/mobile.js';
 import { setLang, getLang, onLangChange } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
@@ -59,6 +60,7 @@ onLangChange((lang) => {
 
 const ui = new AppUI({ store, bus, view, els });
 const shell = new Shell({ store, bus, ui, view, els });
+const mobile = new MobileShell({ store, bus, ui, view, shell });
 
 els.zoomIn.addEventListener('click', () => view.zoomAt(1.25));
 els.zoomOut.addEventListener('click', () => view.zoomAt(0.8));
@@ -86,12 +88,13 @@ async function boot() {
   shell.renderSide();
   shell.renderBottom();
   shell.updateStatus();
+  mobile.renderEditorTab();
   requestAnimationFrame(() => {
     view.setDocument(store.doc);
     view.fit();
     ui.updateZoomLabel();
   });
-  window.__pixexls = { store, bus, view, ui, shell };
+  window.__pixexls = { store, bus, view, ui, shell, mobile };
 }
 
 boot().catch((err) => {
