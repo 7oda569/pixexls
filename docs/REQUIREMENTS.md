@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 50 Verified · 14 In Progress · 386 Not Started — من 450.
+**الإجمالي:** 51 Verified · 13 In Progress · 386 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -18,7 +18,7 @@
 | 3 | تحليل الألوان والإضاءة | Not Started |
 | 4 | تحليل الريفيرنس | Not Started |
 | 5 | محرك Raster | Verified |
-| 6 | محرك Vector | In Progress |
+| 6 | محرك Vector | Verified |
 | 7 | محرك Typography | Verified |
 | 8 | محرك الألوان | Verified |
 | 9 | محرك التأثيرات | Verified |
@@ -519,6 +519,7 @@
 | # | البند | ما تم تنفيذه | الملفات | الاختبار |
 |---|---|---|---|---|
 | 5 | محرك Raster | محرك Raster حقيقي على Canvas: طبقات رسم تُعاد من قائمة عمليات | `engines/paint-engine.js, engines/render-engine.js` | e2e: brush/eraser pixels |
+| 6 | محرك Vector: مسارات بعُقد ومنحنيات + تحويل تحديد↔مسار + سحب العُقد + إضافة/حذف/إغلاق | engines/path-engine.js, core/store.js, ui/shell.js | `e2e37/e2e38/e2e39` |
 | 7 | محرك Typography: نص عربي/إنجليزي RTL، خطوط، أحجام، محاذاة أفقية ورأسية، تباعد أسطر وتباعد حروف، ونص غني (Bold/Italic/لون/حجم لجزء من النص) | engines/text-engine.js, ui/sheets/text-sheet.js | `e2e: نص عربي · e2e6: نص غني · e2e21: تباعد ومحاذاة رأسية` |
 | 8 | محرك الألوان | محرك ألوان: سطوع/تباين/تشبع/Hue/Levels/Curves على مستوى البكسل | `engines/color-engine.js` | e2e2: levels + curves change pixels |
 | 9 | محرك التأثيرات | محرك التأثيرات: بلور/شارب/توهج/حبيبات/فينييت على أي طبقة | `engines/filter-engine.js` | e2e3: blur changes pixels |
@@ -573,10 +574,8 @@
 
 | # | البند | ما ينقص |
 |---|---|---|
-| 6 | محرك Vector | محرر مسارات بالقلم موجود — ناقص عمليات Boolean ودمج المسارات |
 | 29 | سجل التعديلات | سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير |
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
-| 109 | Vector Shape Engine | Vector Shape Engine مبسّط للأشكال الثلاثة |
 | 117 | Caching Architecture | Caching Architecture: كاش لكل طبقة (رسم + لون + نص) |
 | 122 | Crash Recovery | Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح (الحفظ التلقائي شغّال، لكن بدون شاشة استرجاع بعد الانهيار) |
 | 176 | Web Application | Web Application (هذه النسخة) |

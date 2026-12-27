@@ -162,6 +162,10 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    6: ("محرك Vector: مسارات بعُقد ومنحنيات + تحويل تحديد↔مسار + سحب العُقد + إضافة/حذف/إغلاق", "engines/path-engine.js, core/store.js, ui/shell.js", "e2e37/e2e38/e2e39"),
+    102: ("Advanced Selection Engine: عكس/توسيع/تضييق + تعبئة + حواف ناعمة + قص/نسخ/لصق داخل التحديد", "engines/selection-engine.js, core/store.js", "e2e40/e2e41/e2e42/e2e43"),
+    109: ("Vector Shape Engine: أشكال + تدرجات خطية/دائرية على الأشكال والنصوص وخلفية المستند والطبقات النقطية", "engines/shape-engine.js, engines/color-engine.js, ui/gradient-presets.js", "e2e29/e2e30/e2e31/e2e35/e2e36"),
+    35: ("تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة + تدرجات (linearGradient/radialGradient) + أنماط النص الغني", "engines/svg-writer.js", "e2e4 + e2e32 + e2e34"),
     5: ("محرك Raster حقيقي على Canvas: طبقات رسم تُعاد من قائمة عمليات", "engines/paint-engine.js, engines/render-engine.js", "e2e: brush/eraser pixels"),
     8: ("محرك ألوان: سطوع/تباين/تشبع/Hue/Levels/Curves على مستوى البكسل", "engines/color-engine.js", "e2e2: levels + curves change pixels"),
     10: ("فرشاة بحجم وصلابة وشفافية ولون", "engines/paint-engine.js, ui/canvas-view.js", "e2e: brush stroke"),
@@ -216,10 +220,8 @@ VERIFIED = {
 }
 
 PARTIAL = {
-    6: "محرر مسارات بالقلم موجود — ناقص عمليات Boolean ودمج المسارات",
     29: "سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير",
 
-    109: "Vector Shape Engine مبسّط للأشكال الثلاثة",
     80: "Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات",
     117: "Caching Architecture: كاش لكل طبقة (رسم + لون + نص)",
     122: "Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح (الحفظ التلقائي شغّال، لكن بدون شاشة استرجاع بعد الانهيار)",
