@@ -52,6 +52,8 @@ export function layersSheet(store) {
         <button class="chip" data-add="shape">${t('addShape')}</button>
         <button class="chip" data-add="image">${t('addImage')}</button>
         <button class="chip" data-add="path">${t('pen')}</button>
+        <button class="chip" id="layer-merge">${t('mergeDown')}</button>
+        <button class="chip" id="layer-flatten">${t('flatten')}</button>
       </div>
     </div>
     <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${t('noLayer')}</p>`}</div>
@@ -141,6 +143,23 @@ export function layersSheet(store) {
         window.addEventListener('pointerup', up);
       });
     });
+
+    const mergeBtn = root.querySelector('#layer-merge');
+    if (mergeBtn) {
+      mergeBtn.addEventListener('click', () => {
+        const res = store.mergeDown();
+        store.bus.emit('toast', res.ok ? 'merged' : (res.reason || 'noLayerBelow'));
+        rerender();
+      });
+    }
+    const flattenBtn = root.querySelector('#layer-flatten');
+    if (flattenBtn) {
+      flattenBtn.addEventListener('click', () => {
+        const res = store.flattenLayers();
+        store.bus.emit('toast', res.ok ? 'flattened' : (res.reason || 'nothingToFlatten'));
+        rerender();
+      });
+    }
 
     const makeSmart = root.querySelector('#smart-make');
     if (makeSmart) {

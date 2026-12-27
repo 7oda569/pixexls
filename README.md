@@ -57,6 +57,9 @@
 ## المرحلة ٣ج (تصحيح المنظور)
 - من القائمة → **تصحيح المنظور**: اسحب الأركان الأربعة على حدود الصورة واضغط تطبيق — بتطلع مستقيمة.
 
+## المرحلة ٤أ (دمج وتس)
+- **دمج لأسفل** و**تسطيح الكل** من لوحة الطبقات، والتراجع بيرجّع كل حاجة.
+
 ## التشغيل محليًا
 الموقع ملفات ثابتة بدون build:
 ```bash
@@ -66,11 +69,11 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-١٢٥ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+١٣٣ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &
-node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs && node tests/e2e8.mjs && node tests/e2e9.mjs && node tests/e2e10.mjs && node tests/e2e11.mjs && node tests/e2e12.mjs && node tests/e2e13.mjs
+node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs && node tests/e2e8.mjs && node tests/e2e9.mjs && node tests/e2e10.mjs && node tests/e2e11.mjs && node tests/e2e12.mjs && node tests/e2e13.mjs && node tests/e2e14.mjs
 ```
 التفاصيل والصور في `TESTING.md` و`docs/STATUS.md`.
 

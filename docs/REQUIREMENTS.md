@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 44 Verified · 13 In Progress · 393 Not Started — من 450.
+**الإجمالي:** 45 Verified · 13 In Progress · 392 Not Started — من 450.
 
-> المراحل ١ و٢ (بأجزائها) و٣أ/٣ب/٣ج هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -121,7 +121,7 @@
 | 101 | Advanced Brush Engine | Not Started |
 | 102 | Advanced Selection Engine | Verified |
 | 103 | Advanced Masking | Verified |
-| 104 | Advanced Layer System | Not Started |
+| 104 | Advanced Layer System | Verified |
 | 105 | Color Adjustment System | Verified |
 | 106 | Filter Engine | Verified |
 | 107 | Advanced Typography System | Verified |
@@ -545,6 +545,7 @@
 | 61 | تصحيح المنظور | تصحيح المنظور: سحب ٤ أركان + homography + إعادة عيّنة bilinear (بدون سيرفر) | `engines/perspective-engine.js, ui/sheets/perspective-sheet.js` | e2e13: ٨ فحوص + بكسل أحمر في الأركان |
 | 102 | Advanced Selection Engine | Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd) | `engines/selection-engine.js` | e2e10: ثقب مطروح + منطقة مضافة |
 | 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
+| 104 | Advanced Layer System | Advanced Layer System: دمج لأسفل + تسطيح الكل مع الحفاظ على الشكل والتراجع | `core/store.js, ui/sheets/layers-sheet.js` | e2e14: ٨ فحوص |
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
 | 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |
 | 107 | Advanced Typography System | Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي | `engines/text-engine.js, ui/sheets/text-sheet.js` | e2e6: runs + بكسلات ملوّنة |
@@ -584,4 +585,4 @@
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 
-RAW/HDR، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية.
+مجموعات الطبقات، RAW/HDR، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية.

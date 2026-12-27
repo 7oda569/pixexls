@@ -182,3 +182,6 @@ Object.assign(dict.en, { templates: 'Templates', templatesHint: 'A template open
 
 Object.assign(dict.ar, { perspective: 'تصحيح المنظور', perspHint: 'اضغط «ابدأ» واسحب الأركان الأربعة على حدود الصورة، وبعدين «تطبيق».', perspStart: 'ابدأ التحديد', perspApply: 'تطبيق', perspActive: 'التحديد شغال — اسحب الأركان', perspDrag: 'اسحب الأركان الأربعة', perspDone: 'المنظور اتصحّح', perspFailed: 'مقدرتش أحسب التحويل', noPersp: 'ابدأ التحديد الأول' });
 Object.assign(dict.en, { perspective: 'Perspective', perspHint: 'Tap Start and drag the four corners onto the photo edges, then Apply.', perspStart: 'Start', perspApply: 'Apply', perspActive: 'Selection active — drag the corners', perspDrag: 'Drag the four corners', perspDone: 'Perspective corrected', perspFailed: 'Could not compute the transform', noPersp: 'Start the selection first' });
+
+Object.assign(dict.ar, { mergeDown: 'دمج لأسفل', flatten: 'تسطيح الكل', merged: 'اتدمجت', flattened: 'اتسطّحت', noLayerBelow: 'مفيش طبقة تحتها', nothingToFlatten: 'محتاج طبقتين على الأقل' });
+Object.assign(dict.en, { mergeDown: 'Merge down', flatten: 'Flatten all', merged: 'Merged', flattened: 'Flattened', noLayerBelow: 'No layer below', nothingToFlatten: 'Needs at least two layers' });

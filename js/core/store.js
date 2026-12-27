@@ -15,7 +15,8 @@ import { replayOps } from '../engines/paint-engine.js';
 import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
-import { layerBitmap } from '../engines/render-engine.js';
+import { layerBitmap, drawLayer } from '../engines/render-engine.js';
+import { makeCanvas } from '../engines/canvas-factory.js';
 import { presetNodes } from '../engines/shapes-library.js';
 import { buildFromTemplate } from '../engines/templates.js';
 import { defaultQuad, warpPerspective } from '../engines/perspective-engine.js';
@@ -291,6 +292,58 @@ export class Store {
     if (!layer || !layer.smartId) return { ok: false, reason: 'notSmart' };
     detachSmart(layer);
     this.commit('smart-detach');
+    return { ok: true };
+  }
+
+  // ---------- layer merging ----------
+  // Merge a layer into the one below it: both are rendered, then the lower layer
+  // keeps a single image op with the result.
+  mergeDown(id = null) {
+    const targetId = id || this.doc.activeLayerId;
+    const index = this.doc.layers.findIndex((l) => l.id === targetId);
+    if (index <= 0) return { ok: false, reason: 'noLayerBelow' };
+    const upper = this.doc.layers[index];
+    const lower = this.doc.layers[index - 1];
+    if (upper.locked || lower.locked) return { ok: false, reason: 'lockedLayer' };
+    const canvas = makeCanvas(this.doc.width, this.doc.height);
+    const ctx = canvas.getContext('2d');
+    drawLayer(ctx, lower, 1);
+    drawLayer(ctx, upper, 1);
+    const src = canvas.toDataURL('image/png');
+    const merged = createRasterLayer(this.doc, { name: lower.name, w: this.doc.width, h: this.doc.height });
+    merged.ops.push({ type: 'image', src, x: 0, y: 0, w: this.doc.width, h: this.doc.height });
+    merged.opacity = 1;
+    merged.blend = 'normal';
+    this.doc.layers.splice(index - 1, 2, merged);
+    this.doc.activeLayerId = merged.id;
+    replayOps(merged);
+    const probe = new Image();
+    probe.onload = () => { replayOps(merged); this.bus.emit('doc:changed', this.doc); };
+    probe.src = src;
+    this.commit('merge-down');
+    this.bus.emit('layer:selected', merged.id);
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, layers: this.doc.layers.length };
+  }
+
+  // Flatten everything into one layer (the document background stays on the doc).
+  flattenLayers() {
+    if (!this.doc || this.doc.layers.length < 2) return { ok: false, reason: 'nothingToFlatten' };
+    const canvas = makeCanvas(this.doc.width, this.doc.height);
+    const ctx = canvas.getContext('2d');
+    for (const layer of this.doc.layers) drawLayer(ctx, layer, 1);
+    const src = canvas.toDataURL('image/png');
+    const flat = createRasterLayer(this.doc, { name: 'Flattened', w: this.doc.width, h: this.doc.height });
+    flat.ops.push({ type: 'image', src, x: 0, y: 0, w: this.doc.width, h: this.doc.height });
+    this.doc.layers = [flat];
+    this.doc.activeLayerId = flat.id;
+    replayOps(flat);
+    const probe = new Image();
+    probe.onload = () => { replayOps(flat); this.bus.emit('doc:changed', this.doc); };
+    probe.src = src;
+    this.commit('flatten');
+    this.bus.emit('layer:selected', flat.id);
+    this.bus.emit('doc:changed', this.doc);
     return { ok: true };
   }
 
