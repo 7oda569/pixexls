@@ -6,6 +6,7 @@
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { TEMPLATES, buildFromTemplate } from '../engines/templates.js';
 import { renderDocument } from '../engines/render-engine.js';
+import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { esc } from './ui-kit.js';
 
 const QT_ICONS = {
@@ -291,6 +292,7 @@ export class MobileShell {
         <button class="mep-tab active" data-mtab="adjust">${L('تعديل', 'Adjust')}</button>
         <button class="mep-tab" data-mtab="filters">${L('فلاتر', 'Filters')}</button>
         <button class="mep-tab" data-mtab="effects">${L('تأثيرات', 'Effects')}</button>
+        <button class="mep-tab" data-mtab="gradients">${L('تدرجات', 'Gradients')}</button>
         <button class="mep-tab" data-mtab="layers">${L('طبقات', 'Layers')}</button>
       </div>
       <div class="mep-body" id="mep-body"></div>
@@ -395,6 +397,33 @@ export class MobileShell {
         b.classList.toggle('on', !on);
       }));
       body.querySelector('#mep-effects-more').addEventListener('click', () => this.ui.openSheet('layers'));
+      return;
+    }
+    if (this.activeTab === 'gradients') {
+      const target = gradientTarget(this.store);
+      const name = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (target.name || L('العنصر', 'Layer'));
+      body.innerHTML = `
+        <div class="mgrad-grid">
+          ${GRADIENTS.map((g) => `<button class="mgrad-sw" data-mgrad="${g.id}" style="background:${gradientCss(g)}"></button>`).join('')}
+        </div>
+        <div class="mgrad-foot">
+          <span class="mgrad-target">${L('هيتطبّق على:', 'Applies to:')} <b>${name}</b></span>
+          <button class="chip" id="mgrad-clear" ${target.has ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
+        </div>`;
+      body.querySelectorAll('[data-mgrad]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const g = GRADIENTS.find((x) => x.id === b.dataset.mgrad);
+          if (!g) return;
+          applyGradient(this.store, g);
+          this.ui.toast('lookApplied');
+          this.renderEditorTab();
+        });
+      });
+      const clear = body.querySelector('#mgrad-clear');
+      if (clear) clear.addEventListener('click', () => {
+        clearGradient(this.store);
+        this.renderEditorTab();
+      });
       return;
     }
     body.innerHTML = `<div class="row wrap">

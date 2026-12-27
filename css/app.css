@@ -656,3 +656,19 @@ body{background:var(--bg);color:var(--txt)}
 .grad-actions{display:flex;gap:8px}
 .grad-actions .dock-btn{width:auto;padding:6px 12px}
 .grad-actions .dock-btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* phone: gradient tab inside the editor panel */
+.mgrad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px}
+.mgrad-sw{height:26px;border-radius:7px;border:1px solid var(--line)}
+.mgrad-foot{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.mgrad-target{font-size:10px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgrad-target b{color:var(--txt)}
+.mgrad-foot .chip{flex:0 0 auto}
+.mgrad-foot .chip[disabled]{opacity:.45}
+@media (max-width: 760px){
+  .mgrad-grid{gap:4px;margin-bottom:4px}
+  .mgrad-sw{height:21px;border-radius:6px}
+  .mgrad-foot{font-size:9.5px}
+  .mgrad-foot .chip{padding:4px 8px;font-size:10px}
+  .mgrad-target{font-size:9.5px}
+}
