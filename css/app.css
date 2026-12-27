@@ -638,3 +638,12 @@ body{background:var(--bg);color:var(--txt)}
   background:
     repeating-conic-gradient(#1b1530 0% 25%, #241a3d 0% 50%) 0 0/10px 10px;
 }
+
+/* paths dock */
+.path-row{cursor:pointer}
+.path-row.active{background:rgba(139,92,246,.16);outline:1px solid rgba(139,92,246,.45)}
+.dock-btn{
+  width:100%;margin:6px 0 4px;padding:7px 10px;border-radius:9px;font-size:11.5px;font-weight:600;
+  background:var(--panel-3);border:1px solid var(--line);color:var(--txt);
+}
+.dock-btn:hover{background:var(--panel-2)}

@@ -328,6 +328,7 @@ export class Shell {
     // on phones the layers live in a sheet, so the dock stays empty (no duplicate ids)
     if (!this.isDesktop() || !this.store.doc) { host.innerHTML = ''; return; }
     if (this.docked.side === 'channels') { this.renderChannels(host); return; }
+    if (this.docked.side === 'paths') { this.renderPaths(host); return; }
     const sheet = layersSheet(this.store, { compact: true });
     host.innerHTML = `<div class="dock-block">${sheet.html}</div>`;
     try { sheet.bind(host, () => this.renderSide()); } catch (err) { console.warn('[dock] layers bind', err); }
@@ -429,6 +430,56 @@ export class Shell {
       }
       ctx.putImageData(img, 0, 0);
     });
+  }
+
+
+  // ---------- paths (real vector path layers) ----------
+  renderPaths(host) {
+    const doc = this.store.doc;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const paths = doc.layers.filter((l) => l.type === 'path');
+    const activeId = doc.activeLayerId;
+    host.innerHTML = `<div class="dock-block ch-block">
+      <div class="ch-list">${paths.length ? paths.slice().reverse().map((l) => `
+        <div class="ch-row path-row${l.id === activeId ? ' active' : ''}" data-pathrow="${esc(l.id)}">
+          <button class="ch-eye" data-patheye="${esc(l.id)}" title="${L('إظهار/إخفاء', 'Show/hide')}">
+            ${l.visible
+              ? '<svg viewBox="0 0 24 24"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg>'
+              : '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.2 3.6"/><path d="M6.3 8.1A17.6 17.6 0 0 0 3 12s4 6 9 6a9.6 9.6 0 0 0 3.4-.6"/></svg>'}
+          </button>
+          <span class="ch-name">${esc(l.name)}</span>
+          <span class="ch-val">${(l.nodes || []).length} ${L('عُقدة', 'nodes')}</span>
+          <button class="ch-eye" data-pathdel="${esc(l.id)}" title="${L('حذف المسار', 'Delete path')}">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+          </button>
+        </div>`).join('') : `<p class="small-note">${L('مفيش مسارات في المستند. ارسم مسار بأداة القلم أو حوّل شكل لمسار.', 'No paths in this document yet. Draw one with the pen tool.')}</p>`}</div>
+      <button class="dock-btn" id="path-new">${L('مسار جديد (قلم)', 'New path (pen)')}</button>
+      <p class="small-note">${L('المسارات دي عناصر متجه حقيقية في المستند — بتتحدّد وتتخفي وتتحذف من هنا.', 'These are real vector layers in the document — select, hide and delete them here.')}</p>
+    </div>`;
+    host.querySelectorAll('[data-pathrow]').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('[data-patheye]') || e.target.closest('[data-pathdel]')) return;
+        this.store.setActiveLayer(row.dataset.pathrow);
+        this.renderSide();
+      });
+    });
+    host.querySelectorAll('[data-patheye]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const l = doc.layers.find((x) => x.id === b.dataset.patheye);
+        if (!l) return;
+        this.store.updateLayer(l.id, { visible: !l.visible }, { label: 'layer-visible', coalesce: false });
+        this.renderSide();
+      });
+    });
+    host.querySelectorAll('[data-pathdel]').forEach((b) => {
+      b.addEventListener('click', () => {
+        this.store.deleteLayer(b.dataset.pathdel);
+        this.renderSide();
+      });
+    });
+    const nb = host.querySelector('#path-new');
+    if (nb) nb.addEventListener('click', () => { this.store.setTool('pen'); });
   }
 
   // ---------- bottom panel ----------
