@@ -272,3 +272,6 @@ Object.assign(dict.en, { framesTweened: '4 in-between frames created' });
 
 Object.assign(dict.ar, { needOneProp: 'خلّي خاصية واحدة على الأقل شغّالة في الانتقال', framesTweened: 'إطارات الانتقال اتعملت' });
 Object.assign(dict.en, { needOneProp: 'Keep at least one property animating', framesTweened: 'In-between frames created' });
+
+Object.assign(dict.ar, { frameMoved: 'الإطار اتحرك في الترتيب', frameEdge: 'الإطار على الطرف — مفيش مكان يتحرك فيه', shortcuts: 'الاختصارات', shortcutsHint: 'دي الاختصارات اللي شغالة فعلًا في البرنامج.' });
+Object.assign(dict.en, { frameMoved: 'Frame moved', frameEdge: 'The frame is already at the edge', shortcuts: 'Keyboard shortcuts', shortcutsHint: 'These are the shortcuts that actually work in the app.' });

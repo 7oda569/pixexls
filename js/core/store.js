@@ -1238,6 +1238,21 @@ export class Store {
     return { ok: true, index: index + 1 };
   }
 
+  // Move a frame one step earlier (-1) or later (+1) in the strip.
+  moveFrame(index, delta) {
+    const frames = this.frames();
+    const from = Number(index);
+    const to = from + Number(delta);
+    if (!frames[from]) return { ok: false, reason: 'noFrame' };
+    if (to < 0 || to >= frames.length) return { ok: false, reason: 'frameEdge' };
+    const [moved] = frames.splice(from, 1);
+    frames.splice(to, 0, moved);
+    if (this.activeFrame === from) this.activeFrame = to;
+    else if (this.activeFrame === to) this.activeFrame = from;
+    this.commit('frame-move', { coalesce: false });
+    return { ok: true, index: to };
+  }
+
   deleteFrame(index) {
     const frames = this.frames();
     if (!frames[index]) return { ok: false, reason: 'noFrame' };

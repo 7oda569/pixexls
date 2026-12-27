@@ -157,6 +157,7 @@ export class Shell {
       openPerspective: () => ui.openSheet('perspective'),
       openAbout: () => ui.openSheet('about'),
       openMenuSheet: () => ui.openSheet('menu'),
+      openShortcuts: () => ui.openSheet('shortcuts'),
       removeBg: async () => {
         const r = await store.removeBackground({ mode: 'edges' });
         ui.toast(r.ok ? 'bgDone' : (r.reason || 'bgNothing'));
@@ -262,7 +263,7 @@ export class Shell {
       { id: 'help', label: L('مساعدة', 'Help'), items: [
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
         { label: L('كل الأوامر', 'All commands'), run: A.openMenuSheet },
-        { label: L('الاختصارات', 'Keyboard shortcuts'), soon: true }
+        { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts }
       ] }
     ];
   }
@@ -647,6 +648,8 @@ export class Shell {
         <div class="tl-bar">
           <button class="chip" id="tl-add">${L('إطار جديد', 'New frame')}</button>
           <button class="chip" id="tl-dup">${L('تكرار', 'Duplicate')}</button>
+          <button class="chip" id="tl-move-l" title="${L('قدّم الإطار', 'Move frame earlier')}" ${active > 0 ? '' : 'disabled'}>◀</button>
+          <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
           <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="tl-save">${L('حفظ الحالة في الإطار', 'Save state into frame')}</button>
           <select class="tl-ease" id="tl-ease" title="${L('منحنى التوقيت', 'Easing')}">
@@ -679,6 +682,18 @@ export class Shell {
     host.querySelector('#tl-dup').addEventListener('click', () => {
       const r = store.duplicateFrame(active);
       this.ui.toast(r.ok ? 'frameDuplicated' : (r.reason || 'noFrame'));
+      this.renderBottom();
+    });
+    const moveL = host.querySelector('#tl-move-l');
+    const moveR = host.querySelector('#tl-move-r');
+    if (moveL) moveL.addEventListener('click', () => {
+      const r = store.moveFrame(store.activeFrame ?? 0, -1);
+      this.ui.toast(r.ok ? 'frameMoved' : (r.reason || 'noFrame'));
+      this.renderBottom();
+    });
+    if (moveR) moveR.addEventListener('click', () => {
+      const r = store.moveFrame(store.activeFrame ?? 0, 1);
+      this.ui.toast(r.ok ? 'frameMoved' : (r.reason || 'noFrame'));
       this.renderBottom();
     });
     host.querySelector('#tl-del').addEventListener('click', () => {

@@ -11,6 +11,7 @@ import { transformSheet } from './sheets/transform-sheet.js';
 import { docSheet } from './sheets/doc-sheet.js';
 import { projectsSheet } from './sheets/projects-sheet.js';
 import { aboutSheet } from './sheets/about-sheet.js';
+import { shortcutsSheet } from './sheets/shortcuts-sheet.js';
 import { filtersSheet } from './sheets/filters-sheet.js';
 import { maskSheet } from './sheets/mask-sheet.js';
 import { shapesSheet } from './sheets/shapes-sheet.js';
@@ -393,6 +394,7 @@ export class AppUI {
       case 'versions': return versionsSheet(this.store);
       case 'export': return exportSheet(this.store, handlers);
       case 'about': return aboutSheet();
+      case 'shortcuts': return shortcutsSheet();
       case 'menu':
       default:
         return {
