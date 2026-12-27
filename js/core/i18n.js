@@ -242,3 +242,12 @@ Object.assign(dict.en, {
 
 Object.assign(dict.ar, { pathNodeAdded: 'اتضافت عُقدة', pathNodeRemoved: 'اتشالت عُقدة', pathClosed: 'المسار اتقفل' });
 Object.assign(dict.en, { pathNodeAdded: 'Node added', pathNodeRemoved: 'Node removed', pathClosed: 'Path closed' });
+
+Object.assign(dict.ar, {
+  copiedSelection: 'اتنسخ التحديد', cutSelectionDone: 'اتقص التحديد', pasted: 'اتلزق في طبقة جديدة',
+  emptyClipboard: 'الكليبورد فاضي', rasterOnly: 'القص شغال على الطبقات النقطية بس', noPixels: 'مفيش بكسلات في الطبقة'
+});
+Object.assign(dict.en, {
+  copiedSelection: 'Selection copied', cutSelectionDone: 'Selection cut', pasted: 'Pasted as a new layer',
+  emptyClipboard: 'Clipboard is empty', rasterOnly: 'Cut works on raster layers only', noPixels: 'This layer has no pixels'
+});

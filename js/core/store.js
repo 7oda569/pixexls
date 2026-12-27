@@ -933,6 +933,82 @@ export class Store {
     this.bus.emit('select:combine', this.selectCombine);
   }
 
+  // ---------- clipboard: copy / cut / paste inside the selection ----------
+  // Points of the current selection in DOC space (rect, lasso or path selection).
+  selectionPoints() {
+    const sel = this.selection;
+    if (!sel.active) return null;
+    if (Array.isArray(sel.points) && sel.points.length >= 3 && sel.mode !== 'rect') {
+      return sel.points.map((p) => ({ x: p.x, y: p.y }));
+    }
+    if (sel.bounds) {
+      const b = sel.bounds;
+      return [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }];
+    }
+    return null;
+  }
+
+  copySelection() {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const pts = this.selectionPoints();
+    if (!pts) return { ok: false, reason: 'noSelection' };
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const bx = Math.min(...xs), by = Math.min(...ys);
+    const w = Math.max(2, Math.round(Math.max(...xs) - bx));
+    const h = Math.max(2, Math.round(Math.max(...ys) - by));
+    const src = layerBitmap(layer);
+    if (!src) return { ok: false, reason: 'noPixels' };
+    const out = makeCanvas(w, h);
+    const ctx = out.getContext('2d');
+    const region = new Path2D();
+    region.moveTo(pts[0].x - bx, pts[0].y - by);
+    for (let i = 1; i < pts.length; i += 1) region.lineTo(pts[i].x - bx, pts[i].y - by);
+    region.closePath();
+    ctx.save();
+    ctx.clip(region);
+    // layer bitmaps are layer-local; shift them so the selection lands at 0,0
+    ctx.drawImage(src, Math.round(layer.x - bx), Math.round(layer.y - by));
+    ctx.restore();
+    this.clipboard = { canvas: out, x: bx, y: by, w, h };
+    return { ok: true, w, h };
+  }
+
+  cutSelection() {
+    const layer = this.active;
+    if (!layer || layer.type !== 'raster') return { ok: false, reason: 'rasterOnly' };
+    const copied = this.copySelection();
+    if (!copied.ok) return copied;
+    const pts = this.selectionPoints().map((p) => ({ x: p.x - layer.x, y: p.y - layer.y }));
+    layer.ops = layer.ops || [];
+    layer.ops.push({ type: 'erase-region', points: pts });
+    replayOps(layer);
+    this.commit('cut-selection', { coalesce: false });
+    return { ok: true, w: copied.w, h: copied.h };
+  }
+
+  pasteClipboard() {
+    const clip = this.clipboard;
+    if (!clip || !clip.canvas) return { ok: false, reason: 'emptyClipboard' };
+    const src = clip.canvas.toDataURL('image/png');
+    const layer = createRasterLayer(this.doc, { name: 'ملصق', x: clip.x, y: clip.y, w: clip.w, h: clip.h });
+    layer.ops = [{ type: 'image', src, x: 0, y: 0, w: clip.w, h: clip.h }];
+    addLayer(this.doc, layer);
+    replayOps(layer);
+    // repaint as soon as the pasted bitmap decodes (same path as image import)
+    const probe = new Image();
+    probe.onload = () => {
+      if (this.doc.layers.includes(layer)) {
+        replayOps(layer);
+        this.bus.emit('doc:changed', this.doc);
+      }
+    };
+    probe.src = src;
+    this.commit('paste', { coalesce: false });
+    this.bus.emit('layer:selected', layer.id);
+    return { ok: true, id: layer.id, w: clip.w, h: clip.h };
+  }
+
   // ---------- selection ↔ path (req. vector workflows) ----------
   // Turn the current selection into a real, editable vector path layer.
   selectionToPath() {

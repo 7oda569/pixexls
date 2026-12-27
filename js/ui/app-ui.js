@@ -279,6 +279,19 @@ export class AppUI {
       if (meta && e.key.toLowerCase() === 'z') { e.preventDefault(); if (!this.store.undo()) this.toast('nothingToUndo'); }
       else if (meta && e.key.toLowerCase() === 'y') { e.preventDefault(); if (!this.store.redo()) this.toast('nothingToRedo'); }
       else if (meta && e.key.toLowerCase() === 's') { e.preventDefault(); this.saveNow(); }
+      else if (meta && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        const r = this.store.copySelection();
+        this.toast(r.ok ? 'copiedSelection' : (r.reason || 'noSelection'));
+      } else if (meta && e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        const r = this.store.cutSelection();
+        this.toast(r.ok ? 'cutSelectionDone' : (r.reason || 'noSelection'));
+      } else if (meta && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        const r = this.store.pasteClipboard();
+        this.toast(r.ok ? 'pasted' : (r.reason || 'emptyClipboard'));
+      }
       else if (e.key === '[') { this.store.toolSettings.brush.size = Math.max(1, this.store.toolSettings.brush.size - 4); this.renderOptions(); }
       else if (e.key === ']') { this.store.toolSettings.brush.size = Math.min(200, this.store.toolSettings.brush.size + 4); this.renderOptions(); }
     });

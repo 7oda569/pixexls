@@ -190,6 +190,21 @@ export function replayOps(layer, { selectionPath = null } = {}) {
       drawDabStroke(ctx, op, cloneCanvas(canvas));
       continue;
     }
+    if (op.type === 'erase-region') {
+      const pts = op.points || [];
+      if (pts.length >= 3) {
+        const region = new Path2D();
+        region.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i += 1) region.lineTo(pts[i].x, pts[i].y);
+        region.closePath();
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = '#000000';
+        ctx.fill(region);
+        ctx.restore();
+      }
+      continue;
+    }
     if (op.type === 'image') {
       const img = loadImage(op.src);
       if (img) ctx.drawImage(img, op.x || 0, op.y || 0, op.w || img.naturalWidth, op.h || img.naturalHeight);
