@@ -577,7 +577,7 @@ export class Shell {
     const layer = this.store.active;
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
-    const isShape = !!layer && layer.type === 'shape';
+    const canGrad = !!layer && (layer.type === 'shape' || layer.type === 'text');
     const GRADS = [
       { id: 'purple', type: 'linear', angle: 90, from: '#a78bfa', to: '#7c3aed' },
       { id: 'sunset', type: 'linear', angle: 120, from: '#f59e0b', to: '#ef4444' },
@@ -594,14 +594,14 @@ export class Shell {
     host.innerHTML = `
       <div class="grad-block">
         <div class="grad-grid">
-          ${GRADS.map((g) => `<button class="grad-sw" data-grad="${g.id}" style="background:${css(g)}" title="${g.id}" ${isShape ? '' : 'disabled'}></button>`).join('')}
+          ${GRADS.map((g) => `<button class="grad-sw" data-grad="${g.id}" style="background:${css(g)}" title="${g.id}" ${canGrad ? '' : 'disabled'}></button>`).join('')}
         </div>
         <div class="grad-actions">
-          <button class="dock-btn" id="grad-clear" ${isShape && layer.gradient ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
+          <button class="dock-btn" id="grad-clear" ${canGrad && layer.gradient ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
         </div>
-        <p class="small-note">${isShape
-          ? L('التدرج بيتطبّق على الشكل المحدد فعلًا.', 'The gradient is applied to the selected shape for real.')
-          : L('اختار شكل الأول — التدرجات بتتطبّق على الأشكال.', 'Select a shape first — gradients apply to shapes.')}</p>
+        <p class="small-note">${canGrad
+          ? L('التدرج بيتطبّق على العنصر المحدد فعلًا (شكل أو نص).', 'The gradient is applied to the selected layer for real (shape or text).')
+          : L('اختار شكل أو نص الأول — التدرجات بتتطبّق عليهم.', 'Select a shape or text layer first — gradients apply to those.')}</p>
       </div>`;
     host.querySelectorAll('[data-grad]').forEach((b) => {
       if (b.disabled) return;

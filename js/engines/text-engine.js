@@ -1,5 +1,6 @@
 // Text Engine — Arabic/English text layout with RTL support and real canvas rendering.
 import { makeCanvas } from './canvas-factory.js';
+import { gradientStyle } from './shape-engine.js';
 
 export const ARABIC_FONTS = [
   { family: 'Cairo', ar: 'القاهرة', stack: 'Cairo, "Noto Kufi Arabic", sans-serif' },
@@ -175,7 +176,7 @@ export function drawTextLayer(ctx, layer) {
   ctx.save();
   applyLetterSpacing(ctx, layer);
   ctx.font = `${layer.size}px ${fontStack(layer.font)}`;
-  ctx.fillStyle = layer.color;
+  ctx.fillStyle = gradientStyle(ctx, layer, layer.w, layer.h) || layer.color;
   ctx.textBaseline = 'middle';
   ctx.direction = layer.direction === 'ltr' ? 'ltr' : 'rtl';
   ctx.textAlign = layer.align === 'left' ? 'left' : layer.align === 'right' ? 'right' : 'center';
@@ -192,7 +193,7 @@ export function drawTextLayer(ctx, layer) {
 export function renderTextLayer(layer) {
   const key = JSON.stringify([layer.text, layer.font, layer.size, layer.color, layer.align, layer.direction,
     layer.lineHeight, layer.w, layer.h, layer.bold, layer.italic, layer.runs,
-    layer.letterSpacing || 0, layer.verticalAlign || 'middle']);
+    layer.letterSpacing || 0, layer.verticalAlign || 'middle', layer.gradient || null]);
   if (layer._textKey === key && layer._textCanvas) return layer._textCanvas;
   const canvas = makeCanvas(layer.w, layer.h);
   drawTextLayer(canvas.getContext('2d'), layer);
