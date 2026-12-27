@@ -1268,6 +1268,38 @@ export class Store {
     return { ok: true, index };
   }
 
+  // Tween between two frames: interpolate layer geometry/opacity and insert the
+  // in-between frames (a real, if simple, keyframe transition).
+  tweenFrames(fromIndex, toIndex, steps = 4) {
+    const frames = this.frames();
+    const a = frames[fromIndex];
+    const b = frames[toIndex];
+    if (!a || !b) return { ok: false, reason: 'noFrame' };
+    const n = Math.max(1, Math.min(12, Number(steps) || 4));
+    const lerp = (p, q, t) => p + (q - p) * t;
+    const made = [];
+    for (let step = 1; step <= n; step += 1) {
+      const t = step / (n + 1);
+      const snap = JSON.parse(JSON.stringify(a.snap));
+      snap.layers = (snap.layers || []).map((layer, i) => {
+        const target = (b.snap.layers || [])[i];
+        if (!target) return layer;
+        const out = { ...layer };
+        ['x', 'y', 'w', 'h', 'opacity', 'rotation', 'scaleX', 'scaleY'].forEach((key) => {
+          const from = Number(layer[key]);
+          const to = Number(target[key]);
+          if (Number.isFinite(from) && Number.isFinite(to)) out[key] = lerp(from, to, t);
+        });
+        return out;
+      });
+      made.push({ id: makeId('frame'), name: `انتقال ${step}`, snap });
+    }
+    frames.splice(fromIndex + 1, 0, ...made);
+    this.activeFrame = fromIndex + 1;
+    this.commit('frame-tween', { coalesce: false });
+    return { ok: true, added: made.length };
+  }
+
   // Save the current document state into the frame you are standing on.
   saveCurrentFrame() {
     const frames = this.frames();

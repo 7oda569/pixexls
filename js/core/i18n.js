@@ -266,3 +266,6 @@ Object.assign(dict.en, { stepLog: 'Step log', noSteps: 'No steps recorded yet' }
 
 Object.assign(dict.ar, { frameApplied: 'الإطار اتطبّق', frameDuplicated: 'الإطار اتكرر', frameDeleted: 'الإطار اتحذف', frameSaved: 'حالة الإطار اتحفظت', needTwoFrames: 'محتاج إطارين على الأقل للتشغيل', lastFrame: 'مش ممكن تحذف آخر إطار' });
 Object.assign(dict.en, { frameApplied: 'Frame applied', frameDuplicated: 'Frame duplicated', frameDeleted: 'Frame deleted', frameSaved: 'Frame state saved', needTwoFrames: 'You need at least two frames to play', lastFrame: 'The last frame cannot be deleted' });
+
+Object.assign(dict.ar, { framesTweened: 'اتعمل ٤ إطارات انتقال بين الإطارين' });
+Object.assign(dict.en, { framesTweened: '4 in-between frames created' });

@@ -645,6 +645,7 @@ export class Shell {
           <button class="chip" id="tl-dup">${L('تكرار', 'Duplicate')}</button>
           <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="tl-save">${L('حفظ الحالة في الإطار', 'Save state into frame')}</button>
+          <button class="chip" id="tl-tween" ${store.frames().length >= 2 ? '' : 'disabled'}>${L('انتقال بين إطارين', 'Tween two frames')}</button>
           <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
           <span class="small-note">${L('تصدير فيديو مش مبني — الإطارات بس.', 'Video export is not built — frames only.')}</span>
         </div>
@@ -672,6 +673,14 @@ export class Shell {
     host.querySelector('#tl-save').addEventListener('click', () => {
       const r = store.saveCurrentFrame();
       this.ui.toast(r.ok ? 'frameSaved' : (r.reason || 'noFrame'));
+    });
+    const tweenBtn = host.querySelector('#tl-tween');
+    if (tweenBtn && !tweenBtn.disabled) tweenBtn.addEventListener('click', () => {
+      const total = store.frames().length;
+      const from = Math.max(0, Math.min(active, total - 2));
+      const r = store.tweenFrames(from, from + 1, 4);
+      this.ui.toast(r.ok ? 'framesTweened' : (r.reason || 'noFrame'));
+      this.renderBottom();
     });
     const playBtn = host.querySelector('#tl-play');
     playBtn.addEventListener('click', () => {
