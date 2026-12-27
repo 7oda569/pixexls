@@ -176,3 +176,6 @@ Object.assign(dict.en, { selNew: 'New', selAdd: 'Add', selSub: 'Subtract' });
 
 Object.assign(dict.ar, { denoise: 'تقليل التشويش', clarity: 'وضوح (Clarity)', cropDoc: 'قص المستند على التحديد', cropped: 'اتقص', noSelectionCrop: 'حدّد منطقة الأول', selectionTooSmall: 'التحديد صغير أوي' });
 Object.assign(dict.en, { denoise: 'Denoise', clarity: 'Clarity', cropDoc: 'Crop document to selection', cropped: 'Cropped', noSelectionCrop: 'Select an area first', selectionTooSmall: 'Selection is too small' });
+
+Object.assign(dict.ar, { templates: 'قوالب جاهزة', templatesHint: 'القالب بيفتح مستند جديد بطبقات حقيقية — عدّل فيها زي أي تصميم.', templateLoaded: 'القالب اتفتح' });
+Object.assign(dict.en, { templates: 'Templates', templatesHint: 'A template opens a new document with real layers you can edit freely.', templateLoaded: 'Template loaded' });

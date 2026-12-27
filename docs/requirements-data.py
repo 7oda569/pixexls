@@ -200,6 +200,7 @@ VERIFIED = {
     107: ("Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي", "engines/text-engine.js, ui/sheets/text-sheet.js", "e2e6: runs + بكسلات ملوّنة"),
     21: ("Smart Objects: مصدر محفوظ، نسخ مترابطة، استبدال يحدّث الكل، وإعادة ضبط التحويل", "engines/smart-object-engine.js, ui/sheets/layers-sheet.js", "e2e7: 7 فحوص"),
     293: ("Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر", "engines/smart-object-engine.js", "e2e7: نسختان + استبدال واحد"),
+    134: ("Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل", "engines/templates.js, ui/sheets/templates-sheet.js", "e2e12: ٩ فحوص"),
     55: ("إزالة التشويش: فلتر median ٣×٣ (بمرورين عند الشدة العالية)", "engines/filter-engine.js", "e2e11: sd 74 → 30"),
     56: ("تحسين دقة الصور: وضوح محلي (Clarity / unsharp واسع)", "engines/filter-engine.js", "e2e11: sd 30 → 54"),
     102: ("Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd)", "engines/selection-engine.js", "e2e10: ثقب مطروح + منطقة مضافة"),

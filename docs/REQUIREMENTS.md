@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 42 Verified · 13 In Progress · 395 Not Started — من 450.
+**الإجمالي:** 43 Verified · 13 In Progress · 394 Not Started — من 450.
 
-> المراحل ١ و٢ (بأجزائها) وبداية المرحلة ٣ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المراحل ١ و٢ (بأجزائها) و٣أ/٣ب هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -156,7 +156,7 @@
 | 131 | Developer SDK | Not Started |
 | 132 | Public API | Not Started |
 | 133 | Plugin Marketplace | Not Started |
-| 134 | Template Marketplace | Not Started |
+| 134 | Template Marketplace | Verified |
 | 135 | Asset Marketplace | Not Started |
 | 136 | Workflow Marketplace | Not Started |
 | 137 | Developer Console | Not Started |
@@ -550,6 +550,7 @@
 | 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path |
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |
+| 134 | Template Marketplace | Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل | `engines/templates.js, ui/sheets/templates-sheet.js` | e2e12: ٩ فحوص |
 | 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
 | 203 | Command Architecture | Command Architecture: كل تعديل يمر بـ Store.commit | `core/store.js` | code review + e2e |
 | 211 | International Text Engine | International Text Engine (نسخة الويب): RTL + تشكيل عربي | `engines/text-engine.js` | e2e: Arabic shaping pixels |

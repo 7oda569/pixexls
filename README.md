@@ -51,6 +51,9 @@
 - **تقليل التشويش** (median) و**وضوح Clarity** في لوحة الفلاتر.
 - **قص المستند على التحديد** من شريط خيارات أداة التحديد.
 
+## المرحلة ٣ب (قوالب جاهزة)
+- من القائمة → **قوالب جاهزة**: اقتباس · ستوري إعلان · بوست بسيط · يوتيوب — كلها بطبقات حقيقية تعدّل فيها.
+
 ## التشغيل محليًا
 الموقع ملفات ثابتة بدون build:
 ```bash
@@ -60,11 +63,11 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-١٠٧ فحوص End-to-End حقيقية في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+١١٦ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &
-node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs && node tests/e2e8.mjs && node tests/e2e9.mjs && node tests/e2e10.mjs && node tests/e2e11.mjs
+node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs && node tests/e2e7.mjs && node tests/e2e8.mjs && node tests/e2e9.mjs && node tests/e2e10.mjs && node tests/e2e11.mjs && node tests/e2e12.mjs
 ```
 التفاصيل والصور في `TESTING.md` و`docs/STATUS.md`.
 

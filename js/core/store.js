@@ -17,6 +17,7 @@ import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap } from '../engines/render-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
+import { buildFromTemplate } from '../engines/templates.js';
 import { convertToSmart, replaceSmartSource, resetSmartTransform, detachSmart, ensureRegistry } from '../engines/smart-object-engine.js';
 import { EMPTY_ADJUST } from '../engines/layer-engine.js';
 import { t } from './i18n.js';
@@ -289,6 +290,13 @@ export class Store {
     detachSmart(layer);
     this.commit('smart-detach');
     return { ok: true };
+  }
+
+  applyTemplate(template) {
+    const doc = buildFromTemplate(template);
+    this.setDocument(doc);
+    this.autosave.schedule(doc);
+    return doc;
   }
 
   insertShapePreset(preset, opts = {}) {
