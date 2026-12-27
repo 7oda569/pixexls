@@ -1,0 +1,222 @@
+// Document Engine — owns the document model, presets and serialization.
+// Everything here is plain JSON so it can be saved to IndexedDB or exported (req. 215/276).
+import { cloneDoc } from '../core/clone.js';
+
+export const DOC_VERSION = 1;
+
+export const PRESETS = [
+  { id: 'ig-post', ar: 'منشور إنستجرام', en: 'Instagram post', w: 1080, h: 1080 },
+  { id: 'ig-story', ar: 'ستوري / ريلز', en: 'Story / Reels', w: 1080, h: 1920 },
+  { id: 'ig-portrait', ar: 'منشور طولي', en: 'Portrait post', w: 1080, h: 1350 },
+  { id: 'fb-cover', ar: 'غلاف فيسبوك', en: 'Facebook cover', w: 1640, h: 856 },
+  { id: 'x-post', ar: 'منشور X', en: 'X post', w: 1600, h: 900 },
+  { id: 'yt-thumb', ar: 'صورة يوتيوب', en: 'YouTube thumbnail', w: 1280, h: 720 },
+  { id: 'a4-print', ar: 'A4 طباعة', en: 'A4 print', w: 2480, h: 3508 },
+  { id: 'a5-print', ar: 'A5 طباعة', en: 'A5 print', w: 1748, h: 2480 },
+  { id: 'square-2000', ar: 'مربع ٢٠٠٠', en: 'Square 2000', w: 2000, h: 2000 },
+  { id: 'phone-screen', ar: 'شاشة موبايل', en: 'Phone screen', w: 1080, h: 2340 }
+];
+
+export const MIN_DIM = 16;
+export const MAX_DIM = 5000;
+
+let counter = 0;
+export function makeId(prefix = 'id') {
+  counter += 1;
+  return `${prefix}-${Date.now().toString(36)}-${counter.toString(36)}`;
+}
+
+export function clampDim(v) {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return null;
+  return Math.min(MAX_DIM, Math.max(MIN_DIM, n));
+}
+
+export function createDocument({ name = 'Untitled', width = 1080, height = 1080, background = 'transparent', backgroundColor = '#ffffff' } = {}) {
+  const w = clampDim(width) ?? 1080;
+  const h = clampDim(height) ?? 1080;
+  const doc = {
+    version: DOC_VERSION,
+    id: makeId('doc'),
+    name: String(name || 'Untitled').slice(0, 80),
+    width: w,
+    height: h,
+    background: background === 'color' ? 'color' : 'transparent',
+    backgroundColor: normalizeColor(backgroundColor),
+    layers: [],
+    activeLayerId: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  return doc;
+}
+
+export function normalizeColor(value) {
+  if (typeof value !== 'string') return '#ffffff';
+  const v = value.trim();
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(v)) {
+    return ('#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]).toLowerCase();
+  }
+  if (/^rgba?\(/i.test(v)) return v;
+  return '#ffffff';
+}
+
+export function touch(doc) {
+  doc.updatedAt = new Date().toISOString();
+  return doc;
+}
+
+export function duplicateDocument(doc, name) {
+  const copy = cloneDoc(doc);
+  copy.id = makeId('doc');
+  copy.name = name || `${doc.name} copy`;
+  copy.createdAt = copy.updatedAt = new Date().toISOString();
+  // fresh ids for layers so history/selection never collide across documents
+  const map = new Map();
+  for (const layer of copy.layers) {
+    const old = layer.id;
+    layer.id = makeId('layer');
+    map.set(old, layer.id);
+  }
+  copy.activeLayerId = map.get(doc.activeLayerId) ?? copy.layers[0]?.id ?? null;
+  return copy;
+}
+
+// Validation on import (req. 216/285): never trust a stored project blindly.
+export function validateDocument(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('not a document');
+  const w = clampDim(raw.width);
+  const h = clampDim(raw.height);
+  if (!w || !h) throw new Error('bad size');
+  if (!Array.isArray(raw.layers)) throw new Error('bad layers');
+  const doc = {
+    version: DOC_VERSION,
+    id: typeof raw.id === 'string' && raw.id ? raw.id : makeId('doc'),
+    name: typeof raw.name === 'string' ? raw.name.slice(0, 80) : 'Untitled',
+    width: w,
+    height: h,
+    background: raw.background === 'color' ? 'color' : 'transparent',
+    backgroundColor: normalizeColor(raw.backgroundColor),
+    layers: raw.layers.filter((l) => l && typeof l === 'object').map(sanitizeLayer),
+    activeLayerId: null,
+    createdAt: raw.createdAt || new Date().toISOString(),
+    updatedAt: raw.updatedAt || new Date().toISOString()
+  };
+  doc.activeLayerId = doc.layers.some((l) => l.id === raw.activeLayerId)
+    ? raw.activeLayerId
+    : doc.layers[doc.layers.length - 1]?.id ?? null;
+  return doc;
+}
+
+const BLENDS = new Set(['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten',
+  'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion']);
+
+function num(v, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function sanitizeLayer(l) {
+  const type = ['raster', 'text', 'shape'].includes(l.type) ? l.type : 'raster';
+  const layer = {
+    id: typeof l.id === 'string' && l.id ? l.id : makeId('layer'),
+    name: typeof l.name === 'string' && l.name ? l.name.slice(0, 60) : type,
+    type,
+    visible: l.visible !== false,
+    locked: l.locked === true,
+    opacity: Math.min(1, Math.max(0, num(l.opacity, 1))),
+    blend: BLENDS.has(l.blend) ? l.blend : 'normal',
+    x: num(l.x, 0),
+    y: num(l.y, 0),
+    rotation: num(l.rotation, 0),
+    scaleX: Math.min(20, Math.max(0.01, num(l.scaleX, 1))),
+    scaleY: Math.min(20, Math.max(0.01, num(l.scaleY, 1))),
+    adjust: sanitizeAdjust(l.adjust)
+  };
+  if (type === 'raster') {
+    layer.w = clampDim(l.w) ?? 1080;
+    layer.h = clampDim(l.h) ?? 1080;
+    layer.ops = Array.isArray(l.ops) ? l.ops.filter((op) => op && typeof op.type === 'string').map(sanitizeOp) : [];
+  } else if (type === 'text') {
+    layer.text = typeof l.text === 'string' ? l.text.slice(0, 2000) : 'نص';
+    layer.font = typeof l.font === 'string' ? l.font : 'Cairo';
+    layer.size = Math.min(400, Math.max(6, num(l.size, 64)));
+    layer.color = normalizeColor(l.color);
+    layer.align = ['left', 'center', 'right'].includes(l.align) ? l.align : 'center';
+    layer.direction = l.direction === 'ltr' ? 'ltr' : 'rtl';
+    layer.lineHeight = Math.min(3, Math.max(0.8, num(l.lineHeight, 1.35)));
+    layer.w = clampDim(l.w) ?? 1080;
+    layer.h = clampDim(l.h) ?? 400;
+  } else {
+    layer.shape = ['rect', 'ellipse', 'line'].includes(l.shape) ? l.shape : 'rect';
+    layer.fill = normalizeColor(l.fill);
+    layer.stroke = normalizeColor(l.stroke);
+    layer.strokeWidth = Math.min(200, Math.max(0, num(l.strokeWidth, 0)));
+    layer.radius = Math.min(400, Math.max(0, num(l.radius, 0)));
+    layer.w = clampDim(l.w) ?? 400;
+    layer.h = clampDim(l.h) ?? 400;
+  }
+  return layer;
+}
+
+function sanitizeOp(op) {
+  if (op.type === 'image') return { type: 'image', src: String(op.src || ''), x: num(op.x, 0), y: num(op.y, 0), w: num(op.w, 0), h: num(op.h, 0) };
+  if (op.type === 'clear') return { type: 'clear' };
+  return {
+    type: op.type === 'eraser' ? 'eraser' : 'brush',
+    color: normalizeColor(op.color),
+    size: Math.min(400, Math.max(1, num(op.size, 24))),
+    hardness: Math.min(1, Math.max(0, num(op.hardness, 1))),
+    opacity: Math.min(1, Math.max(0, num(op.opacity, 1))),
+    points: Array.isArray(op.points) ? op.points.map((p) => ({ x: num(p.x, 0), y: num(p.y, 0) })) : []
+  };
+}
+
+export function sanitizeAdjust(a) {
+  const d = { brightness: 0, contrast: 0, saturation: 0, hue: 0, levels: null, curves: null };
+  if (!a || typeof a !== 'object') return d;
+  d.brightness = Math.min(100, Math.max(-100, num(a.brightness, 0)));
+  d.contrast = Math.min(100, Math.max(-100, num(a.contrast, 0)));
+  d.saturation = Math.min(100, Math.max(-100, num(a.saturation, 0)));
+  d.hue = Math.min(180, Math.max(-180, num(a.hue, 0)));
+  if (a.levels && typeof a.levels === 'object') {
+    d.levels = {
+      inBlack: Math.min(254, Math.max(0, num(a.levels.inBlack, 0))),
+      inWhite: Math.min(255, Math.max(1, num(a.levels.inWhite, 255))),
+      gamma: Math.min(4, Math.max(0.1, num(a.levels.gamma, 1))),
+      outBlack: Math.min(255, Math.max(0, num(a.levels.outBlack, 0))),
+      outWhite: Math.min(255, Math.max(1, num(a.levels.outWhite, 255)))
+    };
+    if (d.levels.inWhite <= d.levels.inBlack) d.levels.inWhite = Math.min(255, d.levels.inBlack + 1);
+  }
+  if (Array.isArray(a.curves) && a.curves.length >= 2) {
+    d.curves = a.curves
+      .map((p) => ({ x: Math.min(255, Math.max(0, num(p.x, 0))), y: Math.min(255, Math.max(0, num(p.y, 0))) }))
+      .sort((p, q) => p.x - q.x)
+      .slice(0, 12);
+  }
+  return d;
+}
+
+// Strip runtime-only fields (canvases, caches) so snapshots stay JSON and small.
+export function modelDoc(doc) {
+  const snap = {
+    version: DOC_VERSION,
+    id: doc.id,
+    name: doc.name,
+    width: doc.width,
+    height: doc.height,
+    background: doc.background,
+    backgroundColor: doc.backgroundColor,
+    activeLayerId: doc.activeLayerId,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    layers: doc.layers.map((l) => {
+      const { canvas, rev, _adjKey, _adjCanvas, _textKey, _textCanvas, _shapeKey, _shapeCanvas, ...rest } = l;
+      return rest;
+    })
+  };
+  // Deep copy: snapshots must never share arrays with the live document.
+  return cloneDoc(snap);
+}

@@ -1,0 +1,102 @@
+// Arabic/English dictionary + dir handling (requirement 26/144/371).
+export const dict = {
+  ar: {
+    appName: 'Pixexls', menu: 'القائمة', undo: 'تراجع', redo: 'إعادة', close: 'إغلاق',
+    saved: 'محفوظ', saving: 'بيتحفظ…', saveError: 'الحفظ فشل', savedHint: 'حالة الحفظ',
+    tools: 'الأدوات', move: 'تحريك', brush: 'فرشاة', eraser: 'ممحاة', selectRect: 'تحديد مستطيل',
+    lasso: 'تحديد حر', text: 'نص', shape: 'أشكال', eyedropper: 'قطارة', hand: 'تحريك العرض',
+    size: 'الحجم', hardness: 'الصلابة', opacity: 'الشفافية', color: 'اللون', fill: 'الملء',
+    stroke: 'الحدود', strokeWidth: 'سُمك الحدود', font: 'الخط', fontSize: 'حجم الخط',
+    align: 'المحاذاة', direction: 'اتجاه النص', left: 'يسار', center: 'وسط', right: 'يمين',
+    rtl: 'عربي (RTL)', ltr: 'إنجليزي (LTR)', rect: 'مستطيل', ellipse: 'دايرة', line: 'خط',
+    layers: 'الطبقات', addLayer: 'إضافة طبقة', deleteLayer: 'حذف', duplicateLayer: 'نسخ',
+    adjustments: 'تعديلات الألوان', transform: 'تحجيم وتحريك', document: 'المستند',
+    projects: 'المشاريع', about: 'عن البرنامج', status: 'حالة الميزات',
+    brightness: 'السطوع', contrast: 'التباين', saturation: 'التشبع', hue: 'درجة اللون (Hue)',
+    levels: 'Levels', curves: 'Curves', reset: 'تصفير', apply: 'تطبيق',
+    blackPoint: 'أسود', whitePoint: 'أبيض', gamma: 'جاما', outputBlack: 'إخراج أسود', outputWhite: 'إخراج أبيض',
+    newDoc: 'مستند جديد', width: 'العرض', height: 'الارتفاع', background: 'الخلفية',
+    transparent: 'شفافة', solidColor: 'لون', preset: 'مقاس جاهز', custom: 'مقاس مخصص',
+    create: 'إنشاء', cancel: 'إلغاء', save: 'حفظ', open: 'فتح', delete: 'حذف', rename: 'إعادة تسمية',
+    exportPng: 'تصدير PNG', exportJpg: 'تصدير JPG', importImage: 'استيراد صورة',
+    zoomIn: 'تكبير', zoomOut: 'تصغير', zoomFit: 'ملاءمة', selectAll: 'تحديد الكل',
+    deselect: 'إلغاء التحديد', toolOptions: 'خيارات الأداة', locked: 'مقفول', visible: 'ظاهر',
+    blendMode: 'بلند مود', normal: 'عادي', multiply: 'ضرب', screen: 'شاشة', overlay: 'تراكب',
+    darken: 'تغميق', lighten: 'تفتيح', colorDodge: 'تفتيح لوني', colorBurn: 'حرق لوني',
+    hardLight: 'ضوء قوي', softLight: 'ضوء ناعم', difference: 'فرق', exclusion: 'استبعاد',
+    noLayer: 'مفيش طبقة محددة', lockedLayer: 'الطبقة مقفولة', projectSaved: 'المشروع اتحفظ',
+    projectLoaded: 'المشروع اتفتح', exported: 'تم التصدير', imported: 'الصورة اتضافت',
+    undoDone: 'تم التراجع', redoDone: 'تمت الإعادة', nothingToUndo: 'مفيش حاجة نتراجع عنها',
+    nothingToRedo: 'مفيش حاجة نعيدها', emptyProjects: 'مفيش مشاريع محفوظة لسه',
+    confirmDeleteProject: 'تحذف المشروع ده؟', confirmNewDoc: 'هتفتح مستند جديد وتقفل الحالي؟',
+    autosave: 'حفظ تلقائي', lastSaved: 'آخر حفظ', layerType: 'النوع', noSelection: 'مفيش تحديد',
+    scale: 'التحجيم', rotation: 'التدوير', posX: 'X', posY: 'Y', resetTransform: 'تصفير التحويل',
+    notYet: 'لسه (مش في المرحلة ١)', phase1: 'المرحلة ١ — نواة المحرر', features: 'الميزات',
+    implemented: 'شغال', tested: 'متجرب', partial: 'جزئي', notStarted: 'لسه',
+    layersCount: 'طبقات', exportJpegQuality: 'جودة JPG', fileName: 'اسم الملف',
+    addRaster: 'طبقة رسم', addText: 'طبقة نص', addShape: 'طبقة شكل', addImage: 'طبقة صورة',
+    up: 'فوق', down: 'تحت', historySteps: 'خطوات التراجع', docInfo: 'بيانات المستند',
+    loadFailed: 'فشل الفتح', saveFailed: 'فشل الحفظ', browserNoIdb: 'المتصفح مش مدعّم للحفظ المحلي',
+    tipPinch: 'قرّب/باعد بإصبعين للتكبير', tipPan: 'اسحب بإصبعين للتحريك',
+    curveHint: 'اسحب النقط على المنحنى', addPoint: 'ضغطة تضيف نقطة', removePoint: 'ضغطة مطولة تشيل نقطة',
+    applied: 'اتطبق', noAdjust: 'مفيش تعديل', resetAdjust: 'تصفير التعديلات',
+    pickColor: 'اختار لون', invalidNumber: 'رقم غير صحيح', layerAdded: 'الطبقة اتضافت',
+    layerDeleted: 'الطبقة اتحذفت', selectToolFirst: 'اختار أداة الأول'
+  },
+  en: {
+    appName: 'Pixexls', menu: 'Menu', undo: 'Undo', redo: 'Redo', close: 'Close',
+    saved: 'Saved', saving: 'Saving…', saveError: 'Save failed', savedHint: 'Save state',
+    tools: 'Tools', move: 'Move', brush: 'Brush', eraser: 'Eraser', selectRect: 'Rect select',
+    lasso: 'Lasso', text: 'Text', shape: 'Shapes', eyedropper: 'Eyedropper', hand: 'Pan view',
+    size: 'Size', hardness: 'Hardness', opacity: 'Opacity', color: 'Color', fill: 'Fill',
+    stroke: 'Stroke', strokeWidth: 'Stroke width', font: 'Font', fontSize: 'Font size',
+    align: 'Align', direction: 'Text direction', left: 'Left', center: 'Center', right: 'Right',
+    rtl: 'Arabic (RTL)', ltr: 'English (LTR)', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line',
+    layers: 'Layers', addLayer: 'Add layer', deleteLayer: 'Delete', duplicateLayer: 'Duplicate',
+    adjustments: 'Color adjustments', transform: 'Scale & transform', document: 'Document',
+    projects: 'Projects', about: 'About', status: 'Feature status',
+    brightness: 'Brightness', contrast: 'Contrast', saturation: 'Saturation', hue: 'Hue',
+    levels: 'Levels', curves: 'Curves', reset: 'Reset', apply: 'Apply',
+    blackPoint: 'Black', whitePoint: 'White', gamma: 'Gamma', outputBlack: 'Out black', outputWhite: 'Out white',
+    newDoc: 'New document', width: 'Width', height: 'Height', background: 'Background',
+    transparent: 'Transparent', solidColor: 'Color', preset: 'Preset', custom: 'Custom',
+    create: 'Create', cancel: 'Cancel', save: 'Save', open: 'Open', delete: 'Delete', rename: 'Rename',
+    exportPng: 'Export PNG', exportJpg: 'Export JPG', importImage: 'Import image',
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomFit: 'Fit', selectAll: 'Select all',
+    deselect: 'Deselect', toolOptions: 'Tool options', locked: 'Locked', visible: 'Visible',
+    blendMode: 'Blend mode', normal: 'Normal', multiply: 'Multiply', screen: 'Screen', overlay: 'Overlay',
+    darken: 'Darken', lighten: 'Lighten', colorDodge: 'Color dodge', colorBurn: 'Color burn',
+    hardLight: 'Hard light', softLight: 'Soft light', difference: 'Difference', exclusion: 'Exclusion',
+    noLayer: 'No layer selected', lockedLayer: 'Layer is locked', projectSaved: 'Project saved',
+    projectLoaded: 'Project loaded', exported: 'Exported', imported: 'Image added',
+    undoDone: 'Undone', redoDone: 'Redone', nothingToUndo: 'Nothing to undo',
+    nothingToRedo: 'Nothing to redo', emptyProjects: 'No saved projects yet',
+    confirmDeleteProject: 'Delete this project?', confirmNewDoc: 'Open a new document and close the current one?',
+    autosave: 'Autosave', lastSaved: 'Last saved', layerType: 'Type', noSelection: 'No selection',
+    scale: 'Scale', rotation: 'Rotation', posX: 'X', posY: 'Y', resetTransform: 'Reset transform',
+    notYet: 'Not yet (not in Phase 1)', phase1: 'Phase 1 — editor core', features: 'Features',
+    implemented: 'Implemented', tested: 'Tested', partial: 'Partial', notStarted: 'Not started',
+    layersCount: 'layers', exportJpegQuality: 'JPG quality', fileName: 'File name',
+    addRaster: 'Paint layer', addText: 'Text layer', addShape: 'Shape layer', addImage: 'Image layer',
+    up: 'Up', down: 'Down', historySteps: 'Undo steps', docInfo: 'Document info',
+    loadFailed: 'Load failed', saveFailed: 'Save failed', browserNoIdb: 'Local storage is unavailable',
+    tipPinch: 'Pinch with two fingers to zoom', tipPan: 'Drag with two fingers to pan',
+    curveHint: 'Drag the points on the curve', addPoint: 'Tap adds a point', removePoint: 'Long press removes a point',
+    applied: 'Applied', noAdjust: 'No adjustment', resetAdjust: 'Reset adjustments',
+    pickColor: 'Pick a color', invalidNumber: 'Invalid number', layerAdded: 'Layer added',
+    layerDeleted: 'Layer deleted', selectToolFirst: 'Pick a tool first'
+  }
+};
+
+let lang = 'ar';
+const listeners = new Set();
+
+export function setLang(next) {
+  lang = next === 'en' ? 'en' : 'ar';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  for (const fn of listeners) fn(lang);
+}
+export function getLang() { return lang; }
+export function t(key) { return dict[lang][key] ?? dict.ar[key] ?? key; }
+export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }

@@ -1,0 +1,46 @@
+// Text panel: edit the active text layer — content, font, size, colour, alignment, direction.
+import { t } from '../../core/i18n.js';
+import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from '../ui-kit.js';
+import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
+
+export function textSheet(store, layerId = null) {
+  const layer = store.doc.layers.find((l) => l.id === (layerId || store.doc.activeLayerId));
+  if (!layer || layer.type !== 'text') {
+    return { title: t('text'), html: `<p class="small-note">${t('noLayer')}</p>`, bind: () => {} };
+  }
+  const fonts = [...ARABIC_FONTS, ...LATIN_FONTS.filter((f) => !ARABIC_FONTS.some((a) => a.family === f.family))];
+  const html = `
+    <div class="field"><span class="lbl">${t('text')}</span>
+      <textarea id="txt-value" rows="3" maxlength="2000">${esc(layer.text)}</textarea>
+    </div>
+    <div class="row">
+      <div class="field grow"><span class="lbl">${t('font')}</span>
+        ${select({ id: 'txt-font', options: fonts.map((f) => ({ value: f.family, label: f.ar || f.family })), value: layer.font })}
+      </div>
+      ${colorField({ id: 'txt-color', label: t('color'), value: layer.color })}
+    </div>
+    ${slider({ id: 'txt-size', label: t('fontSize'), value: Math.round(layer.size), min: 6, max: 400, step: 1 })}
+    ${slider({ id: 'txt-line', label: 'line height', value: layer.lineHeight, min: 0.8, max: 3, step: 0.05 })}
+    <div class="row">
+      <div class="field grow"><span class="lbl">${t('align')}</span>
+        ${seg({ id: 'txt-align', value: layer.align, options: [{ value: 'left', label: t('left') }, { value: 'center', label: t('center') }, { value: 'right', label: t('right') }] })}
+      </div>
+      <div class="field grow"><span class="lbl">${t('direction')}</span>
+        ${seg({ id: 'txt-dir', value: layer.direction, options: [{ value: 'rtl', label: 'RTL' }, { value: 'ltr', label: 'LTR' }] })}
+      </div>
+    </div>
+    <p class="small-note">${t('phase1')}</p>`;
+
+  function bind(root) {
+    const value = root.querySelector('#txt-value');
+    value.addEventListener('input', () => store.updateLayer(layer.id, { text: value.value }, { label: 'text-value' }));
+    const font = root.querySelector('#txt-font');
+    font.addEventListener('change', () => store.updateLayer(layer.id, { font: font.value }, { label: 'text-font', coalesce: false }));
+    bindColor(root, 'txt-color', (v) => store.updateLayer(layer.id, { color: v }, { label: 'text-color' }));
+    bindSlider(root, 'txt-size', (v) => store.updateLayer(layer.id, { size: v }, { label: 'text-size' }));
+    bindSlider(root, 'txt-line', (v) => store.updateLayer(layer.id, { lineHeight: v }, { label: 'text-line' }));
+    bindSeg(root, 'txt-align', (v) => store.updateLayer(layer.id, { align: v }, { label: 'text-align', coalesce: false }));
+    bindSeg(root, 'txt-dir', (v) => store.updateLayer(layer.id, { direction: v }, { label: 'text-dir', coalesce: false }));
+  }
+  return { title: t('text'), html, bind };
+}

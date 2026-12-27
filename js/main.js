@@ -1,0 +1,93 @@
+// Pixexls bootstrap — wires the engines, the store and the UI together.
+import { EventBus } from './core/eventbus.js';
+import { Store } from './core/store.js';
+import { CanvasView } from './ui/canvas-view.js';
+import { AppUI } from './ui/app-ui.js';
+import { setLang, getLang, onLangChange } from './core/i18n.js';
+import { storage } from './engines/storage-engine.js';
+
+const els = {
+  stage: document.getElementById('stage'),
+  wrap: document.getElementById('canvas-wrap'),
+  viewCanvas: document.getElementById('view'),
+  overlayCanvas: document.getElementById('overlay'),
+  toolbar: document.getElementById('toolbar'),
+  optionsBar: document.getElementById('options-bar'),
+  docName: document.getElementById('doc-name'),
+  saveState: document.getElementById('save-state'),
+  btnUndo: document.getElementById('btn-undo'),
+  btnRedo: document.getElementById('btn-redo'),
+  btnLang: document.getElementById('btn-lang'),
+  btnMenu: document.getElementById('btn-menu'),
+  sheet: document.getElementById('sheet'),
+  sheetTitle: document.getElementById('sheet-title'),
+  sheetBody: document.getElementById('sheet-body'),
+  sheetClose: document.getElementById('sheet-close'),
+  scrim: document.getElementById('scrim'),
+  toast: document.getElementById('toast'),
+  newDocModal: document.getElementById('newdoc-modal'),
+  newDocBody: document.getElementById('newdoc-body'),
+  zoomIn: document.getElementById('btn-zoom-in'),
+  zoomOut: document.getElementById('btn-zoom-out'),
+  zoomFit: document.getElementById('btn-zoom-fit'),
+  docBadge: document.getElementById('doc-badge')
+};
+
+const bus = new EventBus();
+const store = new Store(bus);
+const view = new CanvasView({
+  store, bus,
+  stage: els.stage,
+  wrap: els.wrap,
+  viewCanvas: els.viewCanvas,
+  overlayCanvas: els.overlayCanvas
+});
+
+// Language preference survives reloads.
+let savedLang = 'ar';
+try { savedLang = localStorage.getItem('pixexls:lang') || 'ar'; } catch { savedLang = 'ar'; }
+setLang(savedLang);
+onLangChange((lang) => {
+  try { localStorage.setItem('pixexls:lang', lang); } catch { /* private mode */ }
+  els.btnLang.textContent = lang === 'ar' ? 'EN' : 'ع';
+});
+
+const ui = new AppUI({ store, bus, view, els });
+
+els.zoomIn.addEventListener('click', () => view.zoomAt(1.25));
+els.zoomOut.addEventListener('click', () => view.zoomAt(0.8));
+els.zoomFit.addEventListener('click', () => view.fit());
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) store.autosave.flush();
+});
+
+async function boot() {
+  let doc = null;
+  const lastId = storage.lastId();
+  if (lastId) {
+    try { doc = await storage.load(lastId); } catch (err) { console.warn('[boot] restore failed', err); }
+  }
+  if (doc) {
+    store.setDocument(doc);
+  } else {
+    store.newDocument({ name: 'تصميم جديد', width: 1080, height: 1080, background: 'transparent' });
+  }
+  els.docName.value = store.doc.name;
+  ui.refreshAll();
+  requestAnimationFrame(() => {
+    view.setDocument(store.doc);
+    view.fit();
+    ui.updateZoomLabel();
+  });
+  window.__pixexls = { store, bus, view, ui };
+}
+
+boot().catch((err) => {
+  console.error('[boot]', err);
+  ui.toast('loadFailed');
+});
+
+window.addEventListener('error', (e) => {
+  console.error('[app error]', e.message);
+});

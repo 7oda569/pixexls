@@ -1,0 +1,414 @@
+// CanvasView — the interactive surface: pointer input, view transform and the render loop.
+// It owns no document data; every change goes back through the Store.
+import { renderDocument, layerBounds } from '../engines/render-engine.js';
+import { drawSegment, replayOps } from '../engines/paint-engine.js';
+import { ensureCanvas } from '../engines/canvas-factory.js';
+
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 8;
+
+export class CanvasView {
+  constructor({ store, bus, stage, wrap, viewCanvas, overlayCanvas }) {
+    this.store = store;
+    this.bus = bus;
+    this.stage = stage;
+    this.wrap = wrap;
+    this.view = viewCanvas;
+    this.overlay = overlayCanvas;
+    this.vctx = viewCanvas.getContext('2d');
+    this.octx = overlayCanvas.getContext('2d');
+    this.pointers = new Map();
+    this.liveOp = null;
+    this.liveLayer = null;
+    this.shapeDraft = null;
+    this.moveDraft = null;
+    this.gesture = null;
+    this.frame = 0;
+    this.antsPhase = 0;
+
+    stage.addEventListener('pointerdown', (e) => this.onDown(e));
+    stage.addEventListener('pointermove', (e) => this.onMove(e));
+    stage.addEventListener('pointerup', (e) => this.onUp(e));
+    stage.addEventListener('pointercancel', (e) => this.onUp(e));
+    stage.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
+    stage.addEventListener('gesturestart', (e) => e.preventDefault());
+
+    bus.on('doc:changed', () => this.requestRender());
+    bus.on('doc:loaded', (doc) => this.setDocument(doc));
+    bus.on('selection:changed', () => this.requestRender());
+    bus.on('tool:changed', () => this.requestRender());
+    bus.on('layer:selected', () => this.requestRender());
+    window.addEventListener('resize', () => { if (this.store.view.fit) this.fit(); else this.applyTransform(); this.requestRender(); });
+  }
+
+  setDocument(doc) {
+    this.view.width = doc.width;
+    this.view.height = doc.height;
+    this.overlay.width = doc.width;
+    this.overlay.height = doc.height;
+    this.wrap.style.width = `${doc.width}px`;
+    this.wrap.style.height = `${doc.height}px`;
+    this.fit();
+    this.requestRender();
+  }
+
+  fit() {
+    const doc = this.store.doc;
+    if (!doc) return;
+    const rect = this.stage.getBoundingClientRect();
+    const pad = 22;
+    const zoom = Math.min((rect.width - pad) / doc.width, (rect.height - pad) / doc.height);
+    this.store.view.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+    this.store.view.panX = (rect.width - doc.width * this.store.view.zoom) / 2;
+    this.store.view.panY = (rect.height - doc.height * this.store.view.zoom) / 2;
+    this.store.view.fit = true;
+    this.applyTransform();
+    this.bus.emit('view:changed', this.store.view);
+  }
+
+  applyTransform() {
+    const { zoom, panX, panY } = this.store.view;
+    this.wrap.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  }
+
+  zoomAt(factor, clientX = null, clientY = null) {
+    const doc = this.store.doc;
+    if (!doc) return;
+    const rect = this.stage.getBoundingClientRect();
+    const cx = clientX === null ? rect.width / 2 : clientX - rect.left;
+    const cy = clientY === null ? rect.height / 2 : clientY - rect.top;
+    const before = this.store.view;
+    const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, before.zoom * factor));
+    const ratio = next / before.zoom;
+    before.panX = cx - (cx - before.panX) * ratio;
+    before.panY = cy - (cy - before.panY) * ratio;
+    before.zoom = next;
+    before.fit = false;
+    this.applyTransform();
+    this.bus.emit('view:changed', before);
+  }
+
+  onWheel(e) {
+    if (!e.ctrlKey && Math.abs(e.deltaY) < 2) return;
+    e.preventDefault();
+    this.zoomAt(e.deltaY < 0 ? 1.1 : 0.9, e.clientX, e.clientY);
+  }
+
+  // ---------- coordinates ----------
+  toDoc(clientX, clientY) {
+    const rect = this.wrap.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) / this.store.view.zoom,
+      y: (clientY - rect.top) / this.store.view.zoom
+    };
+  }
+
+  // ---------- pointer handling ----------
+  onDown(e) {
+    // Buttons and fields inside the stage keep their own clicks: capturing the
+    // pointer here would retarget their click event to the stage.
+    if (e.target.closest?.('button, input, select, textarea, a, label, .zoom-bar, .doc-badge')) return;
+    this.stage.setPointerCapture?.(e.pointerId);
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2) {
+      this.abortSinglePointer();
+      const [a, b] = [...this.pointers.values()];
+      this.gesture = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        zoom: this.store.view.zoom,
+        panX: this.store.view.panX,
+        panY: this.store.view.panY
+      };
+      return;
+    }
+    if (this.pointers.size > 2) return;
+
+    const store = this.store;
+    const doc = store.doc;
+    if (!doc) return;
+    const pt = this.toDoc(e.clientX, e.clientY);
+    const tool = store.tool;
+
+    if (tool === 'brush' || tool === 'eraser') {
+      const layer = store.active;
+      if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
+      if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
+      if (layer.type !== 'raster') { this.bus.emit('toast', 'selectToolFirst'); return; }
+      const cfg = tool === 'brush' ? store.toolSettings.brush : store.toolSettings.eraser;
+      this.liveLayer = layer;
+      this.liveOp = {
+        type: tool === 'brush' ? 'brush' : 'eraser',
+        color: cfg.color,
+        size: cfg.size,
+        hardness: cfg.hardness,
+        opacity: cfg.opacity,
+        points: [{ x: pt.x, y: pt.y }]
+      };
+      ensureCanvas(layer);
+      const ctx = layer.canvas.getContext('2d');
+      drawSegment(ctx, this.liveOp, pt, { x: pt.x + 0.01, y: pt.y }, store.selection.path);
+      this.requestRender();
+      return;
+    }
+
+    if (tool === 'select-rect' || tool === 'lasso') {
+      store.selection.begin(tool === 'select-rect' ? 'rect' : 'lasso', pt);
+      this.requestRender();
+      return;
+    }
+
+    if (tool === 'shape') {
+      this.shapeDraft = { start: pt, current: pt };
+      this.requestRender();
+      return;
+    }
+
+    if (tool === 'text') {
+      this.textTap = pt;
+      return;
+    }
+
+    if (tool === 'eyedropper') {
+      this.pickColor(pt);
+      return;
+    }
+
+    if (tool === 'move') {
+      const layer = store.active;
+      if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
+      if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
+      this.moveDraft = { start: pt, x: layer.x, y: layer.y, id: layer.id };
+      return;
+    }
+
+    if (tool === 'hand') {
+      this.panDraft = { x: e.clientX, y: e.clientY, panX: store.view.panX, panY: store.view.panY };
+    }
+  }
+
+  onMove(e) {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (this.pointers.size === 2 && this.gesture) {
+      const [a, b] = [...this.pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const view = this.store.view;
+      const ratio = dist / this.gesture.dist;
+      const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.gesture.zoom * ratio));
+      const k = nextZoom / this.gesture.zoom;
+      view.zoom = nextZoom;
+      view.panX = mid.x - this.stage.getBoundingClientRect().left - ((this.gesture.mid.x - this.stage.getBoundingClientRect().left) - this.gesture.panX) * k;
+      view.panY = mid.y - this.stage.getBoundingClientRect().top - ((this.gesture.mid.y - this.stage.getBoundingClientRect().top) - this.gesture.panY) * k;
+      view.fit = false;
+      this.applyTransform();
+      this.bus.emit('view:changed', view);
+      return;
+    }
+
+    const store = this.store;
+    const pt = this.toDoc(e.clientX, e.clientY);
+
+    if (this.liveOp && this.liveLayer) {
+      const pts = this.liveOp.points;
+      const last = pts[pts.length - 1];
+      if (Math.hypot(pt.x - last.x, pt.y - last.y) < 1.2) return;
+      pts.push({ x: pt.x, y: pt.y });
+      const ctx = ensureCanvas(this.liveLayer).getContext('2d');
+      drawSegment(ctx, this.liveOp, last, { x: pt.x, y: pt.y }, store.selection.path);
+      this.requestRender();
+      return;
+    }
+
+    if (store.selection.active) {
+      store.selection.update(pt);
+      this.requestRender();
+      return;
+    }
+
+    if (this.shapeDraft) {
+      this.shapeDraft.current = pt;
+      this.requestRender();
+      return;
+    }
+
+    if (this.moveDraft) {
+      const layer = store.doc.layers.find((l) => l.id === this.moveDraft.id);
+      if (!layer) return;
+      layer.x = Math.round(this.moveDraft.x + (pt.x - this.moveDraft.start.x));
+      layer.y = Math.round(this.moveDraft.y + (pt.y - this.moveDraft.start.y));
+      this.bus.emit('doc:changed', store.doc);
+      this.requestRender();
+      return;
+    }
+
+    if (this.panDraft) {
+      store.view.panX = this.panDraft.panX + (e.clientX - this.panDraft.x);
+      store.view.panY = this.panDraft.panY + (e.clientY - this.panDraft.y);
+      store.view.fit = false;
+      this.applyTransform();
+      this.bus.emit('view:changed', store.view);
+    }
+  }
+
+  onUp(e) {
+    const hadPointer = this.pointers.delete(e.pointerId);
+    if (!hadPointer) return;
+    if (this.gesture && this.pointers.size < 2) { this.gesture = null; return; }
+    if (this.pointers.size > 0) return;
+
+    const store = this.store;
+    const pt = this.toDoc(e.clientX, e.clientY);
+
+    if (this.liveOp && this.liveLayer) {
+      const op = this.liveOp;
+      const layer = this.liveLayer;
+      this.liveOp = null;
+      this.liveLayer = null;
+      if (op.points.length) {
+        layer.ops.push(op);
+        layer.rev = (layer.rev || 0) + 1;
+        store.commit('paint');
+      }
+      this.requestRender();
+      return;
+    }
+
+    if (store.selection.active) {
+      const ok = store.selection.finish();
+      if (ok) store.bus.emit('selection:changed');
+      this.requestRender();
+      return;
+    }
+
+    if (this.shapeDraft) {
+      const draft = this.shapeDraft;
+      this.shapeDraft = null;
+      const w = Math.abs(draft.current.x - draft.start.x);
+      const h = Math.abs(draft.current.y - draft.start.y);
+      const cfg = store.toolSettings.shape;
+      const layer = store.addLayer('shape', {
+        ...cfg,
+        x: Math.round(Math.min(draft.start.x, draft.current.x)),
+        y: Math.round(Math.min(draft.start.y, draft.current.y)),
+        w: Math.max(4, Math.round(w)),
+        h: Math.max(4, Math.round(h))
+      });
+      if (layer) store.bus.emit('toast', 'layerAdded');
+      this.requestRender();
+      return;
+    }
+
+    if (this.textTap) {
+      const tap = this.textTap;
+      this.textTap = null;
+      const cfg = store.toolSettings.text;
+      const layer = store.addLayer('text', { ...cfg, x: Math.round(tap.x), y: Math.round(tap.y) });
+      if (layer) {
+        layer.x = Math.round(Math.min(store.doc.width - layer.w, Math.max(0, tap.x - layer.w / 2)));
+        layer.y = Math.round(Math.min(store.doc.height - layer.h, Math.max(0, tap.y - layer.h / 2)));
+        store.commit('text-place');
+        store.bus.emit('text:edit', layer.id);
+      }
+      this.requestRender();
+      return;
+    }
+
+    if (this.moveDraft) {
+      this.moveDraft = null;
+      store.commit('move-layer');
+      return;
+    }
+
+    if (this.panDraft) this.panDraft = null;
+  }
+
+  abortSinglePointer() {
+    if (this.liveOp && this.liveLayer) {
+      this.liveLayer.ops.push(this.liveOp);
+      this.liveLayer.rev = (this.liveLayer.rev || 0) + 1;
+      this.liveOp = null;
+      this.liveLayer = null;
+      this.store.commit('paint');
+    }
+    this.shapeDraft = null;
+    this.moveDraft = null;
+    this.panDraft = null;
+    if (this.store.selection.active && !this.store.selection.path) this.store.selection.clear();
+  }
+
+  pickColor(pt) {
+    const x = Math.max(0, Math.min(this.view.width - 1, Math.round(pt.x)));
+    const y = Math.max(0, Math.min(this.view.height - 1, Math.round(pt.y)));
+    try {
+      const data = this.vctx.getImageData(x, y, 1, 1).data;
+      const hex = `#${[data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      this.bus.emit('color:picked', { hex, alpha: data[3] / 255, empty: data[3] === 0 });
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  // ---------- rendering ----------
+  requestRender() {
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.render();
+    });
+  }
+
+  render() {
+    const doc = this.store.doc;
+    if (!doc) return;
+    if (this.view.width !== doc.width || this.view.height !== doc.height) {
+      this.view.width = doc.width;
+      this.view.height = doc.height;
+      this.overlay.width = doc.width;
+      this.overlay.height = doc.height;
+    }
+    renderDocument(doc, this.vctx, { scale: 1 });
+    this.renderOverlay();
+  }
+
+  renderOverlay() {
+    const ctx = this.octx;
+    const doc = this.store.doc;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
+    const zoom = this.store.view.zoom;
+    if (this.store.selection.active || this.store.selection.points.length) {
+      this.antsPhase = (this.antsPhase + 1) % 20;
+      this.store.selection.drawOverlay(ctx, zoom);
+    }
+    if (this.shapeDraft) {
+      const { start, current } = this.shapeDraft;
+      ctx.save();
+      ctx.strokeStyle = '#e8b464';
+      ctx.lineWidth = 1.5 / zoom;
+      ctx.setLineDash([6 / zoom, 4 / zoom]);
+      ctx.strokeRect(Math.min(start.x, current.x), Math.min(start.y, current.y),
+        Math.abs(current.x - start.x), Math.abs(current.y - start.y));
+      ctx.restore();
+    }
+    const tool = this.store.tool;
+    const layer = this.store.active;
+    if (layer && (tool === 'move' || tool === 'transform')) {
+      const { corners } = layerBounds(layer);
+      ctx.save();
+      ctx.strokeStyle = '#e8b464';
+      ctx.lineWidth = 1.5 / zoom;
+      ctx.beginPath();
+      ctx.moveTo(corners[0].x, corners[0].y);
+      for (let i = 1; i < corners.length; i += 1) ctx.lineTo(corners[i].x, corners[i].y);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#e8b464';
+      const s = 7 / zoom;
+      for (const c of corners) ctx.fillRect(c.x - s / 2, c.y - s / 2, s, s);
+      ctx.restore();
+    }
+  }
+}

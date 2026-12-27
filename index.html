@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#141210">
+<meta name="description" content="Pixexls — محرر تصميم حقيقي يفتح من المتصفح على الموبايل. المرحلة ١: نواة المحرر.">
+<title>Pixexls</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Tajawal:wght@400;700&family=Almarai:wght@400;700&family=Amiri&family=Reem+Kufi&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8b464'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23231a10'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button id="btn-menu" class="icon-btn" data-i18n-title="menu" title="القائمة">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="brand">
+      <span class="brand-mark">P</span>
+      <input id="doc-name" class="doc-name" value="Untitled" spellcheck="false" aria-label="اسم المستند">
+    </div>
+    <div class="top-actions">
+      <span id="save-state" class="save-state" data-i18n-title="savedHint"></span>
+      <button id="btn-lang" class="text-btn" title="Language">EN</button>
+      <button id="btn-undo" class="icon-btn" data-i18n-title="undo" title="تراجع">
+        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12H8"/></svg>
+      </button>
+      <button id="btn-redo" class="icon-btn" data-i18n-title="redo" title="إعادة">
+        <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="view" class="view-canvas"></canvas>
+      <canvas id="overlay" class="overlay-canvas"></canvas>
+    </div>
+    <div class="zoom-bar">
+      <button id="btn-zoom-out" class="icon-btn small" title="-">−</button>
+      <button id="btn-zoom-fit" class="text-btn small" id="zoom-label">100%</button>
+      <button id="btn-zoom-in" class="icon-btn small" title="+">+</button>
+    </div>
+    <div class="doc-badge" id="doc-badge"></div>
+  </main>
+
+  <div id="options-bar" class="options-bar"></div>
+  <nav class="toolbar" id="toolbar" aria-label="tools"></nav>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2 id="sheet-title"></h2>
+      <button id="sheet-close" class="icon-btn" data-i18n-title="close" title="إغلاق">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="sheet-body" class="sheet-body"></div>
+  </div>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <div id="newdoc-modal" class="modal" hidden>
+    <div class="modal-card" id="newdoc-body"></div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

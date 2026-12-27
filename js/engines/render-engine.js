@@ -1,0 +1,59 @@
+// Render Engine — composites layers with transforms, opacity and blend modes.
+import { ensureCanvas } from './canvas-factory.js';
+import { replayOps } from './paint-engine.js';
+import { adjustedCanvas } from './color-engine.js';
+import { renderTextLayer } from './text-engine.js';
+import { renderShapeLayer } from './shape-engine.js';
+
+export function layerBitmap(layer) {
+  let base;
+  if (layer.type === 'text') base = renderTextLayer(layer);
+  else if (layer.type === 'shape') base = renderShapeLayer(layer);
+  else {
+    if (!layer.canvas) replayOps(layer);
+    base = ensureCanvas(layer);
+  }
+  // Colour adjustments apply to every layer type, not only paint layers.
+  return adjustedCanvas(layer, base);
+}
+
+export function drawLayer(ctx, layer, scale = 1) {
+  if (!layer.visible) return;
+  const bitmap = layerBitmap(layer);
+  if (!bitmap) return;
+  const w = layer.w, h = layer.h;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
+  ctx.globalCompositeOperation = layer.blend === 'normal' ? 'source-over' : layer.blend;
+  ctx.translate(layer.x + w / 2, layer.y + h / 2);
+  if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
+  ctx.scale(layer.scaleX || 1, layer.scaleY || 1);
+  ctx.drawImage(bitmap, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+export function renderDocument(doc, ctx, { scale = 1, withBackground = true } = {}) {
+  ctx.save();
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, doc.width, doc.height);
+  if (withBackground && doc.background === 'color') {
+    ctx.fillStyle = doc.backgroundColor;
+    ctx.fillRect(0, 0, doc.width, doc.height);
+  }
+  for (const layer of doc.layers) drawLayer(ctx, layer, scale);
+  ctx.restore();
+}
+
+// Layer bounds in document space (used by the transform overlay).
+export function layerBounds(layer) {
+  const w = layer.w, h = layer.h;
+  const cx = layer.x + w / 2, cy = layer.y + h / 2;
+  const sx = layer.scaleX || 1, sy = layer.scaleY || 1;
+  const rad = ((layer.rotation || 0) * Math.PI) / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const corners = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([px, py]) => {
+    const x = px * sx, y = py * sy;
+    return { x: cx + x * cos - y * sin, y: cy + x * sin + y * cos };
+  });
+  return { cx, cy, corners };
+}

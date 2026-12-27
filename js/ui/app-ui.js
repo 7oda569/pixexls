@@ -1,0 +1,431 @@
+// AppUI — toolbar, contextual options, panels, modals, toasts and the top bar.
+// It never touches pixels: it calls the Store and lets the engines do the work.
+import { t, setLang, getLang, onLangChange } from '../core/i18n.js';
+import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from './ui-kit.js';
+import { PRESETS } from '../engines/document-engine.js';
+import { ARABIC_FONTS } from '../engines/text-engine.js';
+import { layersSheet } from './sheets/layers-sheet.js';
+import { textSheet } from './sheets/text-sheet.js';
+import { adjustSheet } from './sheets/adjust-sheet.js';
+import { transformSheet } from './sheets/transform-sheet.js';
+import { docSheet } from './sheets/doc-sheet.js';
+import { projectsSheet } from './sheets/projects-sheet.js';
+import { aboutSheet } from './sheets/about-sheet.js';
+
+const TOOLS = [
+  { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
+  { id: 'brush', icon: '<path d="M4 20c3 1 5-1 5-4 0-2-2-3-3-2"/><path d="M14 4l6 6-8 6-4-4z"/>' },
+  { id: 'eraser', icon: '<path d="M4 16l8-8 6 6-6 6H8z"/><path d="M10 8l6 6"/>' },
+  { id: 'select-rect', icon: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"/>' },
+  { id: 'lasso', icon: '<path d="M12 4c4 0 7 2.4 7 5.4 0 3-3 5.4-7 5.4-2.4 0-4.5-.8-5.8-2"/><path d="M6.5 13c-.3 1.4.3 2.6 1.5 3.2-.4 1.6-1.2 2.4-2.5 3"/>' },
+  { id: 'text', icon: '<path d="M5 6h14M12 6v13M9 19h6"/>' },
+  { id: 'shape', icon: '<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/><circle cx="16.5" cy="16.5" r="4.5"/>' },
+  { id: 'eyedropper', icon: '<path d="M15 4l5 5-8 8H7v-5z"/><path d="M13 6l5 5"/>' },
+  { id: 'hand', icon: '<path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-1.5V6a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-3a1.5 1.5 0 0 1 3 0"/>' }
+];
+
+const MENU_ITEMS = [
+  { kind: 'layers', label: 'layers' },
+  { kind: 'adjust', label: 'adjustments' },
+  { kind: 'transform', label: 'transform' },
+  { kind: 'doc', label: 'document' },
+  { kind: 'projects', label: 'projects' },
+  { kind: 'about', label: 'about' }
+];
+
+export class AppUI {
+  constructor({ store, bus, view, els }) {
+    this.store = store;
+    this.bus = bus;
+    this.view = view;
+    this.els = els;
+    this.currentSheet = null;
+    this.fileInput = document.createElement('input');
+    this.fileInput.type = 'file';
+    this.fileInput.accept = 'image/png,image/jpeg,image/webp';
+    this.fileInput.style.display = 'none';
+    document.body.appendChild(this.fileInput);
+    this.fileInput.addEventListener('change', () => this.handleImport());
+
+    this.buildToolbar();
+    this.bindTop();
+    this.bindBus();
+    this.renderOptions();
+    this.updateHistoryButtons();
+    this.updateSaveState(this.store.saveState);
+    this.els.docName.value = this.store.doc?.name ?? 'Untitled';
+    onLangChange(() => this.refreshAll());
+  }
+
+  // ---------- toolbar ----------
+  buildToolbar() {
+    const bar = this.els.toolbar;
+    bar.innerHTML = TOOLS.map((tool) => `
+      <button class="tool ${tool.id === this.store.tool ? 'active' : ''}" data-tool="${tool.id}" title="${t(tool.id === 'select-rect' ? 'selectRect' : tool.id)}">
+        <svg viewBox="0 0 24 24">${tool.icon}</svg>
+        <span>${t(tool.id === 'select-rect' ? 'selectRect' : tool.id)}</span>
+      </button>`).join('');
+    bar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tool]');
+      if (!btn) return;
+      this.store.setTool(btn.dataset.tool);
+    });
+    this.bus.on('tool:changed', (tool) => {
+      bar.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+      this.renderOptions();
+    });
+  }
+
+  // ---------- contextual options ----------
+  renderOptions() {
+    const bar = this.els.optionsBar;
+    const tool = this.store.tool;
+    const s = this.store.toolSettings;
+    let html = '';
+    if (tool === 'brush') {
+      const cfg = s.brush;
+      html = `<div class="row" style="gap:10px">
+        ${colorField({ id: 'opt-brush-color', label: t('color'), value: cfg.color })}
+        <div style="min-width:130px">${slider({ id: 'opt-brush-size', label: t('size'), value: cfg.size, min: 1, max: 200 })}</div>
+        <div style="min-width:130px">${slider({ id: 'opt-brush-hard', label: t('hardness'), value: Math.round(cfg.hardness * 100), min: 0, max: 100 })}</div>
+        <div style="min-width:130px">${slider({ id: 'opt-brush-op', label: t('opacity'), value: Math.round(cfg.opacity * 100), min: 1, max: 100 })}</div>
+      </div>`;
+    } else if (tool === 'eraser') {
+      const cfg = s.eraser;
+      html = `<div class="row" style="gap:10px">
+        <div style="min-width:130px">${slider({ id: 'opt-er-size', label: t('size'), value: cfg.size, min: 2, max: 200 })}</div>
+        <div style="min-width:130px">${slider({ id: 'opt-er-hard', label: t('hardness'), value: Math.round(cfg.hardness * 100), min: 0, max: 100 })}</div>
+        <div style="min-width:130px">${slider({ id: 'opt-er-op', label: t('opacity'), value: Math.round(cfg.opacity * 100), min: 1, max: 100 })}</div>
+      </div>`;
+    } else if (tool === 'select-rect' || tool === 'lasso') {
+      html = `<div class="row">
+        <button class="chip" id="opt-sel-all">${t('selectAll')}</button>
+        <button class="chip" id="opt-sel-none">${t('deselect')}</button>
+        <span class="small-note">${t('tipPan')}</span>
+      </div>`;
+    } else if (tool === 'text') {
+      const cfg = s.text;
+      html = `<div class="row" style="gap:8px">
+        ${colorField({ id: 'opt-text-color', label: t('color'), value: cfg.color })}
+        <div class="field" style="min-width:110px"><span class="lbl">${t('font')}</span>
+          ${select({ id: 'opt-text-font', options: ARABIC_FONTS.map((f) => ({ value: f.family, label: f.ar })), value: cfg.font })}
+        </div>
+        <button class="chip" id="opt-text-edit">${t('text')}</button>
+        <span class="small-note">${t('selectToolFirst')}</span>
+      </div>`;
+    } else if (tool === 'shape') {
+      const cfg = s.shape;
+      html = `<div class="row" style="gap:8px">
+        ${seg({ id: 'opt-shape-kind', value: cfg.shape, options: [{ value: 'rect', label: t('rect') }, { value: 'ellipse', label: t('ellipse') }, { value: 'line', label: t('line') }] })}
+        ${colorField({ id: 'opt-shape-fill', label: t('fill'), value: cfg.fill })}
+        <div style="min-width:110px">${slider({ id: 'opt-shape-sw', label: t('strokeWidth'), value: cfg.strokeWidth, min: 0, max: 40 })}</div>
+      </div>`;
+    } else if (tool === 'move') {
+      html = `<div class="row"><button class="chip" id="opt-transform">${t('transform')}</button><span class="small-note">${t('tipPinch')}</span></div>`;
+    } else if (tool === 'eyedropper') {
+      html = `<div class="row"><span class="small-note">${t('pickColor')}</span><span class="swatch" id="opt-picked" style="background:${this.store.toolSettings.brush.color}"></span></div>`;
+    } else {
+      html = `<div class="row"><span class="small-note">${t('tipPan')}</span></div>`;
+    }
+    bar.innerHTML = html;
+
+    // wire whatever this tool rendered
+    if (tool === 'brush') {
+      bindColor(bar, 'opt-brush-color', (v) => { this.store.toolSettings.brush.color = v; });
+      bindSlider(bar, 'opt-brush-size', (v) => { this.store.toolSettings.brush.size = v; });
+      bindSlider(bar, 'opt-brush-hard', (v) => { this.store.toolSettings.brush.hardness = v / 100; });
+      bindSlider(bar, 'opt-brush-op', (v) => { this.store.toolSettings.brush.opacity = v / 100; });
+    } else if (tool === 'eraser') {
+      bindSlider(bar, 'opt-er-size', (v) => { this.store.toolSettings.eraser.size = v; });
+      bindSlider(bar, 'opt-er-hard', (v) => { this.store.toolSettings.eraser.hardness = v / 100; });
+      bindSlider(bar, 'opt-er-op', (v) => { this.store.toolSettings.eraser.opacity = v / 100; });
+    } else if (tool === 'select-rect' || tool === 'lasso') {
+      bar.querySelector('#opt-sel-all').addEventListener('click', () => this.store.selectAll());
+      bar.querySelector('#opt-sel-none').addEventListener('click', () => this.store.deselect());
+    } else if (tool === 'text') {
+      bindColor(bar, 'opt-text-color', (v) => { this.store.toolSettings.text.color = v; const l = this.store.active; if (l?.type === 'text') this.store.updateLayer(l.id, { color: v }, { label: 'text-color' }); });
+      const font = bar.querySelector('#opt-text-font');
+      font.addEventListener('change', () => {
+        this.store.toolSettings.text.font = font.value;
+        const l = this.store.active;
+        if (l?.type === 'text') this.store.updateLayer(l.id, { font: font.value }, { label: 'text-font', coalesce: false });
+      });
+      bar.querySelector('#opt-text-edit').addEventListener('click', () => this.openSheet('text'));
+    } else if (tool === 'shape') {
+      bindSeg(bar, 'opt-shape-kind', (v) => { this.store.toolSettings.shape.shape = v; });
+      bindColor(bar, 'opt-shape-fill', (v) => { this.store.toolSettings.shape.fill = v; });
+      bindSlider(bar, 'opt-shape-sw', (v) => { this.store.toolSettings.shape.strokeWidth = v; });
+    } else if (tool === 'move') {
+      bar.querySelector('#opt-transform').addEventListener('click', () => this.openSheet('transform'));
+    }
+  }
+
+  // ---------- top bar + bus ----------
+  bindTop() {
+    const { btnUndo, btnRedo, btnLang, btnMenu, docName } = this.els;
+    btnUndo.addEventListener('click', () => { if (!this.store.undo()) this.toast('nothingToUndo'); });
+    btnRedo.addEventListener('click', () => { if (!this.store.redo()) this.toast('nothingToRedo'); });
+    btnLang.addEventListener('click', () => {
+      setLang(getLang() === 'ar' ? 'en' : 'ar');
+      btnLang.textContent = getLang() === 'ar' ? 'EN' : 'ع';
+    });
+    btnMenu.addEventListener('click', () => this.openSheet('menu'));
+    docName.addEventListener('input', () => {
+      this.store.doc.name = docName.value.slice(0, 80);
+      this.store.commit('doc-name', { coalesce: true });
+    });
+    window.addEventListener('keydown', (e) => {
+      const meta = e.ctrlKey || e.metaKey;
+      if (meta && e.key.toLowerCase() === 'z') { e.preventDefault(); if (!this.store.undo()) this.toast('nothingToUndo'); }
+      else if (meta && e.key.toLowerCase() === 'y') { e.preventDefault(); if (!this.store.redo()) this.toast('nothingToRedo'); }
+      else if (meta && e.key.toLowerCase() === 's') { e.preventDefault(); this.saveNow(); }
+      else if (e.key === '[') { this.store.toolSettings.brush.size = Math.max(1, this.store.toolSettings.brush.size - 4); this.renderOptions(); }
+      else if (e.key === ']') { this.store.toolSettings.brush.size = Math.min(200, this.store.toolSettings.brush.size + 4); this.renderOptions(); }
+    });
+    window.addEventListener('beforeunload', () => { this.store.autosave.flush(); });
+  }
+
+  bindBus() {
+    this.bus.on('history:changed', () => this.updateHistoryButtons());
+    this.bus.on('save:status', (status) => this.updateSaveState(status));
+    this.bus.on('doc:changed', () => this.refreshSheetIfOpen());
+    this.bus.on('doc:loaded', (doc) => {
+      this.els.docName.value = doc.name;
+      this.updateHistoryButtons();
+    });
+    this.bus.on('layer:selected', () => this.refreshSheetIfOpen());
+    this.bus.on('text:edit', (layerId) => this.openSheet('text', { layerId }));
+    this.bus.on('toast', (key) => this.toast(key));
+    this.bus.on('color:picked', ({ hex, empty }) => {
+      if (empty) { this.toast('noSelection'); return; }
+      this.store.toolSettings.brush.color = hex;
+      if (this.store.tool === 'brush') this.renderOptions();
+      this.toast(hex, true);
+    });
+    this.bus.on('view:changed', () => this.updateZoomLabel());
+    this.els.sheetClose.addEventListener('click', () => this.closeSheet());
+    this.els.scrim.addEventListener('click', () => this.closeSheet());
+  }
+
+  updateHistoryButtons() {
+    const state = this.store.historyState();
+    this.els.btnUndo.disabled = !state.canUndo;
+    this.els.btnRedo.disabled = !state.canRedo;
+  }
+
+  updateSaveState(status) {
+    const el = this.els.saveState;
+    el.classList.remove('saving', 'error');
+    if (status === 'saving') { el.textContent = t('saving'); el.classList.add('saving'); }
+    else if (status === 'error') { el.textContent = t('saveError'); el.classList.add('error'); }
+    else { el.textContent = t('saved'); }
+  }
+
+  updateZoomLabel() {
+    const zoom = Math.round(this.store.view.zoom * 100);
+    this.els.zoomFit.textContent = `${zoom}%`;
+    this.els.docBadge.textContent = `${this.store.doc.width}×${this.store.doc.height}`;
+  }
+
+  refreshAll() {
+    this.buildToolbar();
+    this.renderOptions();
+    this.updateHistoryButtons();
+    this.updateSaveState(this.store.saveState);
+    this.updateZoomLabel();
+    if (this.currentSheet) this.openSheet(this.currentSheet.kind, this.currentSheet.opts);
+  }
+
+  // ---------- sheets ----------
+  sheetFor(kind, opts = {}) {
+    const handlers = {
+      importImage: () => this.fileInput.click(),
+      exportAs: (format, quality) => this.exportAs(format, quality),
+      saveNow: () => this.saveNow(),
+      newDocument: () => this.openNewDocModal(),
+      duplicateDocument: () => { this.store.duplicateCurrent(); this.toast('projectSaved'); },
+      openProject: (id) => this.openProject(id)
+    };
+    switch (kind) {
+      case 'layers': return layersSheet(this.store);
+      case 'text': return textSheet(this.store, opts.layerId);
+      case 'adjust': return adjustSheet(this.store);
+      case 'transform': return transformSheet(this.store);
+      case 'doc': return docSheet(this.store, handlers);
+      case 'projects': return projectsSheet(this.store, handlers);
+      case 'about': return aboutSheet();
+      case 'menu':
+      default:
+        return {
+          title: t('menu'),
+          html: `<div class="group"><div class="row wrap">${MENU_ITEMS.map((m) =>
+            `<button class="chip" data-open-sheet="${m.kind}">${t(m.label)}</button>`).join('')}</div></div>`,
+          bind: (root) => {
+            root.querySelectorAll('[data-open-sheet]').forEach((b) => b.addEventListener('click', () => this.openSheet(b.dataset.openSheet)));
+          }
+        };
+    }
+  }
+
+  openSheet(kind, opts = {}) {
+    this.hideToast();
+    const sheet = this.sheetFor(kind, opts);
+    this.currentSheet = { kind, opts };
+    this.els.sheetTitle.textContent = sheet.title;
+    this.els.sheetBody.innerHTML = sheet.html;
+    this.els.sheet.hidden = false;
+    this.els.scrim.hidden = false;
+    this.els.sheetBody.scrollTop = 0;
+    sheet.bind(this.els.sheetBody, () => this.openSheet(kind, opts));
+    this.els.sheetBody.addEventListener('sheet:refresh', () => this.openSheet(kind, opts));
+    this.els.sheetBody.addEventListener('pick-image', () => this.fileInput.click());
+    this.els.sheetBody.addEventListener('pointerdown', () => { this.sheetPointerDown = true; });
+    window.addEventListener('pointerup', () => { this.sheetPointerDown = false; });
+  }
+
+  // Never rebuild a panel while the user is typing in it or dragging one of its sliders.
+  refreshSheetIfOpen() {
+    if (!this.currentSheet) return;
+    const kind = this.currentSheet.kind;
+    if (kind !== 'layers') return;
+    if (this.sheetPointerDown) return;
+    const active = document.activeElement;
+    if (active && this.els.sheetBody.contains(active)) return;
+    clearTimeout(this.sheetRefreshTimer);
+    this.sheetRefreshTimer = setTimeout(() => {
+      if (!this.currentSheet || this.currentSheet.kind !== 'layers') return;
+      const scroll = this.els.sheetBody.scrollTop;
+      this.openSheet('layers', this.currentSheet.opts);
+      this.els.sheetBody.scrollTop = scroll;
+    }, 300);
+  }
+
+  closeSheet() {
+    this.els.sheet.hidden = true;
+    this.els.scrim.hidden = true;
+    this.currentSheet = null;
+  }
+
+  // ---------- new document modal ----------
+  openNewDocModal() {
+    const modal = this.els.newDocModal;
+    const body = this.els.newDocBody;
+    let preset = PRESETS[0];
+    let background = 'transparent';
+    body.innerHTML = `
+      <h2>${t('newDoc')}</h2>
+      <div class="field"><span class="lbl">${t('preset')}</span>
+        <div class="preset-grid" id="preset-grid">${PRESETS.map((p) => `
+          <button class="preset ${p.id === preset.id ? 'on' : ''}" data-preset="${p.id}">${getLang() === 'ar' ? p.ar : p.en}<small>${p.w} × ${p.h}</small></button>`).join('')}
+        </div>
+      </div>
+      <div class="row">
+        <div class="field grow"><span class="lbl">${t('width')}</span><input type="number" id="nd-w" value="${preset.w}" min="16" max="5000"></div>
+        <div class="field grow"><span class="lbl">${t('height')}</span><input type="number" id="nd-h" value="${preset.h}" min="16" max="5000"></div>
+      </div>
+      <div class="row">
+        <div class="field grow"><span class="lbl">${t('background')}</span>
+          ${seg({ id: 'nd-bg', value: 'transparent', options: [{ value: 'transparent', label: t('transparent') }, { value: 'color', label: t('solidColor') }] })}
+        </div>
+        <input type="color" id="nd-bg-color" value="#ffffff">
+      </div>
+      <div class="row">
+        <button class="btn grow" id="nd-cancel">${t('cancel')}</button>
+        <button class="btn primary grow" id="nd-create">${t('create')}</button>
+      </div>`;
+    modal.hidden = false;
+    const w = body.querySelector('#nd-w');
+    const h = body.querySelector('#nd-h');
+    body.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        preset = PRESETS.find((p) => p.id === btn.dataset.preset);
+        body.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', b === btn));
+        w.value = preset.w; h.value = preset.h;
+      });
+    });
+    bindSeg(body, 'nd-bg', (v) => { background = v; });
+    body.querySelector('#nd-cancel').addEventListener('click', () => { modal.hidden = true; });
+    body.querySelector('#nd-create').addEventListener('click', () => {
+      const width = Number(w.value), height = Number(h.value);
+      if (!width || !height || width < 16 || height < 16) { this.toast('invalidNumber'); return; }
+      modal.hidden = true;
+      this.closeSheet();
+      this.store.newDocument({
+        name: `${preset.id}-${width}x${height}`,
+        width, height,
+        background,
+        backgroundColor: body.querySelector('#nd-bg-color').value
+      });
+      this.els.docName.value = this.store.doc.name;
+      this.toast('projectSaved');
+    });
+  }
+
+  // ---------- actions ----------
+  async handleImport() {
+    const file = this.fileInput.files?.[0];
+    this.fileInput.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { this.toast('loadFailed'); return; }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    const img = new Image();
+    img.onload = () => {
+      this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image');
+      this.toast('imported');
+    };
+    img.onerror = () => this.toast('loadFailed');
+    img.src = dataUrl;
+  }
+
+  async exportAs(format, quality = 0.92) {
+    try {
+      const name = await this.store.exportTo(format, quality);
+      this.toast(`${t('exported')}: ${name}`, true);
+    } catch (err) {
+      console.error(err);
+      this.toast('saveFailed');
+    }
+  }
+
+  async saveNow() {
+    try {
+      await this.store.saveProject();
+      this.toast('projectSaved');
+    } catch (err) {
+      console.error(err);
+      this.toast('saveFailed');
+    }
+  }
+
+  async openProject(id) {
+    try {
+      const ok = await this.store.openProject(id);
+      if (!ok) { this.toast('loadFailed'); return; }
+      this.els.docName.value = this.store.doc.name;
+      this.closeSheet();
+      this.toast('projectLoaded');
+    } catch (err) {
+      console.error(err);
+      this.toast('loadFailed');
+    }
+  }
+
+  toast(text, raw = false) {
+    const el = this.els.toast;
+    el.textContent = raw ? text : t(text);
+    el.dir = raw ? 'ltr' : (getLang() === 'ar' ? 'rtl' : 'ltr');
+    el.hidden = false;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.hideToast(), 1800);
+  }
+
+  hideToast() {
+    clearTimeout(this.toastTimer);
+    this.els.toast.hidden = true;
+  }
+}

@@ -1,0 +1,305 @@
+// Store — the single source of truth the UI and canvas talk to.
+// Mutations go through here so history, autosave and repaint stay in sync (req. 202/203).
+import { History } from './history.js';
+import {
+  createDocument, validateDocument, modelDoc, touch, duplicateDocument, makeId
+} from '../engines/document-engine.js';
+import {
+  createRasterLayer, createTextLayer, createShapeLayer, addLayer, removeLayer, findLayer,
+  activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName
+} from '../engines/layer-engine.js';
+import { SelectionEngine } from '../engines/selection-engine.js';
+import { storage, createAutosave } from '../engines/storage-engine.js';
+import { exportImage, downloadBlob, thumbnail } from '../engines/export-engine.js';
+import { replayOps } from '../engines/paint-engine.js';
+import { EMPTY_ADJUST } from '../engines/layer-engine.js';
+import { t } from './i18n.js';
+
+export class Store {
+  constructor(bus) {
+    this.bus = bus;
+    this.doc = null;
+    this.history = new History(60);
+    this.selection = new SelectionEngine();
+    this.tool = 'brush';
+    this.toolSettings = {
+      brush: { size: 28, hardness: 0.8, opacity: 1, color: '#e8b464' },
+      eraser: { size: 40, hardness: 0.85, opacity: 1 },
+      shape: { shape: 'rect', fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0, radius: 24 },
+      text: { font: 'Cairo', size: 72, color: '#ffffff', align: 'center', direction: 'rtl' }
+    };
+    this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
+    this.saveState = 'saved';
+    this.lastLabel = '';
+    this.lastCommitAt = 0;
+    this.autosave = createAutosave((status) => {
+      this.saveState = status;
+      this.bus.emit('save:status', status);
+    });
+  }
+
+  // ---------- document lifecycle ----------
+  setDocument(doc, { resetHistory = true } = {}) {
+    this.doc = doc;
+    for (const layer of doc.layers) {
+      if (layer.type === 'raster') replayOps(layer);
+    }
+    if (resetHistory) this.history.reset(doc);
+    this.selection.clear();
+    this.bus.emit('doc:loaded', doc);
+    this.bus.emit('doc:changed', doc);
+  }
+
+  newDocument(opts) {
+    const doc = createDocument(opts);
+    const base = createRasterLayer(doc, { name: 'Background' });
+    if (doc.background === 'color') {
+      base.ops.push({ type: 'clear' });
+    }
+    addLayer(doc, base);
+    doc.activeLayerId = base.id;
+    this.setDocument(doc);
+    this.autosave.schedule(doc);
+    return doc;
+  }
+
+  commit(label = 'edit', { coalesce = false } = {}) {
+    if (!this.doc) return;
+    touch(this.doc);
+    const now = Date.now();
+    if (coalesce && this.lastLabel === label && now - this.lastCommitAt < 900) {
+      this.history.replaceTop(this.doc);
+    } else {
+      this.history.push(this.doc);
+    }
+    this.lastLabel = label;
+    this.lastCommitAt = now;
+    this.autosave.schedule(this.doc);
+    this.bus.emit('doc:changed', this.doc);
+    this.bus.emit('history:changed', this.historyState());
+  }
+
+  historyState() {
+    return { canUndo: this.history.canUndo(), canRedo: this.history.canRedo(), depth: this.history.depth };
+  }
+
+  restore(snapshot) {
+    if (!snapshot) return false;
+    const activeId = snapshot.activeLayerId;
+    this.doc = snapshot;
+    for (const layer of this.doc.layers) {
+      if (layer.type === 'raster') replayOps(layer);
+    }
+    this.doc.activeLayerId = activeId;
+    this.selection.clear();
+    this.autosave.schedule(this.doc);
+    this.bus.emit('doc:loaded', this.doc);
+    this.bus.emit('doc:changed', this.doc);
+    this.bus.emit('history:changed', this.historyState());
+    return true;
+  }
+
+  undo() {
+    const snap = this.history.undo();
+    if (!snap) return false;
+    this.restore(snap);
+    return true;
+  }
+
+  redo() {
+    const snap = this.history.redo();
+    if (!snap) return false;
+    this.restore(snap);
+    return true;
+  }
+
+  // ---------- layers ----------
+  get active() { return activeLayer(this.doc); }
+
+  setTool(tool) {
+    this.tool = tool;
+    this.bus.emit('tool:changed', tool);
+  }
+
+  setActiveLayer(id) {
+    if (!this.doc || !findLayer(this.doc, id)) return;
+    this.doc.activeLayerId = id;
+    this.bus.emit('layer:selected', id);
+    this.bus.emit('doc:changed', this.doc);
+  }
+
+  addLayer(type, opts = {}) {
+    if (!this.doc) return null;
+    let layer;
+    if (type === 'text') layer = createTextLayer(this.doc, { name: t('text'), ...this.toolSettings.text, ...opts });
+    else if (type === 'shape') layer = createShapeLayer(this.doc, { name: t('shape'), ...this.toolSettings.shape, ...opts });
+    else layer = createRasterLayer(this.doc, { name: t('raster'), ...opts });
+    layer.name = uniqueName(this.doc, layer.name);
+    addLayer(this.doc, layer);
+    this.commit('add-layer');
+    this.bus.emit('layer:selected', layer.id);
+    return layer;
+  }
+
+  addImageLayer(src, naturalW, naturalH, name = 'Image') {
+    if (!this.doc) return null;
+    const maxW = this.doc.width, maxH = this.doc.height;
+    const ratio = Math.min(maxW / naturalW, maxH / naturalH, 1);
+    const w = Math.max(1, Math.round(naturalW * ratio));
+    const h = Math.max(1, Math.round(naturalH * ratio));
+    const layer = createRasterLayer(this.doc, { name, w, h });
+    layer.ops.push({ type: 'image', src, x: 0, y: 0, w, h });
+    layer.x = Math.round((this.doc.width - w) / 2);
+    layer.y = Math.round((this.doc.height - h) / 2);
+    layer.name = uniqueName(this.doc, name);
+    addLayer(this.doc, layer);
+    replayOps(layer);
+    this.commit('add-image');
+    this.bus.emit('layer:selected', layer.id);
+    return layer;
+  }
+
+  deleteLayer(id = null) {
+    const target = id || this.doc?.activeLayerId;
+    if (!target) return false;
+    const removed = removeLayer(this.doc, target);
+    if (!removed) return false;
+    this.commit('delete-layer');
+    this.bus.emit('layer:selected', this.doc.activeLayerId);
+    return true;
+  }
+
+  duplicateActiveLayer() {
+    if (!this.doc?.activeLayerId) return null;
+    const copy = duplicateLayer(this.doc, this.doc.activeLayerId);
+    if (copy) {
+      if (copy.type === 'raster') replayOps(copy);
+      this.commit('duplicate-layer');
+      this.bus.emit('layer:selected', copy.id);
+    }
+    return copy;
+  }
+
+  duplicateLayerById(id) {
+    const copy = duplicateLayer(this.doc, id);
+    if (!copy) return null;
+    if (copy.type === 'raster') replayOps(copy);
+    this.commit('duplicate-layer');
+    this.bus.emit('layer:selected', copy.id);
+    return copy;
+  }
+
+  reorderLayer(fromIndex, toIndex) {
+    if (moveLayer(this.doc, fromIndex, toIndex)) {
+      this.commit('reorder-layer');
+      return true;
+    }
+    return false;
+  }
+
+  // Rebuild the whole order from the panel (ids listed top-first).
+  setLayerOrder(idsTopFirst) {
+    const byId = new Map(this.doc.layers.map((l) => [l.id, l]));
+    const next = [...idsTopFirst].reverse().map((id) => byId.get(id)).filter(Boolean);
+    if (next.length !== this.doc.layers.length) return false;
+    const same = next.every((l, i) => l.id === this.doc.layers[i].id);
+    if (same) return false;
+    this.doc.layers = next;
+    this.commit('reorder-layer');
+    return true;
+  }
+
+  nudgeLayer(id, dir) {
+    if (moveLayerById(this.doc, id, dir)) {
+      this.commit('reorder-layer');
+      return true;
+    }
+    return false;
+  }
+
+  updateLayer(id, patch, { commit = true, label = 'layer-props', coalesce = true } = {}) {
+    const layer = findLayer(this.doc, id);
+    if (!layer) return null;
+    Object.assign(layer, patch);
+    if (commit) this.commit(label, { coalesce });
+    else this.bus.emit('doc:changed', this.doc);
+    return layer;
+  }
+
+  setAdjust(patch, { coalesce = true } = {}) {
+    const layer = this.active;
+    if (!layer) return false;
+    layer.adjust = { ...EMPTY_ADJUST, ...layer.adjust, ...patch };
+    this.commit('adjust', { coalesce });
+    return true;
+  }
+
+  resetAdjust() {
+    const layer = this.active;
+    if (!layer) return false;
+    layer.adjust = { ...EMPTY_ADJUST };
+    this.commit('adjust-reset');
+    return true;
+  }
+
+  // ---------- selection ----------
+  selectAll() {
+    if (!this.doc) return;
+    this.selection.selectAll(this.doc);
+    this.bus.emit('selection:changed');
+  }
+
+  deselect() {
+    this.selection.clear();
+    this.bus.emit('selection:changed');
+  }
+
+  // ---------- projects ----------
+  async saveProject() {
+    if (!this.doc) return null;
+    const rec = await storage.save(this.doc);
+    this.saveState = 'saved';
+    this.bus.emit('save:status', 'saved');
+    return rec;
+  }
+
+  async listProjects() { return storage.list(); }
+
+  async openProject(id) {
+    const doc = await storage.load(id);
+    if (!doc) return false;
+    this.setDocument(doc);
+    return true;
+  }
+
+  async deleteProject(id) {
+    await storage.remove(id);
+    return true;
+  }
+
+  duplicateCurrent(name) {
+    const copy = duplicateDocument(this.doc, name);
+    this.setDocument(copy);
+    return copy;
+  }
+
+  // ---------- export ----------
+  async exportTo(format, quality = 0.92) {
+    const { blob, fileName } = await exportImage(this.doc, format, quality);
+    downloadBlob(blob, fileName);
+    return fileName;
+  }
+
+  thumbnail() { return thumbnail(this.doc, 80); }
+
+  docSummary() {
+    return {
+      name: this.doc.name,
+      width: this.doc.width,
+      height: this.doc.height,
+      layers: this.doc.layers.length,
+      history: this.history.depth,
+      id: this.doc.id
+    };
+  }
+}

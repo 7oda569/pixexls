@@ -1,0 +1,133 @@
+// Layer Engine — structure only: create / add / remove / reorder / duplicate / properties.
+// Bitmaps live in the paint engine; the document engine owns serialization.
+import { makeId } from './document-engine.js';
+
+export const BLEND_MODES = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten',
+  'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion'];
+
+export const EMPTY_ADJUST = { brightness: 0, contrast: 0, saturation: 0, hue: 0, levels: null, curves: null };
+
+function baseLayer(type, name, doc) {
+  return {
+    id: makeId('layer'),
+    name,
+    type,
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blend: 'normal',
+    x: 0,
+    y: 0,
+    rotation: 0,
+    scaleX: 1,
+    scaleY: 1,
+    adjust: { ...EMPTY_ADJUST }
+  };
+}
+
+export function createRasterLayer(doc, { name = 'Paint', w = null, h = null } = {}) {
+  const layer = baseLayer('raster', name, doc);
+  layer.w = w ?? doc.width;
+  layer.h = h ?? doc.height;
+  layer.ops = [];
+  return layer;
+}
+
+export function createTextLayer(doc, opts = {}) {
+  const layer = baseLayer('text', opts.name || 'Text', doc);
+  layer.text = opts.text ?? 'نص جديد';
+  layer.font = opts.font || 'Cairo';
+  layer.size = opts.size || 72;
+  layer.color = opts.color || '#ffffff';
+  layer.align = opts.align || 'center';
+  layer.direction = opts.direction || 'rtl';
+  layer.lineHeight = 1.35;
+  layer.w = opts.w || Math.min(doc.width, 900);
+  layer.h = opts.h || 300;
+  layer.x = opts.x ?? Math.round((doc.width - layer.w) / 2);
+  layer.y = opts.y ?? Math.round(doc.height / 2 - layer.h / 2);
+  return layer;
+}
+
+export function createShapeLayer(doc, opts = {}) {
+  const layer = baseLayer('shape', opts.name || 'Shape', doc);
+  layer.shape = opts.shape || 'rect';
+  layer.fill = opts.fill || '#e8b464';
+  layer.stroke = opts.stroke || '#ffffff';
+  layer.strokeWidth = opts.strokeWidth ?? 0;
+  layer.radius = opts.radius ?? 0;
+  layer.w = opts.w || Math.round(doc.width * 0.6);
+  layer.h = opts.h || Math.round(doc.height * 0.25);
+  layer.x = opts.x ?? Math.round((doc.width - layer.w) / 2);
+  layer.y = opts.y ?? Math.round((doc.height - layer.h) / 2);
+  return layer;
+}
+
+export function uniqueName(doc, base) {
+  const used = new Set(doc.layers.map((l) => l.name));
+  if (!used.has(base)) return base;
+  let i = 2;
+  while (used.has(`${base} ${i}`)) i += 1;
+  return `${base} ${i}`;
+}
+
+export function addLayer(doc, layer, index = null) {
+  const at = index === null ? doc.layers.length : Math.max(0, Math.min(doc.layers.length, index));
+  doc.layers.splice(at, 0, layer);
+  doc.activeLayerId = layer.id;
+  return layer;
+}
+
+export function findLayer(doc, id) {
+  return doc.layers.find((l) => l.id === id) || null;
+}
+
+export function activeLayer(doc) {
+  return findLayer(doc, doc.activeLayerId);
+}
+
+export function removeLayer(doc, id) {
+  const i = doc.layers.findIndex((l) => l.id === id);
+  if (i < 0) return null;
+  const [removed] = doc.layers.splice(i, 1);
+  if (doc.activeLayerId === id) {
+    doc.activeLayerId = doc.layers[Math.min(i, doc.layers.length - 1)]?.id ?? null;
+  }
+  return removed;
+}
+
+// moveLayer: from/to are indices in the flat array (bottom = 0, top = last).
+export function moveLayer(doc, from, to) {
+  if (from === to || from < 0 || from >= doc.layers.length) return false;
+  const to2 = Math.max(0, Math.min(doc.layers.length - 1, to));
+  const [layer] = doc.layers.splice(from, 1);
+  doc.layers.splice(to2, 0, layer);
+  return true;
+}
+
+export function moveLayerById(doc, id, direction) {
+  const i = doc.layers.findIndex((l) => l.id === id);
+  if (i < 0) return false;
+  return moveLayer(doc, i, i + (direction === 'up' ? 1 : -1));
+}
+
+export function duplicateLayer(doc, id) {
+  const layer = findLayer(doc, id);
+  if (!layer) return null;
+  const copy = JSON.parse(JSON.stringify(layer));
+  copy.id = makeId('layer');
+  copy.name = uniqueName(doc, layer.name);
+  copy.x += 24;
+  copy.y += 24;
+  const i = doc.layers.findIndex((l) => l.id === id);
+  addLayer(doc, copy, i + 1);
+  return copy;
+}
+
+export function setLayerProps(layer, patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    if (k === 'id' || k === 'type' || k === 'ops') continue;
+    layer[k] = v;
+  }
+  return layer;
+}
