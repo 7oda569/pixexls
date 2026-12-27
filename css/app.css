@@ -557,3 +557,17 @@ body{background:var(--bg);color:var(--txt)}
   .mproj-name{font-size:13px}
   .mproj-meta{font-size:11px;color:var(--muted)}
 }
+
+/* authoritative phone layout for the editor column (kept last on purpose) */
+@media (max-width: 760px){
+  .center{
+    display:grid !important;
+    grid-template-rows:minmax(0,1fr) auto !important;
+    grid-template-areas:none !important;
+  }
+  .center > .doc-tabs{display:none}
+  .center > .stage{grid-row:1;grid-column:1}
+  .center > #mobile-editor-panel{grid-row:2;grid-column:1;max-height:212px;overflow:hidden}
+  .center > .bottom-panel{display:none}
+  .center > #options-bar{grid-row:2;grid-column:1}
+}

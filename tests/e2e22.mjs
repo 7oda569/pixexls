@@ -42,14 +42,8 @@ const overlayInk = () => page.evaluate(() => {
 });
 
 const before = await overlayInk();
-// turn the grid on from the View menu (same action as the tool option chip)
-await page.click('[data-menu="view"]');
-await wait(400);
-await page.evaluate(() => {
-  const items = [...document.querySelectorAll('.menu-pop .mi')];
-  const gridItem = items.find((b) => b.textContent.includes('الشبكة'));
-  gridItem.click();
-});
+// turn the grid on with the real tool-option chip (it lives in the editor panel on phones)
+await page.evaluate(() => document.querySelector('#opt-grid').click());
 await wait(800);
 const withGrid = await overlayInk();
 check('turning the grid on draws it on the overlay', withGrid > before + 2000, `${before} → ${withGrid}`);
