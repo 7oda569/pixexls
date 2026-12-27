@@ -1270,16 +1270,23 @@ export class Store {
 
   // Tween between two frames: interpolate layer geometry/opacity and insert the
   // in-between frames (a real, if simple, keyframe transition).
-  tweenFrames(fromIndex, toIndex, steps = 4) {
+  tweenFrames(fromIndex, toIndex, steps = 4, easing = 'linear') {
     const frames = this.frames();
     const a = frames[fromIndex];
     const b = frames[toIndex];
     if (!a || !b) return { ok: false, reason: 'noFrame' };
     const n = Math.max(1, Math.min(12, Number(steps) || 4));
     const lerp = (p, q, t) => p + (q - p) * t;
+    const EASINGS = {
+      linear: (t) => t,
+      'ease-in': (t) => t * t,
+      'ease-out': (t) => 1 - (1 - t) * (1 - t),
+      'ease-in-out': (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t))
+    };
+    const ease = EASINGS[easing] || EASINGS.linear;
     const made = [];
     for (let step = 1; step <= n; step += 1) {
-      const t = step / (n + 1);
+      const t = ease(step / (n + 1));
       const snap = JSON.parse(JSON.stringify(a.snap));
       snap.layers = (snap.layers || []).map((layer, i) => {
         const target = (b.snap.layers || [])[i];
