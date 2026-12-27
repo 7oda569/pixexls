@@ -212,3 +212,6 @@ Object.assign(dict.en, { letterSpacingArabicNote: 'Note: letter spacing applies 
 
 Object.assign(dict.ar, { showGrid: 'الشبكة', snapToGrid: 'محاذاة للشبكة', gridSize: 'مقاس الشبكة' });
 Object.assign(dict.en, { showGrid: 'Grid', snapToGrid: 'Snap to grid', gridSize: 'Grid size' });
+
+Object.assign(dict.ar, { searchLayers: 'دوّر على طبقة بالاسم…', allLayers: 'الكل', hiddenLayers: 'مخفية', lockedLayers: 'مقفولة', textLayers: 'نصوص', shapeLayers: 'أشكال', imageLayers: 'صور', smartLayers: 'Smart', showingLayers: 'ظاهر', noMatchingLayers: 'مفيش طبقات مطابقة للفلتر' });
+Object.assign(dict.en, { searchLayers: 'Search layers by name…', allLayers: 'All', hiddenLayers: 'Hidden', lockedLayers: 'Locked', textLayers: 'Text', shapeLayers: 'Shapes', imageLayers: 'Images', smartLayers: 'Smart', showingLayers: 'Showing', noMatchingLayers: 'No layers match this filter' });

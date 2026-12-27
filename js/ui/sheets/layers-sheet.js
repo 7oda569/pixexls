@@ -22,6 +22,9 @@ export function layersSheet(store) {
   const doc = store.doc;
   const active = store.active;
   const groups = doc.groups || [];
+  const filter = store.layersFilter || { query: '', kind: 'all' };
+  const counts = store.layerFilterCounts();
+  const matches = (layer) => store.layerMatchesFilter(layer, filter);
   const findGroup = (id) => groups.find((g) => g.id === id) || null;
 
   const layerRow = (layer, inGroup) => {
@@ -50,7 +53,7 @@ export function layersSheet(store) {
   };
 
   const groupHeader = (group) => {
-    const count = doc.layers.filter((l) => l.group === group.id).length;
+    const count = doc.layers.filter((l) => l.group === group.id && matches(l)).length;
     return `<div class="layer-group ${group.visible ? '' : 'off'}" data-gid="${group.id}">
       <button class="mini-btn" data-gact="collapse" title="${group.collapsed ? t('expandGroup') : t('collapseGroup')}">
         <svg viewBox="0 0 24 24">${group.collapsed ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M6 9l6 6 6-6"/>'}</svg>
@@ -75,7 +78,7 @@ export function layersSheet(store) {
   const rows = (() => {
     const seen = new Set();
     let out = '';
-    for (const layer of [...doc.layers].reverse()) {
+    for (const layer of [...doc.layers].reverse().filter(matches)) {
       if (layer.group) {
         const group = findGroup(layer.group);
         if (group && !seen.has(group.id)) {
@@ -104,7 +107,15 @@ export function layersSheet(store) {
         <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi">${t('multiSelect')}</button>
       </div>
     </div>
-    <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${t('noLayer')}</p>`}</div>
+    <div class="group">
+      <input type="text" id="layer-search" class="grow" placeholder="${t('searchLayers')}" value="${esc(filter.query || '')}">
+      <div class="row wrap" style="margin-top:8px">
+        ${[['all', 'allLayers'], ['hidden', 'hiddenLayers'], ['locked', 'lockedLayers'], ['text', 'textLayers'], ['shape', 'shapeLayers'], ['image', 'imageLayers'], ['smart', 'smartLayers']]
+          .map(([kind, label]) => `<button class="chip ${filter.kind === kind ? 'on' : ''}" data-filter="${kind}">${t(label)} (${counts[kind]})</button>`).join('')}
+      </div>
+      <p class="small-note">${t('showingLayers')}: ${doc.layers.filter(matches).length} / ${doc.layers.length}</p>
+    </div>
+    <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${filter.query || filter.kind !== 'all' ? t('noMatchingLayers') : t('noLayer')}</p>`}</div>
     ${store.selectedLayerIds.length > 1 ? `<div class="group">
       <h3>${t('alignDistribute')} (${store.selectedLayerIds.length})</h3>
       <div class="row wrap">
@@ -272,6 +283,19 @@ export function layersSheet(store) {
           rerender();
         });
       });
+    });
+
+    const search = root.querySelector('#layer-search');
+    if (search) {
+      search.addEventListener('input', () => {
+        store.setLayersFilter({ query: search.value });
+        rerender();
+        const again = document.querySelector('#layer-search');
+        if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+      });
+    }
+    root.querySelectorAll('[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => { store.setLayersFilter({ kind: btn.dataset.filter }); rerender(); });
     });
 
     const multiBtn = root.querySelector('#layer-multi');

@@ -46,6 +46,7 @@ export class Store {
     this.clonePickSource = false;
     this.resizeScaleContent = true;
     this.grid = { on: false, size: 60, snap: false };
+    this.layersFilter = { query: '', kind: 'all' };
     this.multiSelectMode = false;
     this.selectedLayerIds = [];
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
@@ -167,6 +168,40 @@ export class Store {
   }
 
   // ---------- multi-layer selection ----------
+  // ---------- layer list filter ----------
+  setLayersFilter(patch = {}) {
+    this.layersFilter = { ...this.layersFilter, ...patch };
+    this.bus.emit('layers:filter', this.layersFilter);
+    return this.layersFilter;
+  }
+
+  layerMatchesFilter(layer, filter = this.layersFilter) {
+    if (!layer) return false;
+    if (filter.kind === 'hidden' && layer.visible !== false) return false;
+    if (filter.kind === 'locked' && layer.locked !== true) return false;
+    if (filter.kind === 'text' && layer.type !== 'text') return false;
+    if (filter.kind === 'shape' && layer.type !== 'shape' && layer.type !== 'path') return false;
+    if (filter.kind === 'image' && !(layer.type === 'raster' && (layer.ops || []).some((o) => o.type === 'image'))) return false;
+    if (filter.kind === 'smart' && !layer.smartId) return false;
+    const q = String(filter.query || '').trim().toLowerCase();
+    if (q && !String(layer.name || '').toLowerCase().includes(q)) return false;
+    return true;
+  }
+
+  layerFilterCounts() {
+    const base = { all: 0, hidden: 0, locked: 0, text: 0, shape: 0, image: 0, smart: 0 };
+    for (const layer of this.doc?.layers || []) {
+      base.all += 1;
+      if (layer.visible === false) base.hidden += 1;
+      if (layer.locked === true) base.locked += 1;
+      if (layer.type === 'text') base.text += 1;
+      if (layer.type === 'shape' || layer.type === 'path') base.shape += 1;
+      if (layer.type === 'raster' && (layer.ops || []).some((o) => o.type === 'image')) base.image += 1;
+      if (layer.smartId) base.smart += 1;
+    }
+    return base;
+  }
+
   // ---------- grid ----------
   setGrid(patch = {}) {
     this.grid = { ...this.grid, ...patch };
