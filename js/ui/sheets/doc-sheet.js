@@ -23,6 +23,12 @@ export function docSheet(store, handlers) {
         <button class="btn" id="doc-export-png">${t('exportPng')}</button>
         <button class="btn" id="doc-export-jpg">${t('exportJpg')}</button>
       </div>
+      <div class="row wrap">
+        <button class="btn" id="doc-export-psd">${t('exportPsd')}</button>
+        <button class="btn" id="doc-export-svg">${t('exportSvg')}</button>
+        <button class="btn" id="doc-export-pdf">${t('exportPdf')}</button>
+      </div>
+      <p class="small-note">${t('exportHint')}</p>
       <div class="row"><span class="lbl">${t('exportJpegQuality')}</span><span class="grow"></span>
         <input type="number" class="num" id="doc-jpg-q" value="92" min="30" max="100">
       </div>
@@ -55,6 +61,9 @@ export function docSheet(store, handlers) {
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#doc-jpg-q').value) || 92)) / 100;
       handlers.exportAs('jpg', q);
     });
+    root.querySelector('#doc-export-psd').addEventListener('click', () => handlers.exportAs('psd'));
+    root.querySelector('#doc-export-svg').addEventListener('click', () => handlers.exportAs('svg'));
+    root.querySelector('#doc-export-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
     root.querySelector('#doc-save').addEventListener('click', () => handlers.saveNow());
     root.querySelector('#doc-new').addEventListener('click', () => handlers.newDocument());
     root.querySelector('#doc-duplicate').addEventListener('click', () => handlers.duplicateDocument());

@@ -10,7 +10,7 @@ import {
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave } from '../engines/storage-engine.js';
-import { exportImage, downloadBlob, thumbnail } from '../engines/export-engine.js';
+import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf } from '../engines/export-engine.js';
 import { replayOps } from '../engines/paint-engine.js';
 import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
@@ -374,9 +374,13 @@ export class Store {
 
   // ---------- export ----------
   async exportTo(format, quality = 0.92) {
-    const { blob, fileName } = await exportImage(this.doc, format, quality);
-    downloadBlob(blob, fileName);
-    return fileName;
+    let result;
+    if (format === 'psd') result = await exportPsd(this.doc);
+    else if (format === 'svg') result = await exportSvg(this.doc);
+    else if (format === 'pdf') result = await exportPdf(this.doc, quality);
+    else result = await exportImage(this.doc, format, quality);
+    downloadBlob(result.blob, result.fileName);
+    return result.fileName;
   }
 
   thumbnail() { return thumbnail(this.doc, 80); }

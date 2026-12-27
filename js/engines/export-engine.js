@@ -45,6 +45,24 @@ export async function exportImage(doc, format = 'png', quality = 0.92) {
   return { blob, fileName: safeFileName(doc.name, isJpg ? 'jpg' : 'png'), canvas };
 }
 
+export async function exportPsd(doc) {
+  const { buildPsd } = await import('./psd-writer.js');
+  const blob = await buildPsd(doc);
+  return { blob, fileName: safeFileName(doc.name, 'psd') };
+}
+
+export async function exportSvg(doc) {
+  const { buildSvgBlob } = await import('./svg-writer.js');
+  const blob = buildSvgBlob(doc);
+  return { blob, fileName: safeFileName(doc.name, 'svg') };
+}
+
+export async function exportPdf(doc, quality = 0.92) {
+  const { buildPdf } = await import('./pdf-writer.js');
+  const blob = await buildPdf(doc, quality);
+  return { blob, fileName: safeFileName(doc.name, 'pdf') };
+}
+
 export function downloadBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

@@ -122,3 +122,12 @@ Object.assign(dict.en, {
   editMask: 'Paint in mask', maskHint: 'Brush shows · eraser hides',
   resetFilters: 'Reset filters', maskNeeded: 'This layer has no mask'
 });
+
+Object.assign(dict.ar, {
+  exportPsd: 'تصدير PSD', exportSvg: 'تصدير SVG', exportPdf: 'تصدير PDF',
+  exportHint: 'PSD بيطلع بطبقاته (اسم/شفافية/بلند/إخفاء) — النص والأشكال بيتبقوا صور داخل الطبقة. SVG بيطلع متجهات للنص والأشكال. PDF صفحة واحدة مسطّحة للطباعة.'
+});
+Object.assign(dict.en, {
+  exportPsd: 'Export PSD', exportSvg: 'Export SVG', exportPdf: 'Export PDF',
+  exportHint: 'PSD keeps every layer (name/opacity/blend/visibility); text and shapes are baked inside their layer. SVG stays vector for text and shapes. PDF is one flattened print page.'
+});

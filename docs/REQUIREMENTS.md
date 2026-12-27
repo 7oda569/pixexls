@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 31 Verified · 15 In Progress · 404 Not Started — من 450.
+**الإجمالي:** 35 Verified · 15 In Progress · 400 Not Started — من 450.
 
-> المرحلتان ١ و٢ هما ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المراحل ١ و٢ و٢ب هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -44,11 +44,11 @@
 | 29 | سجل التعديلات | In Progress |
 | 30 | استرجاع الإصدارات | Not Started |
 | 31 | استيراد الملفات | Verified |
-| 32 | تصدير PSD | Not Started |
+| 32 | تصدير PSD | Verified |
 | 33 | تصدير PNG | Verified |
 | 34 | تصدير JPG | Verified |
-| 35 | تصدير SVG | Not Started |
-| 36 | تصدير PDF | Not Started |
+| 35 | تصدير SVG | Verified |
+| 36 | تصدير PDF | Verified |
 | 37 | محرك الإضافات | Not Started |
 | 38 | تكامل GitHub | Not Started |
 | 39 | تكامل APIs | Not Started |
@@ -249,7 +249,7 @@
 | 214 | Precision Geometry | Not Started |
 | 215 | Document Serialization | Verified |
 | 216 | Import Validation | Verified |
-| 217 | Export Validation | Not Started |
+| 217 | Export Validation | Verified |
 | 218 | Background Autosave | Verified |
 | 219 | Distributed Processing | Not Started |
 | 220 | Resource Quotas | Not Started |
@@ -534,8 +534,11 @@
 | 27 | إدارة المشاريع | إدارة المشاريع: قائمة مشاريع محفوظة وفتح وحذف | `engines/storage-engine.js, ui/sheets/projects-sheet.js` | e2e2: autosave list |
 | 28 | الحفظ التلقائي | حفظ تلقائي بعد كل تعديل (debounce) | `engines/storage-engine.js` | e2e2: saved state after idle |
 | 31 | استيراد الملفات | استيراد PNG/JPG/WEBP من الموبايل كطبقة | `ui/app-ui.js (handleImport)` | e2e2: image import |
+| 32 | تصدير PSD | تصدير PSD حقيقي بطبقاته (8-bit RGB + RLE + أسماء عربية unicode) | `engines/psd-writer.js` | e2e4 + فحص بنية Python: 3 طبقات، قنوات -1..2 |
 | 33 | تصدير PNG | تصدير PNG | `engines/export-engine.js` | e2e: PNG bytes |
 | 34 | تصدير JPG | تصدير JPG بجودة قابلة للضبط | `engines/export-engine.js` | e2e: JPG bytes |
+| 35 | تصدير SVG | تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة | `engines/svg-writer.js` | e2e4: parse + render في Chrome |
+| 36 | تصدير PDF | تصدير PDF صفحة واحدة للطباعة | `engines/pdf-writer.js` | e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة |
 | 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
 | 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |
@@ -546,6 +549,7 @@
 | 211 | International Text Engine | International Text Engine (نسخة الويب): RTL + تشكيل عربي | `engines/text-engine.js` | e2e: Arabic shaping pixels |
 | 215 | Document Serialization | Document Serialization | `engines/document-engine.js` | unit: modelDoc/validateDocument |
 | 216 | Import Validation | Import Validation للمشاريع المحفوظة | `engines/document-engine.js` | unit: sanitize malformed doc |
+| 217 | Export Validation | Export Validation: فحص بنية الملفات الناتجة في الاختبارات | `tests/e2e4.mjs` | e2e4: PSD/PDF بنية سليمة |
 | 218 | Background Autosave | Background Autosave | `engines/storage-engine.js` | e2e2: IndexedDB record |
 | 287 | Non-destructive Pipeline | Non-destructive Pipeline: كل الرسم واللون قابل لإعادة البناء | `engines/paint-engine.js, engines/color-engine.js` | e2e: undo replays ops |
 | 371 | RTL Testing | RTL Testing | `tests/e2e.mjs` | e2e: Arabic text + RTL UI |
@@ -572,4 +576,4 @@
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 
-PSD/SVG/PDF، Smart Objects، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية، ومعالجة RAW/HDR.
+Smart Objects، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية، ومعالجة RAW/HDR.

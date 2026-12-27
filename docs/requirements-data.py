@@ -193,6 +193,10 @@ VERIFIED = {
     14: ("الأقنعة: ماسك لكل طبقة يُرسم بالفرشاة/الممحاة، عكس وتصفير وحذف", "engines/mask-engine.js, ui/sheets/mask-sheet.js", "e2e3: hides only painted area + invert"),
     103: ("Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية)", "engines/mask-engine.js", "e2e3: mask ops survive reload"),
     106: ("Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش", "engines/filter-engine.js", "e2e3: filters change render"),
+    32: ("تصدير PSD حقيقي بطبقاته (8-bit RGB + RLE + أسماء عربية unicode)", "engines/psd-writer.js", "e2e4 + فحص بنية Python: 3 طبقات، قنوات -1..2"),
+    35: ("تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة", "engines/svg-writer.js", "e2e4: parse + render في Chrome"),
+    36: ("تصدير PDF صفحة واحدة للطباعة", "engines/pdf-writer.js", "e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة"),
+    217: ("Export Validation: فحص بنية الملفات الناتجة في الاختبارات", "tests/e2e4.mjs", "e2e4: PSD/PDF بنية سليمة"),
 }
 
 PARTIAL = {
