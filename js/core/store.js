@@ -18,6 +18,7 @@ import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap } from '../engines/render-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
 import { buildFromTemplate } from '../engines/templates.js';
+import { defaultQuad, warpPerspective } from '../engines/perspective-engine.js';
 import { convertToSmart, replaceSmartSource, resetSmartTransform, detachSmart, ensureRegistry } from '../engines/smart-object-engine.js';
 import { EMPTY_ADJUST } from '../engines/layer-engine.js';
 import { t } from './i18n.js';
@@ -40,6 +41,7 @@ export class Store {
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
     this.maskEditing = false;
     this.selectCombine = 'new';
+    this.persp = null;
     this.saveState = 'saved';
     this.lastLabel = '';
     this.lastCommitAt = 0;
@@ -290,6 +292,67 @@ export class Store {
     detachSmart(layer);
     this.commit('smart-detach');
     return { ok: true };
+  }
+
+  // ---------- perspective ----------
+  startPerspective() {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (!layer.ops?.some((o) => o.type === 'image')) return { ok: false, reason: 'notImage' };
+    this.persp = { layerId: layer.id, quad: defaultQuad(layer) };
+    this.bus.emit('persp:changed', this.persp);
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true };
+  }
+
+  movePerspCorner(index, pt) {
+    if (!this.persp) return false;
+    this.persp.quad[index] = { x: Math.round(pt.x), y: Math.round(pt.y) };
+    this.bus.emit('persp:changed', this.persp);
+    return true;
+  }
+
+  cancelPerspective() {
+    this.persp = null;
+    this.bus.emit('persp:changed', null);
+    this.bus.emit('doc:changed', this.doc);
+  }
+
+  applyPerspective() {
+    if (!this.persp) return { ok: false, reason: 'noPersp' };
+    const source = findLayer(this.doc, this.persp.layerId);
+    if (!source) return { ok: false, reason: 'noLayer' };
+    const bitmap = layerBitmap(source);
+    if (!bitmap) return { ok: false, reason: 'noLayer' };
+    const sx = source.scaleX || 1, sy = source.scaleY || 1;
+    // quad is in document space; the bitmap is in layer space
+    const quad = this.persp.quad.map((p) => ({ x: (p.x - source.x) / sx, y: (p.y - source.y) / sy }));
+    const warped = warpPerspective(bitmap, quad);
+    if (!warped) return { ok: false, reason: 'perspFailed' };
+    const dataUrl = warped.canvas.toDataURL('image/png');
+    const minX = Math.min(...this.persp.quad.map((p) => p.x));
+    const minY = Math.min(...this.persp.quad.map((p) => p.y));
+    const layer = createRasterLayer(this.doc, { name: `${source.name} · مصحّح`, w: warped.width, h: warped.height });
+    layer.ops.push({ type: 'image', src: dataUrl, x: 0, y: 0, w: warped.width, h: warped.height });
+    layer.x = Math.round(minX);
+    layer.y = Math.round(minY);
+    addLayer(this.doc, layer);
+    replayOps(layer);
+    const probe = new Image();
+    probe.onload = () => {
+      if (this.doc.layers.includes(layer)) {
+        replayOps(layer);
+        this.bus.emit('doc:changed', this.doc);
+      }
+    };
+    probe.src = dataUrl;
+    source.visible = false;
+    this.persp = null;
+    this.commit('perspective');
+    this.bus.emit('persp:changed', null);
+    this.bus.emit('layer:selected', layer.id);
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, width: warped.width, height: warped.height };
   }
 
   applyTemplate(template) {

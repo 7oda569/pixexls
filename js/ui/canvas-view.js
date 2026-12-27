@@ -132,6 +132,19 @@ export class CanvasView {
     const pt = this.toDoc(e.clientX, e.clientY);
     const tool = store.tool;
 
+    if (tool === 'persp') {
+      const persp = store.persp;
+      if (!persp) return;
+      const tol = 26 / this.store.view.zoom;
+      let nearest = -1, best = tol;
+      persp.quad.forEach((p, i) => {
+        const d = Math.hypot(p.x - pt.x, p.y - pt.y);
+        if (d < best) { best = d; nearest = i; }
+      });
+      if (nearest >= 0) this.perspDrag = nearest;
+      return;
+    }
+
     if (tool === 'pen') {
       const layer = store.activePath();
       const nodes = layer ? layer.nodes : [];
@@ -310,6 +323,12 @@ export class CanvasView {
       return;
     }
 
+    if (this.perspDrag !== null && this.perspDrag !== undefined) {
+      store.movePerspCorner(this.perspDrag, pt);
+      this.requestRender();
+      return;
+    }
+
     if (this.penDrag) {
       const layer = store.doc.layers.find((l) => l.id === this.penDrag.id);
       const node = layer?.nodes?.[this.penDrag.index];
@@ -409,6 +428,11 @@ export class CanvasView {
       const ok = store.selection.finish();
       if (ok) store.bus.emit('selection:changed');
       this.requestRender();
+      return;
+    }
+
+    if (this.perspDrag !== null && this.perspDrag !== undefined) {
+      this.perspDrag = null;
       return;
     }
 
@@ -536,6 +560,25 @@ export class CanvasView {
         Math.abs(current.x - start.x), Math.abs(current.y - start.y));
       ctx.restore();
     }
+    if (this.store.persp) {
+      const quad = this.store.persp.quad;
+      ctx.save();
+      ctx.strokeStyle = '#7bbf6a';
+      ctx.lineWidth = 2 / zoom;
+      ctx.beginPath();
+      ctx.moveTo(quad[0].x, quad[0].y);
+      for (let i = 1; i < 4; i += 1) ctx.lineTo(quad[i].x, quad[i].y);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#7bbf6a';
+      for (const p of quad) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 10 / zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     const tool = this.store.tool;
     const layer = this.store.active;
     if (layer && layer.type === 'path' && (tool === 'pen' || tool === 'move')) {

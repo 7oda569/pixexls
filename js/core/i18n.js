@@ -179,3 +179,6 @@ Object.assign(dict.en, { denoise: 'Denoise', clarity: 'Clarity', cropDoc: 'Crop 
 
 Object.assign(dict.ar, { templates: 'قوالب جاهزة', templatesHint: 'القالب بيفتح مستند جديد بطبقات حقيقية — عدّل فيها زي أي تصميم.', templateLoaded: 'القالب اتفتح' });
 Object.assign(dict.en, { templates: 'Templates', templatesHint: 'A template opens a new document with real layers you can edit freely.', templateLoaded: 'Template loaded' });
+
+Object.assign(dict.ar, { perspective: 'تصحيح المنظور', perspHint: 'اضغط «ابدأ» واسحب الأركان الأربعة على حدود الصورة، وبعدين «تطبيق».', perspStart: 'ابدأ التحديد', perspApply: 'تطبيق', perspActive: 'التحديد شغال — اسحب الأركان', perspDrag: 'اسحب الأركان الأربعة', perspDone: 'المنظور اتصحّح', perspFailed: 'مقدرتش أحسب التحويل', noPersp: 'ابدأ التحديد الأول' });
+Object.assign(dict.en, { perspective: 'Perspective', perspHint: 'Tap Start and drag the four corners onto the photo edges, then Apply.', perspStart: 'Start', perspApply: 'Apply', perspActive: 'Selection active — drag the corners', perspDrag: 'Drag the four corners', perspDone: 'Perspective corrected', perspFailed: 'Could not compute the transform', noPersp: 'Start the selection first' });
