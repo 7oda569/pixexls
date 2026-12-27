@@ -167,7 +167,7 @@ check('rotation control rotates the layer', rot === 30, `rot=${rot}`);
 await page.click('#sheet-close');
 
 const exportInfo = await page.evaluate(async () => {
-  const mod = await import('/js/engines/export-engine.js');
+  const mod = await import('./js/engines/export-engine.js');
   const png = await mod.exportImage(window.__pixexls.store.doc, 'png');
   const jpg = await mod.exportImage(window.__pixexls.store.doc, 'jpg', 0.8);
   return { png: png.blob.size, jpg: jpg.blob.size, pngName: png.fileName, jpgName: jpg.fileName };

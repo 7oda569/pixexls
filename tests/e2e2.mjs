@@ -139,7 +139,7 @@ await page.click('#sheet-close');
 
 // --- adjustments change pixels (levels) ---
 const beforeHash = await page.evaluate(async () => {
-  const mod = await import('/js/engines/export-engine.js');
+  const mod = await import('./js/engines/export-engine.js');
   const c = mod.flatten(window.__pixexls.store.doc);
   return c.toDataURL().length + ':' + c.toDataURL().slice(500, 560);
 });
@@ -150,7 +150,7 @@ await page.evaluate(() => {
 });
 await new Promise((r) => setTimeout(r, 500));
 const afterHash = await page.evaluate(async () => {
-  const mod = await import('/js/engines/export-engine.js');
+  const mod = await import('./js/engines/export-engine.js');
   const c = mod.flatten(window.__pixexls.store.doc);
   return c.toDataURL().length + ':' + c.toDataURL().slice(500, 560);
 });
@@ -182,7 +182,7 @@ await page.click('#sheet-close');
 // --- autosave lands in IndexedDB ---
 await new Promise((r) => setTimeout(r, 1500));
 const autosave = await page.evaluate(async () => {
-  const { storage } = await import('/js/engines/storage-engine.js');
+  const { storage } = await import('./js/engines/storage-engine.js');
   const list = await storage.list();
   return { count: list.length, name: list[0]?.name, state: window.__pixexls.store.saveState };
 });
