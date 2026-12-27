@@ -63,6 +63,14 @@ await page.evaluate(() => [...document.querySelectorAll('.mep-tab')].find((b) =>
 await wait(400);
 const chips = await page.evaluate(() => document.querySelectorAll('[data-flt]').length);
 check('تاب الفلاتر لسه شغال', chips > 3, String(chips));
+// Discover opens our real template library (not a placeholder)
+await page.evaluate(() => document.querySelector('[data-nav="discover"]').click());
+await wait(700);
+const discover = await page.evaluate(() => ({
+  sheetOpen: !!document.querySelector('.sheet.open, .sheet[data-open="true"], #sheet.open') || !!document.querySelector('#tpl-grid, .tpl-grid'),
+  templates: document.querySelectorAll('.tpl, [data-tpl], .mtpl').length
+}));
+check('«استكشاف» بيفتح مكتبة القوالب الحقيقية', discover.templates >= 4, `${discover.templates} templates`);
 check('مفيش أخطاء كونسول', errors.length === 0, errors.slice(0, 2).join(' | '));
 await browser.close();
 
