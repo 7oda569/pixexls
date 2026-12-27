@@ -39,6 +39,7 @@ export class CanvasView {
     bus.on('doc:loaded', (doc) => this.setDocument(doc));
     bus.on('selection:changed', () => this.requestRender());
     bus.on('tool:changed', () => this.requestRender());
+    bus.on('grid:changed', () => this.requestRender());
     bus.on('layer:selected', () => this.requestRender());
     window.addEventListener('resize', () => { if (this.store.view.fit) this.fit(); else this.applyTransform(); this.requestRender(); });
   }
@@ -434,14 +435,14 @@ export class CanvasView {
         for (const start of group) {
           const layer = store.doc.layers.find((l) => l.id === start.id);
           if (!layer) continue;
-          layer.x = Math.round(start.x + dx);
-          layer.y = Math.round(start.y + dy);
+          layer.x = store.snapValue(start.x + dx);
+          layer.y = store.snapValue(start.y + dy);
         }
       } else {
         const layer = store.doc.layers.find((l) => l.id === this.moveDraft.id);
         if (!layer) return;
-        layer.x = Math.round(this.moveDraft.x + dx);
-        layer.y = Math.round(this.moveDraft.y + dy);
+        layer.x = store.snapValue(this.moveDraft.x + dx);
+        layer.y = store.snapValue(this.moveDraft.y + dy);
       }
       this.bus.emit('doc:changed', store.doc);
       this.requestRender();
@@ -615,6 +616,18 @@ export class CanvasView {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     const zoom = this.store.view.zoom;
+    if (this.store.grid && this.store.grid.on && this.store.grid.size > 0) {
+      // the grid lives on the overlay only, so exports never show it
+      const step = this.store.grid.size;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(232,180,100,0.35)';
+      ctx.lineWidth = 1 / zoom;
+      ctx.beginPath();
+      for (let x = step; x < doc.width; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, doc.height); }
+      for (let y = step; y < doc.height; y += step) { ctx.moveTo(0, y); ctx.lineTo(doc.width, y); }
+      ctx.stroke();
+      ctx.restore();
+    }
     if (this.store.selection.active || this.store.selection.points.length) {
       this.antsPhase = (this.antsPhase + 1) % 20;
       this.store.selection.drawOverlay(ctx, zoom);

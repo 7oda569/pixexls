@@ -209,3 +209,6 @@ Object.assign(dict.en, { letterSpacing: 'Letter spacing', lineSpacing: 'Line spa
 
 Object.assign(dict.ar, { letterSpacingArabicNote: 'ملاحظة: تباعد الحروف بيتطبّق على الحروف المنفصلة (اللاتيني والأرقام) — العربي المتصل مش بيتغيّر شكله لأنه بيلتزم بالوصل.' });
 Object.assign(dict.en, { letterSpacingArabicNote: 'Note: letter spacing applies to detached letters (Latin and digits). Connected Arabic keeps its joined shape.' });
+
+Object.assign(dict.ar, { showGrid: 'الشبكة', snapToGrid: 'محاذاة للشبكة', gridSize: 'مقاس الشبكة' });
+Object.assign(dict.en, { showGrid: 'Grid', snapToGrid: 'Snap to grid', gridSize: 'Grid size' });

@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 48 Verified · 14 In Progress · 388 Not Started — من 450.
+**الإجمالي:** 50 Verified · 14 In Progress · 386 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -64,7 +64,7 @@
 | 49 | نظام Smart Layout | Not Started |
 | 50 | Auto Alignment | Not Started |
 | 51 | Smart Guides | Not Started |
-| 52 | Grid System | Not Started |
+| 52 | Grid System | Verified |
 | 53 | Responsive Design | Not Started |
 | 54 | Design Tokens | Not Started |
 | 55 | إزالة التشويش | Verified |
@@ -125,7 +125,7 @@
 | 105 | Color Adjustment System | Verified |
 | 106 | Filter Engine | Verified |
 | 107 | Advanced Typography System | Verified |
-| 108 | Guides and Alignment | Not Started |
+| 108 | Guides and Alignment | Verified |
 | 109 | Vector Shape Engine | Verified |
 | 110 | Advanced Color Management | Not Started |
 | 111 | Universal Document Engine | Verified |
@@ -542,6 +542,7 @@
 | 34 | تصدير JPG | تصدير JPG بجودة قابلة للضبط | `engines/export-engine.js` | e2e: JPG bytes |
 | 35 | تصدير SVG | تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة | `engines/svg-writer.js` | e2e4: parse + render في Chrome |
 | 36 | تصدير PDF | تصدير PDF صفحة واحدة للطباعة | `engines/pdf-writer.js` | e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة |
+| 52 | Grid System: شبكة اختيارية بمقاس متغيّر + محاذاة للشبكة عند التحريك، والشبكة على طبقة العرض فقط فمش بتطلع في التصدير | ui/canvas-view.js (overlay), core/store.js (grid) | `e2e22: ١٠ فحوص` |
 | 55 | إزالة التشويش | إزالة التشويش: فلتر median ٣×٣ (بمرورين عند الشدة العالية) | `engines/filter-engine.js` | e2e11: sd 74 → 30 |
 | 56 | تحسين دقة الصور | تحسين دقة الصور: وضوح محلي (Clarity / unsharp واسع) | `engines/filter-engine.js` | e2e11: sd 30 → 54 |
 | 61 | تصحيح المنظور | تصحيح المنظور: سحب ٤ أركان + homography + إعادة عيّنة bilinear (بدون سيرفر) | `engines/perspective-engine.js, ui/sheets/perspective-sheet.js` | e2e13: ٨ فحوص + بكسل أحمر في الأركان |
@@ -551,6 +552,7 @@
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
 | 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |
 | 107 | Advanced Typography System | Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي | `engines/text-engine.js, ui/sheets/text-sheet.js` | e2e6: runs + بكسلات ملوّنة |
+| 108 | Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — ناقص الأدلة الحرة (guides) الذكية | ui/canvas-view.js, ui/sheets/layers-sheet.js | `e2e20 + e2e22` |
 | 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path |
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |

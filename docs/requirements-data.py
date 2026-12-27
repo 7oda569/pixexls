@@ -210,6 +210,8 @@ VERIFIED = {
     30: ("استرجاع الإصدارات: استرجاع أي نسخة محفوظة بضغطة واحدة", "ui/sheets/versions-sheet.js", "e2e15: استرجاع نسخة قديمة"),
     7: ("محرك Typography: نص عربي/إنجليزي RTL، خطوط، أحجام، محاذاة أفقية ورأسية، تباعد أسطر وتباعد حروف، ونص غني (Bold/Italic/لون/حجم لجزء من النص)", "engines/text-engine.js, ui/sheets/text-sheet.js", "e2e: نص عربي · e2e6: نص غني · e2e21: تباعد ومحاذاة رأسية"),
     107: ("Advanced Typography System (نسخة الويب): تباعد حروف وأسطر + محاذاة رأسية + نصوص غنية داخل الطبقة", "engines/text-engine.js", "e2e21: ١٠ فحوص"),
+    52: ("Grid System: شبكة اختيارية بمقاس متغيّر + محاذاة للشبكة عند التحريك، والشبكة على طبقة العرض فقط فمش بتطلع في التصدير", "ui/canvas-view.js (overlay), core/store.js (grid)", "e2e22: ١٠ فحوص"),
+    108: ("Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — ناقص الأدلة الحرة (guides) الذكية", "ui/canvas-view.js, ui/sheets/layers-sheet.js", "e2e20 + e2e22"),
     109: ("Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path", "engines/path-engine.js, ui/canvas-view.js", "e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path"),
 }
 

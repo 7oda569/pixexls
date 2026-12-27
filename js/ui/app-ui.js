@@ -149,7 +149,13 @@ export class AppUI {
         <div style="min-width:110px">${slider({ id: 'opt-shape-sw', label: t('strokeWidth'), value: cfg.strokeWidth, min: 0, max: 40 })}</div>
       </div>`;
     } else if (tool === 'move') {
-      html = `<div class="row"><button class="chip" id="opt-transform">${t('transform')}</button><span class="small-note">${t('tipPinch')}</span></div>`;
+      const grid = this.store.grid;
+      html = `<div class="row wrap">
+        <button class="chip" id="opt-transform">${t('transform')}</button>
+        <button class="chip ${grid.on ? 'on' : ''}" id="opt-grid">${t('showGrid')}</button>
+        <button class="chip ${grid.snap ? 'on' : ''}" id="opt-snap">${t('snapToGrid')}</button>
+        <div style="min-width:120px">${slider({ id: 'opt-grid-size', label: t('gridSize'), value: grid.size, min: 8, max: 400 })}</div>
+      </div>`;
     } else if (tool === 'pen') {
       const cfg = s.pen;
       html = `<div class="row" style="gap:8px">
@@ -237,6 +243,19 @@ export class AppUI {
       bar.querySelector('#opt-wand-panel').addEventListener('click', () => this.openSheet('mask'));
     } else if (tool === 'move') {
       bar.querySelector('#opt-transform').addEventListener('click', () => this.openSheet('transform'));
+      const gridBtn = bar.querySelector('#opt-grid');
+      if (gridBtn) gridBtn.addEventListener('click', () => {
+        const g = this.store.setGrid({ on: !this.store.grid.on });
+        gridBtn.classList.toggle('on', g.on);
+      });
+      const snapBtn = bar.querySelector('#opt-snap');
+      if (snapBtn) snapBtn.addEventListener('click', () => {
+        const g = this.store.setGrid({ snap: !this.store.grid.snap });
+        snapBtn.classList.toggle('on', g.snap);
+        if (g.snap && !g.on) this.store.setGrid({ on: true });
+        this.renderOptions();
+      });
+      bindSlider(bar, 'opt-grid-size', (v) => { this.store.setGrid({ size: v }); });
     }
   }
 

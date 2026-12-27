@@ -45,6 +45,7 @@ export class Store {
     };
     this.clonePickSource = false;
     this.resizeScaleContent = true;
+    this.grid = { on: false, size: 60, snap: false };
     this.multiSelectMode = false;
     this.selectedLayerIds = [];
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
@@ -166,6 +167,19 @@ export class Store {
   }
 
   // ---------- multi-layer selection ----------
+  // ---------- grid ----------
+  setGrid(patch = {}) {
+    this.grid = { ...this.grid, ...patch };
+    if (this.grid.size) this.grid.size = Math.max(8, Math.min(400, Math.round(this.grid.size)));
+    this.bus.emit('grid:changed', this.grid);
+    return this.grid;
+  }
+
+  snapValue(v) {
+    if (!this.grid.snap || !this.grid.size) return Math.round(v);
+    return Math.round(v / this.grid.size) * this.grid.size;
+  }
+
   setMultiSelectMode(on) {
     this.multiSelectMode = on === true;
     if (!this.multiSelectMode) this.selectedLayerIds = [];
