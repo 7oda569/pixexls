@@ -7,6 +7,7 @@ import { layersSheet } from './sheets/layers-sheet.js';
 import { esc } from './ui-kit.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
+import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
 
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
@@ -319,7 +320,7 @@ export class Shell {
     wire('strip-zoom-out', A.zoomOut);
     wire('btn-zoom-fit-2', A.zoomFit);
     wire('btn-export', () => this.ui.openSheet('export'));
-    wire('btn-share', () => this.ui.toast('comingSoon'));
+    wire('btn-share', () => this.shareDesign());
     wire('doc-tab-add', A.newDoc);
   }
 
@@ -665,6 +666,29 @@ export class Shell {
       clearGradient(this.store);
       this.renderBottom();
     });
+  }
+
+
+  // ---------- share (real OS share sheet, honest fallback) ----------
+  async shareDesign() {
+    const store = this.store;
+    if (!store.doc) { this.ui.toast('noDoc'); return; }
+    const A = this.actions();
+    try {
+      const canvas = flatten(store.doc, { opaque: false });
+      const blob = await canvasToBlob(canvas, 'image/png');
+      const file = new File([blob], `${(store.doc.name || 'pixexls').slice(0, 40)}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: store.doc.name || 'Pixexls' });
+        this.ui.toast('sharedOk');
+        return;
+      }
+      downloadBlob(blob, `${(store.doc.name || 'pixexls').slice(0, 40)}.png`);
+      this.ui.toast('shareDownloaded');
+    } catch (err) {
+      if (String(err && err.name) === 'AbortError') return;
+      this.ui.toast('shareUnavailable');
+    }
   }
 
   // ---------- quick tools ----------

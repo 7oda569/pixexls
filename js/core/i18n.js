@@ -257,3 +257,6 @@ Object.assign(dict.en, { filledSelection: 'Selection filled', selectionToLayerDo
 
 Object.assign(dict.ar, { selectionInverted: 'التحديد اتعكس', selectionRestored: 'التحديد رجع زي الأول' });
 Object.assign(dict.en, { selectionInverted: 'Selection inverted', selectionRestored: 'Selection restored' });
+
+Object.assign(dict.ar, { sharedOk: 'اتفتحت قائمة المشاركة', shareDownloaded: 'المتصفح مش بيدعم المشاركة — نزّلنا الصورة', shareUnavailable: 'المشاركة مش متاحة في المتصفح ده' });
+Object.assign(dict.en, { sharedOk: 'Share sheet opened', shareDownloaded: 'Sharing is not supported here — the PNG was downloaded', shareUnavailable: 'Sharing is not available in this browser' });
