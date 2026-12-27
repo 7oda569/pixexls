@@ -16,6 +16,7 @@ import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap } from '../engines/render-engine.js';
+import { presetNodes } from '../engines/shapes-library.js';
 import { convertToSmart, replaceSmartSource, resetSmartTransform, detachSmart, ensureRegistry } from '../engines/smart-object-engine.js';
 import { EMPTY_ADJUST } from '../engines/layer-engine.js';
 import { t } from './i18n.js';
@@ -278,6 +279,20 @@ export class Store {
     detachSmart(layer);
     this.commit('smart-detach');
     return { ok: true };
+  }
+
+  insertShapePreset(preset, opts = {}) {
+    if (!this.doc) return null;
+    const nodes = presetNodes(preset, this.doc, opts);
+    const layer = this.addLayer('path', {
+      name: preset.id,
+      nodes,
+      closed: true,
+      fill: this.toolSettings.shape.fill,
+      stroke: this.toolSettings.shape.stroke,
+      strokeWidth: this.toolSettings.shape.strokeWidth
+    });
+    return layer;
   }
 
   // ---------- rich text ----------

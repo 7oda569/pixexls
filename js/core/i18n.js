@@ -167,3 +167,6 @@ Object.assign(dict.en, {
 
 Object.assign(dict.ar, { motionBlur: 'موشن بلور', angle: 'الزاوية', gradMap: 'تدرّج خريطة', shadowColor: 'لون الظل', highlightColor: 'لون الضوء' });
 Object.assign(dict.en, { motionBlur: 'Motion blur', angle: 'Angle', gradMap: 'Gradient map', shadowColor: 'Shadow colour', highlightColor: 'Highlight colour' });
+
+Object.assign(dict.ar, { shapeLibrary: 'مكتبة الأشكال', shapeLibraryHint: 'الشكل بيتضاف كمسار قابل للتعديل — حرّك نقطه زي أي مسار.', points: 'نقطة', shapeInserted: 'الشكل اتضاف' });
+Object.assign(dict.en, { shapeLibrary: 'Shape library', shapeLibraryHint: 'Each shape is an editable path — move its points like any path.', points: 'points', shapeInserted: 'Shape added' });

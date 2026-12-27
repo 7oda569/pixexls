@@ -13,6 +13,7 @@ import { projectsSheet } from './sheets/projects-sheet.js';
 import { aboutSheet } from './sheets/about-sheet.js';
 import { filtersSheet } from './sheets/filters-sheet.js';
 import { maskSheet } from './sheets/mask-sheet.js';
+import { shapesSheet } from './sheets/shapes-sheet.js';
 
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
@@ -33,6 +34,7 @@ const MENU_ITEMS = [
   { kind: 'adjust', label: 'adjustments' },
   { kind: 'filters', label: 'filters' },
   { kind: 'mask', label: 'mask' },
+  { kind: 'shapes', label: 'shapeLibrary' },
   { kind: 'transform', label: 'transform' },
   { kind: 'doc', label: 'document' },
   { kind: 'projects', label: 'projects' },
@@ -298,6 +300,7 @@ export class AppUI {
       case 'projects': return projectsSheet(this.store, handlers);
       case 'filters': return filtersSheet(this.store);
       case 'mask': return maskSheet(this.store);
+      case 'shapes': return shapesSheet(this.store);
       case 'about': return aboutSheet();
       case 'menu':
       default:
