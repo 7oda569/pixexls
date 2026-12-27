@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 65 Verified · 3 In Progress · 382 Not Started — من 450.
+**الإجمالي:** 66 Verified · 2 In Progress · 382 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -401,7 +401,7 @@
 | 351 | Functional Testing | Not Started |
 | 352 | Unit Testing | Verified |
 | 353 | Integration Testing | Not Started |
-| 354 | End-to-End Testing | In Progress |
+| 354 | End-to-End Testing | Verified |
 | 355 | Visual Regression Testing | Not Started |
 | 356 | Performance Testing | Not Started |
 | 357 | Stress Testing | Not Started |
@@ -580,6 +580,7 @@
 | 343 | Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع | ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js | `e2e46` |
 | 344 | Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة | ui/app-ui.js (updateSaveState) | `e2e46` |
 | 352 | Unit Tests: ٣٣ فحص Node على المحرّكات النقية (document/animation/path/text/shortcuts) + ٦٠ مجموعة E2E بـPuppeteer | tests/unit.mjs | `node tests/unit.mjs` |
+| 354 | End-to-End Testing: ٦٢ مجموعة Puppeteer · ٦٢٢ فحص + ٣٣ فحص وحدة، بتشتغل محليًا وعلى الموقع الحيّ (tests/run-batch.mjs) | tests/e2e*.mjs, tests/unit.mjs, tests/run-batch.mjs | `run-batch 62/62` |
 | 363 | Import Testing: مشروع JSON راجع بنفس التصميم، صورة PNG كطبقة، وملف تالف بيترفض برسالة | tests/e2e60.mjs | `e2e60` |
 | 364 | Export Testing: PNG/JPEG/SVG/PSD/PDF بتواقيع ملفات حقيقية + ملف مشروع سليم | tests/e2e60.mjs | `e2e60` |
 | 371 | RTL Testing | RTL Testing | `tests/e2e.mjs` | e2e: Arabic text + RTL UI |
@@ -590,7 +591,6 @@
 |---|---|---|
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
 | 289 | Selective Re-rendering | Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس |
-| 354 | End-to-End Testing | End-to-End Testing (Puppeteer, 34 فحصًا) |
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 

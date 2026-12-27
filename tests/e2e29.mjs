@@ -101,9 +101,15 @@ await wait(300);
 const sw = await page.evaluate(() => document.querySelectorAll('.swatch').length);
 check('تاب العينات لسه شغال', sw > 10, String(sw));
 await page.click('[data-btab="timeline"]');
-await wait(300);
-const tl = await page.evaluate(() => document.querySelector('#bottom-body .timeline-empty')?.textContent || '');
-check('الخط الزمني لسه بيقول قريبًا بصراحة', /قريب/.test(tl));
+await wait(400);
+// The timeline used to be an honest «قريبًا» placeholder; it is real now, so the
+// check asserts the real panel instead of the placeholder.
+const tl = await page.evaluate(() => ({
+  frames: document.querySelectorAll('.tl-frame').length,
+  addBtn: !!document.querySelector('#tl-add'),
+  videoBtn: !!document.querySelector('#tl-video')
+}));
+check('الخط الزمني بقى حقيقي (إطارات + إضافة + تصدير فيديو)', tl.frames >= 1 && tl.addBtn && tl.videoBtn, JSON.stringify(tl));
 check('مفيش أخطاء كونسول', errors.length === 0, errors.slice(0, 2).join(' | '));
 
 await browser.close();
