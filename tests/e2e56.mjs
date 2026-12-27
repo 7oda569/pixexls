@@ -47,7 +47,7 @@ const btn = await page.evaluate(() => {
 check('زر تصدير الفيديو موجود وشغال', btn.exists && !btn.disabled, JSON.stringify(btn));
 
 const shot = await page.evaluate(async () => {
-  const { exportFramesVideo } = await import('/js/engines/video-engine.js');
+  const { exportFramesVideo } = window.__pixexls.videoEngine;
   const { store } = window.__pixexls;
   const seen = [];
   const r = await exportFramesVideo(store, { fps: 8, scale: 1, onProgress: (i, t) => seen.push(`${i}/${t}`) });
@@ -58,7 +58,7 @@ check('الفيديو بنفس مقاس المستند', shot.width === setup.w 
 check('كل الإطارات دخلت الفيديو (تقدّم ١→٤)', shot.progress.length === 4 && shot.progress[0] === '1/4' && shot.progress[3] === '4/4', shot.progress.join(' '));
 
 const head = await page.evaluate(async () => {
-  const { exportFramesVideo } = await import('/js/engines/video-engine.js');
+  const { exportFramesVideo } = window.__pixexls.videoEngine;
   const { store } = window.__pixexls;
   const r = await exportFramesVideo(store, { fps: 8, scale: 0.5 });
   const buf = new Uint8Array(await r.blob.slice(0, 4).arrayBuffer());

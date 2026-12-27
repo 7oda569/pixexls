@@ -7,6 +7,7 @@ import { Shell } from './ui/shell.js';
 import { MobileShell } from './ui/mobile.js';
 import { setLang, getLang, onLangChange } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
+import * as videoEngine from './engines/video-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
 
 const els = {
@@ -127,7 +128,7 @@ async function boot() {
   markSession('open');
   window.addEventListener('beforeunload', () => markSession('clean'));
   window.addEventListener('pagehide', () => markSession('clean'));
-  window.__pixexls = { store, bus, view, ui, shell, mobile };
+  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine };
 }
 
 boot().catch((err) => {
