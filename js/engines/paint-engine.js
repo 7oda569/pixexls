@@ -86,22 +86,27 @@ function cloneDab(ctx, op, snap, x, y) {
   const r = Math.max(1, op.size / 2);
   const sx = x + (op.offsetX || 0);
   const sy = y + (op.offsetY || 0);
-  const size = Math.ceil(r * 2);
-  const tmp = makeCanvas(size, size);
+  // copy from a slightly larger box than the dab so the soft edge never samples
+  // the empty margin of the temp canvas (that margin is what leaves a ring)
+  const padPx = 2;
+  const box = Math.ceil(r * 2) + padPx * 2;
+  const tmp = makeCanvas(box, box);
   const tctx = tmp.getContext('2d');
-  tctx.drawImage(snap, sx - r, sy - r, size, size, 0, 0, size, size);
+  tctx.drawImage(snap, sx - r - padPx, sy - r - padPx, box, box, 0, 0, box, box);
   const hard = Math.max(0, Math.min(1, op.hardness ?? 0.7));
-  if (hard < 0.99) {
+  if (hard < 0.995) {
     tctx.globalCompositeOperation = 'destination-in';
-    const g = tctx.createRadialGradient(r, r, r * hard, r, r, r);
+    const cx = box / 2;
+    const g = tctx.createRadialGradient(cx, cx, r * hard, cx, cx, r);
     g.addColorStop(0, 'rgba(0,0,0,1)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     tctx.fillStyle = g;
-    tctx.fillRect(0, 0, size, size);
+    tctx.fillRect(0, 0, box, box);
   }
   ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity ?? 1));
-  ctx.drawImage(tmp, x - r, y - r);
+  ctx.drawImage(tmp, x - r - padPx, y - r - padPx);
   ctx.restore();
 }
 
