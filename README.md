@@ -69,7 +69,7 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-٣٣٢ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+٣٤٤ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &

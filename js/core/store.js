@@ -88,6 +88,22 @@ export class Store {
     return doc;
   }
 
+  // Document background: colour, gradient or transparent — all through the real history.
+  setBackgroundGradient(gradient) {
+    if (!this.doc) return null;
+    if (gradient) {
+      if (this.doc.background !== 'gradient') this.doc._bgBeforeGradient = this.doc.background;
+      this.doc.background = 'gradient';
+      this.doc.gradient = { type: gradient.type === 'radial' ? 'radial' : 'linear', angle: Number(gradient.angle) || 0, from: gradient.from, to: gradient.to };
+    } else {
+      if (this.doc.background === 'gradient') this.doc.background = this.doc._bgBeforeGradient || 'transparent';
+      delete this.doc._bgBeforeGradient;
+      this.doc.gradient = null;
+    }
+    this.commit('doc-background-gradient', { coalesce: false });
+    return this.doc;
+  }
+
   commit(label = 'edit', { coalesce = false } = {}) {
     if (!this.doc) return;
     touch(this.doc);

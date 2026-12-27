@@ -33,7 +33,7 @@ export function clampDim(v) {
   return Math.min(MAX_DIM, Math.max(MIN_DIM, n));
 }
 
-export function createDocument({ name = 'Untitled', width = 1080, height = 1080, background = 'transparent', backgroundColor = '#ffffff' } = {}) {
+export function createDocument({ name = 'Untitled', width = 1080, height = 1080, background = 'transparent', backgroundColor = '#ffffff', gradient = null } = {}) {
   const w = clampDim(width) ?? 1080;
   const h = clampDim(height) ?? 1080;
   const doc = {
@@ -42,8 +42,9 @@ export function createDocument({ name = 'Untitled', width = 1080, height = 1080,
     name: String(name || 'Untitled').slice(0, 80),
     width: w,
     height: h,
-    background: background === 'color' ? 'color' : 'transparent',
+    background: background === 'color' ? 'color' : background === 'gradient' ? 'gradient' : 'transparent',
     backgroundColor: normalizeColor(backgroundColor),
+    gradient: gradient || null,
     layers: [],
     groups: [],
     activeLayerId: null,
@@ -98,8 +99,11 @@ export function validateDocument(raw) {
     name: typeof raw.name === 'string' ? raw.name.slice(0, 80) : 'Untitled',
     width: w,
     height: h,
-    background: raw.background === 'color' ? 'color' : 'transparent',
+    background: raw.background === 'color' ? 'color' : raw.background === 'gradient' ? 'gradient' : 'transparent',
     backgroundColor: normalizeColor(raw.backgroundColor),
+    gradient: raw.gradient && raw.gradient.from && raw.gradient.to
+      ? { type: raw.gradient.type === 'radial' ? 'radial' : 'linear', angle: Number(raw.gradient.angle) || 0, from: raw.gradient.from, to: raw.gradient.to }
+      : null,
     layers: raw.layers.filter((l) => l && typeof l === 'object').map(sanitizeLayer),
     groups: sanitizeGroups(raw.groups),
     smartObjects: sanitizeSmartRegistry(raw.smartObjects),
@@ -351,6 +355,7 @@ export function modelDoc(doc) {
     height: doc.height,
     background: doc.background,
     backgroundColor: doc.backgroundColor,
+    gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
     activeLayerId: doc.activeLayerId,
     smartObjects: doc.smartObjects || {},

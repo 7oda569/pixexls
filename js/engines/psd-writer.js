@@ -189,8 +189,21 @@ export function buildPsd(doc) {
   // --- merged image data (RLE, 4 channels) ---
   const composite = makeCanvas(w, h);
   const cctx = composite.getContext('2d', { willReadFrequently: true });
-  if (doc.background === 'color') {
-    cctx.fillStyle = doc.backgroundColor;
+  if (doc.background === 'color' || doc.background === 'gradient') {
+    cctx.fillStyle = doc.background === 'gradient' && doc.gradient
+      ? (() => {
+        const g = doc.gradient;
+        if (g.type === 'radial') {
+          const rg = cctx.createRadialGradient(doc.width / 2, doc.height / 2, 0, doc.width / 2, doc.height / 2, Math.max(doc.width, doc.height) / 2);
+          rg.addColorStop(0, g.from); rg.addColorStop(1, g.to); return rg;
+        }
+        const a = ((g.angle || 0) * Math.PI) / 180;
+        const cx = doc.width / 2, cy = doc.height / 2;
+        const len = Math.abs(doc.width * Math.cos(a)) / 2 + Math.abs(doc.height * Math.sin(a)) / 2;
+        const lg = cctx.createLinearGradient(cx - Math.cos(a) * len, cy - Math.sin(a) * len, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+        lg.addColorStop(0, g.from); lg.addColorStop(1, g.to); return lg;
+      })()
+      : doc.backgroundColor;
     cctx.fillRect(0, 0, w, h);
   }
   for (const layer of doc.layers) drawLayer(cctx, layer, 1);

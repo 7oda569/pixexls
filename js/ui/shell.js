@@ -572,12 +572,14 @@ export class Shell {
   }
 
 
-  // ---------- gradients (real fills on shape layers) ----------
+  // ---------- gradients (real fills on shapes, text and the document background) ----------
   renderGradients(host) {
+    const doc = this.store.doc;
     const layer = this.store.active;
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
-    const canGrad = !!layer && (layer.type === 'shape' || layer.type === 'text');
+    const layerTarget = !!layer && (layer.type === 'shape' || layer.type === 'text');
+    const hasGrad = layerTarget ? !!layer.gradient : doc.background === 'gradient';
     const GRADS = [
       { id: 'purple', type: 'linear', angle: 90, from: '#a78bfa', to: '#7c3aed' },
       { id: 'sunset', type: 'linear', angle: 120, from: '#f59e0b', to: '#ef4444' },
@@ -591,33 +593,33 @@ export class Shell {
     const css = (g) => (g.type === 'radial'
       ? `radial-gradient(circle, ${g.from}, ${g.to})`
       : `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`);
+    const targetName = layerTarget ? (layer.name || L('العنصر', 'Layer')) : L('خلفية المستند', 'Document background');
     host.innerHTML = `
       <div class="grad-block">
         <div class="grad-grid">
-          ${GRADS.map((g) => `<button class="grad-sw" data-grad="${g.id}" style="background:${css(g)}" title="${g.id}" ${canGrad ? '' : 'disabled'}></button>`).join('')}
+          ${GRADS.map((g) => `<button class="grad-sw" data-grad="${g.id}" style="background:${css(g)}" title="${g.id}"></button>`).join('')}
         </div>
         <div class="grad-actions">
-          <button class="dock-btn" id="grad-clear" ${canGrad && layer.gradient ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
+          <button class="dock-btn" id="grad-clear" ${hasGrad ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
         </div>
-        <p class="small-note">${canGrad
-          ? L('التدرج بيتطبّق على العنصر المحدد فعلًا (شكل أو نص).', 'The gradient is applied to the selected layer for real (shape or text).')
-          : L('اختار شكل أو نص الأول — التدرجات بتتطبّق عليهم.', 'Select a shape or text layer first — gradients apply to those.')}</p>
+        <p class="small-note">${L('هيتطبّق على:', 'Applies to:')} <b>${esc(targetName)}</b>${
+          layerTarget ? '' : ' — ' + L('اختار شكل أو نص لو عايز التدرج عليهم', 'select a shape or text to gradient that instead')}</p>
       </div>`;
     host.querySelectorAll('[data-grad]').forEach((b) => {
-      if (b.disabled) return;
       b.addEventListener('click', () => {
         const g = GRADS.find((x) => x.id === b.dataset.grad);
-        if (!g || !layer) return;
-        this.store.updateLayer(layer.id, { gradient: { type: g.type, angle: g.angle ?? 0, from: g.from, to: g.to } },
-          { label: 'shape-gradient', coalesce: false });
+        if (!g) return;
+        const spec = { type: g.type, angle: g.angle ?? 0, from: g.from, to: g.to };
+        if (layerTarget) this.store.updateLayer(layer.id, { gradient: spec }, { label: 'shape-gradient', coalesce: false });
+        else this.store.setBackgroundGradient(spec);
         this.ui.toast('lookApplied');
         this.renderBottom();
       });
     });
     const clear = host.querySelector('#grad-clear');
     if (clear) clear.addEventListener('click', () => {
-      if (!layer) return;
-      this.store.updateLayer(layer.id, { gradient: null }, { label: 'shape-gradient', coalesce: false });
+      if (layerTarget) this.store.updateLayer(layer.id, { gradient: null }, { label: 'shape-gradient', coalesce: false });
+      else this.store.setBackgroundGradient(null);
       this.renderBottom();
     });
   }

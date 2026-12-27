@@ -7,10 +7,17 @@ export function flatten(doc, { opaque = false } = {}) {
   const canvas = makeCanvas(doc.width, doc.height);
   const ctx = canvas.getContext('2d');
   if (opaque) {
-    ctx.fillStyle = doc.background === 'color' ? doc.backgroundColor : '#ffffff';
-    ctx.fillRect(0, 0, doc.width, doc.height);
-    const copy = { ...doc, background: 'transparent' };
-    renderDocument(copy, ctx, { scale: 1 });
+    if (doc.background === 'gradient' || doc.background === 'color') {
+      // the document's own background is the opaque base (colour or real gradient)
+      renderDocument({ ...doc, layers: [] }, ctx, { scale: 1 });
+      const copy = { ...doc, background: 'transparent' };
+      renderDocument(copy, ctx, { scale: 1 });
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, doc.width, doc.height);
+      const copy = { ...doc, background: 'transparent' };
+      renderDocument(copy, ctx, { scale: 1 });
+    }
   } else {
     renderDocument(doc, ctx, { scale: 1 });
   }

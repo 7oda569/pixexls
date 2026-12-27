@@ -8,6 +8,7 @@ import { renderTextLayer } from './text-engine.js';
 import { renderShapeLayer } from './shape-engine.js';
 import { renderPathLayer } from './path-engine.js';
 import { applyEffects } from './effects-engine.js';
+import { gradientStyle } from './shape-engine.js';
 
 export function layerBitmap(layer) {
   let base;
@@ -45,8 +46,11 @@ export function renderDocument(doc, ctx, { scale = 1, withBackground = true } = 
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, doc.width, doc.height);
-  if (withBackground && doc.background === 'color') {
-    ctx.fillStyle = doc.backgroundColor;
+  if (withBackground && (doc.background === 'color' || doc.background === 'gradient')) {
+    const grad = doc.background === 'gradient'
+      ? gradientStyle(ctx, { gradient: doc.gradient }, doc.width, doc.height)
+      : null;
+    ctx.fillStyle = grad || doc.backgroundColor;
     ctx.fillRect(0, 0, doc.width, doc.height);
   }
   for (const layer of doc.layers) drawLayer(ctx, layer, scale);

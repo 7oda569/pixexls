@@ -24,7 +24,7 @@ const noShape = await page.evaluate(() => ({
   note: document.querySelector('#bottom-body .small-note')?.textContent || ''
 }));
 check('٨ تدرجات جاهزة', noShape.presets === 8, String(noShape.presets));
-check('من غير شكل محدد: التدرجات معطّلة ورسالة صريحة', noShape.disabled && /شكل/.test(noShape.note), noShape.note.slice(0, 30));
+check('من غير شكل محدد: الهدف بيبقى خلفية المستند (رسالة صريحة)', /خلفية المستند/.test(noShape.note), noShape.note.slice(0, 40));
 
 // draw a real rectangle shape on the canvas
 await page.click('[data-tool="shape"]');
