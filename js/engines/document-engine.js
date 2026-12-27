@@ -101,6 +101,9 @@ export function validateDocument(raw) {
     height: h,
     background: raw.background === 'color' ? 'color' : raw.background === 'gradient' ? 'gradient' : 'transparent',
     backgroundColor: normalizeColor(raw.backgroundColor),
+    frames: Array.isArray(raw.frames)
+      ? raw.frames.filter((f) => f && f.snap).map((f) => ({ id: String(f.id || ''), name: String(f.name || ''), snap: f.snap }))
+      : [],
     gradient: raw.gradient && raw.gradient.from && raw.gradient.to
       ? { type: raw.gradient.type === 'radial' ? 'radial' : 'linear', angle: Number(raw.gradient.angle) || 0, from: raw.gradient.from, to: raw.gradient.to }
       : null,
@@ -359,6 +362,8 @@ export function modelDoc(doc) {
     groups: sanitizeGroups(doc.groups),
     activeLayerId: doc.activeLayerId,
     smartObjects: doc.smartObjects || {},
+    // timeline frames travel with the project (each frame keeps its own snapshot)
+    frames: Array.isArray(doc.frames) ? doc.frames.map((f) => ({ id: f.id, name: f.name, snap: f.snap })) : [],
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     layers: doc.layers.map((l) => {
