@@ -12,6 +12,7 @@ import { docSheet } from './sheets/doc-sheet.js';
 import { projectsSheet } from './sheets/projects-sheet.js';
 import { aboutSheet } from './sheets/about-sheet.js';
 import { shortcutsSheet } from './sheets/shortcuts-sheet.js';
+import { matchAction } from '../core/shortcuts.js';
 import { filtersSheet } from './sheets/filters-sheet.js';
 import { maskSheet } from './sheets/mask-sheet.js';
 import { shapesSheet } from './sheets/shapes-sheet.js';
@@ -276,38 +277,55 @@ export class AppUI {
       this.store.commit('doc-name', { coalesce: true });
     });
     window.addEventListener('keydown', (e) => {
-      const meta = e.ctrlKey || e.metaKey;
-      if (meta && e.key.toLowerCase() === 'z') { e.preventDefault(); if (!this.store.undo()) this.toast('nothingToUndo'); }
-      else if (meta && e.key.toLowerCase() === 'y') { e.preventDefault(); if (!this.store.redo()) this.toast('nothingToRedo'); }
-      else if (meta && e.key.toLowerCase() === 's') { e.preventDefault(); this.saveNow(); }
-      else if (meta && e.key.toLowerCase() === 'c') {
-        e.preventDefault();
-        const r = this.store.copySelection();
-        this.toast(r.ok ? 'copiedSelection' : (r.reason || 'noSelection'));
-      } else if (meta && e.key.toLowerCase() === 'x') {
-        e.preventDefault();
-        const r = this.store.cutSelection();
-        this.toast(r.ok ? 'cutSelectionDone' : (r.reason || 'noSelection'));
-      } else if (meta && e.key.toLowerCase() === 'v') {
-        e.preventDefault();
-        const r = this.store.pasteClipboard();
-        this.toast(r.ok ? 'pasted' : (r.reason || 'emptyClipboard'));
+      // Bindings live in core/shortcuts.js so the user can change them.
+      const action = matchAction(e);
+      if (!action) return;
+      if (action === 'palette') return;           // the shell owns the command palette
+      e.preventDefault();
+      switch (action) {
+        case 'undo': if (!this.store.undo()) this.toast('nothingToUndo'); break;
+        case 'redo': if (!this.store.redo()) this.toast('nothingToRedo'); break;
+        case 'save': this.saveNow(); break;
+        case 'copy': {
+          const r = this.store.copySelection();
+          this.toast(r.ok ? 'copiedSelection' : (r.reason || 'noSelection'));
+          break;
+        }
+        case 'cut': {
+          const r = this.store.cutSelection();
+          this.toast(r.ok ? 'cutSelectionDone' : (r.reason || 'noSelection'));
+          break;
+        }
+        case 'paste': {
+          const r = this.store.pasteClipboard();
+          this.toast(r.ok ? 'pasted' : (r.reason || 'emptyClipboard'));
+          break;
+        }
+        case 'invert': {
+          const r = this.store.invertSelection();
+          this.toast(r.ok ? (r.inverted ? 'selectionInverted' : 'selectionRestored') : (r.reason || 'noSelection'));
+          break;
+        }
+        case 'selectionToLayer': {
+          const r = this.store.selectionToLayer();
+          this.toast(r.ok ? 'selectionToLayerDone' : (r.reason || 'noSelection'));
+          break;
+        }
+        case 'fill': {
+          const r = this.store.fillSelection({ feather: this.store.fillFeather || 0 });
+          this.toast(r.ok ? 'filledSelection' : (r.reason || 'noSelection'));
+          break;
+        }
+        case 'brushSmaller':
+          this.store.toolSettings.brush.size = Math.max(1, this.store.toolSettings.brush.size - 4);
+          this.renderOptions();
+          break;
+        case 'brushBigger':
+          this.store.toolSettings.brush.size = Math.min(200, this.store.toolSettings.brush.size + 4);
+          this.renderOptions();
+          break;
+        default: break;
       }
-      else if (meta && e.shiftKey && e.key.toLowerCase() === 'i') {
-        e.preventDefault();
-        const r = this.store.invertSelection();
-        this.toast(r.ok ? (r.inverted ? 'selectionInverted' : 'selectionRestored') : (r.reason || 'noSelection'));
-      } else if (meta && e.key.toLowerCase() === 'j') {
-        e.preventDefault();
-        const r = this.store.selectionToLayer();
-        this.toast(r.ok ? 'selectionToLayerDone' : (r.reason || 'noSelection'));
-      } else if (e.shiftKey && !meta && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        const r = this.store.fillSelection({ feather: this.store.fillFeather || 0 });
-        this.toast(r.ok ? 'filledSelection' : (r.reason || 'noSelection'));
-      }
-      else if (e.key === '[') { this.store.toolSettings.brush.size = Math.max(1, this.store.toolSettings.brush.size - 4); this.renderOptions(); }
-      else if (e.key === ']') { this.store.toolSettings.brush.size = Math.min(200, this.store.toolSettings.brush.size + 4); this.renderOptions(); }
     });
     window.addEventListener('beforeunload', () => { this.store.autosave.flush(); });
   }

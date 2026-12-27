@@ -1,57 +1,93 @@
-// Keyboard shortcuts — only the keys the app actually listens for. If a shortcut
-// is added or removed in app-ui.js, it has to change here too (e2e55 checks the
-// list against real behaviour for the main ones).
+// Keyboard shortcuts — the list and the editor. Every row shows the binding the
+// app actually listens for, and «عدّل» lets the user press a new combination;
+// overrides are saved locally (core/shortcuts.js) and reset per row or all at once.
 import { t, getLang } from '../../core/i18n.js';
-
-const MOD = 'Ctrl';
+import { ACTIONS, loadBindings, saveBinding, resetBinding, resetAllBindings, specFromEvent, specLabel, isCustom } from '../../core/shortcuts.js';
 
 export function shortcutsSheet() {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
   const groups = [
-    {
-      title: L('الملف', 'File'),
-      rows: [
-        [`${MOD} + S`, L('حفظ المشروع', 'Save the project')],
-        [`${MOD} + K`, L('كل الأوامر (Command Palette)', 'All commands (command palette)')]
-      ]
-    },
-    {
-      title: L('التراجع والتعديل', 'Undo and editing'),
-      rows: [
-        [`${MOD} + Z`, L('تراجع', 'Undo')],
-        [`${MOD} + Y`, L('إعادة', 'Redo')],
-        [`${MOD} + C`, L('نسخ التحديد', 'Copy the selection')],
-        [`${MOD} + X`, L('قص التحديد', 'Cut the selection')],
-        [`${MOD} + V`, L('لصق', 'Paste')]
-      ]
-    },
-    {
-      title: L('التحديد والطبقات', 'Selection and layers'),
-      rows: [
-        [`${MOD} + Shift + I`, L('عكس التحديد', 'Invert the selection')],
-        [`${MOD} + J`, L('التحديد لطبقة جديدة', 'Selection to a new layer')],
-        [`Shift + F`, L('تعبئة التحديد', 'Fill the selection')]
-      ]
-    },
-    {
-      title: L('الفرشاة', 'Brush'),
-      rows: [
-        ['[', L('تصغير الفرشاة', 'Smaller brush')],
-        [']', L('تكبير الفرشاة', 'Bigger brush')]
-      ]
-    }
+    { title: L('الملف', 'File'), ids: ['save', 'palette'] },
+    { title: L('التراجع والتعديل', 'Undo and editing'), ids: ['undo', 'redo', 'copy', 'cut', 'paste'] },
+    { title: L('التحديد والطبقات', 'Selection and layers'), ids: ['invert', 'selectionToLayer', 'fill'] },
+    { title: L('الفرشاة', 'Brush'), ids: ['brushSmaller', 'brushBigger'] }
   ];
+  const nameOf = (a) => (ar ? a.ar : a.en);
+  const rowHtml = (a, bindings) => `
+    <li data-row="${a.id}">
+      <span>${nameOf(a)}</span>
+      <span class="kb-cell">
+        <span class="kbd" data-kbd="${a.id}">${specLabel(bindings[a.id])}</span>
+        <button class="kb-btn" data-edit="${a.id}">${L('عدّل', 'Change')}</button>
+        <button class="kb-btn kb-reset" data-reset="${a.id}" ${isCustom(a.id) ? '' : 'hidden'}>${L('افتراضي', 'Default')}</button>
+      </span>
+    </li>`;
+  const bindings = loadBindings();
   const html = `
     <div class="group">
-      <p class="small-note">${t('shortcutsHint')}</p>
+      <p class="small-note">${t('shortcutsHint')} ${L('اضغط «عدّل» وبعدها اضغط الاختصار الجديد — Esc بيلغي.', 'Press "Change", then press the new combination — Esc cancels.')}</p>
     </div>
     ${groups.map((g) => `
       <div class="group">
         <h3>${g.title}</h3>
         <ul class="list-plain">
-          ${g.rows.map(([key, what]) => `<li><span>${what}</span><span class="kbd">${key}</span></li>`).join('')}
+          ${g.ids.map((id) => ACTIONS.find((a) => a.id === id)).filter(Boolean).map((a) => rowHtml(a, bindings)).join('')}
         </ul>
-      </div>`).join('')}`;
-  return { title: t('shortcuts'), html, bind: () => {} };
+      </div>`).join('')}
+    <div class="group">
+      <button class="dock-btn" id="kb-reset-all">${L('رجّع كل الاختصارات للافتراضي', 'Reset every shortcut to default')}</button>
+    </div>`;
+
+  const bind = (root) => {
+    const host = root || document;
+    let capturing = null;
+    const repaint = (id) => {
+      const b = loadBindings();
+      const kbd = host.querySelector(`[data-kbd="${id}"]`);
+      if (kbd) kbd.textContent = specLabel(b[id]);
+      const reset = host.querySelector(`[data-reset="${id}"]`);
+      if (reset) reset.hidden = !isCustom(id);
+    };
+    const stopCapture = () => {
+      if (capturing) {
+        const el = host.querySelector(`[data-kbd="${capturing}"]`);
+        if (el) el.classList.remove('capturing');
+      }
+      capturing = null;
+    };
+    const onKey = (e) => {
+      if (!capturing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') { stopCapture(); return; }
+      const spec = specFromEvent(e);
+      if (!spec) return;
+      saveBinding(capturing, spec);
+      repaint(capturing);
+      stopCapture();
+    };
+    if (window.__kbCaptureCleanup) window.__kbCaptureCleanup();
+    window.addEventListener('keydown', onKey, true);
+    window.__kbCaptureCleanup = () => window.removeEventListener('keydown', onKey, true);
+    host.querySelectorAll('[data-edit]').forEach((btn) => btn.addEventListener('click', () => {
+      const id = btn.dataset.edit;
+      if (capturing === id) { stopCapture(); return; }
+      stopCapture();
+      capturing = id;
+      const kbd = host.querySelector(`[data-kbd="${id}"]`);
+      if (kbd) { kbd.classList.add('capturing'); kbd.textContent = L('اضغط الاختصار…', 'Press keys…'); }
+    }));
+    host.querySelectorAll('[data-reset]').forEach((btn) => btn.addEventListener('click', () => {
+      resetBinding(btn.dataset.reset);
+      repaint(btn.dataset.reset);
+    }));
+    const all = host.querySelector('#kb-reset-all');
+    if (all) all.addEventListener('click', () => {
+      resetAllBindings();
+      ACTIONS.forEach((a) => repaint(a.id));
+    });
+  };
+
+  return { title: t('shortcuts'), html, bind };
 }

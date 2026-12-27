@@ -731,3 +731,11 @@ body{background:var(--bg);color:var(--txt)}
 .cp-group{font-size:10.5px;color:var(--muted)}
 .cp-empty{padding:16px;color:var(--muted);font-size:12.5px;text-align:center}
 .cp-foot{border-top:1px solid var(--line);padding:8px 12px;font-size:10.5px;color:var(--muted)}
+
+/* keyboard shortcuts editor */
+.kb-cell{display:inline-flex;align-items:center;gap:6px}
+.kb-btn{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-family:inherit;font-size:10.5px;padding:3px 8px;cursor:pointer}
+.kb-btn:hover{border-color:#a78bfa}
+.kb-reset{color:var(--muted)}
+.kbd.capturing{border-color:#a78bfa;color:#e9e3ff;animation:kbPulse 1s ease-in-out infinite}
+@keyframes kbPulse{0%,100%{background:rgba(139,92,246,.1)}50%{background:rgba(139,92,246,.35)}}

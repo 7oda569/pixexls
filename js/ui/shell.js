@@ -10,6 +10,7 @@ import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } 
 import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
+import { matchAction } from '../core/shortcuts.js';
 
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
@@ -34,8 +35,7 @@ export class Shell {
     this.paletteEl = null;
     // Ctrl/Cmd + K opens the command palette from anywhere in the app.
     window.addEventListener('keydown', (e) => {
-      const meta = e.ctrlKey || e.metaKey;
-      if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openPalette(); }
+      if (matchAction(e) === 'palette') { e.preventDefault(); this.openPalette(); }
     });
     this.bus = bus;
     this.ui = ui;
