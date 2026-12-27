@@ -127,6 +127,7 @@ export class Shell {
       deleteLayer: () => { if (store.doc.activeLayerId) store.deleteLayer(store.doc.activeLayerId); },
       selectAll: () => store.selectAll(),
       deselect: () => store.deselect(),
+      invertSelection: () => { const r = store.invertSelection(); ui.toast(r.ok ? (r.inverted ? 'selectionInverted' : 'selectionRestored') : (r.reason || 'noSelection')); },
       fillSelection: () => { const r = store.fillSelection({ feather: store.fillFeather || 0 }); ui.toast(r.ok ? 'filledSelection' : (r.reason || 'noSelection')); },
       selectionToLayer: () => { const r = store.selectionToLayer(); ui.toast(r.ok ? 'selectionToLayerDone' : (r.reason || 'noSelection')); },
       featherMore: () => { store.fillFeather = Math.min(60, (store.fillFeather || 0) + 4); ui.toast(`feather: ${store.fillFeather}px`, true); },
@@ -227,7 +228,7 @@ export class Shell {
         { label: L('حواف أنعم (+4)', 'Soften edges (+4)'), run: A.featherMore },
         { label: L('حواف أحد (+4)', 'Sharpen edges (−4)'), run: A.featherLess },
         { sep: true },
-        { label: L('عكس التحديد', 'Invert selection'), soon: true }
+        { label: L('عكس التحديد', 'Invert selection'), run: A.invertSelection, key: 'Ctrl Shift I' }
       ] },
       { id: 'filter', label: L('فلتر', 'Filter'), items: [
         { label: L('كل الفلاتر', 'All filters'), run: A.openFilters },

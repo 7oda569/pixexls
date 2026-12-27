@@ -292,7 +292,11 @@ export class AppUI {
         const r = this.store.pasteClipboard();
         this.toast(r.ok ? 'pasted' : (r.reason || 'emptyClipboard'));
       }
-      else if (meta && e.key.toLowerCase() === 'j') {
+      else if (meta && e.shiftKey && e.key.toLowerCase() === 'i') {
+        e.preventDefault();
+        const r = this.store.invertSelection();
+        this.toast(r.ok ? (r.inverted ? 'selectionInverted' : 'selectionRestored') : (r.reason || 'noSelection'));
+      } else if (meta && e.key.toLowerCase() === 'j') {
         e.preventDefault();
         const r = this.store.selectionToLayer();
         this.toast(r.ok ? 'selectionToLayerDone' : (r.reason || 'noSelection'));

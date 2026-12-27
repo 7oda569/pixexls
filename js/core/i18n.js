@@ -254,3 +254,6 @@ Object.assign(dict.en, {
 
 Object.assign(dict.ar, { filledSelection: 'اتعبّى التحديد', selectionToLayerDone: 'التحديد بقى طبقة جديدة' });
 Object.assign(dict.en, { filledSelection: 'Selection filled', selectionToLayerDone: 'Selection moved to a new layer' });
+
+Object.assign(dict.ar, { selectionInverted: 'التحديد اتعكس', selectionRestored: 'التحديد رجع زي الأول' });
+Object.assign(dict.en, { selectionInverted: 'Selection inverted', selectionRestored: 'Selection restored' });

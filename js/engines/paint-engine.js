@@ -194,13 +194,14 @@ export function replayOps(layer, { selectionPath = null } = {}) {
       const pts = op.points || [];
       if (pts.length >= 3) {
         const region = new Path2D();
+        if (op.inverted && op.canvasW) region.rect(0, 0, op.canvasW, op.canvasH);
         region.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i += 1) region.lineTo(pts[i].x, pts[i].y);
         region.closePath();
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
         ctx.fillStyle = '#000000';
-        ctx.fill(region);
+        ctx.fill(region, op.inverted ? 'evenodd' : 'nonzero');
         ctx.restore();
       }
       continue;
@@ -209,13 +210,14 @@ export function replayOps(layer, { selectionPath = null } = {}) {
       const pts = op.points || [];
       if (pts.length >= 3) {
         const region = new Path2D();
+        if (op.inverted && op.canvasW) region.rect(0, 0, op.canvasW, op.canvasH);
         region.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i += 1) region.lineTo(pts[i].x, pts[i].y);
         region.closePath();
         const tmp = makeCanvas(canvas.width, canvas.height);
         const tctx = tmp.getContext('2d');
         tctx.fillStyle = op.color || '#ffffff';
-        tctx.fill(region);
+        tctx.fill(region, op.inverted ? 'evenodd' : 'nonzero');
         ctx.save();
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity ?? 1));

@@ -933,6 +933,19 @@ export class Store {
     this.bus.emit('select:combine', this.selectCombine);
   }
 
+  // Invert the current selection (everything outside it becomes selected).
+  invertSelection() {
+    const sel = this.selection;
+    if (!sel.active) return { ok: false, reason: 'noSelection' };
+    sel.inverted = !sel.inverted;
+    sel.docW = this.doc.width;
+    sel.docH = this.doc.height;
+    sel.rev += 1;
+    this.bus.emit('selection:changed');
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, inverted: sel.inverted };
+  }
+
   // ---------- clipboard: copy / cut / paste inside the selection ----------
   // Points of the current selection in DOC space (rect, lasso or path selection).
   selectionPoints() {
@@ -953,10 +966,12 @@ export class Store {
     if (!layer) return { ok: false, reason: 'noLayer' };
     const pts = this.selectionPoints();
     if (!pts) return { ok: false, reason: 'noSelection' };
+    const inverted = !!this.selection.inverted;
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-    const bx = Math.min(...xs), by = Math.min(...ys);
-    const w = Math.max(2, Math.round(Math.max(...xs) - bx));
-    const h = Math.max(2, Math.round(Math.max(...ys) - by));
+    const bx = inverted ? 0 : Math.min(...xs);
+    const by = inverted ? 0 : Math.min(...ys);
+    const w = inverted ? this.doc.width : Math.max(2, Math.round(Math.max(...xs) - bx));
+    const h = inverted ? this.doc.height : Math.max(2, Math.round(Math.max(...ys) - by));
     const src = layerBitmap(layer);
     if (!src) return { ok: false, reason: 'noPixels' };
     const out = makeCanvas(w, h);
@@ -966,7 +981,14 @@ export class Store {
     for (let i = 1; i < pts.length; i += 1) region.lineTo(pts[i].x - bx, pts[i].y - by);
     region.closePath();
     ctx.save();
-    ctx.clip(region);
+    if (this.selection.inverted) {
+      const outer = new Path2D();
+      outer.rect(-bx, -by, this.doc.width, this.doc.height);
+      outer.addPath(region);
+      ctx.clip(outer, 'evenodd');
+    } else {
+      ctx.clip(region);
+    }
     // layer bitmaps are layer-local; shift them so the selection lands at 0,0
     ctx.drawImage(src, Math.round(layer.x - bx), Math.round(layer.y - by));
     ctx.restore();
@@ -986,6 +1008,9 @@ export class Store {
       type: 'fill-region',
       points: pts.map((p) => ({ x: p.x - layer.x, y: p.y - layer.y })),
       color: paint,
+      inverted: !!this.selection.inverted,
+      canvasW: layer.w,
+      canvasH: layer.h,
       feather: Math.max(0, Math.min(60, Number(feather) || 0)),
       opacity: Math.max(0, Math.min(1, Number(opacity) || 1))
     });
@@ -1023,7 +1048,7 @@ export class Store {
     if (!copied.ok) return copied;
     const pts = this.selectionPoints().map((p) => ({ x: p.x - layer.x, y: p.y - layer.y }));
     layer.ops = layer.ops || [];
-    layer.ops.push({ type: 'erase-region', points: pts });
+    layer.ops.push({ type: 'erase-region', points: pts, inverted: !!this.selection.inverted, canvasW: layer.w, canvasH: layer.h });
     replayOps(layer);
     this.commit('cut-selection', { coalesce: false });
     return { ok: true, w: copied.w, h: copied.h };

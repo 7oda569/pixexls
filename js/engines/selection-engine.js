@@ -7,6 +7,7 @@ export class SelectionEngine {
     this.start = null;
     this.points = [];
     this.bounds = null;
+    this.inverted = false;
     this.rev = 0;
   }
 
@@ -83,6 +84,7 @@ export class SelectionEngine {
 
   clear() {
     this.bounds = null;
+    this.inverted = false;
     this.active = false;
     this.mode = null;
     this.path = null;
@@ -95,6 +97,12 @@ export class SelectionEngine {
   drawOverlay(ctx, zoom) {
     if (!this.active && !this.points.length) return;
     ctx.save();
+    if (this.inverted && this.docW) {
+      ctx.setLineDash([6 / zoom, 4 / zoom]);
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 1 / Math.max(0.2, zoom);
+      ctx.strokeRect(0, 0, this.docW, this.docH);
+    }
     ctx.lineWidth = 1 / Math.max(0.2, zoom);
     ctx.setLineDash([6 / zoom, 4 / zoom]);
     ctx.strokeStyle = 'rgba(255,255,255,.95)';
