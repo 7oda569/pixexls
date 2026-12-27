@@ -18,6 +18,7 @@ import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap, drawLayer } from '../engines/render-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
+import { transformDocument, resizeDocument } from '../engines/transform-doc-engine.js';
 import { defaultEffects } from '../engines/effects-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
 import { buildFromTemplate } from '../engines/templates.js';
@@ -43,6 +44,7 @@ export class Store {
       clone: { mode: 'clone', size: 90, hardness: 0.6, opacity: 1, srcX: null, srcY: null }
     };
     this.clonePickSource = false;
+    this.resizeScaleContent = true;
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
     this.maskEditing = false;
     this.selectCombine = 'new';
@@ -324,6 +326,35 @@ export class Store {
   // ---------- layer merging ----------
   // Merge a layer into the one below it: both are rendered, then the lower layer
   // keeps a single image op with the result.
+  // ---------- document transforms ----------
+  resizeCanvas(width, height, { scaleContent = false } = {}) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const res = resizeDocument(this.doc, width, height, { scaleContent });
+    if (!res.changed) return { ok: false, reason: 'sameSize' };
+    this.deselect();
+    this.commit('doc-resize', { coalesce: false });
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true, width: this.doc.width, height: this.doc.height };
+  }
+
+  rotateCanvas(dir = 'cw') {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const res = transformDocument(this.doc, dir === 'ccw' ? 'rot-ccw' : 'rot-cw');
+    this.deselect();
+    this.commit('doc-rotate', { coalesce: false });
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true, width: this.doc.width, height: this.doc.height, droppedMasks: res.droppedMasks };
+  }
+
+  flipCanvas(axis = 'h') {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    transformDocument(this.doc, axis === 'v' ? 'flip-v' : 'flip-h');
+    this.deselect();
+    this.commit('doc-flip', { coalesce: false });
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true };
+  }
+
   // ---------- layer effects ----------
   setLayerEffect(layerId, kind, patch = {}) {
     const layer = findLayer(this.doc, layerId);

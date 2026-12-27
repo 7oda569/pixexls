@@ -34,6 +34,24 @@ export function docSheet(store, handlers) {
       </div>
     </div>
     <div class="group">
+      <h3>${t('canvasTransform')}</h3>
+      <div class="row wrap">
+        <div class="field" style="min-width:100px"><span class="lbl">${t('width')}</span>
+          <input type="number" class="num" id="doc-w" value="${doc.width}" min="16" max="5000"></div>
+        <div class="field" style="min-width:100px"><span class="lbl">${t('height')}</span>
+          <input type="number" class="num" id="doc-h" value="${doc.height}" min="16" max="5000"></div>
+        <button class="chip ${store.resizeScaleContent ? 'on' : ''}" id="doc-scale-toggle">${t('scaleContent')}</button>
+        <button class="btn" id="doc-resize">${t('applyResize')}</button>
+      </div>
+      <div class="row wrap">
+        <button class="chip" id="doc-rot-cw">${t('rotateCw')}</button>
+        <button class="chip" id="doc-rot-ccw">${t('rotateCcw')}</button>
+        <button class="chip" id="doc-flip-h">${t('flipH')}</button>
+        <button class="chip" id="doc-flip-v">${t('flipV')}</button>
+      </div>
+      <p class="small-note">${t('canvasTransformHint')}</p>
+    </div>
+    <div class="group">
       <h3>${t('projects')}</h3>
       <div class="row wrap">
         <button class="btn primary" id="doc-save">${t('save')}</button>
@@ -64,6 +82,32 @@ export function docSheet(store, handlers) {
     root.querySelector('#doc-export-psd').addEventListener('click', () => handlers.exportAs('psd'));
     root.querySelector('#doc-export-svg').addEventListener('click', () => handlers.exportAs('svg'));
     root.querySelector('#doc-export-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
+    const applyResize = () => {
+      const w = Number(root.querySelector('#doc-w').value);
+      const h = Number(root.querySelector('#doc-h').value);
+      const res = store.resizeCanvas(w, h, { scaleContent: store.resizeScaleContent });
+      store.bus.emit('toast', res.ok ? 'canvasResized' : (res.reason || 'noDoc'));
+      handlers.refresh();
+    };
+    root.querySelector('#doc-scale-toggle').addEventListener('click', (e) => {
+      store.resizeScaleContent = !store.resizeScaleContent;
+      e.currentTarget.classList.toggle('on', store.resizeScaleContent);
+    });
+    root.querySelector('#doc-resize').addEventListener('click', applyResize);
+    root.querySelector('#doc-rot-cw').addEventListener('click', () => {
+      const res = store.rotateCanvas('cw');
+      store.bus.emit('toast', res.ok ? 'canvasRotated' : (res.reason || 'noDoc'));
+      if (res.droppedMasks) store.bus.emit('toast', 'masksDropped');
+      handlers.refresh();
+    });
+    root.querySelector('#doc-rot-ccw').addEventListener('click', () => {
+      const res = store.rotateCanvas('ccw');
+      store.bus.emit('toast', res.ok ? 'canvasRotated' : (res.reason || 'noDoc'));
+      if (res.droppedMasks) store.bus.emit('toast', 'masksDropped');
+      handlers.refresh();
+    });
+    root.querySelector('#doc-flip-h').addEventListener('click', () => { store.flipCanvas('h'); handlers.refresh(); });
+    root.querySelector('#doc-flip-v').addEventListener('click', () => { store.flipCanvas('v'); handlers.refresh(); });
     root.querySelector('#doc-save').addEventListener('click', () => handlers.saveNow());
     root.querySelector('#doc-new').addEventListener('click', () => handlers.newDocument());
     root.querySelector('#doc-duplicate').addEventListener('click', () => handlers.duplicateDocument());

@@ -324,7 +324,8 @@ export class AppUI {
       saveNow: () => this.saveNow(),
       newDocument: () => this.openNewDocModal(),
       duplicateDocument: () => { this.store.duplicateCurrent(); this.toast('projectSaved'); },
-      openProject: (id) => this.openProject(id)
+      openProject: (id) => this.openProject(id),
+      refresh: () => { this.updateZoomLabel(); if (this.currentSheet) this.openSheet(this.currentSheet.kind, this.currentSheet.opts); }
     };
     switch (kind) {
       case 'layers': return layersSheet(this.store);
