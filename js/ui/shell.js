@@ -5,6 +5,7 @@
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { layersSheet } from './sheets/layers-sheet.js';
 import { esc } from './ui-kit.js';
+import { renderDocument } from '../engines/render-engine.js';
 
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
@@ -326,9 +327,108 @@ export class Shell {
     if (!host) return;
     // on phones the layers live in a sheet, so the dock stays empty (no duplicate ids)
     if (!this.isDesktop() || !this.store.doc) { host.innerHTML = ''; return; }
+    if (this.docked.side === 'channels') { this.renderChannels(host); return; }
     const sheet = layersSheet(this.store, { compact: true });
     host.innerHTML = `<div class="dock-block">${sheet.html}</div>`;
     try { sheet.bind(host, () => this.renderSide()); } catch (err) { console.warn('[dock] layers bind', err); }
+  }
+
+
+  // ---------- channels (real RGB isolation) ----------
+  channelFilterSvg() {
+    let svg = document.getElementById('px-chan-filter');
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.id = 'px-chan-filter';
+      svg.setAttribute('width', '0');
+      svg.setAttribute('height', '0');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      svg.innerHTML = '<filter id="pxchan" color-interpolation-filters="sRGB">'
+        + '<feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>';
+      document.body.appendChild(svg);
+    }
+    return svg;
+  }
+
+  // hidden channels = a Set of 'r' | 'g' | 'b'
+  applyChannelFilter() {
+    const view = document.getElementById('view');
+    if (!view) return;
+    const hidden = this.hiddenChannels || new Set();
+    if (!hidden.size) { view.style.filter = ''; return; }
+    this.channelFilterSvg();
+    const m = (c) => (hidden.has(c) ? 0 : 1);
+    const values = `${m('r')} 0 0 0 0  0 ${m('g')} 0 0 0  0 0 ${m('b')} 0 0  0 0 0 1 0`;
+    const node = document.querySelector('#pxchan feColorMatrix');
+    if (node) node.setAttribute('values', values);
+    view.style.filter = 'url(#pxchan)';
+  }
+
+  toggleChannel(ch) {
+    if (!this.hiddenChannels) this.hiddenChannels = new Set();
+    if (this.hiddenChannels.has(ch)) this.hiddenChannels.delete(ch); else this.hiddenChannels.add(ch);
+    this.applyChannelFilter();
+    this.renderSide();
+  }
+
+  renderChannels(host) {
+    const doc = this.store.doc;
+    if (!this.hiddenChannels) this.hiddenChannels = new Set();
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const rows = [
+      ['rgb', L('مركّب', 'RGB'), '#c4b5fd'],
+      ['r', L('أحمر', 'Red'), '#ef4444'],
+      ['g', L('أخضر', 'Green'), '#22c55e'],
+      ['b', L('أزرق', 'Blue'), '#3b82f6']
+    ];
+    host.innerHTML = `<div class="dock-block ch-block">
+      <div class="ch-list">${rows.map(([id, label, col]) => `
+        <div class="ch-row${this.hiddenChannels.has(id) ? ' off' : ''}" data-chrow="${id}">
+          <button class="ch-eye" data-cheye="${id}" title="${L('إظهار/إخفاء القناة', 'Show/hide channel')}">
+            ${this.hiddenChannels.has(id)
+              ? '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.2 3.6"/><path d="M6.3 8.1A17.6 17.6 0 0 0 3 12s4 6 9 6a9.6 9.6 0 0 0 3.4-.6"/></svg>'
+              : '<svg viewBox="0 0 24 24"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg>'}
+          </button>
+          <canvas class="ch-thumb" data-chthumb="${id}" width="34" height="34"></canvas>
+          <span class="ch-name" style="color:${col}">${label}</span>
+          <span class="ch-val">${id === 'rgb' ? '3/3' : (this.hiddenChannels.has(id) ? L('مخفي', 'off') : L('ظاهر', 'on'))}</span>
+        </div>`).join('')}</div>
+      <p class="small-note">${L('قنوات الصورة الحقيقية للكانفس — إخفاء قناة بيغيّر اللي بتشوفه فعلًا.', 'Real canvas channels — hiding one changes what you actually see.')}</p>
+    </div>`;
+    this.drawChannelThumbs(host, doc);
+    host.querySelectorAll('[data-cheye]').forEach((b) => {
+      b.addEventListener('click', () => this.toggleChannel(b.dataset.cheye));
+    });
+    this.applyChannelFilter();
+  }
+
+  drawChannelThumbs(host, doc) {
+    if (!doc) return;
+    const src = document.createElement('canvas');
+    const w = 68, h = Math.max(1, Math.round((doc.height / doc.width) * w));
+    src.width = w; src.height = h;
+    const sctx = src.getContext('2d');
+    renderDocument(doc, sctx, { scale: Math.min(w / doc.width, h / doc.height) });
+    let data = null;
+    try { data = sctx.getImageData(0, 0, src.width, src.height); } catch (err) { data = null; }
+    host.querySelectorAll('[data-chthumb]').forEach((cv) => {
+      const ch = cv.dataset.chthumb;
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(src, 0, 0, cv.width, cv.height);
+      if (!data || ch === 'rgb') return;
+      const img = ctx.getImageData(0, 0, cv.width, cv.height);
+      const d = img.data;
+      const keep = ch === 'r' ? 0 : ch === 'g' ? 1 : 2;
+      for (let i = 0; i < d.length; i += 4) {
+        if (keep !== 0) d[i] = 0;
+        if (keep !== 1) d[i + 1] = 0;
+        if (keep !== 2) d[i + 2] = 0;
+      }
+      ctx.putImageData(img, 0, 0);
+    });
   }
 
   // ---------- bottom panel ----------
