@@ -1,0 +1,35 @@
+# STATUS — حالة كل ميزة (المرحلة ١)
+
+الحالات: Not Started · In Progress · Implemented · Tested · Verified
+
+| الميزة | الحالة | الاختبار |
+|---|---|---|
+| مستند جديد + مقاسات جاهزة/مخصص + خلفية | Verified | e2e: new document preset 1080×1920 |
+| طبقات: إضافة/حذف/نسخ/ترتيب بالسحب | Verified | e2e2: drag reorder, panel list |
+| إخفاء/قفل/شفافية/١٢ بلند مود | Verified | e2e: visibility toggle |
+| تراجع وإعادة (٦٠ خطوة) | Verified | e2e: undo/redo stroke |
+| فرشاة (حجم/صلابة/شفافية/لون) | Verified | e2e: brush stroke op |
+| ممحاة | Verified | e2e2: paint=255 → erase=0 |
+| تحديد مستطيل + حر + تحديد الكل + قص الرسم | Verified | e2e: clipped stroke · e2e2: lasso path |
+| نص عربي RTL + خطوط عربية + محاذاة/اتجاه | Verified | e2e: Arabic layer · e2e2: 29,475 glyph px |
+| أشكال: مستطيل/دايرة/خط | Verified | e2e: shape layer 352×235 |
+| قطارة | Verified | e2e: picks #ff0000 painted pixel |
+| تحريك/تحجيم/تدوير الطبقة | Verified | e2e: rotation=30° |
+| سطوع/تباين/تشبع/Hue | Verified | e2e: contrast=40 |
+| Levels | Verified | e2e2: rendered pixels changed |
+| Curves (منحنى تفاعلي) | Verified | e2e2: control point added, pixels changed |
+| استيراد PNG/JPG/WEBP | Verified | e2e2: 240×160 image layer |
+| تصدير PNG | Verified | e2e: 64KB blob |
+| تصدير JPG بجودة | Verified | e2e: 18KB blob |
+| حفظ IndexedDB + حفظ تلقائي + استرجاع | Verified | e2e: reload restores · e2e2: autosave record |
+| عربي/إنجليزي + RTL | Verified | e2e: dir flips to ltr |
+| تكبير/تصغير/ملاءمة العرض | Verified | e2e: 0.34 → 0.43 |
+| واجهة موبايل بدون تجاوز أفقي | Verified | e2e2: scrollWidth 390 = clientWidth 390 |
+| PSD / SVG / PDF export | Not Started | — |
+| إزالة الخلفية · الأقنعة · Smart Objects | Not Started | — |
+| فيديو/أنيميشن/3D | Not Started | — |
+| وكلاء ذكاء اصطناعي | Not Started | — |
+| حسابات/سحابة/تعاون | Not Started | — |
+| إضافات/متاجر | Not Started | — |
+
+**النتيجة:** ٣٤ فحص End-to-End ناجح من ٣٤ (Chrome، مقاس ٣٩٠×٨٤٤).
