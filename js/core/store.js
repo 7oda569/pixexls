@@ -19,6 +19,7 @@ import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap, drawLayer } from '../engines/render-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
 import { transformDocument, resizeDocument } from '../engines/transform-doc-engine.js';
+import { findLook } from '../engines/looks.js';
 import { defaultEffects } from '../engines/effects-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
 import { buildFromTemplate } from '../engines/templates.js';
@@ -168,6 +169,27 @@ export class Store {
   }
 
   // ---------- multi-layer selection ----------
+  // ---------- looks (one-tap colour grades) ----------
+  applyLook(id) {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const look = findLook(id);
+    if (!look) return { ok: false, reason: 'unknownLook' };
+    layer.adjust = { ...EMPTY_ADJUST, ...(layer.adjust || {}), ...look.adjust };
+    layer.filters = { ...defaultFilters(), ...(layer.filters || {}), ...look.filters };
+    this.commit('look', { coalesce: false });
+    return { ok: true, id };
+  }
+
+  clearLook() {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    layer.adjust = { ...EMPTY_ADJUST };
+    layer.filters = defaultFilters();
+    this.commit('look-reset', { coalesce: false });
+    return { ok: true };
+  }
+
   // ---------- layer list filter ----------
   setLayersFilter(patch = {}) {
     this.layersFilter = { ...this.layersFilter, ...patch };

@@ -1,12 +1,21 @@
 // Filters panel — blur, sharpen, glow, grain, vignette, applied to the active layer.
-import { t } from '../../core/i18n.js';
+import { t, getLang } from '../../core/i18n.js';
 import { slider, bindSlider } from '../ui-kit.js';
+import { LOOKS } from '../../engines/looks.js';
 
 export function filtersSheet(store) {
   const layer = store.active;
   if (!layer) return { title: t('filters'), html: `<p class="small-note">${t('noLayer')}</p>`, bind: () => {} };
   const f = layer.filters || {};
   const html = `
+    <div class="group">
+      <h3>${t('looks')}</h3>
+      <div class="row wrap">
+        ${LOOKS.map((look) => `<button class="chip" data-look="${look.id}">${getLang() === 'ar' ? look.ar : look.en}</button>`).join('')}
+        <button class="chip" id="look-clear">${t('clearLook')}</button>
+      </div>
+      <p class="small-note">${t('looksHint')}</p>
+    </div>
     <div class="group">
       ${slider({ id: 'fl-blur', label: t('blur'), value: Math.round(f.blur || 0), min: 0, max: 100 })}
       ${slider({ id: 'fl-sharpen', label: t('sharpen'), value: Math.round(f.sharpen || 0), min: 0, max: 100 })}
@@ -45,6 +54,19 @@ export function filtersSheet(store) {
     const to = root.querySelector('#fl-grad-to');
     from.addEventListener('input', () => store.setFilters({ gradFrom: from.value }));
     to.addEventListener('input', () => store.setFilters({ gradTo: to.value }));
+    root.querySelectorAll('[data-look]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = store.applyLook(btn.dataset.look);
+        store.bus.emit('toast', res.ok ? 'lookApplied' : (res.reason || 'noLayer'));
+        root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));
+      });
+    });
+    const clearLook = root.querySelector('#look-clear');
+    if (clearLook) clearLook.addEventListener('click', () => {
+      store.clearLook();
+      store.bus.emit('toast', 'lookCleared');
+      root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));
+    });
     root.querySelector('#fl-reset').addEventListener('click', () => {
       store.resetFilters();
       root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));

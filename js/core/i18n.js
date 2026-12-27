@@ -215,3 +215,6 @@ Object.assign(dict.en, { showGrid: 'Grid', snapToGrid: 'Snap to grid', gridSize:
 
 Object.assign(dict.ar, { searchLayers: 'دوّر على طبقة بالاسم…', allLayers: 'الكل', hiddenLayers: 'مخفية', lockedLayers: 'مقفولة', textLayers: 'نصوص', shapeLayers: 'أشكال', imageLayers: 'صور', smartLayers: 'Smart', showingLayers: 'ظاهر', noMatchingLayers: 'مفيش طبقات مطابقة للفلتر' });
 Object.assign(dict.en, { searchLayers: 'Search layers by name…', allLayers: 'All', hiddenLayers: 'Hidden', lockedLayers: 'Locked', textLayers: 'Text', shapeLayers: 'Shapes', imageLayers: 'Images', smartLayers: 'Smart', showingLayers: 'Showing', noMatchingLayers: 'No layers match this filter' });
+
+Object.assign(dict.ar, { looks: 'لوكات جاهزة', clearLook: 'إلغاء اللوك', looksHint: 'كل لوك بيضبط التعديلات والفلاتر مع بعض في ضغطة — وكلها غير مدمّرة، فتقدر تشيلها في أي وقت.', lookApplied: 'اللوك اتطبق', lookCleared: 'اللوك اتشال' });
+Object.assign(dict.en, { looks: 'Looks', clearLook: 'Clear look', looksHint: 'Each look sets the adjustments and filters together in one tap, all non-destructive, so you can remove it any time.', lookApplied: 'Look applied', lookCleared: 'Look cleared' });
