@@ -197,6 +197,7 @@ VERIFIED = {
     35: ("تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة", "engines/svg-writer.js", "e2e4: parse + render في Chrome"),
     36: ("تصدير PDF صفحة واحدة للطباعة", "engines/pdf-writer.js", "e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة"),
     217: ("Export Validation: فحص بنية الملفات الناتجة في الاختبارات", "tests/e2e4.mjs", "e2e4: PSD/PDF بنية سليمة"),
+    107: ("Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي", "engines/text-engine.js, ui/sheets/text-sheet.js", "e2e6: runs + بكسلات ملوّنة"),
     109: ("Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path", "engines/path-engine.js, ui/canvas-view.js", "e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path"),
 }
 
@@ -204,7 +205,6 @@ PARTIAL = {
     6: "محرر مسارات بالقلم موجود — ناقص عمليات Boolean ودمج المسارات",
     29: "سجل تعديلات ضمن جلسة التراجع — بدون سجل دائم",
 
-    107: "نصوص أساسية (خط/حجم/لون/محاذاة/اتجاه) — بدون تنسيق داخل السطر",
     109: "Vector Shape Engine مبسّط للأشكال الثلاثة",
     117: "Caching Architecture: كاش لكل طبقة (رسم + لون + نص)",
     122: "Crash Recovery: استرجاع آخر مشروع محفوظ بعد إغلاق المتصفح",

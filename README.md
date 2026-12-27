@@ -32,6 +32,9 @@
 - **أداة قلم**: اضغط تضيف نقطة، اسحب تحدد الانحناء، واضغط أول نقطة تقفل الشكل.
 - تحرير النقط والمقابض بأداة التحريك، والمسارات بتتصدّر SVG كـ`<path>` حقيقي.
 
+## المرحلة ٢د (النص داخل السطر)
+- علّم على جزء من النص وطبّق عليه **عريض/مائل/لون/حجم** — الباقي بيفضل زي ما هو.
+
 ## التشغيل محليًا
 الموقع ملفات ثابتة بدون build:
 ```bash
@@ -41,11 +44,11 @@ python3 -m http.server 8123
 ```
 
 ## الاختبارات
-٦٦ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
+٧٤ فحص End-to-End حقيقي في Chrome على مقاس موبايل ٣٩٠×٨٤٤ — كلها ناجحة:
 ```bash
 npm i puppeteer-core
 python3 -m http.server 8123 &
-node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs
+node tests/e2e.mjs && node tests/e2e2.mjs && node tests/e2e3.mjs && node tests/e2e4.mjs && node tests/e2e5.mjs && node tests/e2e6.mjs
 ```
 التفاصيل والصور في `TESTING.md` و`docs/STATUS.md`.
 

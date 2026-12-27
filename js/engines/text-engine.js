@@ -42,6 +42,105 @@ export function wrapLines(ctx, text, maxWidth) {
   return lines;
 }
 
+// ---------- rich text (per-range styling) ----------
+export function fontString(style, layer) {
+  const size = style.size || layer.size;
+  const family = fontStack(style.font || layer.font);
+  return `${style.italic ? 'italic ' : ''}${style.bold ? '700 ' : '400 '}${size}px ${family}`;
+}
+
+function runFor(runs, index, layer) {
+  const run = runs.find((r) => index >= r.start && index < r.end);
+  return {
+    bold: run?.bold ?? !!layer.bold,
+    italic: run?.italic ?? !!layer.italic,
+    color: run?.color || layer.color,
+    size: run?.size || layer.size,
+    font: run?.font || layer.font
+  };
+}
+
+function sameStyle(a, b) {
+  return a.bold === b.bold && a.italic === b.italic && a.color === b.color &&
+    a.size === b.size && a.font === b.font;
+}
+
+export function parseSegments(layer) {
+  const text = String(layer.text ?? '');
+  const runs = Array.isArray(layer.runs) ? layer.runs : [];
+  const segments = [];
+  let i = 0;
+  while (i < text.length) {
+    const style = runFor(runs, i, layer);
+    let j = i + 1;
+    while (j < text.length && sameStyle(style, runFor(runs, j, layer))) j += 1;
+    segments.push({ text: text.slice(i, j), ...style });
+    i = j;
+  }
+  return segments;
+}
+
+function tokenize(str) {
+  return str.match(/\s+|[^\s]+/g) || [];
+}
+
+export function layoutRich(layer) {
+  const canvas = makeCanvas(4, 4);
+  const ctx = canvas.getContext('2d');
+  const maxWidth = Math.max(20, layer.w - 8);
+  const lines = [];
+  let current = { segments: [], width: 0, height: 0 };
+  const pushLine = () => { lines.push(current); current = { segments: [], width: 0, height: 0 }; };
+  for (const seg of parseSegments(layer)) {
+    const parts = seg.text.split('\n');
+    parts.forEach((part, index) => {
+      if (index > 0) pushLine();
+      for (const token of tokenize(part)) {
+        ctx.font = fontString(seg, layer);
+        const width = ctx.measureText(token).width;
+        if (current.width + width > maxWidth && current.segments.length) pushLine();
+        current.segments.push({ text: token, width, style: seg });
+        current.width += width;
+        current.height = Math.max(current.height, seg.size * layer.lineHeight);
+      }
+    });
+  }
+  pushLine();
+  return { lines, maxWidth };
+}
+
+export function drawRichText(ctx, layer) {
+  const { lines } = layoutRich(layer);
+  const total = lines.reduce((sum, line) => sum + (line.height || layer.size * layer.lineHeight), 0);
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.direction = layer.direction === 'ltr' ? 'ltr' : 'rtl';
+  let y = (layer.h - total) / 2;
+  for (const line of lines) {
+    const height = line.height || layer.size * layer.lineHeight;
+    const cy = y + height / 2;
+    let x;
+    if (layer.align === 'left') x = 4;
+    else if (layer.align === 'right') x = layer.w - 4;
+    else x = (layer.w + line.width) / 2;
+    const order = layer.direction === 'ltr' ? line.segments : [...line.segments].reverse();
+    for (const seg of order) {
+      ctx.font = fontString(seg.style, layer);
+      ctx.fillStyle = seg.style.color;
+      if (layer.direction === 'ltr') {
+        ctx.fillText(seg.text, x, cy);
+        x += seg.width;
+      } else {
+        x -= seg.width;
+        ctx.fillText(seg.text, x, cy);
+      }
+    }
+    y += height;
+  }
+  ctx.restore();
+}
+
 export function layoutText(layer) {
   const canvas = makeCanvas(4, 4);
   const ctx = canvas.getContext('2d');
@@ -54,6 +153,7 @@ export function layoutText(layer) {
 }
 
 export function drawTextLayer(ctx, layer) {
+  if (Array.isArray(layer.runs) && layer.runs.length) { drawRichText(ctx, layer); return; }
   const { lines, lineH } = layoutText(layer);
   ctx.save();
   ctx.font = `${layer.size}px ${fontStack(layer.font)}`;
@@ -72,7 +172,8 @@ export function drawTextLayer(ctx, layer) {
 }
 
 export function renderTextLayer(layer) {
-  const key = JSON.stringify([layer.text, layer.font, layer.size, layer.color, layer.align, layer.direction, layer.lineHeight, layer.w, layer.h]);
+  const key = JSON.stringify([layer.text, layer.font, layer.size, layer.color, layer.align, layer.direction,
+    layer.lineHeight, layer.w, layer.h, layer.bold, layer.italic, layer.runs]);
   if (layer._textKey === key && layer._textCanvas) return layer._textCanvas;
   const canvas = makeCanvas(layer.w, layer.h);
   drawTextLayer(canvas.getContext('2d'), layer);

@@ -29,10 +29,44 @@ export function textSheet(store, layerId = null) {
         ${seg({ id: 'txt-dir', value: layer.direction, options: [{ value: 'rtl', label: 'RTL' }, { value: 'ltr', label: 'LTR' }] })}
       </div>
     </div>
+    <div class="group">
+      <h3>${t('inlineStyle')}</h3>
+      <p class="small-note">${t('inlineHint')}</p>
+      <div class="row wrap">
+        <button class="chip" id="run-bold"><b>B</b></button>
+        <button class="chip" id="run-italic"><i>I</i></button>
+        <input type="color" id="run-color" value="${esc(layer.color)}">
+        <input type="number" class="num" id="run-size" value="${Math.round(layer.size)}" min="6" max="400">
+        <button class="chip" id="run-apply">${t('applyToSelection')}</button>
+        <button class="chip" id="run-clear">${t('clearFormat')}</button>
+      </div>
+    </div>
     <p class="small-note">${t('phase1')}</p>`;
+
+  function selection(root) {
+    const value = root.querySelector('#txt-value');
+    return { start: value.selectionStart ?? 0, end: value.selectionEnd ?? 0 };
+  }
 
   function bind(root) {
     const value = root.querySelector('#txt-value');
+    const applyRun = (style) => {
+      const { start, end } = selection(root);
+      if (end <= start) { store.bus.emit('toast', 'selectTextFirst'); return; }
+      store.applyTextRun({ start, end, style });
+    };
+    root.querySelector('#run-bold').addEventListener('click', () => applyRun({ bold: true }));
+    root.querySelector('#run-italic').addEventListener('click', () => applyRun({ italic: true }));
+    root.querySelector('#run-apply').addEventListener('click', () => {
+      applyRun({
+        color: root.querySelector('#run-color').value,
+        size: Number(root.querySelector('#run-size').value) || layer.size
+      });
+    });
+    root.querySelector('#run-clear').addEventListener('click', () => {
+      const { start, end } = selection(root);
+      store.clearTextRuns(end > start ? { start, end } : {});
+    });
     value.addEventListener('input', () => store.updateLayer(layer.id, { text: value.value }, { label: 'text-value' }));
     const font = root.querySelector('#txt-font');
     font.addEventListener('change', () => store.updateLayer(layer.id, { font: font.value }, { label: 'text-font', coalesce: false }));

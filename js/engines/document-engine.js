@@ -148,6 +148,19 @@ function sanitizeLayer(l) {
     layer.align = ['left', 'center', 'right'].includes(l.align) ? l.align : 'center';
     layer.direction = l.direction === 'ltr' ? 'ltr' : 'rtl';
     layer.lineHeight = Math.min(3, Math.max(0.8, num(l.lineHeight, 1.35)));
+    layer.bold = l.bold === true;
+    layer.italic = l.italic === true;
+    layer.runs = Array.isArray(l.runs) ? l.runs
+      .filter((r) => r && num(r.start, -1) >= 0 && num(r.end, 0) > num(r.start, 0))
+      .slice(0, 200)
+      .map((r) => ({
+        start: Math.round(num(r.start, 0)),
+        end: Math.round(num(r.end, 0)),
+        bold: r.bold === true,
+        italic: r.italic === true,
+        color: r.color ? normalizeColor(r.color) : null,
+        size: r.size ? Math.min(400, Math.max(6, num(r.size, 64))) : null
+      })) : [];
     layer.w = clampDim(l.w) ?? 1080;
     layer.h = clampDim(l.h) ?? 400;
   } else if (type === 'path') {

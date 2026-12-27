@@ -140,3 +140,14 @@ Object.assign(dict.en, {
   pen: 'Pen', closePath: 'Close path', deleteNode: 'Delete point', finishPath: 'Finish',
   pathNeedsNodes: 'Needs at least two points', pathHint: 'Tap to add a point, drag to bend it'
 });
+
+Object.assign(dict.ar, {
+  inlineStyle: 'تنسيق جزء من النص', inlineHint: 'علّم على جزء من النص في الصندوق فوق، وبعدين اختار التنسيق',
+  applyToSelection: 'تطبيق على المعلَّم', clearFormat: 'مسح التنسيق',
+  selectTextFirst: 'علّم على جزء من النص الأول'
+});
+Object.assign(dict.en, {
+  inlineStyle: 'Style part of the text', inlineHint: 'Select part of the text above, then pick a style',
+  applyToSelection: 'Apply to selection', clearFormat: 'Clear formatting',
+  selectTextFirst: 'Select some text first'
+});

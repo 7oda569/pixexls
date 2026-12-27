@@ -234,6 +234,49 @@ export class Store {
     return layer;
   }
 
+  // ---------- rich text ----------
+  applyTextRun({ start, end, style }) {
+    const layer = this.active;
+    if (!layer || layer.type !== 'text') return false;
+    const s = Math.max(0, Math.min(start, layer.text.length));
+    const e = Math.max(s, Math.min(end, layer.text.length));
+    if (e <= s) return false;
+    if (!Array.isArray(layer.runs)) layer.runs = [];
+    // Keep the styles already on that range: applying colour must not drop bold.
+    const existing = layer.runs.find((r) => s >= r.start && s < r.end) || {};
+    const merged = { start: s, end: e };
+    for (const key of ['bold', 'italic', 'color', 'size']) {
+      if (style[key] !== undefined && style[key] !== null) merged[key] = style[key];
+      else if (existing[key] !== undefined && existing[key] !== null) merged[key] = existing[key];
+    }
+    const next = [];
+    for (const run of layer.runs) {
+      if (run.end <= s || run.start >= e) { next.push(run); continue; }
+      if (run.start < s) next.push({ ...run, end: s });
+      if (run.end > e) next.push({ ...run, start: e });
+    }
+    next.push(merged);
+    next.sort((a, b) => a.start - b.start);
+    layer.runs = next;
+    this.commit('text-run');
+    return true;
+  }
+
+  clearTextRuns({ start = null, end = null } = {}) {
+    const layer = this.active;
+    if (!layer || layer.type !== 'text') return false;
+    if (start === null) { layer.runs = []; this.commit('text-runs-clear'); return true; }
+    const next = [];
+    for (const run of layer.runs || []) {
+      if (run.end <= start || run.start >= end) { next.push(run); continue; }
+      if (run.start < start) next.push({ ...run, end: start });
+      if (run.end > end) next.push({ ...run, start: end });
+    }
+    layer.runs = next;
+    this.commit('text-runs-clear');
+    return true;
+  }
+
   // ---------- vector paths ----------
   activePath() {
     const layer = this.active;
