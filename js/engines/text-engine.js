@@ -119,6 +119,8 @@ export function layoutRich(layer) {
 
 export function drawRichText(ctx, layer) {
   const { lines } = layoutRich(layer);
+  // A gradient on the layer paints the whole rich-text block with that fill.
+  const richGradient = gradientStyle(ctx, layer, layer.w, layer.h);
   const total = lines.reduce((sum, line) => sum + (line.height || layer.size * layer.lineHeight), 0);
   ctx.save();
   applyLetterSpacing(ctx, layer);
@@ -136,7 +138,7 @@ export function drawRichText(ctx, layer) {
     const order = layer.direction === 'ltr' ? line.segments : [...line.segments].reverse();
     for (const seg of order) {
       ctx.font = fontString(seg.style, layer);
-      ctx.fillStyle = seg.style.color;
+      ctx.fillStyle = richGradient || seg.style.color;
       if (layer.direction === 'ltr') {
         ctx.fillText(seg.text, x, cy);
         x += seg.width;
