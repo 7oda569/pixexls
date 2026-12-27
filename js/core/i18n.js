@@ -269,3 +269,6 @@ Object.assign(dict.en, { frameApplied: 'Frame applied', frameDuplicated: 'Frame 
 
 Object.assign(dict.ar, { framesTweened: 'اتعمل ٤ إطارات انتقال بين الإطارين' });
 Object.assign(dict.en, { framesTweened: '4 in-between frames created' });
+
+Object.assign(dict.ar, { needOneProp: 'خلّي خاصية واحدة على الأقل شغّالة في الانتقال', framesTweened: 'إطارات الانتقال اتعملت' });
+Object.assign(dict.en, { needOneProp: 'Keep at least one property animating', framesTweened: 'In-between frames created' });

@@ -305,7 +305,7 @@ body{background:var(--bg);color:var(--txt)}
 .doc-tab-close{color:var(--muted);cursor:pointer;padding:0 2px}
 .doc-tab-add{width:22px;height:22px;border-radius:6px;color:var(--muted);background:var(--panel-2)}
 
-.bottom-panel{display:grid;grid-template-rows:26px auto;background:#0f0b1a;border-top:1px solid var(--line);max-height:180px}
+.bottom-panel{display:grid;grid-template-rows:26px auto;background:#0f0b1a;border-top:1px solid var(--line);max-height:210px}
 .panel-tabs{display:flex;align-items:center;gap:2px;padding:0 6px;border-bottom:1px solid var(--line);overflow-x:auto}
 .ptab{padding:5px 9px;font-size:11.5px;color:var(--muted);border-radius:7px;white-space:nowrap}
 .ptab.active{color:var(--txt);background:var(--panel-3)}
@@ -687,7 +687,8 @@ body{background:var(--bg);color:var(--txt)}
 
 /* timeline frames */
 .tl-wrap{display:flex;flex-direction:column;gap:8px}
-.tl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tl-bar .small-note{font-size:10px;line-height:1.25;flex:1 1 140px;min-width:0}
 .tl-bar .chip.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);border:0;color:#fff}
 .tl-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .tl-frame{
@@ -697,13 +698,13 @@ body{background:var(--bg);color:var(--txt)}
 .tl-frame.active{border-color:rgba(139,92,246,.75);background:rgba(139,92,246,.18)}
 .tl-frame-no{font-size:10px;color:var(--muted)}
 .tl-frame-name{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
-.tl-ease{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--txt);font-size:11.5px;padding:6px 8px}
+.tl-ease{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--txt);font-size:11.5px;padding:6px 8px;max-width:120px}
 .tl-thumb{width:72px;height:54px;border-radius:6px;border:1px solid var(--line);background:repeating-conic-gradient(#1b1530 0% 25%, #241a3d 0% 50%) 0 0/8px 8px}
-.tl-thumb{width:58px;height:42px}
-.tl-frame{padding:6px 8px;min-width:80px;gap:1px}
+.tl-thumb{width:52px;height:32px}
+.tl-frame{padding:4px 8px;min-width:72px;gap:1px}
 .tl-strip{padding-bottom:2px}
 .tl-wrap{gap:6px}
-#bottom-body{max-height:132px;overflow:auto}
+#bottom-body{max-height:172px;overflow:auto}
 .tl-frame{flex-direction:row;align-items:center;gap:6px;min-width:auto;padding:5px 8px}
 .tl-thumb{width:44px;height:33px}
 .tl-frame-no{font-size:9.5px}
@@ -712,3 +713,10 @@ body{background:var(--bg);color:var(--txt)}
   .mtl-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
   .mtl-row .chip{padding:5px 9px;font-size:10.5px}
 }
+
+/* timeline: which properties the tween animates */
+.tl-props{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center;padding:2px 6px 2px 8px;border:1px dashed rgba(139,92,246,.35);border-radius:10px}
+.tl-props-label{font-size:10.5px;color:var(--muted);margin-inline-end:2px}
+.tl-prop{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11px;padding:4px 9px;cursor:pointer;font-family:inherit}
+.tl-prop.on{background:rgba(139,92,246,.22);border-color:#8b5cf6;color:#e9e3ff}
+.tl-prop:hover{border-color:#a78bfa}

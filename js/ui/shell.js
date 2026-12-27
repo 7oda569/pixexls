@@ -28,6 +28,8 @@ const ICONS = {
 export class Shell {
   constructor({ store, bus, ui, view, els }) {
     this.store = store;
+    // Which property groups the frame tween interpolates (all of them by default).
+    this.tweenProps = ['position', 'size', 'opacity', 'rotation', 'scale', 'color'];
     this.bus = bus;
     this.ui = ui;
     this.view = view;
@@ -653,6 +655,11 @@ export class Shell {
             <option value="ease-out">${L('تباطؤ', 'Ease out')}</option>
             <option value="ease-in-out">${L('تسارع ثم تباطؤ', 'Ease in-out')}</option>
           </select>
+          <span class="tl-props" id="tl-props" title="${L('الخصائص اللي بتتحرك بين الإطارين', 'Which properties animate between the frames')}">
+            <span class="tl-props-label">${L('بيتحرك:', 'Animates:')}</span>
+            ${[['position', L('موضع', 'Position')], ['size', L('مقاس', 'Size')], ['opacity', L('شفافية', 'Opacity')], ['rotation', L('دوران', 'Rotation')], ['scale', L('تحجيم', 'Scale')], ['color', L('لون', 'Color')]]
+    .map(([g, label]) => `<button class="tl-prop ${this.tweenProps.includes(g) ? 'on' : ''}" data-prop="${g}" aria-pressed="${this.tweenProps.includes(g)}">${label}</button>`).join('')}
+          </span>
           <button class="chip" id="tl-tween" ${store.frames().length >= 2 ? '' : 'disabled'}>${L('انتقال بين إطارين', 'Tween two frames')}</button>
           <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
           <span class="small-note">${L('تصدير فيديو مش مبني — الإطارات بس.', 'Video export is not built — frames only.')}</span>
@@ -683,12 +690,22 @@ export class Shell {
       const r = store.saveCurrentFrame();
       this.ui.toast(r.ok ? 'frameSaved' : (r.reason || 'noFrame'));
     });
+    host.querySelectorAll('.tl-prop').forEach((b) => b.addEventListener('click', () => {
+      const g = b.dataset.prop;
+      const i = this.tweenProps.indexOf(g);
+      if (i >= 0) {
+        if (this.tweenProps.length === 1) { this.ui.toast('needOneProp'); return; }
+        this.tweenProps.splice(i, 1);
+      } else this.tweenProps.push(g);
+      b.classList.toggle('on', i < 0);
+      b.setAttribute('aria-pressed', String(i < 0));
+    }));
     const tweenBtn = host.querySelector('#tl-tween');
     if (tweenBtn && !tweenBtn.disabled) tweenBtn.addEventListener('click', () => {
       const total = store.frames().length;
       const from = Math.max(0, Math.min(active, total - 2));
       const easing = host.querySelector('#tl-ease')?.value || 'linear';
-      const r = store.tweenFrames(from, from + 1, 4, easing);
+      const r = store.tweenFrames(from, from + 1, 4, easing, this.tweenProps);
       this.ui.toast(r.ok ? 'framesTweened' : (r.reason || 'noFrame'));
       this.renderBottom();
     });

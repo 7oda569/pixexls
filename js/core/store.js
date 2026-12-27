@@ -1268,9 +1268,9 @@ export class Store {
     return { ok: true, index };
   }
 
-  // Tween between two frames: interpolate layer geometry/opacity and insert the
-  // in-between frames (a real, if simple, keyframe transition).
-  tweenFrames(fromIndex, toIndex, steps = 4, easing = 'linear') {
+  // Tween between two frames: interpolate the properties the user picked and
+  // insert the in-between frames (real keyframes, not just geometry).
+  tweenFrames(fromIndex, toIndex, steps = 4, easing = 'linear', props = null) {
     const frames = this.frames();
     const a = frames[fromIndex];
     const b = frames[toIndex];
@@ -1283,19 +1283,48 @@ export class Store {
       'ease-out': (t) => 1 - (1 - t) * (1 - t),
       'ease-in-out': (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t))
     };
+    const GROUPS = {
+      position: ['x', 'y'],
+      size: ['w', 'h'],
+      opacity: ['opacity'],
+      rotation: ['rotation'],
+      scale: ['scaleX', 'scaleY'],
+      color: ['fill', 'stroke', 'color']
+    };
+    const chosen = (Array.isArray(props) && props.length ? props : Object.keys(GROUPS)).filter((g) => GROUPS[g]);
+    const keys = [...new Set(chosen.flatMap((g) => GROUPS[g]))];
+    const hex = (v) => {
+      if (typeof v !== 'string') return null;
+      const m = v.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+      if (!m) return null;
+      const h = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    };
+    const mixColor = (from, to, t) => {
+      const p = hex(from);
+      const q = hex(to);
+      if (!p || !q) return null;
+      const c = p.map((v, i) => Math.round(lerp(v, q[i], t)));
+      return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+    };
     const ease = EASINGS[easing] || EASINGS.linear;
     const made = [];
+    const targetById = new Map((b.snap.layers || []).map((l) => [l.id, l]));
     for (let step = 1; step <= n; step += 1) {
       const t = ease(step / (n + 1));
       const snap = JSON.parse(JSON.stringify(a.snap));
       snap.layers = (snap.layers || []).map((layer, i) => {
-        const target = (b.snap.layers || [])[i];
+        const target = targetById.get(layer.id) || (b.snap.layers || [])[i];
         if (!target) return layer;
         const out = { ...layer };
-        ['x', 'y', 'w', 'h', 'opacity', 'rotation', 'scaleX', 'scaleY'].forEach((key) => {
-          const from = Number(layer[key]);
-          const to = Number(target[key]);
-          if (Number.isFinite(from) && Number.isFinite(to)) out[key] = lerp(from, to, t);
+        keys.forEach((key) => {
+          const from = layer[key];
+          const to = target[key];
+          const c = mixColor(from, to, t);
+          if (c) { out[key] = c; return; }
+          const f = Number(from);
+          const g = Number(to);
+          if (Number.isFinite(f) && Number.isFinite(g)) out[key] = lerp(f, g, t);
         });
         return out;
       });
@@ -1304,7 +1333,7 @@ export class Store {
     frames.splice(fromIndex + 1, 0, ...made);
     this.activeFrame = fromIndex + 1;
     this.commit('frame-tween', { coalesce: false });
-    return { ok: true, added: made.length };
+    return { ok: true, added: made.length, props: chosen };
   }
 
   // Save the current document state into the frame you are standing on.
