@@ -170,6 +170,41 @@ export function groupLayers(doc, groupId) {
   return doc.layers.filter((l) => l.group === groupId);
 }
 
+// Align every listed layer against the document edges or centre.
+export function alignLayers(doc, ids, mode) {
+  const layers = doc.layers.filter((l) => ids.includes(l.id));
+  if (!layers.length) return 0;
+  for (const layer of layers) {
+    if (mode === 'left') layer.x = 0;
+    else if (mode === 'hcenter') layer.x = Math.round((doc.width - layer.w) / 2);
+    else if (mode === 'right') layer.x = Math.round(doc.width - layer.w);
+    else if (mode === 'top') layer.y = 0;
+    else if (mode === 'vcenter') layer.y = Math.round((doc.height - layer.h) / 2);
+    else if (mode === 'bottom') layer.y = Math.round(doc.height - layer.h);
+  }
+  return layers.length;
+}
+
+// Spread the middle layers evenly between the first and last one.
+export function distributeLayers(doc, ids, axis) {
+  const layers = doc.layers.filter((l) => ids.includes(l.id));
+  if (layers.length < 3) return 0;
+  const horizontal = axis === 'h';
+  const sorted = [...layers].sort((a, b) => (horizontal ? (a.x + a.w / 2) - (b.x + b.w / 2) : (a.y + a.h / 2) - (b.y + b.h / 2)));
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const startC = horizontal ? first.x + first.w / 2 : first.y + first.h / 2;
+  const endC = horizontal ? last.x + last.w / 2 : last.y + last.h / 2;
+  const step = (endC - startC) / (sorted.length - 1);
+  sorted.forEach((layer, i) => {
+    if (i === 0 || i === sorted.length - 1) return;
+    const c = startC + step * i;
+    if (horizontal) layer.x = Math.round(c - layer.w / 2);
+    else layer.y = Math.round(c - layer.h / 2);
+  });
+  return sorted.length;
+}
+
 export function setLayerProps(layer, patch) {
   for (const [k, v] of Object.entries(patch)) {
     if (k === 'id' || k === 'type' || k === 'ops') continue;

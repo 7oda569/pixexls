@@ -26,8 +26,9 @@ export function layersSheet(store) {
 
   const layerRow = (layer, inGroup) => {
     const realIndex = doc.layers.findIndex((l) => l.id === layer.id);
-    return `<div class="layer-item ${inGroup ? 'in-group' : ''} ${layer.id === doc.activeLayerId ? 'active' : ''}" data-id="${layer.id}" data-index="${realIndex}">
-      <div class="drag-handle" data-drag="1">⠿</div>
+    const picked = store.isLayerSelected(layer.id);
+    return `<div class="layer-item ${inGroup ? 'in-group' : ''} ${layer.id === doc.activeLayerId ? 'active' : ''} ${picked ? 'picked' : ''}" data-id="${layer.id}" data-index="${realIndex}">
+      <div class="drag-handle" data-drag="1">${picked ? '✓' : '⠿'}</div>
       <img class="layer-thumb" src="${thumbFor(layer)}" alt="">
       <div class="layer-meta">
         <div class="layer-name">${esc(layer.name)}</div>
@@ -100,9 +101,26 @@ export function layersSheet(store) {
         <button class="chip" id="layer-merge">${t('mergeDown')}</button>
         <button class="chip" id="layer-flatten">${t('flatten')}</button>
         <button class="chip" id="layer-group-new">${t('newGroup')}</button>
+        <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi">${t('multiSelect')}</button>
       </div>
     </div>
     <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${t('noLayer')}</p>`}</div>
+    ${store.selectedLayerIds.length > 1 ? `<div class="group">
+      <h3>${t('alignDistribute')} (${store.selectedLayerIds.length})</h3>
+      <div class="row wrap">
+        <button class="chip" data-align="left">${t('alignLeft')}</button>
+        <button class="chip" data-align="hcenter">${t('alignCenterH')}</button>
+        <button class="chip" data-align="right">${t('alignRight')}</button>
+        <button class="chip" data-align="top">${t('alignTop')}</button>
+        <button class="chip" data-align="vcenter">${t('alignCenterV')}</button>
+        <button class="chip" data-align="bottom">${t('alignBottom')}</button>
+        <button class="chip" data-dist="h">${t('distributeH')}</button>
+        <button class="chip" data-dist="v">${t('distributeV')}</button>
+        <button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button>
+        <button class="chip" id="sel-clear-layers">${t('clearSelection')}</button>
+      </div>
+      <p class="small-note">${t('alignHint')}</p>
+    </div>` : `<div class="group"><div class="row wrap"><button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button></div></div>`}
     ${active && active.ops?.some((o) => o.type === 'image') ? `<div class="group">
       <h3>${t('smartObject')}</h3>
       <div class="row wrap">
@@ -177,7 +195,8 @@ export function layersSheet(store) {
       const id = row.dataset.id;
       row.addEventListener('click', (e) => {
         if (e.target.closest('[data-act]')) return;
-        store.setActiveLayer(id);
+        if (store.multiSelectMode) store.toggleLayerSelection(id);
+        else store.setActiveLayer(id);
         rerender();
       });
       row.querySelectorAll('[data-act]').forEach((btn) => {
@@ -254,6 +273,29 @@ export function layersSheet(store) {
         });
       });
     });
+
+    const multiBtn = root.querySelector('#layer-multi');
+    if (multiBtn) {
+      multiBtn.addEventListener('click', () => { store.setMultiSelectMode(!store.multiSelectMode); rerender(); });
+    }
+    root.querySelectorAll('[data-align]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = store.alignSelected(btn.dataset.align);
+        store.bus.emit('toast', res.ok ? 'layersAligned' : (res.reason || 'noLayer'));
+        rerender();
+      });
+    });
+    root.querySelectorAll('[data-dist]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = store.distributeSelected(btn.dataset.dist);
+        store.bus.emit('toast', res.ok ? 'layersDistributed' : (res.reason || 'needThreeLayers'));
+        rerender();
+      });
+    });
+    const selAll = root.querySelector('#sel-all-layers');
+    if (selAll) selAll.addEventListener('click', () => { store.selectAllLayers(); rerender(); });
+    const selClear = root.querySelector('#sel-clear-layers');
+    if (selClear) selClear.addEventListener('click', () => { store.clearLayerSelection(); rerender(); });
 
     const newGroupBtn = root.querySelector('#layer-group-new');
     if (newGroupBtn) {

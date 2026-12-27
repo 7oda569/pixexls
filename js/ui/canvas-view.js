@@ -284,7 +284,12 @@ export class CanvasView {
           return;
         }
       }
-      this.moveDraft = { start: pt, x: layer.x, y: layer.y, id: layer.id };
+      const ids = store.selectionIds();
+      const startPositions = ids
+        .map((id) => store.doc.layers.find((l) => l.id === id))
+        .filter((l) => l && !l.locked)
+        .map((l) => ({ id: l.id, x: l.x, y: l.y }));
+      this.moveDraft = { start: pt, x: layer.x, y: layer.y, id: layer.id, startPositions };
       return;
     }
 
@@ -422,10 +427,22 @@ export class CanvasView {
     }
 
     if (this.moveDraft) {
-      const layer = store.doc.layers.find((l) => l.id === this.moveDraft.id);
-      if (!layer) return;
-      layer.x = Math.round(this.moveDraft.x + (pt.x - this.moveDraft.start.x));
-      layer.y = Math.round(this.moveDraft.y + (pt.y - this.moveDraft.start.y));
+      const dx = pt.x - this.moveDraft.start.x;
+      const dy = pt.y - this.moveDraft.start.y;
+      const group = this.moveDraft.startPositions || [];
+      if (group.length > 1) {
+        for (const start of group) {
+          const layer = store.doc.layers.find((l) => l.id === start.id);
+          if (!layer) continue;
+          layer.x = Math.round(start.x + dx);
+          layer.y = Math.round(start.y + dy);
+        }
+      } else {
+        const layer = store.doc.layers.find((l) => l.id === this.moveDraft.id);
+        if (!layer) return;
+        layer.x = Math.round(this.moveDraft.x + dx);
+        layer.y = Math.round(this.moveDraft.y + dy);
+      }
       this.bus.emit('doc:changed', store.doc);
       this.requestRender();
       return;

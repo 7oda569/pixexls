@@ -6,7 +6,7 @@ import {
 } from '../engines/document-engine.js';
 import {
   createRasterLayer, createTextLayer, createShapeLayer, createPathLayer, addLayer, removeLayer, findLayer,
-  activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName,
+  activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName, alignLayers, distributeLayers,
   createGroup, findGroup, groupLayers, uniqueGroupName
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
@@ -45,6 +45,8 @@ export class Store {
     };
     this.clonePickSource = false;
     this.resizeScaleContent = true;
+    this.multiSelectMode = false;
+    this.selectedLayerIds = [];
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
     this.maskEditing = false;
     this.selectCombine = 'new';
@@ -161,6 +163,80 @@ export class Store {
     this.toolSettings.clone.mode = mode === 'heal' ? 'heal' : 'clone';
     this.bus.emit('tool:changed', this.tool);
     return this.toolSettings.clone.mode;
+  }
+
+  // ---------- multi-layer selection ----------
+  setMultiSelectMode(on) {
+    this.multiSelectMode = on === true;
+    if (!this.multiSelectMode) this.selectedLayerIds = [];
+    else if (this.doc?.activeLayerId && !this.selectedLayerIds.length) this.selectedLayerIds = [this.doc.activeLayerId];
+    this.bus.emit('doc:changed', this.doc);
+    return this.multiSelectMode;
+  }
+
+  toggleLayerSelection(id) {
+    if (!this.doc || !findLayer(this.doc, id)) return false;
+    const at = this.selectedLayerIds.indexOf(id);
+    if (at >= 0) this.selectedLayerIds.splice(at, 1);
+    else this.selectedLayerIds.push(id);
+    this.doc.activeLayerId = id;
+    this.bus.emit('doc:changed', this.doc);
+    return this.selectedLayerIds.includes(id);
+  }
+
+  isLayerSelected(id) {
+    return this.selectedLayerIds.includes(id);
+  }
+
+  selectAllLayers() {
+    if (!this.doc) return 0;
+    this.multiSelectMode = true;
+    this.selectedLayerIds = this.doc.layers.filter((l) => !l.locked).map((l) => l.id);
+    this.bus.emit('doc:changed', this.doc);
+    return this.selectedLayerIds.length;
+  }
+
+  clearLayerSelection() {
+    this.selectedLayerIds = [];
+    this.bus.emit('doc:changed', this.doc);
+    return true;
+  }
+
+  // every action that can move artwork acts on the whole selection
+  selectionIds() {
+    const ids = this.selectedLayerIds.filter((id) => findLayer(this.doc, id));
+    if (ids.length) return ids;
+    return this.doc?.activeLayerId ? [this.doc.activeLayerId] : [];
+  }
+
+  alignSelected(mode) {
+    const ids = this.selectionIds();
+    if (!ids.length) return { ok: false, reason: 'noLayer' };
+    const n = alignLayers(this.doc, ids, mode);
+    if (!n) return { ok: false, reason: 'noLayer' };
+    this.commit('align-layers', { coalesce: false });
+    return { ok: true, count: n };
+  }
+
+  distributeSelected(axis) {
+    const ids = this.selectionIds();
+    if (ids.length < 3) return { ok: false, reason: 'needThreeLayers' };
+    distributeLayers(this.doc, ids, axis);
+    this.commit('distribute-layers', { coalesce: false });
+    return { ok: true, count: ids.length };
+  }
+
+  moveSelectedBy(dx, dy, { coalesce = true } = {}) {
+    const ids = this.selectionIds();
+    if (!ids.length) return false;
+    for (const id of ids) {
+      const layer = findLayer(this.doc, id);
+      if (!layer || layer.locked) continue;
+      layer.x = Math.round(layer.x + dx);
+      layer.y = Math.round(layer.y + dy);
+    }
+    this.commit('move-layers', { coalesce });
+    return true;
   }
 
   setActiveLayer(id) {
