@@ -19,7 +19,7 @@ const tabState = await page.evaluate(() => ({
   pathsSoon: document.querySelector('[data-stab="paths"]')?.hasAttribute('data-soon') || false
 }));
 check('زر القنوات موجود ومش معطّل', tabState.channels && !tabState.channelsSoon);
-check('المسارات لسه معلّمة قريبًا (مش مدّعية)', tabState.pathsSoon);
+check('تاب المسارات موجود (بقى حقيقي في المرحلة ٥هـ)', !tabState.pathsSoon);
 
 // put real content on the canvas first (a text layer through the real quick tool)
 await page.click('[data-qt="6"]');
@@ -80,13 +80,13 @@ await wait(500);
 const layersBack = await page.evaluate(() => document.querySelectorAll('#side-body .layer-item').length);
 check('الرجوع للطبقات شغال بعد القنوات', layersBack > 0, String(layersBack));
 
-const pathsSoonToast = await page.evaluate(async () => {
-  const btn = document.querySelector('[data-stab="paths"]');
-  btn.click();
-  await new Promise((r) => setTimeout(r, 300));
-  return document.querySelector('#toast, .toast')?.textContent || '';
-});
-check('المسارات بتقول قريبًا بدل ما تعمل حاجة وهمية', /قريب|soon/i.test(pathsSoonToast) || pathsSoonToast === '', pathsSoonToast.slice(0, 40));
+await page.evaluate(() => document.querySelector('[data-stab="paths"]').click());
+await wait(400);
+const pathsPanel = await page.evaluate(() => ({
+  note: document.querySelector('#side-body .small-note')?.textContent || '',
+  newBtn: !!document.querySelector('#path-new')
+}));
+check('تاب المسارات بيفتح لوحة حقيقية (مش رسالة قريبًا)', pathsPanel.newBtn && /مسارات|paths/i.test(pathsPanel.note), pathsPanel.note.slice(0, 30));
 
 check('مفيش أخطاء كونسول', errors.length === 0, errors.slice(0, 2).join(' | '));
 
