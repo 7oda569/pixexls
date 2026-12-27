@@ -66,3 +66,39 @@ export function interpolateFrames(fromSnap, toSnap, t, easing = 'linear', props 
   });
   return snap;
 }
+
+// ---------- frame-to-frame transitions (used by the video export) ----------
+export const TRANSITIONS = ['none', 'fade', 'slide', 'wipe'];
+
+// Draw frame B over frame A at progress t (0 → A, 1 → B). `drawA`/`drawB` are
+// callbacks that paint one frame into the context.
+export function drawTransition(ctx, drawA, drawB, t, kind = 'none', width = 0, height = 0) {
+  const p = Math.max(0, Math.min(1, t));
+  const w = width || ctx.canvas.width;
+  const h = height || ctx.canvas.height;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (kind === 'slide') {
+    drawA(ctx, -w * p, 0);
+    drawB(ctx, w * (1 - p), 0);
+  } else if (kind === 'wipe') {
+    drawA(ctx, 0, 0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w * p, h);
+    ctx.clip();
+    drawB(ctx, 0, 0);
+    ctx.restore();
+  } else if (kind === 'fade') {
+    drawA(ctx, 0, 0);
+    ctx.save();
+    ctx.globalAlpha = p;
+    drawB(ctx, 0, 0);
+    ctx.restore();
+  } else {
+    drawA(ctx, 0, 0);
+    if (p >= 1) drawB(ctx, 0, 0);
+  }
+  ctx.restore();
+}

@@ -659,6 +659,12 @@ export class Shell {
           <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
           <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="tl-save">${L('حفظ الحالة في الإطار', 'Save state into frame')}</button>
+          <select class="tl-ease" id="tl-transition" title="${L('انتقال بين الإطارات في الفيديو', 'Transition between frames in the video')}">
+            <option value="none">${L('قطع مباشر', 'Cut')}</option>
+            <option value="fade">${L('تلاشي', 'Crossfade')}</option>
+            <option value="slide">${L('سحب', 'Slide')}</option>
+            <option value="wipe">${L('مسح', 'Wipe')}</option>
+          </select>
           <select class="tl-ease" id="tl-ease" title="${L('منحنى التوقيت', 'Easing')}">
             <option value="linear">${L('خطي', 'Linear')}</option>
             <option value="ease-in">${L('تسارع', 'Ease in')}</option>
@@ -741,6 +747,8 @@ export class Shell {
       const r = await exportFramesVideo(store, {
         fps: 6,
         scale: 1,
+        transition: host.querySelector('#tl-transition')?.value || 'none',
+        steps: 3,
         onProgress: (i, total) => { if (note) note.textContent = `${(getLang() === 'ar') ? 'بيسجّل' : 'Recording'} ${i}/${total}`; }
       });
       if (r.ok) {

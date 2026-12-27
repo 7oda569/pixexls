@@ -4,6 +4,7 @@
 // browser supports (VP9/VP8 in Chrome and Firefox, nothing in Safari before 16).
 import { renderDocument } from './render-engine.js';
 import { validateDocument } from './document-engine.js';
+import { drawTransition, TRANSITIONS } from './animation-engine.js';
 
 const MIME_CANDIDATES = [
   'video/webm;codecs=vp9',
@@ -28,7 +29,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Render the timeline frames into a WebM video.
 //   fps      how many timeline frames play per second (6 = each frame on screen ~167ms)
 //   scale    resolution multiplier (1 = document size)
-export async function exportFramesVideo(store, { fps = 6, scale = 1, onProgress } = {}) {
+export async function exportFramesVideo(store, { fps = 6, scale = 1, transition = 'none', steps = 3, onProgress } = {}) {
   const frames = store.frames();
   if (frames.length < 2) return { ok: false, reason: 'needTwoFrames' };
   const mime = videoMime();
@@ -50,15 +51,35 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, onProgress 
   const chunks = [];
   rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
   const stopped = new Promise((resolve) => { rec.onstop = resolve; });
-  const drawFrame = (snap) => {
+  // Each frame is rendered once into its own canvas; transitions then composite
+  // those canvases (renderDocument resets the transform, so offsets have to be
+  // applied with drawImage, not translate).
+  const painter = (snap) => {
     let doc = null;
-    try { doc = validateDocument(JSON.parse(JSON.stringify(snap))); } catch (err) { return; }
-    if (!doc) return;
+    try { doc = validateDocument(JSON.parse(JSON.stringify(snap))); } catch (err) { doc = null; }
+    if (!doc) return () => {};
+    const scratch = document.createElement('canvas');
+    scratch.width = width;
+    scratch.height = height;
+    const sctx = scratch.getContext('2d');
+    renderDocument(doc, sctx, { scale: Math.min(width / doc.width, height / doc.height) });
+    return (target, dx = 0, dy = 0) => {
+      target.save();
+      target.setTransform(1, 0, 0, 1, 0, 0);
+      target.globalAlpha = target.globalAlpha ?? 1;
+      target.drawImage(scratch, dx, dy);
+      target.restore();
+    };
+  };
+  const drawFrame = (snap) => {
+    const paint = painter(snap);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height) });
+    paint(ctx, 0, 0);
   };
   const tick = Math.max(16, Math.round(1000 / fps));
+  const kind = TRANSITIONS.includes(transition) ? transition : 'none';
+  const nSteps = kind === 'none' ? 0 : Math.max(1, Math.min(8, Number(steps) || 3));
   rec.start();
   drawFrame(frames[0].snap);
   forceFrame();
@@ -68,6 +89,17 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, onProgress 
     onProgress?.(i + 1, frames.length);
     forceFrame();
     await sleep(tick);
+    // In-between frames to the next one (real transition, not a cut).
+    const next = frames[i + 1];
+    if (next && nSteps) {
+      const paintA = painter(frames[i].snap);
+      const paintB = painter(next.snap);
+      for (let sIdx = 1; sIdx <= nSteps; sIdx += 1) {
+        drawTransition(ctx, paintA, paintB, sIdx / (nSteps + 1), kind, width, height);
+        forceFrame();
+        await sleep(tick);
+      }
+    }
   }
   await sleep(tick * 2);
   rec.stop();
@@ -82,6 +114,6 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, onProgress 
     frames: frames.length,
     width,
     height,
-    ms: Math.round((frames.length + 2) * tick)
+    ms: Math.round((frames.length + Math.max(0, frames.length - 1) * nSteps + 2) * tick)
   };
 }
