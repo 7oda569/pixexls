@@ -260,3 +260,6 @@ Object.assign(dict.en, { selectionInverted: 'Selection inverted', selectionResto
 
 Object.assign(dict.ar, { sharedOk: 'اتفتحت قائمة المشاركة', shareDownloaded: 'المتصفح مش بيدعم المشاركة — نزّلنا الصورة', shareUnavailable: 'المشاركة مش متاحة في المتصفح ده' });
 Object.assign(dict.en, { sharedOk: 'Share sheet opened', shareDownloaded: 'Sharing is not supported here — the PNG was downloaded', shareUnavailable: 'Sharing is not available in this browser' });
+
+Object.assign(dict.ar, { stepLog: 'سجل الخطوات', noSteps: 'مفيش خطوات مسجّلة لسه' });
+Object.assign(dict.en, { stepLog: 'Step log', noSteps: 'No steps recorded yet' });

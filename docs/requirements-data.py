@@ -162,6 +162,7 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    29: ("سجل التعديلات: سجل خطوة-بخطوة لكل عملية (اسم عربي + وقت + تكرار) جوه شيت الإصدارات، جانب نسخ الإصدارات الكاملة", "core/store.js (stepLog), ui/sheets/versions-sheet.js", "e2e47"),
     343: ("Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع", "ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js", "e2e46"),
     344: ("Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة", "ui/app-ui.js (updateSaveState)", "e2e46"),
     122: ("Crash Recovery: بانر استرجاع بعد إغلاق غير نظيف — استرجاع النسخة أو بداية جديدة", "js/main.js (boot), css/app.css", "e2e45: بانر + استرجاع + بداية جديدة"),
@@ -223,7 +224,6 @@ VERIFIED = {
 }
 
 PARTIAL = {
-    29: "سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير",
 
     80: "Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات",
     117: "Caching Architecture: كاش لكل طبقة (رسم + لون + نص)",

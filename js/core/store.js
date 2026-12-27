@@ -107,6 +107,16 @@ export class Store {
 
   commit(label = 'edit', { coalesce = false } = {}) {
     if (!this.doc) return;
+    // Step log (req. 29): every commit is recorded with its label and time.
+    if (!this.stepLog) this.stepLog = [];
+    const last = this.stepLog[this.stepLog.length - 1];
+    if (coalesce && last && last.label === label && Date.now() - last.at < 900) {
+      last.at = Date.now();
+      last.count = (last.count || 1) + 1;
+    } else {
+      this.stepLog.push({ label, at: Date.now(), count: 1 });
+      if (this.stepLog.length > 200) this.stepLog.shift();
+    }
     touch(this.doc);
     const now = Date.now();
     if (coalesce && this.lastLabel === label && now - this.lastCommitAt < 900) {

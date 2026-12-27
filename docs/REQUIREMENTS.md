@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 54 Verified · 10 In Progress · 386 Not Started — من 450.
+**الإجمالي:** 55 Verified · 9 In Progress · 386 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -41,7 +41,7 @@
 | 26 | دعم العربية والإنجليزية | Verified |
 | 27 | إدارة المشاريع | Verified |
 | 28 | الحفظ التلقائي | Verified |
-| 29 | سجل التعديلات | In Progress |
+| 29 | سجل التعديلات | Verified |
 | 30 | استرجاع الإصدارات | Verified |
 | 31 | استيراد الملفات | Verified |
 | 32 | تصدير PSD | Verified |
@@ -536,6 +536,7 @@
 | 26 | دعم العربية والإنجليزية | دعم العربية والإنجليزية مع RTL كامل | `core/i18n.js` | e2e: language toggle |
 | 27 | إدارة المشاريع | إدارة المشاريع: قائمة مشاريع محفوظة وفتح وحذف | `engines/storage-engine.js, ui/sheets/projects-sheet.js` | e2e2: autosave list |
 | 28 | الحفظ التلقائي | حفظ تلقائي بعد كل تعديل (debounce) | `engines/storage-engine.js` | e2e2: saved state after idle |
+| 29 | سجل التعديلات: سجل خطوة-بخطوة لكل عملية (اسم عربي + وقت + تكرار) جوه شيت الإصدارات، جانب نسخ الإصدارات الكاملة | core/store.js (stepLog), ui/sheets/versions-sheet.js | `e2e47` |
 | 30 | استرجاع الإصدارات: استرجاع أي نسخة محفوظة بضغطة واحدة | ui/sheets/versions-sheet.js | `e2e15: استرجاع نسخة قديمة` |
 | 31 | استيراد الملفات | استيراد PNG/JPG/WEBP من الموبايل كطبقة | `ui/app-ui.js (handleImport)` | e2e2: image import |
 | 32 | تصدير PSD | تصدير PSD حقيقي بطبقاته (8-bit RGB + RLE + أسماء عربية unicode) | `engines/psd-writer.js` | e2e4 + فحص بنية Python: 3 طبقات، قنوات -1..2 |
@@ -577,7 +578,6 @@
 
 | # | البند | ما ينقص |
 |---|---|---|
-| 29 | سجل التعديلات | سجل التعديلات: نسخ كاملة (Version History) موجودة، لكن بدون سجل خطوة-بخطوة لكل تغيير |
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) — ناقص تأثيرات الفيديو والـ3D والانتقالات |
 | 117 | Caching Architecture | Caching Architecture: كاش لكل طبقة (رسم + لون + نص) |
 | 176 | Web Application | Web Application (هذه النسخة) |
