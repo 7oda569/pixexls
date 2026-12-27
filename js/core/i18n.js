@@ -278,3 +278,6 @@ Object.assign(dict.en, { frameMoved: 'Frame moved', frameEdge: 'The frame is alr
 
 Object.assign(dict.ar, { videoExported: 'الفيديو اتصدّر (WebM)', noVideoSupport: 'المتصفح ده مش بيدعم تسجيل الفيديو' });
 Object.assign(dict.en, { videoExported: 'Video exported (WebM)', noVideoSupport: 'This browser cannot record video' });
+
+Object.assign(dict.ar, { videoHint: 'الزرار جوه شريط الخط الزمني — تحت', allCommands: 'كل الأوامر' });
+Object.assign(dict.en, { videoHint: 'The button lives in the timeline bar, below', allCommands: 'All commands' });

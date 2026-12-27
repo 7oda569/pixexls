@@ -720,3 +720,14 @@ body{background:var(--bg);color:var(--txt)}
 .tl-prop{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11px;padding:4px 9px;cursor:pointer;font-family:inherit}
 .tl-prop.on{background:rgba(139,92,246,.22);border-color:#8b5cf6;color:#e9e3ff}
 .tl-prop:hover{border-color:#a78bfa}
+
+/* command palette */
+.cp-scrim{position:fixed;inset:0;background:rgba(8,5,16,.62);backdrop-filter:blur(3px);z-index:400;display:flex;align-items:flex-start;justify-content:center;padding-top:12vh}
+.cp-box{width:min(560px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+.cp-input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:14px;padding:14px 16px;outline:none}
+.cp-list{max-height:46vh;overflow:auto;padding:6px}
+.cp-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:transparent;border:0;color:var(--txt);font-family:inherit;font-size:13px;padding:9px 10px;border-radius:8px;cursor:pointer;text-align:start}
+.cp-item.active,.cp-item:hover{background:rgba(139,92,246,.22)}
+.cp-group{font-size:10.5px;color:var(--muted)}
+.cp-empty{padding:16px;color:var(--muted);font-size:12.5px;text-align:center}
+.cp-foot{border-top:1px solid var(--line);padding:8px 12px;font-size:10.5px;color:var(--muted)}

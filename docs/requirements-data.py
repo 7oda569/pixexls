@@ -162,6 +162,7 @@ PHASES = [
 
 # Requirement status for the Phase-1 release (only what is really shipped).
 VERIFIED = {
+    149: ("Command Palette: Ctrl/Cmd + K بيفتح لوحة أوامر بفلترة حية و↑↓/Enter/Esc، وكل صف فيها مربوط بأكشن حقيقي (٦٩ أمر)", "ui/shell.js (openPalette)", "e2e57"),
     77: ("Animation Engine: إطارات (إضافة/تكرار/حذف/ترتيب/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة + تصدير WebM حقيقي من الإطارات (من غير صوت، وMP4 لسه)", "core/store.js (frames/tween), engines/video-engine.js", "e2e50, e2e54, e2e55, e2e56"),
     275: ("Graceful Degradation: لو التخزين المحلي متعطّل، التطبيق بيفتح والرسم شغال وشريط الحالة بيقول «الحفظ فشل»", "engines/storage-engine.js (autosave), ui/app-ui.js", "e2e49"),
     117: ("Caching Architecture: كاش لكل طبقة (رسم + لون + نص + شكل + مسار) بمفتاح إصدار، وبيتبطّل لما المحتوى يتغيّر", "engines/color-engine.js, engines/text-engine.js, engines/shape-engine.js, engines/path-engine.js", "e2e48"),

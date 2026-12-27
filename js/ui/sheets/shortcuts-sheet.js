@@ -12,7 +12,8 @@ export function shortcutsSheet() {
     {
       title: L('الملف', 'File'),
       rows: [
-        [`${MOD} + S`, L('حفظ المشروع', 'Save the project')]
+        [`${MOD} + S`, L('حفظ المشروع', 'Save the project')],
+        [`${MOD} + K`, L('كل الأوامر (Command Palette)', 'All commands (command palette)')]
       ]
     },
     {

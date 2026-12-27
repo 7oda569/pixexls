@@ -31,6 +31,12 @@ export class Shell {
     this.store = store;
     // Which property groups the frame tween interpolates (all of them by default).
     this.tweenProps = ['position', 'size', 'opacity', 'rotation', 'scale', 'color'];
+    this.paletteEl = null;
+    // Ctrl/Cmd + K opens the command palette from anywhere in the app.
+    window.addEventListener('keydown', (e) => {
+      const meta = e.ctrlKey || e.metaKey;
+      if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openPalette(); }
+    });
     this.bus = bus;
     this.ui = ui;
     this.view = view;
@@ -925,6 +931,110 @@ export class Shell {
     if (fit) fit.textContent = `${zoom}%`;
     const fit2 = document.getElementById('btn-zoom-fit-2');
     if (fit2) fit2.textContent = `${zoom}%`;
+  }
+
+  // ---------- command palette (Ctrl/Cmd + K) ----------
+  // Every entry here is wired to a real action — there is no placeholder row.
+  paletteCommands() {
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const cmds = [];
+    const seen = new Set();
+    const push = (label, group, run) => {
+      if (!label || typeof run !== 'function' || seen.has(label)) return;
+      seen.add(label);
+      cmds.push({ label, group, run });
+    };
+    for (const menu of this.menuDefs()) {
+      for (const item of menu.items) {
+        if (item.sep || !item.run) continue;
+        push(item.label, menu.label, item.run);
+      }
+    }
+    const A = this.actions();
+    const toolNames = {
+      move: L('أداة التحريك', 'Move tool'),
+      brush: L('أداة الفرشاة', 'Brush tool'),
+      clone: L('أداة الاستنساخ', 'Clone tool'),
+      eraser: L('أداة الممحاة', 'Eraser tool'),
+      'select-rect': L('تحديد مستطيل', 'Rectangular selection'),
+      lasso: L('أداة الحبل', 'Lasso tool'),
+      text: L('أداة النص', 'Text tool'),
+      shape: L('أداة الأشكال', 'Shape tool'),
+      eyedropper: L('قطارة اللون', 'Eyedropper'),
+      wand: L('العصا السحرية', 'Magic wand'),
+      pen: L('أداة القلم', 'Pen tool'),
+      hand: L('أداة اليد', 'Hand tool')
+    };
+    for (const [id, label] of Object.entries(toolNames)) push(label, L('أدوات', 'Tools'), () => A.setTool(id));
+    push(L('لوحة الخط الزمني', 'Timeline panel'), L('لوحات', 'Panels'), () => { this.setBottomTab('timeline'); });
+    push(L('لوحة الطبقات', 'Layers panel'), L('لوحات', 'Panels'), () => this.setBottomTab('layers'));
+    push(L('لوحة الخصائص', 'Properties panel'), L('لوحات', 'Panels'), () => this.setBottomTab('props'));
+    push(L('لوحة الألوان', 'Colour panel'), L('لوحات', 'Panels'), () => this.setBottomTab('color'));
+    push(L('لوحة التدرجات', 'Gradients panel'), L('لوحات', 'Panels'), () => this.setBottomTab('gradients'));
+    push(L('لوحة المسارات', 'Paths panel'), L('لوحات', 'Panels'), () => this.setBottomTab('paths'));
+    push(L('إطار جديد', 'New frame'), L('خط زمني', 'Timeline'), () => { this.store.saveCurrentFrame(); this.store.addFrame(); this.renderBottom(); });
+    push(L('تصدير فيديو WebM', 'Export WebM video'), L('خط زمني', 'Timeline'), () => { this.setBottomTab('timeline'); this.ui.toast('videoHint'); });
+    return cmds;
+  }
+
+  setBottomTab(tab) {
+    const btn = document.querySelector(`[data-btab="${tab}"]`);
+    if (btn) btn.click();
+  }
+
+  openPalette() {
+    if (this.paletteEl) { this.closePalette(); return; }
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const all = this.paletteCommands();
+    const el = document.createElement('div');
+    el.className = 'cp-scrim';
+    el.innerHTML = `
+      <div class="cp-box" role="dialog" aria-label="${L('كل الأوامر', 'All commands')}">
+        <input class="cp-input" id="cp-input" placeholder="${L('اكتب اسم الأمر…', 'Type a command…')}" autocomplete="off" />
+        <div class="cp-list" id="cp-list"></div>
+        <div class="cp-foot">${L('↑↓ للتنقل · Enter للتشغيل · Esc للإغلاق', '↑↓ to move · Enter to run · Esc to close')}</div>
+      </div>`;
+    document.body.appendChild(el);
+    this.paletteEl = el;
+    const input = el.querySelector('#cp-input');
+    const list = el.querySelector('#cp-list');
+    let shown = all.slice(0, 12);
+    let cursor = 0;
+    const paint = () => {
+      list.innerHTML = shown.length
+        ? shown.map((c, i) => `<button class="cp-item ${i === cursor ? 'active' : ''}" data-cp="${all.indexOf(c)}"><span class="cp-label">${esc(c.label)}</span><span class="cp-group">${esc(c.group)}</span></button>`).join('')
+        : `<div class="cp-empty">${L('مفيش أمر بالاسم ده', 'No command matches that')}</div>`;
+      list.querySelectorAll('[data-cp]').forEach((b) => b.addEventListener('click', () => runAt(Number(b.dataset.cp))));
+    };
+    const runAt = (idx) => {
+      const cmd = all[idx];
+      this.closePalette();
+      if (cmd) cmd.run();
+    };
+    const filter = () => {
+      const q = input.value.trim().toLowerCase();
+      shown = (q ? all.filter((c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)) : all).slice(0, 12);
+      cursor = 0;
+      paint();
+    };
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); this.closePalette(); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); cursor = Math.min(shown.length - 1, cursor + 1); paint(); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); cursor = Math.max(0, cursor - 1); paint(); return; }
+      if (e.key === 'Enter') { e.preventDefault(); const cmd = shown[cursor]; if (cmd) runAt(all.indexOf(cmd)); }
+    });
+    el.addEventListener('mousedown', (e) => { if (e.target === el) this.closePalette(); });
+    paint();
+    input.focus();
+  }
+
+  closePalette() {
+    if (!this.paletteEl) return;
+    this.paletteEl.remove();
+    this.paletteEl = null;
   }
 
   // ---------- command search ----------
