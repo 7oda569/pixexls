@@ -188,13 +188,17 @@ VERIFIED = {
     218: ("Background Autosave", "engines/storage-engine.js", "e2e2: IndexedDB record"),
     287: ("Non-destructive Pipeline: كل الرسم واللون قابل لإعادة البناء", "engines/paint-engine.js, engines/color-engine.js", "e2e: undo replays ops"),
     371: ("RTL Testing", "tests/e2e.mjs", "e2e: Arabic text + RTL UI"),
+    9: ("محرك التأثيرات: بلور/شارب/توهج/حبيبات/فينييت على أي طبقة", "engines/filter-engine.js", "e2e3: blur changes pixels"),
+    13: ("عزل الخلفية داخل المتصفح: تحديد باللون من نقطة أو من الحواف + نعومة", "engines/bg-remove-engine.js", "e2e3: corner 255→40, subject kept"),
+    14: ("الأقنعة: ماسك لكل طبقة يُرسم بالفرشاة/الممحاة، عكس وتصفير وحذف", "engines/mask-engine.js, ui/sheets/mask-sheet.js", "e2e3: hides only painted area + invert"),
+    103: ("Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية)", "engines/mask-engine.js", "e2e3: mask ops survive reload"),
+    106: ("Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش", "engines/filter-engine.js", "e2e3: filters change render"),
 }
 
 PARTIAL = {
     6: "أشكال متجهة أساسية (مستطيل/دايرة/خط) — بدون محرر مسارات كامل",
-    9: "تأثيرات لونية فقط (Levels/Curves) — بدون مكتبة فلاتر",
     29: "سجل تعديلات ضمن جلسة التراجع — بدون سجل دائم",
-    106: "فلتر ألوان واحد مركّب — بدون مكتبة فلاتر",
+
     107: "نصوص أساسية (خط/حجم/لون/محاذاة/اتجاه) — بدون تنسيق داخل السطر",
     109: "Vector Shape Engine مبسّط للأشكال الثلاثة",
     117: "Caching Architecture: كاش لكل طبقة (رسم + لون + نص)",

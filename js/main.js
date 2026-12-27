@@ -5,6 +5,7 @@ import { CanvasView } from './ui/canvas-view.js';
 import { AppUI } from './ui/app-ui.js';
 import { setLang, getLang, onLangChange } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
+import { setMaskNotifier } from './engines/mask-engine.js';
 
 const els = {
   stage: document.getElementById('stage'),
@@ -57,6 +58,8 @@ const ui = new AppUI({ store, bus, view, els });
 els.zoomIn.addEventListener('click', () => view.zoomAt(1.25));
 els.zoomOut.addEventListener('click', () => view.zoomAt(0.8));
 els.zoomFit.addEventListener('click', () => view.fit());
+
+setMaskNotifier(() => { if (store.doc) store.bus.emit('doc:changed', store.doc); });
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) store.autosave.flush();

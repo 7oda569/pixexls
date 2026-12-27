@@ -3,6 +3,7 @@
 import { renderDocument, layerBounds } from '../engines/render-engine.js';
 import { drawSegment, replayOps } from '../engines/paint-engine.js';
 import { ensureCanvas } from '../engines/canvas-factory.js';
+import { renderMask, hasMask } from '../engines/mask-engine.js';
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
@@ -130,10 +131,38 @@ export class CanvasView {
     const pt = this.toDoc(e.clientX, e.clientY);
     const tool = store.tool;
 
+    if (tool === 'wand') {
+      store.removeBackground({ mode: 'seed', seed: pt }).then((res) => {
+        this.bus.emit('toast', res.ok ? 'bgDone' : (res.reason || 'bgNothing'));
+        this.requestRender();
+      });
+      return;
+    }
+
     if (tool === 'brush' || tool === 'eraser') {
       const layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
+      // Painting into the mask instead of the pixels.
+      if (store.maskEditing && layer.mask && layer.mask.enabled) {
+        const cfg = tool === 'brush' ? store.toolSettings.brush : store.toolSettings.eraser;
+        const op = {
+          type: 'brush',
+          color: tool === 'eraser' ? 'hide' : 'show',
+          size: cfg.size,
+          hardness: cfg.hardness,
+          opacity: cfg.opacity,
+          points: [{ x: pt.x, y: pt.y }]
+        };
+        layer.mask.ops.push(op);
+        layer.mask.rev = (layer.mask.rev || 0) + 1;
+        layer._maskLive = true;
+        renderMask(layer);
+        this.maskOp = op;
+        this.maskLayer = layer;
+        this.requestRender();
+        return;
+      }
       if (layer.type !== 'raster') { this.bus.emit('toast', 'selectToolFirst'); return; }
       const cfg = tool === 'brush' ? store.toolSettings.brush : store.toolSettings.eraser;
       this.liveLayer = layer;
@@ -211,6 +240,35 @@ export class CanvasView {
     const store = this.store;
     const pt = this.toDoc(e.clientX, e.clientY);
 
+    if (this.maskOp && this.maskLayer) {
+      const pts = this.maskOp.points;
+      const last = pts[pts.length - 1];
+      if (Math.hypot(pt.x - last.x, pt.y - last.y) < 1.2) return;
+      pts.push({ x: pt.x, y: pt.y });
+      const canvas = this.maskLayer._maskCanvas;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.globalCompositeOperation = this.maskOp.color === 'hide' ? 'destination-out' : 'source-over';
+        ctx.globalAlpha = this.maskOp.opacity;
+        ctx.strokeStyle = '#ffffff';
+        ctx.fillStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, this.maskOp.size);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const blur = (1 - this.maskOp.hardness) * this.maskOp.size * 0.3;
+        if (blur > 0.5 && 'filter' in ctx) ctx.filter = `blur(${blur.toFixed(2)}px)`;
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+      this.maskLayer.mask.rev = (this.maskLayer.mask.rev || 0) + 1;
+      this.requestRender();
+      return;
+    }
+
     if (this.liveOp && this.liveLayer) {
       const pts = this.liveOp.points;
       const last = pts[pts.length - 1];
@@ -261,6 +319,17 @@ export class CanvasView {
 
     const store = this.store;
     const pt = this.toDoc(e.clientX, e.clientY);
+
+    if (this.maskOp && this.maskLayer) {
+      const layer = this.maskLayer;
+      this.maskOp = null;
+      this.maskLayer = null;
+      layer._maskLive = false;
+      layer._maskKey = '';
+      store.commit('mask-paint');
+      this.requestRender();
+      return;
+    }
 
     if (this.liveOp && this.liveLayer) {
       const op = this.liveOp;

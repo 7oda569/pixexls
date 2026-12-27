@@ -1,0 +1,124 @@
+// Filter Engine — real pixel filters applied to any layer (blur, sharpen, glow, grain, vignette).
+// Non-destructive: the parameters live on the layer and the result is cached per revision.
+import { makeCanvas } from './canvas-factory.js';
+
+export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette'];
+
+export function defaultFilters() {
+  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0 };
+}
+
+export function isIdentityFilters(f) {
+  return !f || FILTER_KEYS.every((k) => !f[k]);
+}
+
+function supportsFilter(ctx) { return 'filter' in ctx; }
+
+function blurCanvas(src, radius) {
+  const out = makeCanvas(src.width, src.height);
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  if (supportsFilter(ctx)) {
+    ctx.filter = `blur(${radius}px)`;
+    ctx.drawImage(src, 0, 0);
+    ctx.filter = 'none';
+  } else {
+    ctx.drawImage(src, 0, 0);
+  }
+  return out;
+}
+
+function sharpen(src, amount) {
+  const w = src.width, h = src.height;
+  const soft = blurCanvas(src, 1.6);
+  const a = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
+  const b = soft.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
+  const da = a.data, db = b.data;
+  for (let i = 0; i < da.length; i += 4) {
+    if (da[i + 3] === 0) continue;
+    for (let c = 0; c < 3; c += 1) {
+      const v = da[i + c] + amount * (da[i + c] - db[i + c]);
+      da[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  const out = makeCanvas(w, h);
+  out.getContext('2d').putImageData(a, 0, 0);
+  return out;
+}
+
+function glow(src, amount) {
+  const w = src.width, h = src.height;
+  const out = makeCanvas(w, h);
+  const ctx = out.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  const halo = blurCanvas(src, Math.max(4, Math.round(Math.max(w, h) / 90)));
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = Math.min(1, amount);
+  ctx.drawImage(halo, 0, 0);
+  ctx.restore();
+  return out;
+}
+
+function grain(src, amount) {
+  const w = src.width, h = src.height;
+  const out = makeCanvas(w, h);
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  let seed = 987654321; // deterministic: the same layer always renders the same grain
+  const amp = amount * 70;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const n = ((seed >>> 16) % 256) / 255 - 0.5;
+    const delta = n * 2 * amp;
+    for (let c = 0; c < 3; c += 1) {
+      const v = d[i + c] + delta;
+      d[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return out;
+}
+
+function vignette(src, amount) {
+  const w = src.width, h = src.height;
+  const out = makeCanvas(w, h);
+  const ctx = out.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(1, `rgba(0,0,0,${Math.min(0.95, amount)})`);
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+  return out;
+}
+
+export function applyFilters(srcCanvas, filters) {
+  if (!srcCanvas || isIdentityFilters(filters)) return srcCanvas;
+  let canvas = srcCanvas;
+  if (filters.blur > 0) canvas = blurCanvas(canvas, Math.max(0.5, filters.blur / 2));
+  if (filters.sharpen > 0) canvas = sharpen(canvas, filters.sharpen / 100);
+  if (filters.glow > 0) canvas = glow(canvas, filters.glow / 100);
+  if (filters.noise > 0) canvas = grain(canvas, filters.noise / 100);
+  if (filters.vignette > 0) canvas = vignette(canvas, filters.vignette / 100);
+  return canvas;
+}
+
+export function filterKey(filters) {
+  return isIdentityFilters(filters) ? 'none' : JSON.stringify(filters);
+}
+
+export function filteredCanvas(layer, baseCanvas) {
+  const contentKey = layer._textKey || layer._shapeKey || '';
+  const key = `${layer.rev || 0}|${contentKey}|${filterKey(layer.filters)}`;
+  if (layer._filterKey === key && layer._filteredCanvas) return layer._filteredCanvas;
+  const out = applyFilters(baseCanvas, layer.filters);
+  layer._filterKey = key;
+  layer._filteredCanvas = out === baseCanvas ? null : out;
+  return out;
+}

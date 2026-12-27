@@ -2,6 +2,8 @@
 import { ensureCanvas } from './canvas-factory.js';
 import { replayOps } from './paint-engine.js';
 import { adjustedCanvas } from './color-engine.js';
+import { filteredCanvas } from './filter-engine.js';
+import { maskedCanvas } from './mask-engine.js';
 import { renderTextLayer } from './text-engine.js';
 import { renderShapeLayer } from './shape-engine.js';
 
@@ -13,8 +15,10 @@ export function layerBitmap(layer) {
     if (!layer.canvas) replayOps(layer);
     base = ensureCanvas(layer);
   }
-  // Colour adjustments apply to every layer type, not only paint layers.
-  return adjustedCanvas(layer, base);
+  // Colour adjustments and filters apply to every layer type, then the layer mask.
+  const adjusted = adjustedCanvas(layer, base);
+  const filtered = filteredCanvas(layer, adjusted);
+  return maskedCanvas(layer, filtered);
 }
 
 export function drawLayer(ctx, layer, scale = 1) {

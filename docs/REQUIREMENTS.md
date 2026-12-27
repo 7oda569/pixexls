@@ -5,9 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 26 Verified · 17 In Progress · 407 Not Started — من 450.
+**الإجمالي:** 31 Verified · 15 In Progress · 404 Not Started — من 450.
 
-> المرحلة ١ (نواة المحرر) هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
+> المرحلتان ١ و٢ هما ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
 ## الأساس الإبداعي (1–63)
 
@@ -21,12 +21,12 @@
 | 6 | محرك Vector | In Progress |
 | 7 | محرك Typography | Not Started |
 | 8 | محرك الألوان | Verified |
-| 9 | محرك التأثيرات | In Progress |
+| 9 | محرك التأثيرات | Verified |
 | 10 | أدوات الفرشاة | Verified |
 | 11 | أدوات الممحاة | Verified |
 | 12 | أدوات التحديد | Verified |
-| 13 | عزل الخلفية | Not Started |
-| 14 | الأقنعة Masks | Not Started |
+| 13 | عزل الخلفية | Verified |
+| 14 | الأقنعة Masks | Verified |
 | 15 | إدارة الطبقات | Verified |
 | 16 | تحرير النصوص | Verified |
 | 17 | معالجة الإضاءة والألوان | Verified |
@@ -120,10 +120,10 @@
 | 100 | AI Human Approval | Not Started |
 | 101 | Advanced Brush Engine | Not Started |
 | 102 | Advanced Selection Engine | Not Started |
-| 103 | Advanced Masking | Not Started |
+| 103 | Advanced Masking | Verified |
 | 104 | Advanced Layer System | Not Started |
 | 105 | Color Adjustment System | Verified |
-| 106 | Filter Engine | In Progress |
+| 106 | Filter Engine | Verified |
 | 107 | Advanced Typography System | In Progress |
 | 108 | Guides and Alignment | Not Started |
 | 109 | Vector Shape Engine | In Progress |
@@ -514,15 +514,18 @@
 | 449 | Technical Debt Management | Not Started |
 | 450 | Long-term Product Governance | Not Started |
 
-## البنود المنفَّذة فعلًا في المرحلة ١ (تفصيل)
+## البنود المنفَّذة فعلًا (تفصيل)
 
 | # | البند | ما تم تنفيذه | الملفات | الاختبار |
 |---|---|---|---|---|
 | 5 | محرك Raster | محرك Raster حقيقي على Canvas: طبقات رسم تُعاد من قائمة عمليات | `engines/paint-engine.js, engines/render-engine.js` | e2e: brush/eraser pixels |
 | 8 | محرك الألوان | محرك ألوان: سطوع/تباين/تشبع/Hue/Levels/Curves على مستوى البكسل | `engines/color-engine.js` | e2e2: levels + curves change pixels |
+| 9 | محرك التأثيرات | محرك التأثيرات: بلور/شارب/توهج/حبيبات/فينييت على أي طبقة | `engines/filter-engine.js` | e2e3: blur changes pixels |
 | 10 | أدوات الفرشاة | فرشاة بحجم وصلابة وشفافية ولون | `engines/paint-engine.js, ui/canvas-view.js` | e2e: brush stroke |
 | 11 | أدوات الممحاة | ممحاة حقيقية (destination-out) | `engines/paint-engine.js` | e2e2: eraser clears pixels |
 | 12 | أدوات التحديد | تحديد مستطيل وحر (lasso) وقص الرسم على التحديد | `engines/selection-engine.js` | e2e: clipped stroke, lasso path |
+| 13 | عزل الخلفية | عزل الخلفية داخل المتصفح: تحديد باللون من نقطة أو من الحواف + نعومة | `engines/bg-remove-engine.js` | e2e3: corner 255→40, subject kept |
+| 14 | الأقنعة Masks | الأقنعة: ماسك لكل طبقة يُرسم بالفرشاة/الممحاة، عكس وتصفير وحذف | `engines/mask-engine.js, ui/sheets/mask-sheet.js` | e2e3: hides only painted area + invert |
 | 15 | إدارة الطبقات | إدارة طبقات: إضافة/حذف/نسخ/ترتيب بالسحب/إخفاء/قفل/شفافية/بلند | `engines/layer-engine.js, ui/sheets/layers-sheet.js` | e2e/e2e2: layer panel + drag reorder |
 | 16 | تحرير النصوص | تحرير نصوص عربي RTL بخطوط عربية مع محاذاة واتجاه | `engines/text-engine.js, ui/sheets/text-sheet.js` | e2e: Arabic text layer + glyph pixels |
 | 17 | معالجة الإضاءة والألوان | معالجة الإضاءة والألوان (تعديلات غير مُدمِّرة على أي طبقة) | `engines/color-engine.js` | e2e2: levels on a text layer |
@@ -533,7 +536,9 @@
 | 31 | استيراد الملفات | استيراد PNG/JPG/WEBP من الموبايل كطبقة | `ui/app-ui.js (handleImport)` | e2e2: image import |
 | 33 | تصدير PNG | تصدير PNG | `engines/export-engine.js` | e2e: PNG bytes |
 | 34 | تصدير JPG | تصدير JPG بجودة قابلة للضبط | `engines/export-engine.js` | e2e: JPG bytes |
+| 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
+| 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |
 | 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
@@ -550,9 +555,7 @@
 | # | البند | ما ينقص |
 |---|---|---|
 | 6 | محرك Vector | أشكال متجهة أساسية (مستطيل/دايرة/خط) — بدون محرر مسارات كامل |
-| 9 | محرك التأثيرات | تأثيرات لونية فقط (Levels/Curves) — بدون مكتبة فلاتر |
 | 29 | سجل التعديلات | سجل تعديلات ضمن جلسة التراجع — بدون سجل دائم |
-| 106 | Filter Engine | فلتر ألوان واحد مركّب — بدون مكتبة فلاتر |
 | 107 | Advanced Typography System | نصوص أساسية (خط/حجم/لون/محاذاة/اتجاه) — بدون تنسيق داخل السطر |
 | 109 | Vector Shape Engine | Vector Shape Engine مبسّط للأشكال الثلاثة |
 | 117 | Caching Architecture | Caching Architecture: كاش لكل طبقة (رسم + لون + نص) |
@@ -567,7 +570,6 @@
 | 363 | Import Testing | Import Testing |
 | 364 | Export Testing | Export Testing |
 
-## ما لم يُنفَّذ في المرحلة ١ (بصراحة)
+## ما لم يُنفَّذ بعد (بصراحة)
 
-PSD/SVG/PDF، إزالة الخلفية، الأقنعة، Smart Objects، الفيديو والأنيميشن والـ3D، الوكلاء الذكي، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية، ومعالجة RAW/HDR.
-هذه كلها مذكورة أعلاه بحالة Not Started، وهي موزّعة على مراحل الخطة في `ROADMAP.md`.
+PSD/SVG/PDF، Smart Objects، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية، ومعالجة RAW/HDR.

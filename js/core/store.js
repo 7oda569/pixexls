@@ -12,6 +12,10 @@ import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave } from '../engines/storage-engine.js';
 import { exportImage, downloadBlob, thumbnail } from '../engines/export-engine.js';
 import { replayOps } from '../engines/paint-engine.js';
+import { defaultFilters } from '../engines/filter-engine.js';
+import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
+import { buildRemovalMask } from '../engines/bg-remove-engine.js';
+import { layerBitmap } from '../engines/render-engine.js';
 import { EMPTY_ADJUST } from '../engines/layer-engine.js';
 import { t } from './i18n.js';
 
@@ -26,9 +30,11 @@ export class Store {
       brush: { size: 28, hardness: 0.8, opacity: 1, color: '#e8b464' },
       eraser: { size: 40, hardness: 0.85, opacity: 1 },
       shape: { shape: 'rect', fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0, radius: 24 },
+      wand: { tolerance: 42, feather: 2 },
       text: { font: 'Cairo', size: 72, color: '#ffffff', align: 'center', direction: 'rtl' }
     };
     this.view = { zoom: 1, panX: 0, panY: 0, fit: true };
+    this.maskEditing = false;
     this.saveState = 'saved';
     this.lastLabel = '';
     this.lastCommitAt = 0;
@@ -224,6 +230,89 @@ export class Store {
     if (commit) this.commit(label, { coalesce });
     else this.bus.emit('doc:changed', this.doc);
     return layer;
+  }
+
+  // ---------- filters ----------
+  setFilters(patch, { coalesce = true } = {}) {
+    const layer = this.active;
+    if (!layer) return false;
+    layer.filters = { ...defaultFilters(), ...layer.filters, ...patch };
+    this.commit('filters', { coalesce });
+    return true;
+  }
+
+  resetFilters() {
+    const layer = this.active;
+    if (!layer) return false;
+    layer.filters = defaultFilters();
+    this.commit('filters-reset');
+    return true;
+  }
+
+  // ---------- masks ----------
+  setMaskEditing(on) {
+    const layer = this.active;
+    this.maskEditing = !!on && !!(layer && layer.mask && layer.mask.enabled);
+    this.bus.emit('mask:editing', this.maskEditing);
+  }
+
+  addMask() {
+    const layer = this.active;
+    if (!layer) return false;
+    if (!layer.mask) layer.mask = defaultMask();
+    layer.mask.enabled = true;
+    layer.mask.rev = (layer.mask.rev || 0) + 1;
+    this.commit('mask-add');
+    this.setMaskEditing(true);
+    return true;
+  }
+
+  removeMask() {
+    const layer = this.active;
+    if (!layer?.mask) return false;
+    layer.mask = null;
+    this.setMaskEditing(false);
+    this.commit('mask-remove');
+    return true;
+  }
+
+  resetMask() {
+    const layer = this.active;
+    if (!layer?.mask) return false;
+    layer.mask.ops = [];
+    layer.mask.rev = (layer.mask.rev || 0) + 1;
+    this.commit('mask-reset');
+    return true;
+  }
+
+  invertMask() {
+    const layer = this.active;
+    if (!layer?.mask) return false;
+    layer.mask.invert = !layer.mask.invert;
+    layer.mask.rev = (layer.mask.rev || 0) + 1;
+    this.commit('mask-invert');
+    return true;
+  }
+
+  // Background removal: flood-select from the edges or from a tapped point, then
+  // bake the result into the layer mask (reversible, never destroys the pixels).
+  async removeBackground({ mode = 'edges', seed = null } = {}) {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (layer.locked) return { ok: false, reason: 'lockedLayer' };
+    const cfg = this.toolSettings.wand;
+    const bitmap = layerBitmap(layer);
+    if (!bitmap) return { ok: false, reason: 'noLayer' };
+    const { dataUrl, removed } = buildRemovalMask(bitmap, {
+      mode, seed, tolerance: cfg.tolerance, feather: cfg.feather
+    });
+    if (!removed) return { ok: false, reason: 'bgNothing' };
+    ensureMask(layer);
+    layer.mask.ops.push({ type: 'image', mode: 'hide', src: dataUrl });
+    layer.mask.enabled = true;
+    layer.mask.rev = (layer.mask.rev || 0) + 1;
+    this.commit('bg-remove');
+    return { ok: true, removed };
   }
 
   setAdjust(patch, { coalesce = true } = {}) {

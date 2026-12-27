@@ -100,3 +100,25 @@ export function setLang(next) {
 export function getLang() { return lang; }
 export function t(key) { return dict[lang][key] ?? dict.ar[key] ?? key; }
 export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+
+// Phase 2 additions (kept in one place so the dictionaries above stay readable).
+Object.assign(dict.ar, {
+  raster: 'رسم', image: 'صورة', wand: 'سحرية', filters: 'الفلاتر', mask: 'الماسك',
+  blur: 'بلور', sharpen: 'شارب', glow: 'توهج', noise: 'حبيبات', vignette: 'فينييت',
+  bgRemove: 'إزالة الخلفية', bgEdges: 'امسح من الحواف', bgSeed: 'امسح من نقطة',
+  tolerance: 'حساسية اللون', feather: 'نعومة الحواف', bgDone: 'الخلفية اتشالت',
+  bgNothing: 'مفيش حاجة اتشالت — جرّب حساسية أعلى', addMask: 'إضافة ماسك',
+  removeMask: 'حذف الماسك', invertMask: 'عكس الماسك', resetMask: 'تصفير الماسك',
+  editMask: 'رسم في الماسك', maskHint: 'الفرشاة تظهر · الممحاة تخفي',
+  resetFilters: 'تصفير الفلاتر', maskNeeded: 'مفيش ماسك على الطبقة'
+});
+Object.assign(dict.en, {
+  raster: 'Paint', image: 'Image', wand: 'Wand', filters: 'Filters', mask: 'Mask',
+  blur: 'Blur', sharpen: 'Sharpen', glow: 'Glow', noise: 'Grain', vignette: 'Vignette',
+  bgRemove: 'Remove background', bgEdges: 'Remove from edges', bgSeed: 'Remove from a point',
+  tolerance: 'Colour tolerance', feather: 'Edge softness', bgDone: 'Background removed',
+  bgNothing: 'Nothing selected — try a higher tolerance', addMask: 'Add mask',
+  removeMask: 'Delete mask', invertMask: 'Invert mask', resetMask: 'Clear mask',
+  editMask: 'Paint in mask', maskHint: 'Brush shows · eraser hides',
+  resetFilters: 'Reset filters', maskNeeded: 'This layer has no mask'
+});

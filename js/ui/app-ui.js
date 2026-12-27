@@ -11,6 +11,8 @@ import { transformSheet } from './sheets/transform-sheet.js';
 import { docSheet } from './sheets/doc-sheet.js';
 import { projectsSheet } from './sheets/projects-sheet.js';
 import { aboutSheet } from './sheets/about-sheet.js';
+import { filtersSheet } from './sheets/filters-sheet.js';
+import { maskSheet } from './sheets/mask-sheet.js';
 
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
@@ -21,12 +23,15 @@ const TOOLS = [
   { id: 'text', icon: '<path d="M5 6h14M12 6v13M9 19h6"/>' },
   { id: 'shape', icon: '<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/><circle cx="16.5" cy="16.5" r="4.5"/>' },
   { id: 'eyedropper', icon: '<path d="M15 4l5 5-8 8H7v-5z"/><path d="M13 6l5 5"/>' },
+  { id: 'wand', icon: '<path d="M5 19L17 7"/><path d="M15 5l2-2 2 2-2 2z"/><path d="M4 4v4M2 6h4M18 16v4M16 18h4"/>' },
   { id: 'hand', icon: '<path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-1.5V6a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-3a1.5 1.5 0 0 1 3 0"/>' }
 ];
 
 const MENU_ITEMS = [
   { kind: 'layers', label: 'layers' },
   { kind: 'adjust', label: 'adjustments' },
+  { kind: 'filters', label: 'filters' },
+  { kind: 'mask', label: 'mask' },
   { kind: 'transform', label: 'transform' },
   { kind: 'doc', label: 'document' },
   { kind: 'projects', label: 'projects' },
@@ -122,6 +127,12 @@ export class AppUI {
       </div>`;
     } else if (tool === 'move') {
       html = `<div class="row"><button class="chip" id="opt-transform">${t('transform')}</button><span class="small-note">${t('tipPinch')}</span></div>`;
+    } else if (tool === 'wand') {
+      html = `<div class="row" style="gap:10px">
+        <div style="min-width:150px">${slider({ id: 'opt-wand-tol', label: t('tolerance'), value: this.store.toolSettings.wand.tolerance, min: 4, max: 120 })}</div>
+        <div style="min-width:150px">${slider({ id: 'opt-wand-feather', label: t('feather'), value: this.store.toolSettings.wand.feather, min: 0, max: 12 })}</div>
+        <button class="chip" id="opt-wand-panel">${t('bgRemove')}</button>
+      </div>`;
     } else if (tool === 'eyedropper') {
       html = `<div class="row"><span class="small-note">${t('pickColor')}</span><span class="swatch" id="opt-picked" style="background:${this.store.toolSettings.brush.color}"></span></div>`;
     } else {
@@ -155,6 +166,10 @@ export class AppUI {
       bindSeg(bar, 'opt-shape-kind', (v) => { this.store.toolSettings.shape.shape = v; });
       bindColor(bar, 'opt-shape-fill', (v) => { this.store.toolSettings.shape.fill = v; });
       bindSlider(bar, 'opt-shape-sw', (v) => { this.store.toolSettings.shape.strokeWidth = v; });
+    } else if (tool === 'wand') {
+      bindSlider(bar, 'opt-wand-tol', (v) => { this.store.toolSettings.wand.tolerance = v; });
+      bindSlider(bar, 'opt-wand-feather', (v) => { this.store.toolSettings.wand.feather = v; });
+      bar.querySelector('#opt-wand-panel').addEventListener('click', () => this.openSheet('mask'));
     } else if (tool === 'move') {
       bar.querySelector('#opt-transform').addEventListener('click', () => this.openSheet('transform'));
     }
@@ -253,6 +268,8 @@ export class AppUI {
       case 'transform': return transformSheet(this.store);
       case 'doc': return docSheet(this.store, handlers);
       case 'projects': return projectsSheet(this.store, handlers);
+      case 'filters': return filtersSheet(this.store);
+      case 'mask': return maskSheet(this.store);
       case 'about': return aboutSheet();
       case 'menu':
       default:

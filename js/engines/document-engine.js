@@ -132,7 +132,9 @@ function sanitizeLayer(l) {
     rotation: num(l.rotation, 0),
     scaleX: Math.min(20, Math.max(0.01, num(l.scaleX, 1))),
     scaleY: Math.min(20, Math.max(0.01, num(l.scaleY, 1))),
-    adjust: sanitizeAdjust(l.adjust)
+    adjust: sanitizeAdjust(l.adjust),
+    filters: sanitizeFilters(l.filters),
+    mask: sanitizeMask(l.mask)
   };
   if (type === 'raster') {
     layer.w = clampDim(l.w) ?? 1080;
@@ -171,6 +173,30 @@ function sanitizeOp(op) {
     opacity: Math.min(1, Math.max(0, num(op.opacity, 1))),
     points: Array.isArray(op.points) ? op.points.map((p) => ({ x: num(p.x, 0), y: num(p.y, 0) })) : []
   };
+}
+
+export function sanitizeFilters(f) {
+  const out = { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0 };
+  if (!f || typeof f !== 'object') return out;
+  for (const k of Object.keys(out)) out[k] = Math.min(100, Math.max(0, num(f[k], 0)));
+  return out;
+}
+
+export function sanitizeMask(m) {
+  if (!m || typeof m !== 'object') return null;
+  const ops = Array.isArray(m.ops) ? m.ops.filter((op) => op && typeof op.type === 'string').map((op) => {
+    if (op.type === 'image') return { type: 'image', mode: op.mode === 'show' ? 'show' : 'hide', src: String(op.src || '') };
+    if (op.type === 'reset') return { type: 'reset' };
+    return {
+      type: 'brush',
+      color: op.color === 'hide' ? 'hide' : 'show',
+      size: Math.min(400, Math.max(1, num(op.size, 30))),
+      hardness: Math.min(1, Math.max(0, num(op.hardness, 0.8))),
+      opacity: Math.min(1, Math.max(0, num(op.opacity, 1))),
+      points: Array.isArray(op.points) ? op.points.map((p) => ({ x: num(p.x, 0), y: num(p.y, 0) })) : []
+    };
+  }) : [];
+  return { enabled: m.enabled !== false, invert: m.invert === true, ops, rev: num(m.rev, 0) };
 }
 
 export function sanitizeAdjust(a) {
@@ -213,7 +239,8 @@ export function modelDoc(doc) {
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     layers: doc.layers.map((l) => {
-      const { canvas, rev, _adjKey, _adjCanvas, _textKey, _textCanvas, _shapeKey, _shapeCanvas, ...rest } = l;
+      const { canvas, rev, _adjKey, _adjCanvas, _textKey, _textCanvas, _shapeKey, _shapeCanvas,
+        _filterKey, _filteredCanvas, _maskKey, _maskCanvas, ...rest } = l;
       return rest;
     })
   };

@@ -25,11 +25,15 @@
 | عربي/إنجليزي + RTL | Verified | e2e: dir flips to ltr |
 | تكبير/تصغير/ملاءمة العرض | Verified | e2e: 0.34 → 0.43 |
 | واجهة موبايل بدون تجاوز أفقي | Verified | e2e2: scrollWidth 390 = clientWidth 390 |
+| إزالة الخلفية (من نقطة أو من الحواف + نعومة) | Verified | e2e3: corner 255→40 والمادة فضلت |
+| ماسك لكل طبقة (فرشاة تُظهر/ممحاة تُخفي، عكس، تصفير، حذف) | Verified | e2e3: يخفي المتلوّن فقط + العكس |
+| ماسك محفوظ مع المشروع | Verified | e2e3: reload وفيه ماسك وفلاتر |
+| فلاتر: بلور · شارب · توهج · حبيبات · فينييت | Verified | e2e3: البكسل بيتغير فعلًا |
 | PSD / SVG / PDF export | Not Started | — |
-| إزالة الخلفية · الأقنعة · Smart Objects | Not Started | — |
+| Smart Objects · محرر مسارات Vector · نص داخل السطر | Not Started | — |
 | فيديو/أنيميشن/3D | Not Started | — |
 | وكلاء ذكاء اصطناعي | Not Started | — |
 | حسابات/سحابة/تعاون | Not Started | — |
 | إضافات/متاجر | Not Started | — |
 
-**النتيجة:** ٣٤ فحص End-to-End ناجح من ٣٤ (Chrome، مقاس ٣٩٠×٨٤٤).
+**النتيجة:** ٤٥ فحص End-to-End ناجح من ٤٥ (Chrome، مقاس ٣٩٠×٨٤٤) — ٢٤ + ١٠ + ١١.
