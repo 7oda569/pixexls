@@ -29,6 +29,9 @@ export function pagesSheet(store) {
           <strong style="min-width:26px;text-align:center">${i + 1}</strong>
           <span style="flex:1;min-width:120px">${p.name}${i === active ? ` · ${L('مفتوحة', 'open')}` : ''}<br><span class="small-note">${(p.layers || []).length} ${L('طبقة', 'layers')}</span></span>
           ${i === active ? '' : `<button class="btn" data-open="${i}">${L('افتح', 'Open')}</button>`}
+          <button class="btn" data-up="${i}" ${i === 0 ? 'disabled' : ''} title="${L('طلّعها فوق', 'Move up')}">↑</button>
+          <button class="btn" data-down="${i}" ${i === pages.length - 1 ? 'disabled' : ''} title="${L('نزّلها تحت', 'Move down')}">↓</button>
+          <button class="btn" data-copy="${i}" title="${L('انسخ الصفحة دي', 'Duplicate this page')}">${L('انسخ', 'Copy')}</button>
           <button class="btn" data-rename="${i}">${L('اسم', 'Rename')}</button>
           <button class="btn danger" data-del="${i}" ${pages.length <= 1 ? 'disabled' : ''}>${L('احذف', 'Delete')}</button>
         </div>`).join('');
@@ -44,6 +47,21 @@ export function pagesSheet(store) {
         }
         paint();
       }));
+      list.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
+        const out = store.movePage(Number(b.dataset.up), -1);
+        if (!out.ok) store.bus.emit('toast', out.reason || 'noPage');
+        paint();
+      }));
+      list.querySelectorAll('[data-down]').forEach((b) => b.addEventListener('click', () => {
+        const out = store.movePage(Number(b.dataset.down), 1);
+        if (!out.ok) store.bus.emit('toast', out.reason || 'noPage');
+        paint();
+      }));
+      list.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+        const out = store.duplicatePage(Number(b.dataset.copy));
+        store.bus.emit('toast', out.ok ? 'pageDuplicated' : (out.reason || 'noPage'), out.ok);
+        paint();
+      }));
       list.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => {
         const idx = Number(b.dataset.rename);
         const name = window.prompt(L('اسم الصفحة', 'Page name'), store.ensurePages()[idx].name);
@@ -53,16 +71,8 @@ export function pagesSheet(store) {
     };
     root.querySelector('#pg-add')?.addEventListener('click', () => { store.addPage({}); paint(); });
     root.querySelector('#pg-dup')?.addEventListener('click', () => {
-      const page = store.addPage({ name: L('نسخة', 'Copy') });
-      if (page && store.active && store.active.id) {
-        // Copy the previous page's layers into the new one, keeping ids unique.
-        const pages = store.ensurePages();
-        const prev = pages[pages.length - 2];
-        if (prev && prev.layers && prev.layers.length) {
-          store.doc.layers = prev.layers.map((l) => ({ ...l, id: `${l.id}-c${Math.random().toString(36).slice(2, 6)}` }));
-          store.commit('page-duplicate');
-        }
-      }
+      const out = store.duplicatePage();
+      store.bus.emit('toast', out.ok ? 'pageDuplicated' : (out.reason || 'noPage'), out.ok);
       paint();
     });
     paint();

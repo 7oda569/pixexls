@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.107.0';
+export const VERSION = '0.108.0';
 
 export const PHASE1_FEATURES = [
   { id: 'video-layer', name: 'كليب فيديو كطبقة متحركة في التصميم: تشغيل/إيقاف/تكرار/كتم/سرعة + تصدير الحركة فيديو/GIF', state: 'verified' },
@@ -33,7 +33,7 @@ export const PHASE1_FEATURES = [
   { id: 'prompt', name: 'باني برومبت عربي (كاميرا/إضاءة/ستايل/نسبة/نيجاتيف) بدون مفتاح', state: 'verified' },
   { id: 'ai-text', name: 'مزوّدو نصوص (Gemini أساسي · Groq احتياطي · NVIDIA للاختيار) + اختبار اتصال', state: 'verified' },
   { id: 'arabic-type', name: 'طباعة عربية: كشيدة، أرقام هندية، عزل اتجاه، فحص تغطية الخط', state: 'verified' },
-  { id: 'pages', name: 'صفحات متعددة في المشروع + PDF بكل الصفحات', state: 'verified' },
+  { id: 'pages', name: 'صفحات متعددة: إضافة/نسخ نسخة حقيقية/ترتيب/حذف + PDF بكل الصفحات', state: 'verified' },
   { id: 'bleed', name: 'هوامش طباعة (bleed) + علامات قص + TrimBox/BleedBox', state: 'verified' },
   { id: 'text-path', name: 'نص على مسار (كلمة كلمة، مش حرف حرف)', state: 'verified' },
   { id: 'boolean', name: 'بوليان مسارات: اتحاد/طرح/تقاطع بثقوب حقيقية', state: 'verified' },

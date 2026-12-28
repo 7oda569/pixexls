@@ -1397,6 +1397,64 @@ export class Store {
     return true;
   }
 
+  // A real copy of a page: deep-cloned layers (no shared ops arrays, no shared canvases) and
+  // its groups re-created with fresh ids. The old panel did a shallow spread, so a stroke on the
+  // copy also showed up on the original page.
+  duplicatePage(index = null) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const pages = this.ensurePages();
+    this.snapshotActivePage();
+    const i = index == null ? (this.doc.activePage || 0) : Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= pages.length) return { ok: false, reason: 'noPage' };
+    const src = pages[i];
+    const payload = {
+      kind: 'pixexls-layers',
+      version: 1,
+      from: { page: i, docName: this.doc.name || '' },
+      groups: (src.groups || []).map((g) => ({ ...g })),
+      layers: (src.layers || []).map((l) => {
+        const copy = JSON.parse(JSON.stringify(l));
+        for (const key of Object.keys(copy)) {
+          if (key === 'canvas' || key === 'bitmap' || /Canvas$/.test(key)) delete copy[key];
+        }
+        delete copy._shapeKey;
+        return copy;
+      })
+    };
+    const copy = { id: makeId('page'), name: `${src.name || `صفحة ${i + 1}`} نسخة`.slice(0, 40), layers: [], groups: [] };
+    const created = importLayers(copy, payload, { offset: 0 });
+    pages.splice(i + 1, 0, copy);
+    this.doc.activePage = i + 1;
+    this.doc.layers = copy.layers;
+    this.doc.groups = copy.groups;
+    this.doc.activeLayerId = created.length ? created[created.length - 1].id : null;
+    this.commit('page-duplicate', { coalesce: false });
+    return { ok: true, page: i + 1, layers: created.length, groups: copy.groups.length };
+  }
+
+  // Move a page up or down in the book; the open page follows it.
+  movePage(index, delta) {
+    const pages = this.ensurePages();
+    const from = Number(index);
+    const to = from + Number(delta || 0);
+    if (!Number.isInteger(from) || from < 0 || from >= pages.length) return { ok: false, reason: 'noPage' };
+    if (!Number.isInteger(to) || to < 0 || to >= pages.length) return { ok: false, reason: 'noPage' };
+    if (from === to) return { ok: true, page: from };
+    this.snapshotActivePage();
+    const active = this.doc.activePage || 0;
+    const [moved] = pages.splice(from, 1);
+    pages.splice(to, 0, moved);
+    let nextActive = active;
+    if (active === from) nextActive = to;
+    else if (from < active && to >= active) nextActive = active - 1;
+    else if (from > active && to <= active) nextActive = active + 1;
+    this.doc.activePage = nextActive;
+    this.doc.layers = pages[nextActive].layers || [];
+    this.doc.groups = pages[nextActive].groups || [];
+    this.commit('page-move', { coalesce: false });
+    return { ok: true, page: to, active: nextActive };
+  }
+
   deletePage(index) {
     const pages = this.ensurePages();
     if (pages.length <= 1) return { ok: false, reason: 'lastPage' };
