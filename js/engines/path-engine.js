@@ -11,22 +11,29 @@ export function makeNode(x, y, opts = {}) {
   };
 }
 
-export function pathToPath2D(layer) {
-  const path = new Path2D();
-  const nodes = layer.nodes || [];
-  if (!nodes.length) return path;
+function addContour(path, nodes, closed) {
+  if (!nodes || !nodes.length) return;
   path.moveTo(nodes[0].x, nodes[0].y);
   for (let i = 1; i < nodes.length; i += 1) {
     const a = nodes[i - 1];
     const b = nodes[i];
     path.bezierCurveTo(a.x + a.outX, a.y + a.outY, b.x + b.inX, b.y + b.inY, b.x, b.y);
   }
-  if (layer.closed && nodes.length > 2) {
+  if (closed && nodes.length > 2) {
     const a = nodes[nodes.length - 1];
     const b = nodes[0];
     path.bezierCurveTo(a.x + a.outX, a.y + a.outY, b.x + b.inX, b.y + b.inY, b.x, b.y);
     path.closePath();
   }
+}
+
+export function pathToPath2D(layer) {
+  const path = new Path2D();
+  const nodes = layer.nodes || [];
+  if (!nodes.length) return path;
+  addContour(path, nodes, layer.closed);
+  // A boolean result can carry holes: every extra contour is its own subpath.
+  for (const extra of layer.subPaths || []) addContour(path, extra, true);
   return path;
 }
 
@@ -48,7 +55,7 @@ export function drawPathLayer(ctx, layer) {
 }
 
 export function renderPathLayer(layer) {
-  const key = JSON.stringify([layer.nodes, layer.closed, layer.fill, layer.stroke, layer.strokeWidth, layer.fillEnabled, layer.w, layer.h]);
+  const key = JSON.stringify([layer.nodes, layer.subPaths, layer.closed, layer.fill, layer.stroke, layer.strokeWidth, layer.fillEnabled, layer.w, layer.h]);
   if (layer._pathKey === key && layer._pathCanvas) return layer._pathCanvas;
   const canvas = makeCanvas(layer.w, layer.h);
   drawPathLayer(canvas.getContext('2d'), layer);
@@ -57,9 +64,7 @@ export function renderPathLayer(layer) {
   return canvas;
 }
 
-export function pathToSvgD(layer) {
-  const nodes = layer.nodes || [];
-  if (!nodes.length) return '';
+function contourToD(nodes, closed) {
   const r = (n) => Math.round(n * 100) / 100;
   let d = `M ${r(nodes[0].x)} ${r(nodes[0].y)}`;
   for (let i = 1; i < nodes.length; i += 1) {
@@ -67,11 +72,19 @@ export function pathToSvgD(layer) {
     const b = nodes[i];
     d += ` C ${r(a.x + a.outX)} ${r(a.y + a.outY)} ${r(b.x + b.inX)} ${r(b.y + b.inY)} ${r(b.x)} ${r(b.y)}`;
   }
-  if (layer.closed && nodes.length > 2) {
+  if (closed && nodes.length > 2) {
     const a = nodes[nodes.length - 1];
     const b = nodes[0];
     d += ` C ${r(a.x + a.outX)} ${r(a.y + a.outY)} ${r(b.x + b.inX)} ${r(b.y + b.inY)} ${r(b.x)} ${r(b.y)} Z`;
   }
+  return d;
+}
+
+export function pathToSvgD(layer) {
+  const nodes = layer.nodes || [];
+  if (!nodes.length) return '';
+  let d = contourToD(nodes, layer.closed);
+  for (const extra of layer.subPaths || []) d += ' ' + contourToD(extra, true);
   return d;
 }
 

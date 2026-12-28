@@ -127,6 +127,9 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" data-align="bottom">${t('alignBottom')}</button>
         <button class="chip" data-dist="h">${t('distributeH')}</button>
         <button class="chip" data-dist="v">${t('distributeV')}</button>
+        <button class="chip" data-bool="union">اتحاد</button>
+        <button class="chip" data-bool="subtract">طرح</button>
+        <button class="chip" data-bool="intersect">تقاطع</button>
         <button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button>
         <button class="chip" id="sel-clear-layers">${t('clearSelection')}</button>
       </div>
@@ -306,6 +309,14 @@ export function layersSheet(store, { compact = false } = {}) {
       btn.addEventListener('click', () => {
         const res = store.alignSelected(btn.dataset.align);
         store.bus.emit('toast', res.ok ? 'layersAligned' : (res.reason || 'noLayer'));
+        rerender();
+      });
+    });
+    root.querySelectorAll('[data-bool]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = store.booleanPaths(btn.dataset.bool);
+        const msg = res.ok ? `اتحاد/طرح: ${res.contours} مسار` : (res.reason === 'needTwoLayers' ? 'اختار طبقتين أو أكتر' : res.reason === 'emptyResult' ? 'النتيجة فاضية — الشكلين بيتلامسوا من غير ما يتقاطعوا، حرّك واحد شوية' : (res.reason || 'noLayer'));
+        store.bus.emit('toast', msg, res.ok);
         rerender();
       });
     });

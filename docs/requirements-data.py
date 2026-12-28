@@ -232,7 +232,7 @@ VERIFIED = {
     107: ("Advanced Typography System (نسخة الويب): تباعد حروف وأسطر + محاذاة رأسية + نصوص غنية داخل الطبقة", "engines/text-engine.js", "e2e21: ١٠ فحوص"),
     52: ("Grid System: شبكة اختيارية بمقاس متغيّر + محاذاة للشبكة عند التحريك، والشبكة على طبقة العرض فقط فمش بتطلع في التصدير", "ui/canvas-view.js (overlay), core/store.js (grid)", "e2e22: ١٠ فحوص"),
     108: ("Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — ناقص الأدلة الحرة (guides) الذكية", "ui/canvas-view.js, ui/sheets/layers-sheet.js", "e2e20 + e2e22"),
-    109: ("Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path", "engines/path-engine.js, ui/canvas-view.js", "e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path"),
+    109: ("Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path + بوليان على المسارات (اتحاد/طرح/تقاطع) بنتيجة مسار حقيقي فيه ثقوب", "engines/path-engine.js, engines/path-boolean.js, ui/canvas-view.js, ui/sheets/layers-sheet.js", "e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path · e2e146: ١٦ فحص — مساحات مضبوطة وثابت |اتحاد|+|تقاطع|=|أ|+|ب|"),
 }
 
 PARTIAL = {

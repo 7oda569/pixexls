@@ -26,6 +26,7 @@ import { transformDocument, resizeDocument } from '../engines/transform-doc-engi
 import { findLook } from '../engines/looks.js';
 import { defaultEffects } from '../engines/effects-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
+import { booleanLayer } from '../engines/path-boolean.js';
 import { buildFromTemplate } from '../engines/templates.js';
 import { defaultQuad, warpPerspective } from '../engines/perspective-engine.js';
 import { convertToSmart, replaceSmartSource, resetSmartTransform, detachSmart, ensureRegistry } from '../engines/smart-object-engine.js';
@@ -329,6 +330,35 @@ export class Store {
     const ids = this.selectedLayerIds.filter((id) => findLayer(this.doc, id));
     if (ids.length) return ids;
     return this.doc?.activeLayerId ? [this.doc.activeLayerId] : [];
+  }
+
+  // Path boolean: two selected shapes/paths in, one real path layer out (union/subtract/intersect).
+  booleanPaths(op = 'union') {
+    const ids = this.selectionIds();
+    if (ids.length < 2) return { ok: false, reason: 'needTwoLayers' };
+    const layers = ids.map((id) => findLayer(this.doc, id)).filter(Boolean);
+    if (layers.length < 2) return { ok: false, reason: 'needTwoLayers' };
+    // Bottom layer first: subtracting removes the top shape from the one below it.
+    const ordered = layers.slice().sort((a, b) => (this.doc.layers.indexOf(a) - this.doc.layers.indexOf(b)));
+    const [base, ...rest] = ordered;
+    let current = base;
+    let made = 0;
+    for (const other of rest) {
+      const next = booleanLayer(current, other, op, { name: base.name });
+      if (!next) continue;
+      made += 1;
+      current = next;
+    }
+    if (!made) return { ok: false, reason: 'emptyResult' };
+    // The result replaces everything it was built from, in one undo step.
+    const index = this.doc.layers.indexOf(base);
+    this.doc.layers = this.doc.layers.filter((l) => !ordered.includes(l));
+    current.id = makeId("layer");
+    this.doc.layers.splice(Math.max(0, Math.min(index, this.doc.layers.length)), 0, current);
+    this.doc.activeLayerId = current.id;
+    this.selectedLayerIds = [current.id];
+    this.commit('boolean-paths', { coalesce: false });
+    return { ok: true, layerId: current.id, op, contours: 1 + (current.subPaths || []).length };
   }
 
   alignSelected(mode) {

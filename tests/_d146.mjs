@@ -1,0 +1,21 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const b = await puppeteer.launch({ executablePath:'/opt/google/chrome/chrome', headless:'new', args:['--no-sandbox'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(),'pxd146-')) });
+const p = await b.newPage();
+await p.goto('http://127.0.0.1:8123/index.html', { waitUntil:'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.store?.doc);
+console.log(JSON.stringify(await p.evaluate(async () => {
+  const s = window.__pixexls.store;
+  s.doc.layers = [];
+  s.addLayer('shape', { shape:'rect', x:100,y:100,w:120,h:120, fill:'#2b6fd9' });
+  const a = s.doc.layers[s.doc.layers.length-1].id;
+  s.addLayer('shape', { shape:'ellipse', x:160,y:160,w:120,h:120, fill:'#2b6fd9' });
+  const bb = s.doc.layers[s.doc.layers.length-1].id;
+  window.__pixexls.ui.openSheet('layers');
+  await new Promise(r=>setTimeout(r,700));
+  s.selectedLayerIds = [a, bb];
+  const btns = [...document.querySelectorAll('[data-bool]')].map(x=>x.dataset.bool);
+  const direct = s.booleanPaths('union');
+  return { btns, direct, layers: s.doc.layers.length, sel: s.selectedLayerIds, active: s.doc.activeLayerId };
+})));
+await b.close();
