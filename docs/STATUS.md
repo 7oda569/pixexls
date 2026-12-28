@@ -930,3 +930,13 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | خطوة تراجع واحدة | Verified | e2e146 |
 | أزرار في لوحة الطبقات | Verified | e2e146 |
 | شكلين بيتلامسوا من غير تقاطع | محدود ومكتوب | بيرجّع «النتيجة فاضية» بدل رسم غلط |
+
+## 0.81.0 — MCP
+
+| الميزة | الحالة | الاختبار |
+|---|---|---|
+| سيرفر MCP على stdio بـ٦ أدوات | Verified | tests/mcp-protocol.mjs: ١٢ فحص |
+| الأخطاء بتتحول isError (401/429/docRequired) | Verified | mcp-protocol |
+| التوكن من البيئة ومش بيطلع في المخرَج | Verified | mcp-protocol |
+| مسار شبكي حقيقي على الـAPI المنشور | Verified — 401 unknownToken | PIXEXLS_LIVE=1 |
+| توكن شغال كامل من غير المستخدم | لسه — بيتعمل من SQL Editor | — |

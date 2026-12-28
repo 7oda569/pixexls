@@ -122,3 +122,7 @@ tests/                مجموعات E2E · اختبارات وحدة · قيا�
 ## الترخيص
 
 MIT — شوف [`LICENSE`](LICENSE).
+
+## MCP
+
+الأفعال نفسها متاحة كأدوات MCP على stdio — `PIXEXLS_API_TOKEN=pxa_… node mcp/server.mjs`. التفاصيل وجدول الأدوات في [docs/MCP.md](docs/MCP.md).
