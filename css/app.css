@@ -160,7 +160,7 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 .layer-item.active{border-color:var(--accent);background:#2a231b}
 .layer-thumb{width:34px;height:34px;border-radius:7px;background:#151311;border:1px solid var(--line);flex:0 0 auto;object-fit:contain}
 .layer-meta{flex:1;min-width:0}
-.layer-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
 .layer-sub{font-size:10px;color:var(--muted)}
 .layer-btns{display:flex;gap:2px}
 .mini-btn{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
