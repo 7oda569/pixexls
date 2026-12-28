@@ -133,6 +133,13 @@ check('وبيعدّ الأنواع', geo.counts.layers === 3 && geo.counts.texts
 // two layers sit on the left, one on the right → the weight leans left (negative)
 check('وبيحسب التوازن الأفقي (الوزن مايل شمال هنا)', geo.balance.horizontal < -0.05, String(geo.balance.horizontal));
 check('وبيقيس نسبة التصميم واتجاهه', geo.size.ratio === 1 && geo.size.orientation === 'square', JSON.stringify(geo.size));
+// a full-canvas layer is the background: it must not flatten every margin to zero
+const withBg = geometry({ width: 1000, height: 1000, layers: [
+  { id: 'bg', type: 'raster', x: 0, y: 0, w: 1000, h: 1000, visible: true },
+  { id: 's', type: 'shape', x: 200, y: 300, w: 100, h: 100, visible: true }
+] });
+check('طبقة الخلفية بتتفصل عن عناصر المحتوى', withBg.backgroundLayers.length === 1 && withBg.contentLayers === 1, `${withBg.backgroundLayers.length}/${withBg.contentLayers}`);
+check('والهوامش بتتحسب من المحتوى مش من الخلفية', withBg.margins.left === 200 && withBg.margins.top === 300 && withBg.margins.right === 700, JSON.stringify(withBg.margins));
 const centered = geometry({ width: 100, height: 100, layers: [{ id: 'x', type: 'shape', x: 40, y: 40, w: 20, h: 20, visible: true }] });
 check('طبقة في النص = توازن صفر', Math.abs(centered.balance.horizontal) < 0.01 && Math.abs(centered.balance.vertical) < 0.01, JSON.stringify(centered.balance));
 

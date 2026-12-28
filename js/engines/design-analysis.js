@@ -198,8 +198,14 @@ const boxOf = (layer) => ({
   w: Math.round(layer.w || 0), h: Math.round(layer.h || 0)
 });
 
-export function geometry(doc, { tolerance = 2 } = {}) {
-  const layers = (doc.layers || []).filter((l) => l.visible !== false && l.w > 0 && l.h > 0);
+export function geometry(doc, { tolerance = 2, backgroundCover = 0.9 } = {}) {
+  const all = (doc.layers || []).filter((l) => l.visible !== false && l.w > 0 && l.h > 0);
+  const canvasArea = Math.max(1, doc.width * doc.height);
+  // A layer that covers the whole canvas is the background, not an element. Counting it would make
+  // every margin read 0 and every alignment meaningless, so it is reported separately.
+  const isBackground = (l) => (l.w * l.h) / canvasArea >= backgroundCover;
+  const background = all.filter(isBackground);
+  const layers = all.filter((l) => !isBackground(l));
   const boxes = layers.map(boxOf);
   const W = doc.width, H = doc.height;
 
@@ -255,12 +261,16 @@ export function geometry(doc, { tolerance = 2 } = {}) {
   return {
     size: { width: W, height: H, ratio: Math.round((W / H) * 100) / 100, orientation: W > H ? 'landscape' : W < H ? 'portrait' : 'square' },
     boxes,
+    // Everything below measures the content layers only.
+    backgroundLayers: background.map((l) => l.id),
+    contentLayers: boxes.length,
+    // Counts describe the whole document; the measurements below describe the content layers.
     counts: {
-      layers: boxes.length,
-      texts: layers.filter((l) => l.type === 'text').length,
-      shapes: layers.filter((l) => l.type === 'shape').length,
-      images: layers.filter((l) => l.type === 'raster').length,
-      paths: layers.filter((l) => l.type === 'path').length
+      layers: all.length,
+      texts: all.filter((l) => l.type === 'text').length,
+      shapes: all.filter((l) => l.type === 'shape').length,
+      images: all.filter((l) => l.type === 'raster').length,
+      paths: all.filter((l) => l.type === 'path').length
     },
     alignments: {
       left: groups((b) => b.x),

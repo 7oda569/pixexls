@@ -332,6 +332,7 @@ export class Shell {
         { label: L('نقل الإعدادات', 'Move settings'), run: () => this.ui.openSheet('settingsIO') }
       ] },
       { id: 'ai', label: L('AI', 'AI'), items: [
+        { label: L('تحليل التصميم', 'Design analysis'), run: () => this.ui.openSheet('analysis') },
         { label: L('مساعد AI', 'AI assistant'), run: () => this.ui.openSheet('ai') },
         { label: L('المساعد (محادثة)', 'Assistant chat'), run: () => this.ui.openSheet('chat') },
         { label: L('باني البرومبت', 'Prompt builder'), run: () => this.ui.openSheet('prompt') }
