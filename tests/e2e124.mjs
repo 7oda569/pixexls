@@ -83,6 +83,28 @@ const e2e = await page.evaluate(async () => {
 });
 check('وفي المسار الكامل: صورة فاتحة → عنوان غامق تلقائي', e2e.count === 1 && e2e.color === '#141414', JSON.stringify(e2e));
 
+// a covered picture (op larger than the layer) must still be sampled where the text lands
+const covered = await page.evaluate(async () => {
+  const A = await import(new URL('js/ui/sheets/ai-sheet.js', location.href).href + '?t=' + Date.now());
+  const c = document.createElement('canvas');
+  c.width = 400; c.height = 200;
+  const x = c.getContext('2d');
+  x.fillStyle = '#101010'; x.fillRect(0, 0, 400, 200);
+  x.fillStyle = '#f2f2f2'; x.fillRect(0, 0, 200, 200); // left half light
+  const src = c.toDataURL('image/png');
+  const store = window.__pixexls.store;
+  const layer = store.addImageLayer(src, 400, 200, 'cover-test');
+  store.coverLayer(layer.id);
+  const op = layer.ops.find((o) => o.type === 'image');
+  const box = { x: layer.x + op.x, y: layer.y + op.y, w: op.w, h: op.h };
+  const doc = store.doc;
+  const leftArea = { x: 0, y: doc.height / 2 - 50, w: doc.width * 0.2, h: 100 };
+  const rightArea = { x: doc.width * 0.8, y: doc.height / 2 - 50, w: doc.width * 0.2, h: 100 };
+  return { left: await A.titleColorFor(src, leftArea, box), right: await A.titleColorFor(src, rightArea, box) };
+});
+check('بعد التغطية: النص على النص الفاتح غامق', covered.left === '#141414', covered.left);
+check('وبعد التغطية: النص على النص الغامق أبيض', covered.right === '#ffffff', covered.right);
+
 const failed = results.filter((r) => !r.pass).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed`);
 if (errors.length) console.log('page errors:', errors.slice(0, 3));

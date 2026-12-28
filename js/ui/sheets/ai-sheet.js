@@ -204,7 +204,12 @@ export function aiSheet(store, handlers = {}) {
       // The picture sits centred in the document; sample under the headline before choosing
       // the colour so the text is legible on the actual photo.
       const imgLayer = [...store.doc.layers].reverse().find((l) => l.type === 'raster' && l.ops?.some((o) => o.type === 'image'));
-      const box = imgLayer ? { x: imgLayer.x, y: imgLayer.y, w: imgLayer.w, h: imgLayer.h } : { x: 0, y: 0, w: store.doc.width, h: store.doc.height };
+      const imgOp = imgLayer?.ops?.find((o) => o.type === 'image');
+      // The picture is drawn at layer.x + op.x with the op's own size — after "fill the canvas"
+      // the op is bigger than the layer box, so the layer box alone would sample the wrong spot.
+      const box = imgLayer && imgOp
+        ? { x: imgLayer.x + (imgOp.x || 0), y: imgLayer.y + (imgOp.y || 0), w: imgOp.w || imgLayer.w, h: imgOp.h || imgLayer.h }
+        : { x: 0, y: 0, w: store.doc.width, h: store.doc.height };
       const color = state.lastImage ? await titleColorFor(state.lastImage, area, box) : '#ffffff';
       const layer = store.addLayer('text', {
         text: L('عنوانك هنا', 'Your headline'),
