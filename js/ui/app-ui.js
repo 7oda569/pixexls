@@ -88,6 +88,8 @@ export class AppUI {
     this.fileInput = document.createElement('input');
     this.fileInput.type = 'file';
     this.fileInput.accept = 'image/png,image/jpeg,image/webp';
+    // Several photos at once is the normal case when importing; each becomes its own layer.
+    this.fileInput.multiple = true;
     this.fileInput.style.display = 'none';
     document.body.appendChild(this.fileInput);
     this.fileInput.addEventListener('change', () => this.handleImport());
@@ -702,37 +704,51 @@ export class AppUI {
   }
 
   async handleImport() {
-    const file = this.fileInput.files?.[0];
+    const files = [...(this.fileInput.files || [])];
     this.fileInput.value = '';
     if (this.projectMode) {
       this.projectMode = false;
       this.fileInput.accept = 'image/png,image/jpeg,image/webp';
-      if (file) await this.handleProjectImport(file);
+      if (files[0]) await this.handleProjectImport(files[0]);
       return;
     }
-    if (!file) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { this.toast('loadFailed'); return; }
-    const dataUrl = await new Promise((resolve, reject) => {
+    if (!files.length) return;
+    const images = files.filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
+    if (!images.length) { this.toast('loadFailed'); return; }
+    const mode = this.importMode || 'add';
+    this.importMode = 'add';
+    const readAsDataUrl = (file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
-    const img = new Image();
-    img.onload = () => {
-      const mode = this.importMode || 'add';
-      this.importMode = 'add';
-      if (mode === 'replace' && this.store.active?.smartId) {
-        const res = this.store.replaceSmart(this.store.active.id, dataUrl, img.naturalWidth, img.naturalHeight);
-        this.toast(res.ok ? 'smartReplaced' : (res.reason || 'loadFailed'));
-        this.refreshSheetIfOpen();
-        return;
-      }
-      this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image');
-      this.toast('imported');
-    };
-    img.onerror = () => this.toast('loadFailed');
-    img.src = dataUrl;
+    const decode = (src) => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+    let added = 0;
+    let replaced = false;
+    for (const file of images) {
+      try {
+        const dataUrl = await readAsDataUrl(file);
+        const img = await decode(dataUrl);
+        // "replace" only makes sense for one file: it swaps the smart object's source.
+        if (mode === 'replace' && !replaced && this.store.active?.smartId) {
+          const res = this.store.replaceSmart(this.store.active.id, dataUrl, img.naturalWidth, img.naturalHeight);
+          this.toast(res.ok ? 'smartReplaced' : (res.reason || 'loadFailed'));
+          replaced = res.ok;
+          continue;
+        }
+        this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image');
+        added += 1;
+      } catch { /* one unreadable file must not stop the rest */ }
+    }
+    if (added) this.toast(added === 1 ? 'imported' : `${t('imported')}: ${added}`, added > 1);
+    else if (!replaced) this.toast('loadFailed');
+    this.refreshSheetIfOpen();
   }
 
   // Called by the worker's sync event, or by the page's own online event on browsers

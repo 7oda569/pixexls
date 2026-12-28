@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.105.0';
+export const VERSION = '0.106.0';
 
 export const PHASE1_FEATURES = [
   { id: 'video-layer', name: 'كليب فيديو كطبقة متحركة في التصميم: تشغيل/إيقاف/تكرار/كتم/سرعة + تصدير الحركة فيديو/GIF', state: 'verified' },
@@ -20,7 +20,7 @@ export const PHASE1_FEATURES = [
   { id: 'adjust', name: 'سطوع/تباين/تشبع/Hue/Levels/Curves + قنوات RGB', state: 'verified' },
   { id: 'effects', name: 'تأثيرات طبقة: ظل/حدود/توهج + فلاتر (بلور/شارب/حبيبات/فينييت/موشن/خريطة تدرج)', state: 'verified' },
   { id: 'timeline', name: 'خط زمني: إطارات (إضافة/تكرار/حذف/ترتيب) + انتقال بخصائص متعددة ومنحنيات + تشغيل + تصدير WebM', state: 'verified' },
-  { id: 'import', name: 'استيراد صور PNG/JPG/WEBP + ملف مشروع JSON', state: 'verified' },
+  { id: 'import', name: 'استيراد صور PNG/JPG/WEBP (ملف أو دفعة واحدة) + ملف مشروع JSON', state: 'verified' },
   { id: 'export', name: 'تصدير PNG/JPG/SVG/PSD/PDF (بمدى صفحات) + كل الصفحات كصور في ZIP + ملف مشروع', state: 'verified' },
   { id: 'storage', name: 'حفظ محلي IndexedDB + حفظ تلقائي + استرجاع بعد التعطّل', state: 'verified' },
   { id: 'pwa', name: 'تطبيق ويب قابل للتثبيت + يفتح أوفلاين (service worker)', state: 'verified' },
