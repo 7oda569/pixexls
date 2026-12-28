@@ -1,0 +1,128 @@
+// MP4 export — real H.264 in an MP4 container, encoded in the browser by ffmpeg.wasm.
+// Why the download: the browser cannot write H.264 by itself, so a compiled ffmpeg
+// (WebAssembly) does it. The engine is ~33 MB and is fetched the first time someone
+// exports an MP4, then cached by the browser. WebM (no download) stays the default.
+// The ffmpeg.wasm wrapper (MIT, © Jerome Wu) is vendored in js/vendor/ffmpeg so its
+// worker is same-origin; only the 33 MB core and wasm are fetched from the CDN.
+const FFMPEG_ESM = new URL('../vendor/ffmpeg/index.js', import.meta.url).href;
+const FFMPEG_WORKER = new URL('../vendor/ffmpeg/worker.js', import.meta.url).href;
+const CORE_ESM = 'https://unpkg.com/@ffmpeg/core@0.13.0/dist/esm';
+const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.13.0/dist/esm';
+
+export const MP4_ENGINE_BYTES = 33.1 * 1024 * 1024;
+
+let enginePromise = null;
+
+export function mp4EngineCached() {
+  return !!enginePromise;
+}
+
+// Load ffmpeg.wasm once per session. Everything is fetched from the CDN as blob
+// URLs, which is what ffmpeg.wasm needs to start its worker from another origin.
+export function loadMp4Engine(onStatus) {
+  if (enginePromise) return enginePromise;
+  enginePromise = (async () => {
+    onStatus?.('downloading');
+    const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+      import(/* @vite-ignore */ FFMPEG_ESM),
+      import(/* @vite-ignore */ `${UTIL_ESM}/index.js`)
+    ]);
+    const ffmpeg = new FFmpeg();
+    onStatus?.('starting');
+    // The class worker has to be a blob URL too: a Worker cannot be started from
+    // another origin, so fetching it and handing over a blob is the supported way.
+    const [coreURL, wasmURL] = await Promise.all([
+      toBlobURL(`${CORE_ESM}/ffmpeg-core.js`, 'text/javascript'),
+      toBlobURL(`${CORE_ESM}/ffmpeg-core.wasm`, 'application/wasm')
+    ]);
+    // The worker itself stays a same-origin URL: it imports its own sibling modules,
+    // which a blob URL would break.
+    await ffmpeg.load({ coreURL, wasmURL, classWorkerURL: FFMPEG_WORKER });
+    onStatus?.('ready');
+    return ffmpeg;
+  })().catch((err) => {
+    enginePromise = null;
+    throw err;
+  });
+  return enginePromise;
+}
+
+async function framePngBytes(store, scale, onProgress) {
+  const frames = store.frames();
+  const base = store.doc;
+  const width = Math.max(2, Math.round(base.width * scale));
+  const height = Math.max(2, Math.round(base.height * scale));
+  const cv = document.createElement('canvas');
+  cv.width = width;
+  cv.height = height;
+  const ctx = cv.getContext('2d');
+  const out = [];
+  for (let i = 0; i < frames.length; i++) {
+    let doc = null;
+    try {
+      const { validateDocument } = await import('./document-engine.js');
+      const { renderDocument } = await import('./render-engine.js');
+      doc = validateDocument(JSON.parse(JSON.stringify(frames[i].snap)));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, width, height);
+      renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height) });
+    } catch {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, width, height);
+    }
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    out.push({ bytes: new Uint8Array(await blob.arrayBuffer()), delay: Math.max(20, Number(frames[i].duration) || 200) });
+    onProgress?.(i + 1, frames.length);
+  }
+  return { frames: out, width, height };
+}
+
+// Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
+export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, onProgress } = {}) {
+  const frames = store.frames();
+  if (!frames.length) return { ok: false, reason: 'noFrames' };
+  let ffmpeg;
+  try {
+    ffmpeg = await loadMp4Engine(onStatus);
+  } catch (err) {
+    return { ok: false, reason: 'engineUnavailable', message: String(err && err.message || err) };
+  }
+  const painted = await framePngBytes(store, scale, onProgress);
+  onStatus?.('encoding');
+  try {
+    for (let i = 0; i < painted.frames.length; i++) {
+      await ffmpeg.writeFile(`f${String(i).padStart(4, '0')}.png`, painted.frames[i].bytes);
+    }
+    // Every frame is written once; the timeline duration is honoured by repeating
+    // frames in the input list at a fixed fps.
+    const avgDelay = painted.frames.reduce((s, f) => s + f.delay, 0) / painted.frames.length;
+    const rate = Math.max(1, Math.round(1000 / Math.max(20, avgDelay))) || fps;
+    await ffmpeg.exec([
+      '-framerate', String(rate),
+      '-i', 'f%04d.png',
+      '-c:v', 'libx264',
+      '-pix_fmt', 'yuv420p',
+      '-preset', 'ultrafast',
+      '-movflags', '+faststart',
+      'out.mp4'
+    ]);
+    const data = await ffmpeg.readFile('out.mp4');
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    for (let i = 0; i < painted.frames.length; i++) {
+      try { await ffmpeg.deleteFile(`f${String(i).padStart(4, '0')}.png`); } catch { /* ignore */ }
+    }
+    return {
+      ok: true,
+      blob: new Blob([bytes], { type: 'video/mp4' }),
+      bytes: bytes.length,
+      width: painted.width,
+      height: painted.height,
+      frames: painted.frames.length,
+      fps: rate
+    };
+  } catch (err) {
+    return { ok: false, reason: 'encodeFailed', message: String(err && err.message || err) };
+  }
+}

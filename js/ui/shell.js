@@ -10,6 +10,7 @@ import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } 
 import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { exportFramesGif } from '../engines/gif-engine.js';
+import { exportFramesMp4 } from '../engines/mp4-engine.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
 
@@ -719,6 +720,8 @@ export class Shell {
             </select>
             <button class="chip" id="tl-video" ${store.frames().length >= 2 && videoSupported() ? '' : 'disabled'}
               title="${videoSupported() ? L('بيسجّل الإطارات كفيديو WebM من غير صوت', 'Records the frames as a WebM video, no audio') : L('المتصفح ده مش بيدعم تسجيل الفيديو', 'This browser cannot record video')}">${L('فيديو WebM', 'WebM video')}</button>
+            <button class="chip" id="tl-mp4" ${store.frames().length >= 1 ? '' : 'disabled'}
+              title="${L('MP4 حقيقي (H.264) — أول مرة بينزّل محرّك ٣٣MB', 'Real MP4 (H.264) — the first run downloads a 33 MB engine')}">MP4</button>
             <button class="chip" id="tl-gif" ${store.frames().length >= 1 ? '' : 'disabled'}
               title="${L('GIF متحرك بكل الإطارات — ٢٥٦ لون', 'Animated GIF of every frame — 256 colours')}">${L('GIF متحرك', 'Animated GIF')}</button>
             <span class="small-note" id="tl-video-note"></span>
@@ -831,6 +834,30 @@ export class Shell {
         if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
       }
       gifBtn.disabled = false;
+    });
+    const mp4Btn = host.querySelector('#tl-mp4');
+    if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {
+      const note = host.querySelector('#tl-video-note');
+      const ar = getLang() === 'ar';
+      mp4Btn.disabled = true;
+      if (note) note.textContent = ar ? 'بينزّل محرّك MP4 (٣٣MB) أول مرة…' : 'Downloading the MP4 engine (33 MB)…';
+      const r = await exportFramesMp4(store, {
+        scale: Number(host.querySelector('#tl-vres')?.value) || 1,
+        onStatus: (state) => {
+          if (!note) return;
+          if (state === 'starting') note.textContent = ar ? 'بيبدأ المحرّك…' : 'Starting the engine…';
+          if (state === 'encoding') note.textContent = ar ? 'بيترمّز MP4…' : 'Encoding MP4…';
+        }
+      });
+      if (r.ok) {
+        downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.mp4`);
+        this.ui.toast('mp4Exported');
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.fps}fps · MP4`;
+      } else {
+        this.ui.toast(r.reason === 'engineUnavailable' ? 'mp4NeedsNetwork' : (r.reason || 'noFrames'));
+        if (note) note.textContent = ar ? 'تصدير MP4 فشل' : 'MP4 export failed';
+      }
+      mp4Btn.disabled = false;
     });
     const loopBox = host.querySelector('#tl-loop');
     if (loopBox) loopBox.addEventListener('change', () => { this.loopPlayback = loopBox.checked; });
