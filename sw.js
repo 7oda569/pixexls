@@ -3,7 +3,7 @@
 // fallback: a new release is picked up on the next load instead of waiting for a
 // cache version bump. Images and icons stay cache-first (they rarely change).
 // Keep VERSION in step with the app version in js/core/status.js (e2e98 checks it).
-const VERSION = 'pixexls-0.54.5';
+const VERSION = 'pixexls-0.55.0';
 const SHELL = [
   './',
   './index.html',
@@ -54,4 +54,51 @@ self.addEventListener('fetch', (event) => {
       return res;
     }))
   );
+});
+
+// ---------- push + background sync ----------
+// A push that arrives while the app is closed still shows up: this handler runs in the
+// worker, not the page. The payload is written by the Edge Function (title/body/tag/url).
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (err) { data = { body: event.data ? event.data.text() : '' }; }
+  const title = String(data.title || 'Pixexls');
+  const body = String(data.body || '');
+  const tag = String(data.tag || 'pixexls');
+  const target = String(data.url || './');
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    tag,
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    data: { url: target }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = all.find((c) => c.url.startsWith(self.registration.scope));
+    if (open) { await open.focus(); return; }
+    await self.clients.openWindow(target);
+  })());
+});
+
+// Background sync: the page queues work that needs the network; the browser wakes the
+// worker when it has a connection again. Browsers without SyncManager use the page's
+// own online event instead — same queue, same flush.
+self.addEventListener('sync', (event) => {
+  if (event.tag !== 'pixexls-sync') return;
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    all.forEach((c) => c.postMessage({ type: 'pixexls:sync', tag: event.tag }));
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'pixexls:skip-waiting') self.skipWaiting();
 });

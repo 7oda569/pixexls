@@ -159,5 +159,15 @@ window.addEventListener('error', (e) => {
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => { /* offline shell is a bonus, not a requirement */ });
+    // Background sync: the worker asks the page to flush the save queue when the browser
+    // has a connection again. Browsers without SyncManager get the plain online event.
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'pixexls:sync') {
+        window.dispatchEvent(new CustomEvent('pixexls:flush-queue'));
+      }
+    });
+    window.addEventListener('online', () => {
+      window.dispatchEvent(new CustomEvent('pixexls:flush-queue'));
+    });
   });
 }

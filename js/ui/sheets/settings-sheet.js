@@ -2,6 +2,7 @@
 import { getLang } from '../../core/i18n.js';
 import { exportSettings, importSettings, settingsFileName } from '../../engines/settings-io.js';
 import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engines/command-log.js';
+import { pushState, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync } from '../../engines/push-engine.js';
 import { supported as notifySupported, permission as notifyPermission, requestPermission, enabled as notifyEnabled, setEnabled as setNotifyEnabled } from '../../engines/notify-engine.js';
 
 export function settingsSheet(store, handlers = {}) {
@@ -30,6 +31,16 @@ export function settingsSheet(store, handlers = {}) {
       <p class="small-note" id="st-log-note">${L(`${readLog().length} أمر في السجل`, `${readLog().length} commands in the log`)}</p>
     </div>
     <div class="group">
+      <h3>${L('إشعارات حقيقية (Web Push)', 'Real push notifications')}</h3>
+      <p class="small-note">${L('إشعار بيوصل والتطبيق مقفول: الاشتراك بيتسجل على سيرفر (Supabase) والدالة اللي في السيرفر هي اللي بتبعت — المفتاح الخاص بيقعد هناك، مش في المتصفح.', 'A notification that arrives with the app closed: the subscription is registered on a server (Supabase) and a server function sends it — the private key stays there, never in the browser.')}</p>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn primary" id="st-push-on">${L('فعّل الإشعارات الحقيقية', 'Turn real push on')}</button>
+        <button class="btn" id="st-push-off">${L('إيقاف', 'Turn off')}</button>
+        <button class="btn" id="st-push-test">${L('جرّب إشعار', 'Send a test')}</button>
+      </div>
+      <p class="small-note" id="st-push-note"></p>
+    </div>
+    <div class="group">
       <h3>${L('إشعارات المتصفح', 'Browser notifications')}</h3>
       <p class="small-note">${L('إشعار حقيقي لما شغل طويل يخلص والتطبيق في الخلفية (تصدير، صورة AI). الإشعار بيطلع من الصفحة نفسها — «Push» والتطبيق مقفول محتاج سيرفر، وده مكتوب في الحدود.', 'A real notification when a long job finishes while the tab is in the background (export, AI image). The page raises it itself — push while the app is closed needs a server, which is written down in the limits.')}</p>
       <div class="row wrap" style="margin-top:6px">
@@ -44,6 +55,34 @@ export function settingsSheet(store, handlers = {}) {
     const file = root.querySelector('#st-file');
     const logNote = root.querySelector('#st-log-note');
     const logFile = root.querySelector('#st-log-file');
+    const pushNote = root.querySelector('#st-push-note');
+    const paintPush = async (extra = '') => {
+      if (!pushNote) return;
+      const st = pushState();
+      const sub = await currentSubscription();
+      const bits = [];
+      if (!st.serviceWorker || !st.push) bits.push(L('المتصفح مش بيدعم Web Push', 'this browser has no Web Push'));
+      bits.push(st.permission === 'granted' ? L('الإذن ممنوح', 'permission granted') : st.permission === 'denied' ? L('الإذن مرفوض من إعدادات المتصفح', 'permission blocked in the browser') : L('الإذن لسه مسموحش', 'permission not asked yet'));
+      bits.push(sub ? L('الجهاز ده مشترك', 'this device is subscribed') : L('الجهاز ده مش مشترك', 'this device is not subscribed'));
+      if (st.queued) bits.push(L(`${st.queued} حفظ في الطابور`, `${st.queued} save(s) queued`));
+      if (!st.configured) bits.push(L('السيرفر مش متظبط', 'server not configured'));
+      const text = bits.join(' · ');
+      pushNote.textContent = extra ? `${extra} · ${text}` : text;
+    };
+    paintPush();
+    root.querySelector('#st-push-on')?.addEventListener('click', async () => {
+      pushNote && (pushNote.textContent = L('بيطلب الإذن…', 'asking for permission…'));
+      const r = await enablePush();
+      paintPush(r.ok ? L('اتفعّل ✓', 'turned on ✓') : L(`مش هينفع: ${r.reason}`, `could not: ${r.reason}`));
+    });
+    root.querySelector('#st-push-off')?.addEventListener('click', async () => {
+      await disablePush();
+      paintPush(L('اتقفل', 'turned off'));
+    });
+    root.querySelector('#st-push-test')?.addEventListener('click', async () => {
+      const r = await enqueueNotification({ title: L('اختبار من Pixexls', 'Test from Pixexls'), body: L('لو وصلتك دي والتطبيق مقفول، يبقى Push شغال.', 'If this reached you with the app closed, push works.'), tag: 'pixexls-test' });
+      paintPush(r.ok ? L('الإشعار في طابور السيرفر — بيوصل خلال دقيقة', 'queued on the server — arrives within a minute') : L(`الطابور رفض: ${r.reason}`, `the queue refused: ${r.reason}`));
+    });
     const notifyNote = root.querySelector('#st-notify-note');
     const paintNotify = (extra = '') => {
       if (!notifyNote) return;
