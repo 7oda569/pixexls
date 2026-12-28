@@ -952,6 +952,57 @@ export class Shell {
       const fit = () => { cv.width = Math.max(320, Math.round(cv.clientWidth || 900)); };
       fit();
       drawWaveform(cv, store.doc.audio);
+      // Drag the trim handles on the waveform. The store is only touched on pointerup:
+      // committing on every move would re-render the dock and replace this canvas
+      // mid-drag, which is exactly how a drag loses its element.
+      let drag = null;
+      const fractionAt = (e) => {
+        const r = cv.getBoundingClientRect();
+        if (!r.width) return 0;
+        return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      };
+      const preview = () => {
+        const a = store.doc.audio;
+        if (!a || !drag) return;
+        const total = a.duration || 0;
+        if (!total) return;
+        const ms = Math.round(fractionAt(drag.last) * total);
+        if (drag.handle === 'start') drag.trimStart = Math.max(0, Math.min(ms, (drag.trimEnd ?? total) - 100));
+        else drag.trimEnd = Math.max(Math.min(ms, total), (drag.trimStart || 0) + 100);
+        const inputs = host.querySelectorAll('#tl-audio-t0, #tl-audio-t1');
+        if (inputs[0]) inputs[0].value = (drag.trimStart / 1000).toFixed(1);
+        if (inputs[1]) inputs[1].value = (drag.trimEnd / 1000).toFixed(1);
+        drawWaveform(cv, { ...a, trimStart: drag.trimStart, trimEnd: drag.trimEnd });
+      };
+      cv.style.cursor = 'ew-resize';
+      cv.style.touchAction = 'none';
+      cv.addEventListener('pointerdown', (e) => {
+        const a = store.doc.audio;
+        if (!a) return;
+        const total = a.duration || 1;
+        const f = fractionAt(e);
+        const startF = (a.trimStart || 0) / total;
+        const endF = a.trimEnd == null ? 1 : a.trimEnd / total;
+        drag = {
+          handle: Math.abs(f - startF) <= Math.abs(f - endF) ? 'start' : 'end',
+          trimStart: a.trimStart || 0,
+          trimEnd: a.trimEnd == null ? (a.duration || 0) : a.trimEnd,
+          last: e
+        };
+        try { cv.setPointerCapture?.(e.pointerId); } catch { /* synthetic pointer */ }
+        preview();
+      });
+      cv.addEventListener('pointermove', (e) => { if (drag) { drag.last = e; preview(); } });
+      const commit = () => {
+        if (!drag) return;
+        const pending = { trimStart: drag.trimStart, trimEnd: drag.trimEnd };
+        drag = null;
+        const r = store.setAudioEdits(pending);
+        if (!r.ok) this.ui.toast(r.reason || 'noAudio');
+        this.renderBottom();
+      };
+      cv.addEventListener('pointerup', commit);
+      cv.addEventListener('pointercancel', commit);
     }
     const audioPick = host.querySelector('#tl-audio-pick');
     const audioFile = host.querySelector('#tl-audio-file');
