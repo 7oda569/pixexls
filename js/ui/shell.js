@@ -14,6 +14,69 @@ import { exportFramesMp4 } from '../engines/mp4-engine.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
 
+// Decoded audio is expensive, so the peaks are computed once per file and cached.
+const waveCache = new Map();
+
+async function drawWaveform(canvas, audio) {
+  if (!canvas || !audio || !audio.src) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  let peaks = waveCache.get(audio.src);
+  if (!peaks) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC();
+      const buf = await ac.decodeAudioData(await (await fetch(audio.src)).arrayBuffer());
+      const data = buf.getChannelData(0);
+      const bars = 320;
+      const step = Math.max(1, Math.floor(data.length / bars));
+      peaks = new Float32Array(bars);
+      for (let i = 0; i < bars; i++) {
+        let max = 0;
+        for (let j = 0; j < step; j++) {
+          const v = Math.abs(data[i * step + j] || 0);
+          if (v > max) max = v;
+        }
+        peaks[i] = max;
+      }
+      ac.close();
+      waveCache.set(audio.src, peaks);
+    } catch { return; }
+  }
+  const total = audio.duration || 1;
+  const t0 = (audio.trimStart || 0) / total;
+  const t1 = audio.trimEnd == null ? 1 : Math.min(1, audio.trimEnd / total);
+  const fadeIn = (audio.fadeIn || 0) / total;
+  const fadeOut = (audio.fadeOut || 0) / total;
+  for (let i = 0; i < peaks.length; i++) {
+    const x = (i / peaks.length) * w;
+    const inside = i / peaks.length >= t0 && i / peaks.length <= t1;
+    const amp = peaks[i] * (h / 2) * 0.95;
+    ctx.fillStyle = inside ? 'rgba(150,120,255,.95)' : 'rgba(150,120,255,.25)';
+    ctx.fillRect(x, h / 2 - amp, Math.max(1, w / peaks.length - 0.5), amp * 2 || 1);
+  }
+  // the trimmed-out head and tail
+  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.fillRect(0, 0, t0 * w, h);
+  ctx.fillRect(t1 * w, 0, w - t1 * w, h);
+  // fade ramps
+  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.lineWidth = 1.5;
+  if (fadeIn > 0) {
+    ctx.beginPath();
+    ctx.moveTo(t0 * w, h);
+    ctx.lineTo((t0 + fadeIn) * w, 2);
+    ctx.stroke();
+  }
+  if (fadeOut > 0) {
+    ctx.beginPath();
+    ctx.moveTo((t1 - fadeOut) * w, 2);
+    ctx.lineTo(t1 * w, h);
+    ctx.stroke();
+  }
+}
+
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
   '#1f2937', '#111827', '#78350f', '#f5f5f4'];
@@ -734,6 +797,7 @@ export class Shell {
             <button class="chip" id="tl-fx-apply" ${store.frames().length >= 1 ? '' : 'disabled'}>${L('طبّق', 'Apply')}</button>
             <button class="chip" id="tl-fx-reset">${L('رجّع', 'Reset')}</button>
           </div>
+          ${store.doc.audio ? `<canvas id="tl-wave" width="900" height="44" style="width:100%;height:44px;display:block;border-radius:8px;background:rgba(0,0,0,.25);margin:4px 0"></canvas>` : ''}
           <div class="tl-group">
             <span class="tl-glabel">${L('الصوت', 'Audio')}</span>
             <button class="chip" id="tl-audio-pick">${L('اختار ملف صوت', 'Pick an audio file')}</button>
@@ -882,6 +946,13 @@ export class Shell {
       this.ui.toast('fxAllFrames');
       this.renderBottom();
     });
+    const wave = host.querySelector('#tl-wave');
+    if (wave && store.doc.audio) {
+      const cv = wave;
+      const fit = () => { cv.width = Math.max(320, Math.round(cv.clientWidth || 900)); };
+      fit();
+      drawWaveform(cv, store.doc.audio);
+    }
     const audioPick = host.querySelector('#tl-audio-pick');
     const audioFile = host.querySelector('#tl-audio-file');
     audioPick?.addEventListener('click', () => audioFile?.click());
