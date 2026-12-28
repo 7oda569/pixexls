@@ -498,9 +498,11 @@ export class AppUI {
       case 'perspective': return perspectiveSheet(this.store);
       case 'videoLayer': return videoLayerSheet(this.store, {
         refresh: handlers.refresh,
+        openTrim: () => this.openSheet('videoTrim'),
         addImageLayer: (src, w, h) => this.store.addImageLayer(src, w || 1024, h || 1024, 'فريم فيديو')
       });
       case 'videoTrim': return videoTrimSheet(this.store, {
+        openLayerSheet: () => this.openSheet('videoLayer'),
         addImageLayer: (src, w, h) => this.store.addImageLayer(src, w || 1024, h || 1024, 'فريم فيديو')
       });
       case 'faceSwap': return faceSwapSheet(this.store, {

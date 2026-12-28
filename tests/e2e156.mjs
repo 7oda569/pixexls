@@ -142,6 +142,19 @@ const stillUi = await page.evaluate(async () => {
 });
 check('«حطّ الفريم كصورة» بيضيف طبقة', stillUi.after === stillUi.before + 1, `${stillUi.before} → ${stillUi.after}`);
 
+const asLayer = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const before = (s.doc.layers || []).filter((l) => l.type === 'video').length;
+  document.querySelector('#vt-as-layer').click();
+  await new Promise((r) => setTimeout(r, 1800));
+  const videos = (s.doc.layers || []).filter((l) => l.type === 'video');
+  const layer = videos[videos.length - 1];
+  return { before, after: videos.length, duration: layer?.duration || 0, poster: !!layer?.poster, assetId: layer?.assetId || '' };
+});
+check('القص بيروح للتصميم كطبقة فيديو بضغطة', asLayer.after === asLayer.before + 1 && !!asLayer.assetId, `${asLayer.before} -> ${asLayer.after}`);
+check('وطول الطبقة هو طول الجزء المقصوص', Math.abs(asLayer.duration - 0.7) < 0.25, `${asLayer.duration} ثا`);
+check('والبوستر اتعمل للطبقة الجديدة', asLayer.poster === true, '');
+
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
 
 await browser.close();

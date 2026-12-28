@@ -4,7 +4,13 @@
 import { t } from '../../core/i18n.js';
 import { runFaceSwap, failureMessage, SWAP_MODELS } from '../../engines/face-swap-engine.js';
 
-const EXPECTED_MS = { quality: 95000, fast: 32000 };
+// What each server actually takes, measured. The primary has never returned an image (it answers
+// `event: error` in about 0.2 s), so in practice the backup's seven seconds is what the user waits —
+// and that is the number the bar follows.
+const EXPECTED_MS = {
+  primary: { quality: 95000, fast: 32000 },
+  backup: { quality: 9000, fast: 9000 }
+};
 
 function fileToBlob(file) { return file instanceof Blob ? file : null; }
 
@@ -24,6 +30,7 @@ export function faceSwapSheet(store, deps = {}) {
     <div class="group">
       <h3>${t('faceSwap')}</h3>
       <p class="small-note">${t('faceSwapHint')}</p>
+      <p class="small-note" style="color:#d9b48a">${t('faceSwapQualityDown')}</p>
       <label class="small-note">${t('faceSwapFace')}</label>
       <input type="file" id="fs-face" class="input" accept="image/*">
       <label class="small-note">${t('faceSwapTarget')}</label>
@@ -105,17 +112,20 @@ export function faceSwapSheet(store, deps = {}) {
       }
       if (!targetBlob) { errorEl.textContent = t('faceSwapNeedTarget'); return; }
       const model = modelSel.value;
-      const expected = EXPECTED_MS[model] || 95000;
-      const started = Date.now();
+      // The bar follows the server that is actually running, and restarts when the request falls
+      // through to the next one, so the percentage never describes a path that is not happening.
+      let expected = (EXPECTED_MS.primary[model] || 95000);
+      let attemptStart = Date.now();
+      let server = 'primary';
       go.disabled = true;
       wrap.hidden = false;
       setBar(3, t('faceSwapUploading'));
       timer = setInterval(() => {
-        const elapsed = Date.now() - started;
-        // Honest estimate: the Space reports no progress, so the bar follows measured time.
+        const elapsed = Date.now() - attemptStart;
         const pct = Math.min(95, 5 + (elapsed / expected) * 90);
         const secs = Math.round(elapsed / 1000);
-        setBar(pct, `${t('faceSwapWorking')} ${secs} ${t('faceSwapSeconds')} · ${t('faceSwapEstimate')}`);
+        const where = server === 'backup' ? ` · ${t('faceSwapTryingBackup')}` : '';
+        setBar(pct, `${t('faceSwapWorking')} ${secs} ${t('faceSwapSeconds')}${where} · ${t('faceSwapEstimate')}`);
       }, 500);
       const out = await runFaceSwap({
         sourceBlob: fileToBlob(faceFile),
@@ -124,8 +134,13 @@ export function faceSwapSheet(store, deps = {}) {
         targetIndex: Number(indexSel.value) || 0,
         restore: Number(restoreSel.value) || 0.7,
         onStage: (s) => {
+          if (s.space && s.space !== server) {
+            server = s.space;
+            attemptStart = Date.now();
+            expected = EXPECTED_MS[server]?.[model] || EXPECTED_MS.primary[model] || 95000;
+          }
           if (s.stage === 'upload') setBar(4, t('faceSwapUploading'));
-          else setBar(10, t('faceSwapWorking'));
+          else setBar(6, t('faceSwapWorking'));
         }
       });
       stopTimer();

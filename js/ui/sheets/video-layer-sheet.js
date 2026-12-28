@@ -26,6 +26,7 @@ export function videoLayerSheet(store, deps = {}) {
       <h3>${L('كليب فيديو في التصميم', 'A video clip in the design')}</h3>
       <p class="small-note">${L('الكليب بيتحفظ جوه البرنامج (IndexedDB) مش في ملف المشروع، فالمشروع بيفضل خفيف. بيتشاف ويتشغّل على الكانفس مباشرة.', 'The clip is stored inside the app (IndexedDB), not in the project file, so the project stays small. It shows and plays straight on the canvas.')}</p>
       <input type="file" id="vl-file" class="input" accept="video/*">
+      <button class="btn" id="vl-open-trim">${L('عايز تقصّ كليب الأول؟ افتح أداة القص', 'Need to cut a clip first? Open the trim tool')}</button>
       <p class="small-note" id="vl-note">${target ? L(`الكليب الحالي: ${fmt(target.duration || target.trimEnd)} · ${target.w}×${target.h}`, `current clip: ${fmt(target.duration || target.trimEnd)} · ${target.w}×${target.h}`) : ''}</p>
     </div>
     ${target ? `
@@ -75,6 +76,9 @@ export function videoLayerSheet(store, deps = {}) {
     const bar = root.querySelector('#vl-progress');
     const progressNote = root.querySelector('#vl-progress-note');
     const refresh = () => { if (deps.refresh) deps.refresh(); };
+
+    const openTrim = root.querySelector('#vl-open-trim');
+    if (openTrim) openTrim.addEventListener('click', () => { if (deps.openTrim) deps.openTrim(); });
 
     root.querySelector('#vl-file').addEventListener('change', async (ev) => {
       const file = ev.target.files && ev.target.files[0];

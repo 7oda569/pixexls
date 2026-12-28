@@ -2,6 +2,7 @@
 // about its cost: the browser re-encodes while the clip plays, so the wait matches the length.
 import { t, getLang } from '../../core/i18n.js';
 import { readVideoMeta, trimVideo, frameAt, clampRange, formatTime, pickVideoMime } from '../../engines/video-trim-engine.js';
+import { saveVideoAsset, stillFromAsset } from '../../engines/video-layer-engine.js';
 
 export function videoTrimSheet(store, deps = {}) {
   const ar = getLang() === 'ar';
@@ -36,6 +37,7 @@ export function videoTrimSheet(store, deps = {}) {
       <div class="row wrap">
         <button class="btn primary" id="vt-download">${L('نزّل الكليب', 'Download the clip')}</button>
         <button class="btn" id="vt-still">${L('حطّ الفريم الحالي كصورة', 'Use the current frame as an image')}</button>
+        <button class="btn primary" id="vt-as-layer">${L('حطّ الكليب كطبقة في التصميم', 'Put the clip in the design as a layer')}</button>
       </div>
     </div>`;
 
@@ -138,6 +140,26 @@ export function videoTrimSheet(store, deps = {}) {
       a.href = resultUrl;
       a.download = `clip-${result.range.start}-${result.range.end}.${result.mime.includes('mp4') ? 'mp4' : 'webm'}`;
       a.click();
+    });
+
+    // The cut and the layer are one flow: the trimmed clip goes straight into the design.
+    root.querySelector('#vt-as-layer').addEventListener('click', async () => {
+      if (!result) { errorEl.textContent = L('اقصّ الجزء الأول', 'cut the piece first'); return; }
+      const assetId = `vid-${Date.now().toString(36)}`;
+      const saved = await saveVideoAsset(assetId, result.blob, { name: 'clip-cut' });
+      if (!saved.ok) { errorEl.textContent = L('مقدرتش أحفظ الكليب', 'could not store the clip'); return; }
+      const still = await stillFromAsset(assetId, 0.1);
+      const layer = store.addVideoLayer({
+        assetId,
+        w: still.ok ? still.width : 640,
+        h: still.ok ? still.height : 360,
+        duration: result.range.length,
+        poster: still.ok ? still.dataUrl : null,
+        name: L('كليب مقصوص', 'cut clip')
+      });
+      if (!layer) { errorEl.textContent = L('مقدرتش أضيف الطبقة', 'could not add the layer'); return; }
+      store.bus.emit('toast', 'vtAddedAsLayer');
+      if (deps.openLayerSheet) deps.openLayerSheet();
     });
 
     root.querySelector('#vt-still').addEventListener('click', async () => {

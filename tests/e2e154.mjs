@@ -182,6 +182,45 @@ check('كل Space له نقطة نهايته', engine.endpoints.join(',') === 'g
 check('الـSpaces المذكورة هي نفسها', engine.spaces[0].includes('v0pr0s-comfyui-reactor') && engine.spaces[1].includes('tonyassi'), engine.spaces.join(' , '));
 
 // ---------- the panel ----------
+const progress = await page.evaluate(async () => {
+  const realFetch = window.fetch.bind(window);
+  const json = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } });
+  const sse = (b) => new Response(b, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  window.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes('v0pr0s') && /\/call\/[a-z_]+\//.test(u)) return sse('event: error\ndata: null\n\n');
+    if (u.includes('/gradio_api/upload')) return json(['/tmp/gradio/x/a.png']);
+    if (/\/call\/[a-z_]+$/.test(u)) return json({ event_id: 'ev1' });
+    if (/\/call\/[a-z_]+\//.test(u)) {
+      await new Promise((r) => setTimeout(r, 2500));
+      return sse('event: complete\ndata: [{"url":"https://stub.hf.space/out.png"}]\n\n');
+    }
+    if (u.includes('out.png')) return realFetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==');
+    return new Response('', { status: 404 });
+  };
+  window.__pixexls.ui.openSheet('faceSwap');
+  await new Promise((r) => setTimeout(r, 600));
+  const dt = new DataTransfer();
+  const blob = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+  dt.items.add(new File([blob], 'a.png', { type: 'image/png' }));
+  const face = document.querySelector('#fs-face');
+  const target = document.querySelector('#fs-target');
+  if (face) face.files = dt.files;
+  if (target) target.files = dt.files;
+  const useLayer = document.querySelector('#fs-use-layer');
+  if (useLayer) useLayer.checked = false;
+  document.querySelector('#fs-go').click();
+  await new Promise((r) => setTimeout(r, 1600));
+  const statusText = document.querySelector('#fs-status')?.textContent || '';
+  const width = document.querySelector('#fs-progress')?.style.width || '';
+  const sheetText = document.querySelector('.sheet')?.textContent || '';
+  window.fetch = realFetch;
+  return { statusText, width, saysBackup: statusText.includes('الاحتياطي'), saysDown: sheetText.includes('متوقفة على سيرفر خارجي معطّل') };
+});
+check('شريط تبديل الوش بيمشي على وقت السيرفر اللي شغّال (الاحتياطي)', progress.saysBackup, progress.statusText.slice(0, 70));
+check('ومابيقفش عند 5% على رقم 95 ثانية مش بيحصل', parseFloat(progress.width) > 10, progress.width);
+check('وسطّر «الجودة العالية متوقفة» ظاهر في اللوحة', progress.saysDown, '');
+
 const panel = await page.evaluate(async () => {
   window.__pixexls.ui.openSheet('faceSwap');
   await new Promise((r) => setTimeout(r, 700));
