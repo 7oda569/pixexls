@@ -261,6 +261,7 @@ Object.assign(dict.en, { selectionInverted: 'Selection inverted', selectionResto
 Object.assign(dict.ar, { sharedOk: 'اتفتحت قائمة المشاركة', shareDownloaded: 'المتصفح مش بيدعم المشاركة — نزّلنا الصورة', shareUnavailable: 'المشاركة مش متاحة في المتصفح ده' });
 Object.assign(dict.en, { sharedOk: 'Share sheet opened', shareDownloaded: 'Sharing is not supported here — the PNG was downloaded', shareUnavailable: 'Sharing is not available in this browser' });
 Object.assign(dict.ar, {
+  gifExported: 'GIF اتصدّر',
   share: 'مشاركة', shareLink: 'لينك المشاركة', shareMakeLink: 'إنشاء لينك', shareCopyLink: 'نسخ اللينك',
   shareWorking: 'بيتجهّز…', shareCopied: 'اتنسخ ✓', shareCopyManual: 'حدّد وانسخ يدوي',
   shareLinkHint: 'اللينك بيشيل التصميم كله جوّاه — اللي يفتحه بيلاقي نسخة كاملة من تصميمك، من غير حساب ولا سيرفر.',
@@ -274,6 +275,7 @@ Object.assign(dict.ar, {
   shareLinkBad: 'لينك المشاركة تالف أو ناقص — مفتحتش أي حاجة'
 });
 Object.assign(dict.en, {
+  gifExported: 'GIF exported',
   share: 'Share', shareLink: 'Share link', shareMakeLink: 'Create link', shareCopyLink: 'Copy link',
   shareWorking: 'Preparing…', shareCopied: 'Copied ✓', shareCopyManual: 'Select and copy',
   shareLinkHint: 'The link carries the whole design inside it — whoever opens it gets a full copy, with no account and no server.',
