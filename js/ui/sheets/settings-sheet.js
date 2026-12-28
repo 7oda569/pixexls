@@ -4,6 +4,7 @@ import { exportSettings, importSettings, settingsFileName } from '../../engines/
 import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engines/command-log.js';
 import { PROVIDERS, readPrefs, writePrefs, modelFor, testConnection, readLog as readAiLog, clearLog as clearAiLog, providerById } from '../../engines/text-provider.js';
 import { pushState, pushStatus, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync, ensureFreshSubscription, writePushError } from '../../engines/push-engine.js';
+import { readSpacePrefs, saveSpacePrefs, resetSpacePrefs, FACE_SPACES } from '../../engines/face-swap-engine.js';
 import { supported as notifySupported, permission as notifyPermission, requestPermission, enabled as notifyEnabled, setEnabled as setNotifyEnabled } from '../../engines/notify-engine.js';
 
 // Codes come from push-engine; the panel says them in words a person can act on.
@@ -31,6 +32,19 @@ export function settingsSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
   const html = `
+    <div class="group">
+      <h3>${L('سيرفرات تبديل الوش', 'Face swap servers')}</h3>
+      <p class="small-note">${L('البرنامج بيجرّب الأساسي الأول وبيقع على الاحتياطي. لو غيّرت اللينك، البرنامج بيسأل السيرفر الجديد عن نقطته ووسائطه بنفسه (بدون كود). الأساسي الحالي معطّل عندهم — التفاصيل في «لسه».', 'The app tries the primary first and falls back to the backup. Change a link and the app asks the new server for its own endpoint and arguments by itself (no code). The current primary is broken on their side — see the not-yet list.')}</p>
+      <label class="small-note">${L('الأساسي', 'Primary')}</label>
+      <input class="input" id="st-fs-primary" type="url" placeholder="${FACE_SPACES.primary.url}">
+      <label class="small-note">${L('الاحتياطي', 'Backup')}</label>
+      <input class="input" id="st-fs-backup" type="url" placeholder="${FACE_SPACES.backup.url}">
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn primary" id="st-fs-save">${L('احفظ', 'Save')}</button>
+        <button class="btn" id="st-fs-reset">${L('رجّع الافتراضي', 'Reset to default')}</button>
+      </div>
+      <p class="small-note" id="st-fs-note"></p>
+    </div>
     <div class="group">
       <h3>${L('نسخة إعدادات', 'Settings file')}</h3>
       <p class="small-note">${L('البرنامج محلي بالكامل ومفيش حساب، فالمزامنة بين الأجهزة معناها ملف بتنقله بنفسك: اختصاراتك، إضافاتك، وإعدادات مزوّد AI — بدون المفتاح (المفتاح بيفضل على الجهاز اللي اتكتب فيه).', 'The editor is local and has no account, so moving to another device means carrying a file: your shortcuts, plugins and AI provider settings — without the key, which stays on the device it was typed on.')}</p>
@@ -94,6 +108,31 @@ export function settingsSheet(store, handlers = {}) {
     </div>`;
 
   const bind = (root) => {
+    // Face swap servers: two links, saved on the device; a new link is discovered by the engine.
+    const fsPrimary = root.querySelector('#st-fs-primary');
+    const fsBackup = root.querySelector('#st-fs-backup');
+    const fsNote = root.querySelector('#st-fs-note');
+    if (fsPrimary && fsBackup) {
+      const prefs = readSpacePrefs();
+      fsPrimary.value = prefs.primary;
+      fsBackup.value = prefs.backup;
+      fsNote.textContent = prefs.primary === FACE_SPACES.primary.url && prefs.backup === FACE_SPACES.backup.url
+        ? L('الافتراضي مستخدم دلوقتي', 'using the defaults')
+        : L('السيرفرات متغيّرة من هنا', 'custom servers are in use');
+      root.querySelector('#st-fs-save').addEventListener('click', () => {
+        const saved = saveSpacePrefs({ primary: fsPrimary.value, backup: fsBackup.value });
+        fsPrimary.value = saved.primary;
+        fsBackup.value = saved.backup;
+        fsNote.textContent = L('اتحفظ — الطلب الجاي هيستخدم السيرفرات دي', 'saved — the next swap uses these servers');
+      });
+      root.querySelector('#st-fs-reset').addEventListener('click', () => {
+        const back = resetSpacePrefs();
+        fsPrimary.value = back.primary;
+        fsBackup.value = back.backup;
+        fsNote.textContent = L('رجعت للافتراضي', 'back to the defaults');
+      });
+    }
+
     const note = root.querySelector('#st-note');
     const file = root.querySelector('#st-file');
     const logNote = root.querySelector('#st-log-note');

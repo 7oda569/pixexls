@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.92.1';
+export const VERSION = '0.93.0';
 
 export const PHASE1_FEATURES = [
   { id: 'face-swap', name: 'تبديل وش: صورتين → صورة واحدة، شريط تقدّم، اقتراح بتراجع واحد', state: 'verified' },
@@ -55,5 +55,6 @@ export const NOT_YET = [
   'مزامنة الاختصارات بين الأجهزة (التصدير/الاستيراد يدوي)',
   'نص عربي متجه جوه PDF (الـPDF بيحط النص كصورة — شوف docs/ARABIC-PDF.md)',
   'OCR لقراءة الحروف من صورة (محتاج موديل ومفتاح)',
-  'علامات تسجيل/توقيع رقمي في الـPDF'
+  'علامات تسجيل/توقيع رقمي في الـPDF',
+  'الجودة العالية (hyperSwap + GPEN، ٨٠-١٠٠ ثانية) متوقفة على سيرفر خارجي معطّل عندهم؛ الشغّال دلوقتي الاحتياطي (٧ ثواني، جودة أقل)'
 ];

@@ -116,6 +116,24 @@ const engine = await page.evaluate(async () => {
   };
   const small = await m.runFaceSwap({ sourceBlob: big, targetBlob: big, model: 'fast' });
 
+  // the servers are settings: a saved link replaces the built-in one, and a custom Space is asked
+  // for its own API (2 arguments → two images, 6 → the full body)
+  m.saveSpacePrefs({ primary: 'https://custom-space.hf.space', backup: 'https://tonyassi-face-swap.hf.space' });
+  const resolved = m.resolveSpaces();
+  const seen = [];
+  window.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    seen.push(u);
+    if (u.includes('custom-space.hf.space/gradio_api/info')) {
+      return json({ named_endpoints: { '/swap_them': { parameters: [{}, {}] } } });
+    }
+    return stub(url, opts);
+  };
+  const custom = await m.runFaceSwap({ sourceBlob: blob, targetBlob: blob, model: 'fast' });
+  const customBody = calls.filter((c) => c.u.includes('custom-space') && isCall(c.u)).map((c) => JSON.parse(c.body).data);
+  m.resetSpacePrefs();
+  const afterReset = m.resolveSpaces();
+
   // a stream that ends without a result is a failure, never a blank success
   window.fetch = async (url, opts = {}) => {
     const u = String(url);
@@ -135,6 +153,8 @@ const engine = await page.evaluate(async () => {
     refused: { ok: refused.ok, space: refused.space, body: backupBody },
     prep: { shrunk: prep.shrunk, w: dims.width, h: dims.height, from: big.size, to: prep.blob.size },
     small: { ok: small.ok, shrunk: small.shrunk, uploaded },
+    spacePrefs: { resolvedPrimary: resolved.primary.url, customFlag: resolved.primary.custom, resetPrimary: afterReset.primary.url, resetCustom: afterReset.primary.custom },
+    custom: { ok: custom.ok, space: custom.space, body: customBody[0] || null, endpoints: [...new Set(seen.map((u) => u.split('/gradio_api')[1] || ''))] },
     dead: { ok: deadOut.ok, reason: deadOut.reason, attempts: deadOut.attempts.length, msg: deadMsg },
     ended: { ok: ended.ok, reason: ended.reason },
     models: m.SWAP_MODELS.map((x) => x.swap + '|' + x.enhancer),
@@ -209,6 +229,28 @@ check('التبديل بيتحوّل اقتراح قبل التطبيق', applie
 check('التطبيق بيستبدل الصورة في نفس الطبقة', applied.appliedOut && applied.after !== applied.before && applied.after.endsWith('BBBB'), `${applied.before.slice(0, 20)} → ${applied.after.slice(-12)}`);
 check('تراجع واحد بيرجّع الصورة الأصلية', applied.undone === applied.before, applied.undone.slice(0, 20));
 check('مفيش اقتراح عالق بعد التطبيق', applied.stagedAfterApply === false, String(applied.stagedAfterApply));
+
+check('السيرفر بيتغيّر من الإعدادات من غير كود', engine.spacePrefs.resolvedPrimary === 'https://custom-space.hf.space' && engine.spacePrefs.customFlag === true, engine.spacePrefs.resolvedPrimary);
+check('والرجوع للافتراضي بيرجّع اللينك الأصلي', engine.spacePrefs.resetCustom === false && engine.spacePrefs.resetPrimary.includes('v0pr0s'), engine.spacePrefs.resetPrimary);
+check('السيرفر المتغيّر بيتسأل عن نقطته ووسائطه (٢ وسيط = صورتين)', engine.custom.ok && engine.custom.body?.length === 2 && engine.custom.endpoints.some((e) => e.startsWith('/info')), `${engine.custom.space} · ${JSON.stringify(engine.custom.body)?.slice(0, 50)}`);
+
+const settingsPanel = await page.evaluate(async () => {
+  window.__pixexls.ui.openSheet('settingsIO');
+  await new Promise((r) => setTimeout(r, 600));
+  const primary = document.querySelector('#st-fs-primary');
+  const backup = document.querySelector('#st-fs-backup');
+  const hasSave = !!document.querySelector('#st-fs-save');
+  if (primary) { primary.value = 'https://another-space.hf.space'; }
+  document.querySelector('#st-fs-save')?.click();
+  const stored = JSON.parse(localStorage.getItem('pixexls.faceSwap.spaces') || '{}');
+  document.querySelector('#st-fs-reset')?.click();
+  const cleared = JSON.parse(localStorage.getItem('pixexls.faceSwap.spaces') || '{}');
+  const st = await import(new URL('js/core/status.js', document.baseURI).href);
+  return { hasPrimary: !!primary, hasBackup: !!backup, hasSave, stored: stored.primary || '', cleared: cleared.primary || '', notYet: st.NOT_YET.slice() };
+});
+check('الإعدادات فيها لينك الأساسي والاحتياطي وزر حفظ', settingsPanel.hasPrimary && settingsPanel.hasBackup && settingsPanel.hasSave, '');
+check('الحفظ بيكتب اللينك على الجهاز والرجوع بيمسحه', settingsPanel.stored === 'https://another-space.hf.space' && settingsPanel.cleared === '', `${settingsPanel.stored} → ${settingsPanel.cleared || '(فاضي)'}`);
+check('«لسه» فيها سطر الجودة العالية بالحرف', settingsPanel.notYet.some((x) => x.includes('hyperSwap + GPEN') && x.includes('معطّل عندهم') && x.includes('٧ ثواني')), settingsPanel.notYet.filter((x) => x.includes('hyperSwap')).join(' | ').slice(0, 80));
 
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
 

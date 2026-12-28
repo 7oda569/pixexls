@@ -39,6 +39,80 @@ export const SWAP_MODELS = [
 
 const API = (space) => `${space.replace(/\/$/, '')}/gradio_api`;
 
+// The servers are settings, not constants: a Space can be swapped from the settings panel without
+// touching code. A custom Space is asked for its own API first, so the body matches its arguments
+// instead of being guessed from the built-in one.
+const PREF_KEY = 'pixexls.faceSwap.spaces';
+const INFO_KEY = 'pixexls.faceSwap.api';
+
+function readJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch { return fallback; }
+}
+
+export function readSpacePrefs() {
+  const saved = readJson(PREF_KEY, {});
+  return {
+    primary: saved.primary || FACE_SPACES.primary.url,
+    backup: saved.backup || FACE_SPACES.backup.url
+  };
+}
+
+export function saveSpacePrefs({ primary, backup }) {
+  const clean = {
+    primary: String(primary || '').trim() || FACE_SPACES.primary.url,
+    backup: String(backup || '').trim() || FACE_SPACES.backup.url
+  };
+  try { localStorage.setItem(PREF_KEY, JSON.stringify(clean)); } catch { /* private mode */ }
+  return clean;
+}
+
+export function resetSpacePrefs() {
+  try { localStorage.removeItem(PREF_KEY); localStorage.removeItem(INFO_KEY); } catch { /* ignore */ }
+  return readSpacePrefs();
+}
+
+// The spaces in the order they will be tried, with any saved URL taking the built-in one's place.
+export function resolveSpaces() {
+  const prefs = readSpacePrefs();
+  const out = {};
+  for (const [id, def] of Object.entries(FACE_SPACES)) {
+    const url = prefs[id] || def.url;
+    out[id] = { ...def, url, custom: url !== def.url };
+  }
+  return out;
+}
+
+// Ask a Space what it offers: one named endpoint, and how many arguments it wants. Cached, because
+// the answer does not change between two swaps in a row.
+export async function discoverSpace(url) {
+  const cache = readJson(INFO_KEY, {});
+  if (cache[url] && cache[url].endpoint) return { ok: true, ...cache[url], cached: true };
+  try {
+    const res = await fetch(`${API(url)}/info`);
+    if (!res.ok) return { ok: false, reason: `info${res.status}` };
+    const info = await res.json();
+    const endpoints = Object.keys(info?.named_endpoints || {});
+    if (!endpoints.length) return { ok: false, reason: 'infoNoEndpoint' };
+    const endpoint = endpoints[0].replace(/^\//, '');
+    const args = (info.named_endpoints[endpoints[0]].parameters || []).length;
+    const found = { endpoint, args };
+    cache[url] = found;
+    try { localStorage.setItem(INFO_KEY, JSON.stringify(cache)); } catch { /* ignore */ }
+    return { ok: true, ...found, cached: false };
+  } catch {
+    return { ok: false, reason: 'infoNetwork' };
+  }
+}
+
+// A custom Space gets a body built from its own argument count: two images, or the full six.
+export function spaceFor(space, api) {
+  if (!api || !api.endpoint) return space;
+  if (api.args <= 2) {
+    return { ...space, endpoint: api.endpoint, build: ({ sourcePath, targetPath }) => [{ path: sourcePath }, { path: targetPath }] };
+  }
+  return { ...space, endpoint: api.endpoint };
+}
+
 function randomId() {
   const bytes = new Uint8Array(8);
   if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
@@ -172,22 +246,29 @@ export async function runFaceSwap({ sourceBlob, targetBlob, model = 'quality', t
   targetBlob = prepTarget.blob;
   const shrunk = { source: prepSource.shrunk, target: prepTarget.shrunk, sourceFrom: prepSource.from || null, sourceTo: prepSource.to || null };
   const attempts = [];
-  const order = [spaces.primary, spaces.backup].filter(Boolean);
+  const resolved = spaces === FACE_SPACES ? resolveSpaces() : spaces;
+  const order = [resolved.primary, resolved.backup].filter(Boolean);
   for (const space of order) {
+    let target = space;
+    if (space.custom) {
+      const api = await discoverSpace(space.url);
+      if (!api.ok) { attempts.push({ space: space.id, attempt: 0, reason: api.reason }); continue; }
+      target = spaceFor(space, api);
+    }
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       if (onStage) onStage({ space: space.id, attempt, stage: 'upload' });
-      const src = await uploadImage(space.url, sourceBlob, 'source.png');
+      const src = await uploadImage(target.url, sourceBlob, 'source.png');
       if (!src.ok) { attempts.push({ space: space.id, attempt, reason: src.reason }); continue; }
-      const tgt = await uploadImage(space.url, targetBlob, 'target.png');
+      const tgt = await uploadImage(target.url, targetBlob, 'target.png');
       if (!tgt.ok) { attempts.push({ space: space.id, attempt, reason: tgt.reason }); continue; }
       if (onStage) onStage({ space: space.id, attempt, stage: 'run' });
-      const job = await startSwap(space, { sourcePath: src.path, targetPath: tgt.path, swapModel: chosen.swap, enhancer: chosen.enhancer, targetIndex, restore });
+      const job = await startSwap(target, { sourcePath: src.path, targetPath: tgt.path, swapModel: chosen.swap, enhancer: chosen.enhancer, targetIndex, restore });
       if (!job.ok) {
         attempts.push({ space: space.id, attempt, reason: job.reason });
         if (job.reason === 'call503' || job.reason === 'call502') continue;
         break;
       }
-      const done = await awaitResult(space.url, job.eventId, { timeoutMs, onProgress, endpoint: space.endpoint });
+      const done = await awaitResult(target.url, job.eventId, { timeoutMs, onProgress, endpoint: target.endpoint });
       if (!done.ok) {
         attempts.push({ space: space.id, attempt, reason: done.reason, detail: done.detail });
         // The space answered and refused the job itself (no face, handler error): another try on the
