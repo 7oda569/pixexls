@@ -5,7 +5,7 @@ import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, has
 import { notify } from '../../engines/notify-engine.js';
 import { DESIGN_TYPES } from '../../engines/prompt-engine.js';
 
-const state = { size: 1024, width: 0, height: 0, seed: 0, negative: '', lastImage: null, lastPrompt: '', fromBuilder: false, design: '' };
+const state = { size: 1024, width: 0, height: 0, seed: 0, negative: '', lastImage: null, lastPrompt: '', fromBuilder: false, design: '', titleLayer: null };
 
 // The prompt builder hands its result straight to this panel: same prompt, same ratio,
 // same seed, same negative — so "generate" is one click after "build".
@@ -96,6 +96,9 @@ export function aiSheet(store, handlers = {}) {
         <button class="btn" id="ai-download" hidden>${L('نزّل الصورة', 'Download the image')}</button>
         <button class="btn" id="ai-cover" hidden>${L('خليها خلفية كاملة', 'Fill the canvas with it')}</button>
         <button class="btn" id="ai-debrand" hidden>${L('اقص علامة Pollinations', 'Crop the Pollinations mark')}</button>
+      </div>
+      <div class="row" id="ai-headline-row" hidden style="margin-top:6px">
+        <input type="text" class="text" id="ai-headline" style="flex:1;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="${L('اكتب العنوان هنا — بيتكتب على التصميم فورًا', 'Type the headline here — it lands on the design as you type')}">
       </div>
       <p class="small-note" id="ai-note">${keyState}</p>
       <p class="small-note">${L('الصور المجانية بتيجي بعلامة صغيرة من Pollinations في الركن — «اقص علامة Pollinations» بيشيلها.', 'Free images carry a small Pollinations mark in the corner — “Crop the Pollinations mark” removes it.')}</p>
@@ -235,8 +238,22 @@ export function aiSheet(store, handlers = {}) {
         align: 'center',
         direction: L('rtl', 'ltr')
       });
-      if (layer && note) note.textContent = L('العنوان اتحط في المساحة الفاضية — اكتبه من لوحة النص.', 'The headline sits in the empty space — type it in the text panel.');
-      if (layer) store.bus.emit('layer:selected', layer.id);
+      if (layer) {
+        state.titleLayer = layer.id;
+        const row = root.querySelector('#ai-headline-row');
+        const field = root.querySelector('#ai-headline');
+        if (row) row.hidden = false;
+        if (field) { field.value = ''; field.focus(); }
+        if (note) note.textContent = L('العنوان اتحط — اكتبه فوق وبيتكتب على التصميم فورًا.', 'The headline is placed — type it above and it lands on the design as you go.');
+        store.bus.emit('layer:selected', layer.id);
+      }
+    });
+
+    root.querySelector('#ai-headline')?.addEventListener('input', (ev) => {
+      const value = String(ev.target.value || '');
+      if (!state.titleLayer) return;
+      // Coalesced so a whole headline is one undo step, not one per keystroke.
+      store.updateLayer(state.titleLayer, { text: value || L('عنوانك هنا', 'Your headline') }, { label: 'headline', coalesce: true });
     });
 
     const serverNote = root.querySelector('#ai-server-note');
