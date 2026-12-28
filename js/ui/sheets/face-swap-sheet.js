@@ -41,7 +41,7 @@ export function faceSwapSheet(store, deps = {}) {
       </label>
       <label class="small-note">${t('faceSwapQuality')}</label>
       <select id="fs-model" class="input">
-        ${SWAP_MODELS.map((m) => `<option value="${m.id}">${m.ar}</option>`).join('')}
+        ${SWAP_MODELS.map((m) => `<option value="${m.id}">${m.id === 'quality' ? t('faceSwapQualityOptionDown') : m.ar}</option>`).join('')}
       </select>
       <label class="small-note">${t('faceSwapWhichFace')}</label>
       <select id="fs-index" class="input">

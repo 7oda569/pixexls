@@ -254,6 +254,8 @@ export async function recordVideoClip(store, layer = null, { onProgress, scale =
   const end = Number(target.trimEnd) || el.duration || 0;
   const length = Math.max(0.2, end - start);
   const startedAt = Date.now();
+  const wasMuted = el.muted;
+  const wasLooping = el.loop;
   el.pause();
   await new Promise((resolve) => {
     el.addEventListener('seeked', resolve, { once: true });
@@ -278,6 +280,9 @@ export async function recordVideoClip(store, layer = null, { onProgress, scale =
     requestAnimationFrame(draw);
   });
   el.pause();
+  // Put the layer back the way the user left it: exporting is not a settings change.
+  el.muted = wasMuted;
+  el.loop = wasLooping;
   rec.stop();
   await stopped;
   stream.getTracks().forEach((t) => t.stop());

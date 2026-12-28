@@ -182,6 +182,18 @@ check('والصغير أخف في البايتات', options.halfBytes < options
 check('سرعة الـGIF بتغيّر عدد الفريمات', options.gifFramesFast > options.gifFramesSlow, `10fps=${options.gifFramesFast} · 4fps=${options.gifFramesSlow}`);
 check('واللوحة فيها الخيارين وبتقول مساحة الكليبات', options.hasScale && options.hasFps && /كليب/.test(options.storage), options.storage.slice(0, 60));
 
+// exporting motion must not change the layer's own settings
+const restored = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const vl = await import(new URL('js/engines/video-layer-engine.js', document.baseURI).href);
+  const layer = s.doc.layers.find((l) => l.type === 'video') || s.addVideoLayer({ assetId: 'x', w: 320, h: 180, duration: 1 });
+  s.setVideoFlags(layer.id, { muted: false, loop: true });
+  const el = await vl.videoElementFor(layer);
+  await vl.recordVideoClip(s, layer, { scale: 0.35 });
+  return { muted: el.muted, loop: el.loop, flagMuted: layer.muted, flagLoop: layer.loop };
+});
+check('تصدير الحركة مايغيّرش كتم/تكرار الطبقة', restored.muted === false && restored.loop === true && restored.flagMuted === false, JSON.stringify(restored));
+
 // ---- deleting the layer frees its clip, and orphans get swept ----
 const cleanup = await page.evaluate(async () => {
   const s = window.__pixexls.store;
