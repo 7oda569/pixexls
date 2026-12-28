@@ -48,6 +48,7 @@ export function exportSheet(store, handlers) {
       <div class="row wrap">
         <button class="btn primary" id="ex-png">${t('exportPng')}</button>
         <button class="btn" id="ex-jpg">${t('exportJpg')}</button>
+        <button class="btn" id="ex-copy-image" title="${t('copyImageHint')}">${t('copyImage')}</button>
       </div>
       <div class="row"><span class="lbl">${getLang() === 'ar' ? 'جودة JPG وPDF (30-100)' : 'JPG and PDF quality (30-100)'}</span><span class="grow"></span>
         <input type="number" class="num" id="ex-jpg-q" value="92" min="30" max="100">
@@ -410,6 +411,10 @@ export function exportSheet(store, handlers) {
     root.querySelector('#ex-jpg').addEventListener('click', () => {
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q').value) || 92)) / 100;
       handlers.exportAs('jpg', q);
+    });
+    const copyImage = root.querySelector('#ex-copy-image');
+    if (copyImage) copyImage.addEventListener('click', () => {
+      if (handlers.copyImage) handlers.copyImage({ scale: state.scale, transparent: state.transparent, bleed: state.bleed });
     });
     root.querySelector('#ex-psd').addEventListener('click', () => handlers.exportAs('psd'));
     root.querySelector('#ex-svg').addEventListener('click', () => handlers.exportAs('svg'));

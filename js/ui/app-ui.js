@@ -473,6 +473,7 @@ export class AppUI {
       importImage: () => this.fileInput.click(),
       exportAs: (format, quality, opts) => this.exportAs(format, quality, opts),
       exportPagesZip: (quality, opts) => this.exportPagesZip(quality, opts),
+      copyImage: (opts) => this.copyImageToClipboard(opts),
       exportOpts: () => this.exportOpts || { scale: 1, transparent: false },
       setExportOpts: (opts) => { this.exportOpts = opts; },
       saveNow: () => this.saveNow(),
@@ -774,6 +775,24 @@ export class AppUI {
     } catch (err) {
       console.error(err);
       this.toast('saveFailed');
+    }
+  }
+
+  // Copy the flattened design to the clipboard as a PNG — the fastest way into a chat or a doc.
+  async copyImageToClipboard(opts = null) {
+    try {
+      const options = opts || this.exportOpts || { scale: 1, transparent: false };
+      const { exportImage } = await import('../engines/export-engine.js');
+      const res = await exportImage(this.store.doc, 'png', 0.92, { scale: options.scale, transparent: options.transparent, bleed: options.bleed });
+      const hasApi = typeof navigator !== 'undefined' && navigator.clipboard && typeof window.ClipboardItem === 'function';
+      if (!hasApi) { this.toast('copyImageUnsupported'); return { ok: false, reason: 'noClipboardApi' }; }
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': res.blob })]);
+      this.toast('imageCopied', true);
+      return { ok: true, bytes: res.blob.size };
+    } catch (err) {
+      console.error(err);
+      this.toast('copyImageUnsupported');
+      return { ok: false, reason: err?.name || 'copyFailed' };
     }
   }
 
