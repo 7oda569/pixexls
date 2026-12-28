@@ -1,6 +1,13 @@
 // Export panel — every format the editor can really write, in one place.
 import { t } from '../../core/i18n.js';
 
+function outSize(doc, scale, withBleed) {
+  const b = withBleed ? bleedVal(doc) : 0;
+  const w = Math.round((doc?.width || 0) * scale) + b * 2 * scale;
+  const h = Math.round((doc?.height || 0) * scale) + b * 2 * scale;
+  return b > 0 ? `${w}×${h} (+bleed ${b})` : `${w}×${h}`;
+}
+
 function bleedVal(doc) {
   const b = doc?.bleed || {};
   return Math.max(0, Math.min(400, Number(b.top) || 0));
@@ -17,7 +24,7 @@ export function exportSheet(store, handlers) {
         ${[1, 2, 3].map((k) => `<button class="${opts.scale === k ? 'on' : ''}" data-ex-scale="${k}">${k}×</button>`).join('')}
       </div>
       <div class="row"><span class="lbl">${t('exportPixels')}</span><span class="grow"></span>
-        <b id="ex-size">${Math.round(W * opts.scale)}×${Math.round(H * opts.scale)}</b>
+        <b id="ex-size">${outSize(store.doc, opts.scale, opts.bleed)}</b>
       </div>
       <label class="row" style="gap:8px;align-items:center">
         <input type="checkbox" id="ex-transparent" ${opts.transparent ? 'checked' : ''}>
@@ -69,11 +76,12 @@ export function exportSheet(store, handlers) {
       state.scale = Number(b.dataset.exScale) || 1;
       root.querySelectorAll('[data-ex-scale]').forEach((x) => x.classList.toggle('on', x === b));
       const size = root.querySelector('#ex-size');
-      if (size) size.textContent = `${Math.round(W * state.scale)}×${Math.round(H * state.scale)}`;
+      if (size) size.textContent = outSize(store.doc, state.scale, state.bleed);
       push();
     }));
     const bl = root.querySelector('#ex-bleed');
-    if (bl) bl.addEventListener('change', () => { state.bleed = bl.checked; if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); });
+    const sizeEl = () => root.querySelector('#ex-size');
+    if (bl) bl.addEventListener('change', () => { state.bleed = bl.checked; if (sizeEl()) sizeEl().textContent = outSize(store.doc, state.scale, state.bleed); if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); });
     const blv = root.querySelector('#ex-bleed-val');
     if (blv) blv.addEventListener('change', () => {
       const v = Math.max(0, Math.min(400, Math.round(Number(blv.value) || 0)));
@@ -82,6 +90,7 @@ export function exportSheet(store, handlers) {
       if (bl) { bl.disabled = v === 0; bl.checked = v > 0; state.bleed = v > 0; }
       const lbl = root.querySelector('#ex-bleed-lbl');
       if (lbl) lbl.textContent = v > 0 ? 'صدّر مع الـbleed' : 'اكتب رقم فوق الأول علشان تشغّله';
+      if (sizeEl()) sizeEl().textContent = outSize(store.doc, state.scale, state.bleed);
       if (handlers.setExportOpts) handlers.setExportOpts({ ...state });
     });
     const tr = root.querySelector('#ex-transparent');

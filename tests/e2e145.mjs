@@ -89,7 +89,8 @@ const panel = await page.evaluate(async () => {
   if (val) { val.value = '24'; val.dispatchEvent(new Event('change')); }
   await new Promise((r) => setTimeout(r, 200));
   const at24 = { disabled: box.disabled, checked: box.checked, doc: s.doc.bleed.left, label: document.querySelector('#ex-bleed-lbl').textContent.trim(), opts: window.__pixexls.ui.exportOpts };
-  return { has: !!box, hasVal: !!val, before, atZero, at24 };
+  const sizeText = document.querySelector('#ex-size')?.textContent || '';
+  return { has: !!box, hasVal: !!val, before, atZero, at24, sizeText };
 });
 check('لوحة التصدير فيها خيار الـbleed ورقمه', panel.has === true && panel.hasVal === true, JSON.stringify(panel.before));
 check('رقم صفر بيقفل الخيار', panel.atZero.disabled === true && panel.atZero.doc === 0, JSON.stringify(panel.atZero));
@@ -104,6 +105,7 @@ const rt = await page.evaluate(async () => {
   const back = de.validateDocument(JSON.parse(JSON.stringify(snap)));
   return { saved: snap.bleed, loaded: back.bleed };
 });
+check('والمقاس الناتج في اللوحة بيحسب الـbleed', /\+bleed 24/.test(panel.sizeText) && /1128/.test(panel.sizeText), panel.sizeText);
 check('والـbleed بيتحفظ في المشروع', rt.loaded.top === 30 && rt.loaded.left === 30, JSON.stringify(rt.loaded));
 
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
