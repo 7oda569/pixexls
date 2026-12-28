@@ -1282,6 +1282,32 @@ export class Store {
   }
 
   // Non-destructive audio edits: the file stays as it is, the export honours these.
+  // Colour grading across the whole timeline: the same adjustment on every frame,
+  // which is what "video effects" means when each frame is a document.
+  applyAdjustToAllFrames(patch = {}) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const frames = this.frames();
+    const clean = {};
+    for (const key of ['brightness', 'contrast', 'saturation', 'hue']) {
+      if (patch[key] != null && Number.isFinite(Number(patch[key]))) clean[key] = Math.max(-100, Math.min(100, Number(patch[key])));
+    }
+    if (!Object.keys(clean).length) return { ok: false, reason: 'noAdjust' };
+    let touched = 0;
+    for (const frame of frames) {
+      for (const layer of (frame.snap?.layers || [])) {
+        if (!layer || typeof layer !== 'object') continue;
+        layer.adjust = { ...(layer.adjust || {}), ...clean };
+        touched += 1;
+      }
+    }
+    for (const layer of this.doc.layers) {
+      layer.adjust = { ...(layer.adjust || {}), ...clean };
+    }
+    this.commit('adjust-all-frames', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, frames: frames.length, layers: touched };
+  }
+
   setAudioEdits(edits = {}) {
     if (!this.doc || !this.doc.audio) return { ok: false, reason: 'noAudio' };
     const a = this.doc.audio;

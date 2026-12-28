@@ -727,6 +727,14 @@ export class Shell {
             <span class="small-note" id="tl-video-note"></span>
           </div>
           <div class="tl-group">
+            <span class="tl-glabel">${L('تأثير على كل الإطارات', 'Effect on every frame')}</span>
+            <label class="small-note">${L('سطوع', 'Bright')} <input type="number" id="tl-fx-b" style="width:62px" min="-100" max="100" value="0"></label>
+            <label class="small-note">${L('تباين', 'Contrast')} <input type="number" id="tl-fx-c" style="width:62px" min="-100" max="100" value="0"></label>
+            <label class="small-note">${L('تشبع', 'Saturation')} <input type="number" id="tl-fx-s" style="width:62px" min="-100" max="100" value="0"></label>
+            <button class="chip" id="tl-fx-apply" ${store.frames().length >= 1 ? '' : 'disabled'}>${L('طبّق', 'Apply')}</button>
+            <button class="chip" id="tl-fx-reset">${L('رجّع', 'Reset')}</button>
+          </div>
+          <div class="tl-group">
             <span class="tl-glabel">${L('الصوت', 'Audio')}</span>
             <button class="chip" id="tl-audio-pick">${L('اختار ملف صوت', 'Pick an audio file')}</button>
             <span class="small-note" id="tl-audio-name">${store.doc.audio ? esc(store.doc.audio.name) : L('مفيش صوت', 'No audio')}</span>
@@ -857,6 +865,22 @@ export class Shell {
         if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
       }
       gifBtn.disabled = false;
+    });
+    const fxApply = host.querySelector('#tl-fx-apply');
+    if (fxApply) fxApply.addEventListener('click', () => {
+      const patch = {
+        brightness: Number(host.querySelector('#tl-fx-b')?.value) || 0,
+        contrast: Number(host.querySelector('#tl-fx-c')?.value) || 0,
+        saturation: Number(host.querySelector('#tl-fx-s')?.value) || 0
+      };
+      const r = store.applyAdjustToAllFrames(patch);
+      this.ui.toast(r.ok ? 'fxAllFrames' : (r.reason || 'noAdjust'));
+      this.renderBottom();
+    });
+    host.querySelector('#tl-fx-reset')?.addEventListener('click', () => {
+      store.applyAdjustToAllFrames({ brightness: 0, contrast: 0, saturation: 0 });
+      this.ui.toast('fxAllFrames');
+      this.renderBottom();
     });
     const audioPick = host.querySelector('#tl-audio-pick');
     const audioFile = host.querySelector('#tl-audio-file');
