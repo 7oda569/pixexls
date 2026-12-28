@@ -659,6 +659,9 @@ export class Shell {
           <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
           <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="tl-save">${L('حفظ الحالة في الإطار', 'Save state into frame')}</button>
+          <label class="tl-name" title="${L('اسم الإطار', 'Frame name')}">
+            <input type="text" id="tl-name" maxlength="40" value="${esc(store.frames()[active]?.name || '')}" />
+          </label>
           <label class="tl-dur" title="${L('مدة الإطار في الفيديو', 'Frame duration in the video')}">
             <span>${L('مدة', 'Duration')}</span>
             <input type="number" id="tl-dur" min="50" max="5000" step="50" value="${store.frames()[active]?.duration || 200}" /> ms
@@ -750,6 +753,12 @@ export class Shell {
       const r = store.tweenFrames(from, from + 1, 4, easing, this.tweenProps);
       this.ui.toast(r.ok ? 'framesTweened' : (r.reason || 'noFrame'));
       this.renderBottom();
+    });
+    const nameInput = host.querySelector('#tl-name');
+    if (nameInput) nameInput.addEventListener('change', () => {
+      const r = store.renameFrame(store.activeFrame ?? 0, nameInput.value);
+      if (r.ok) { this.ui.toast('frameRenamed'); this.renderBottom(); }
+      else this.ui.toast(r.reason || 'emptyName');
     });
     const durInput = host.querySelector('#tl-dur');
     if (durInput) durInput.addEventListener('change', () => {

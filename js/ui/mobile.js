@@ -437,6 +437,8 @@ export class MobileShell {
         <div class="mtl-row">
           ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
           <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
+          <button class="chip" id="mtl-dup">${L('تكرار', 'Dup')}</button>
+          <button class="chip" id="mtl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
           <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
         </div>
@@ -465,6 +467,16 @@ export class MobileShell {
       body.querySelector('#mtl-add').addEventListener('click', () => {
         this.store.saveCurrentFrame();
         this.store.addFrame();
+        this.renderEditorTab();
+      });
+      body.querySelector('#mtl-dup').addEventListener('click', () => {
+        const r = this.store.duplicateFrame(this.store.activeFrame ?? 0);
+        this.ui.toast(r.ok ? 'frameDuplicated' : (r.reason || 'noFrame'));
+        this.renderEditorTab();
+      });
+      body.querySelector('#mtl-del').addEventListener('click', () => {
+        const r = this.store.deleteFrame(this.store.activeFrame ?? 0);
+        this.ui.toast(r.ok ? 'frameDeleted' : (r.reason || 'noFrame'));
         this.renderEditorTab();
       });
       body.querySelector('#mtl-tween').addEventListener('click', () => {

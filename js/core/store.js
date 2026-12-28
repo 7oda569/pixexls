@@ -1239,6 +1239,17 @@ export class Store {
     return { ok: true, index: index + 1 };
   }
 
+  // Rename a frame so the strip reads like a storyboard, not "frame 1, 2, 3".
+  renameFrame(index, name) {
+    const frame = this.frames()[Number(index)];
+    if (!frame) return { ok: false, reason: 'noFrame' };
+    const clean = String(name ?? '').trim().slice(0, 40);
+    if (!clean) return { ok: false, reason: 'emptyName' };
+    frame.name = clean;
+    this.commit('frame-rename', { coalesce: false });
+    return { ok: true, name: clean };
+  }
+
   // How long this frame stays on screen in the exported video.
   setFrameDuration(index, ms) {
     const frame = this.frames()[Number(index)];
