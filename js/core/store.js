@@ -848,10 +848,14 @@ export class Store {
     return true;
   }
 
+  // "Reset filters" in the filters panel clears the presets it also offers, which write
+  // colour adjustments rather than filters. Resetting only layer.filters left a cinematic
+  // look on the layer after the button said it was reset.
   resetFilters() {
     const layer = this.active;
     if (!layer) return false;
     layer.filters = defaultFilters();
+    layer.adjust = { ...EMPTY_ADJUST };
     this.commit('filters-reset');
     return true;
   }

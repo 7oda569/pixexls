@@ -110,6 +110,20 @@ await new Promise((r) => setTimeout(r, 400));
 const undone = await page.evaluate(() => ({ w: window.__pixexls.store.doc.width, h: window.__pixexls.store.doc.height }));
 check('undo restores the pre-crop document size', undone.w === 1080 && undone.h === 1080, JSON.stringify(undone));
 
+// The filters panel also offers colour presets; "reset filters" must clear those too,
+// otherwise the button says reset while a cinematic look stays on the layer.
+const resetLook = await page.evaluate(() => {
+  const { store } = window.__pixexls;
+  const layer = store.active || store.doc.layers[0];
+  store.bus.emit('layer:selected', layer.id);
+  store.applyLook('cinematic');
+  const applied = { ...(store.active.adjust || {}) };
+  store.resetFilters();
+  const cleared = { ...(store.active.adjust || {}) };
+  return { applied, cleared, filters: store.active.filters };
+});
+check('«تصفير الفلاتر» بيمسح بريزت الألوان كمان', resetLook.applied.contrast !== 0 && resetLook.cleared.contrast === 0 && resetLook.cleared.saturation === 0, `${JSON.stringify(resetLook.applied)} → ${JSON.stringify(resetLook.cleared)}`);
+
 check('no console/page errors in phase-3 pass', errors.length === 0, errors.slice(0, 4).join(' | '));
 fs.writeFileSync(`${SHOTS}/results11.json`, JSON.stringify({ results, errors }, null, 2));
 await browser.close();
