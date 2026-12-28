@@ -52,6 +52,7 @@ export function analysisSheet(store, handlers = {}) {
       <h3>${L('اقتراحات', 'Suggestions')}</h3>
       <p class="small-note">${L('كل اقتراح بيعرض قبل/بعد، ومفيش حاجة بتتغيّر غير لما تدوس «طبّق» — وبعدها تقدر تعمل Undo.', 'Each suggestion shows before/after; nothing changes until you press Apply — and it stays undoable.')}</p>
       <div id="an-fixes"></div>
+      <div id="an-staged" hidden style="margin-top:8px;border:1px solid #7c5cff;border-radius:10px;padding:8px"></div>
     </div>`;
 
   const bind = (root) => {
@@ -182,12 +183,42 @@ export function analysisSheet(store, handlers = {}) {
             <div class="small-note">${f.why}</div>
             <div id="fix-preview-${f.id}" class="small-note" style="white-space:pre-wrap"></div>
           </div>`).join('');
+        const stagedBar = root.querySelector('#an-staged');
+        const paintStaged = () => {
+          if (!stagedBar) return;
+          const rows = store.stagedEditRows ? store.stagedEditRows() : [];
+          const staged = store.edits && store.edits.staged;
+          if (!rows.length || !staged) { stagedBar.hidden = true; stagedBar.innerHTML = ''; return; }
+          stagedBar.hidden = false;
+          stagedBar.innerHTML = `
+            <div class="row wrap" style="gap:6px;align-items:center">
+              <strong style="flex:1;min-width:120px">${L('تعديل جاهز', 'Ready to apply')}: ${staged.title}</strong>
+              <button class="btn primary" id="an-staged-apply">${L('تطبيق', 'Apply')}</button>
+              <button class="btn" id="an-staged-cancel">${L('إلغاء', 'Cancel')}</button>
+            </div>
+            <div class="small-note">${L('لسه مفيش حاجة اتغيّرت — المستند زي ما هو لحد ما تدوس تطبيق.', 'Nothing has changed yet — the document stays as it is until you press Apply.')}</div>
+            <div class="small-note" style="white-space:pre-wrap;direction:ltr;text-align:left">${rows.map((r) => `${r.name}: ${r.fields.map((f) => `${f} ${r.before[f]} → ${r.after[f]}`).join(' · ')}`).join('\n')}</div>`;
+          stagedBar.querySelector('#an-staged-apply').addEventListener('click', async () => {
+            const out = store.applyStagedEdits();
+            paintStaged();
+            await run(true);
+            if (status) status.textContent = out.ok ? L(`اتطبّق «${out.label}» على ${out.applied} طبقة — خطوة واحدة في التاريخ.`, `Applied "${out.label}" to ${out.applied} layer(s) — one history step.`) : L('مفيش حاجة اتطبّقت.', 'Nothing was applied.');
+          });
+          stagedBar.querySelector('#an-staged-cancel').addEventListener('click', () => {
+            store.clearStagedEdits();
+            paintStaged();
+            if (status) status.textContent = L('اتلغى — المستند زي ما هو.', 'Cancelled — the document is unchanged.');
+          });
+        };
         fixEl.querySelectorAll('[data-preview]').forEach((btn) => btn.addEventListener('click', () => {
           const f = fixes.find((x) => x.id === btn.dataset.preview);
           const rows = previewSuggestion(store.doc, f) || [];
           const holder = root.querySelector(`#fix-preview-${f.id}`);
           if (holder) holder.textContent = rows.map((r) => `${r.name}: ${JSON.stringify(r.before)} → ${JSON.stringify(r.after)}`).join('\n');
+          store.stageSuggestion(f);
+          paintStaged();
         }));
+        paintStaged();
         fixEl.querySelectorAll('[data-apply]').forEach((btn) => btn.addEventListener('click', async () => {
           const f = fixes.find((x) => x.id === btn.dataset.apply);
           const res = applySuggestion(store, f);
