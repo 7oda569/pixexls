@@ -154,6 +154,34 @@ const exportNote = await page.evaluate(async () => {
 check('وشيت التصدير نفسه بيحذر من طبقة الفيديو', exportNote.says, '');
 check('البند في «الشغّال» مش في «لسه»', honesty.shipped && honesty.notYet.length === 0, `${honesty.shipped} · ${honesty.notYet.length}`);
 
+// ---- export size and GIF rate are real options, and the panel shows what clips cost ----
+const options = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const vl = await import(new URL('js/engines/video-layer-engine.js', document.baseURI).href);
+  const gif = await import(new URL('js/engines/gif-engine.js', document.baseURI).href);
+  const layer = s.doc.layers.find((l) => l.type === 'video') || s.addVideoLayer({ assetId: 'x', w: 320, h: 180, duration: 1 });
+  const full = await vl.recordVideoClip(s, layer, { scale: 1 });
+  const half = await vl.recordVideoClip(s, layer, { scale: 0.5 });
+  const trim = await import(new URL('js/engines/video-trim-engine.js', document.baseURI).href);
+  const fullMeta = full.ok ? await trim.readVideoMeta(full.blob) : null;
+  const halfMeta = half.ok ? await trim.readVideoMeta(half.blob) : null;
+  const gifFast = await gif.exportVideoClipGif(s, { fps: 10, scale: 0.5 });
+  const gifSlow = await gif.exportVideoClipGif(s, { fps: 4, scale: 0.5 });
+  window.__pixexls.ui.openSheet('videoLayer');
+  await new Promise((r) => setTimeout(r, 900));
+  return {
+    fullW: fullMeta?.width || 0, halfW: halfMeta?.width || 0,
+    fullBytes: full.ok ? full.bytes : 0, halfBytes: half.ok ? half.bytes : 0,
+    gifFramesFast: gifFast.ok ? gifFast.frames : 0, gifFramesSlow: gifSlow.ok ? gifSlow.frames : 0,
+    hasScale: !!document.querySelector('#vl-scale'), hasFps: !!document.querySelector('#vl-fps'),
+    storage: document.querySelector('#vl-storage')?.textContent || ''
+  };
+});
+check('حجم التصدير بيفرق فعلًا (نص الحجم = نص العرض)', options.fullW > options.halfW && options.halfW > 0, `${options.fullW}px → ${options.halfW}px`);
+check('والصغير أخف في البايتات', options.halfBytes < options.fullBytes, `${options.fullBytes} → ${options.halfBytes} بايت`);
+check('سرعة الـGIF بتغيّر عدد الفريمات', options.gifFramesFast > options.gifFramesSlow, `10fps=${options.gifFramesFast} · 4fps=${options.gifFramesSlow}`);
+check('واللوحة فيها الخيارين وبتقول مساحة الكليبات', options.hasScale && options.hasFps && /كليب/.test(options.storage), options.storage.slice(0, 60));
+
 // ---- deleting the layer frees its clip, and orphans get swept ----
 const cleanup = await page.evaluate(async () => {
   const s = window.__pixexls.store;
@@ -174,7 +202,13 @@ const cleanup = await page.evaluate(async () => {
   const beforeSweep = await idbMod.idb.video.get('orphan-1');
   const sweep = await s.sweepOrphanVideoAssets();
   const afterSweep = await idbMod.idb.video.get('orphan-1');
+  // deleting a project also clears the clips nothing points at
+  await vl.saveVideoAsset('orphan-2', new Blob([new Uint8Array([9])], { type: 'video/mp4' }), { name: 'o2' });
+  await s.deleteProject('no-such-project');
+  await new Promise((r) => setTimeout(r, 500));
+  const orphanAfterDeleteProject = await idbMod.idb.video.get('orphan-2');
   return {
+    orphanAfterDeleteProject: !!orphanAfterDeleteProject,
     keptWhileUsed: !!afterFirstDelete,
     keptAfterLast: !!afterSecondDelete,
     assetAfterSweep: !!assetAfterSweep,
@@ -185,6 +219,7 @@ const cleanup = await page.evaluate(async () => {
 });
 check('الكليب بيفضل بعد حذف الطبقة (عشان التراجع يرجّعها بكليبها)', cleanup.keptWhileUsed && cleanup.keptAfterLast, '');
 check('والكنس هو اللي بيشيله بعد كده', !cleanup.assetAfterSweep, '');
+check('وحذف مشروع بينضّف كليباته اليتيمة', cleanup.orphanAfterDeleteProject === false, '');
 check('الكنس بيشيل الكليبات اليتيمة', cleanup.orphanBefore && !cleanup.orphanAfter && cleanup.swept >= 1, `اتشال ${cleanup.swept}`);
 
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));

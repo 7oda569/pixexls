@@ -27,6 +27,7 @@ export function videoLayerSheet(store, deps = {}) {
       <p class="small-note">${L('الكليب بيتحفظ جوه البرنامج (IndexedDB) مش في ملف المشروع، فالمشروع بيفضل خفيف. بيتشاف ويتشغّل على الكانفس مباشرة.', 'The clip is stored inside the app (IndexedDB), not in the project file, so the project stays small. It shows and plays straight on the canvas.')}</p>
       <input type="file" id="vl-file" class="input" accept="video/*">
       <button class="btn" id="vl-open-trim">${L('عايز تقصّ كليب الأول؟ افتح أداة القص', 'Need to cut a clip first? Open the trim tool')}</button>
+      <p class="small-note" id="vl-storage"></p>
       <p class="small-note" id="vl-note">${target ? L(`الكليب الحالي: ${fmt(target.duration || target.trimEnd)} · ${target.w}×${target.h}`, `current clip: ${fmt(target.duration || target.trimEnd)} · ${target.w}×${target.h}`) : ''}</p>
     </div>
     ${target ? `
@@ -53,6 +54,18 @@ export function videoLayerSheet(store, deps = {}) {
       <h3>${L('تصدير الحركة', 'Export the motion')}</h3>
       <p class="small-note">${L('التصدير بيطلع من غير صوت: الكانفس بيتسجّل لوحده، وصوت الكليب مش جواه.', 'The export carries no sound: the canvas is recorded on its own, without the clip audio.')}</p>
       <p class="small-note">${L('التصدير العادي (PNG/JPG/PDF) بياخد فريم واحد بس — البوستر أو الفريم الحالي. لو عايز الحركة، صدّرها من هنا: المتصفح بيسجّل الكانفس وهو شغّال، فالمدة قد طول الجزء.', 'The normal export (PNG/JPG/PDF) carries a single frame — the poster or the current one. For motion, export it here: the browser records the canvas while it plays, so it takes about the length of the piece.')}</p>
+      <label class="small-note">${L('حجم التصدير', 'Export size')}</label>
+      <select id="vl-scale" class="input">
+        <option value="1">${L('كامل (١٠٠٪)', 'full (100%)')}</option>
+        <option value="0.5">${L('نص (أسرع وأخف)', 'half (faster, smaller)')}</option>
+        <option value="0.35">${L('تلث (أخف)', 'a third (lightest)')}</option>
+      </select>
+      <label class="small-note">${L('سرعة الـGIF', 'GIF frame rate')}</label>
+      <select id="vl-fps" class="input">
+        <option value="4">4 ${L('إطار/ثانية', 'fps')}</option>
+        <option value="6" selected>6 ${L('إطار/ثانية', 'fps')}</option>
+        <option value="10">10 ${L('إطار/ثانية', 'fps')}</option>
+      </select>
       <div class="row wrap">
         <button class="btn primary" id="vl-mp4">${L('صدّر حركة (فيديو)', 'Export motion (video)')}</button>
         <button class="btn" id="vl-gif">${L('صدّر حركة (GIF)', 'Export motion (GIF)')}</button>
@@ -76,6 +89,22 @@ export function videoLayerSheet(store, deps = {}) {
     const bar = root.querySelector('#vl-progress');
     const progressNote = root.querySelector('#vl-progress-note');
     const refresh = () => { if (deps.refresh) deps.refresh(); };
+
+    // What the clips cost on this device — a number, not a guess.
+    const storageEl = root.querySelector('#vl-storage');
+    if (storageEl) {
+      (async () => {
+        try {
+          const count = (await (await import('../../core/idb.js')).idb.video.all()).length;
+          let used = '';
+          if (navigator.storage && navigator.storage.estimate) {
+            const est = await navigator.storage.estimate();
+            used = ` · ${(est.usage / 1048576).toFixed(1)} MB ${L('مستخدمة من المتصفح', 'used by the browser')}`;
+          }
+          storageEl.textContent = L(`${count} كليب محفوظ على الجهاز${used}`, `${count} clip(s) stored on this device${used}`);
+        } catch { storageEl.textContent = ''; }
+      })();
+    }
 
     const openTrim = root.querySelector('#vl-open-trim');
     if (openTrim) openTrim.addEventListener('click', () => { if (deps.openTrim) deps.openTrim(); });
@@ -145,15 +174,19 @@ export function videoLayerSheet(store, deps = {}) {
       });
     }
 
+    const scaleSel = root.querySelector('#vl-scale');
+    const fpsSel = root.querySelector('#vl-fps');
     const runExport = async (kind) => {
+      const scale = scaleSel ? Number(scaleSel.value) || 1 : 1;
+      const fps = fpsSel ? Number(fpsSel.value) || 6 : 6;
       if (!wrap) return;
       errorEl.textContent = '';
       wrap.hidden = false;
       bar.style.width = '3%';
       progressNote.textContent = kind === 'gif' ? L('بياخد فريمات…', 'sampling frames…') : L('بيسجّل…', 'recording…');
       const out = kind === 'gif'
-        ? await exportVideoClipGif(store, { fps: 6, onProgress: (p) => { bar.style.width = `${Math.max(3, Math.min(99, p.progress * 100))}%`; progressNote.textContent = L(`فريم ${p.frame || ''} من ${p.count || ''}`, `frame ${p.frame || ''} of ${p.count || ''}`); } })
-        : await recordVideoClip(store, target, { onProgress: (p) => { bar.style.width = `${Math.max(3, Math.min(99, p.progress * 100))}%`; progressNote.textContent = L(`بيسجّل… ${p.elapsed.toFixed(1)} ثا`, `recording… ${p.elapsed.toFixed(1)}s`); } });
+        ? await exportVideoClipGif(store, { fps, scale, onProgress: (p) => { bar.style.width = `${Math.max(3, Math.min(99, p.progress * 100))}%`; progressNote.textContent = L(`فريم ${p.frame || ''} من ${p.count || ''}`, `frame ${p.frame || ''} of ${p.count || ''}`); } })
+        : await recordVideoClip(store, target, { scale, onProgress: (p) => { bar.style.width = `${Math.max(3, Math.min(99, p.progress * 100))}%`; progressNote.textContent = L(`بيسجّل… ${p.elapsed.toFixed(1)} ثا`, `recording… ${p.elapsed.toFixed(1)}s`); } });
       if (!out.ok) {
         wrap.hidden = true;
         errorEl.textContent = L('مقدرتش أصدّر الحركة — جرّب تاني', 'could not export the motion — try again');

@@ -230,7 +230,7 @@ export function pickRecordMime() {
   return candidates.find((t) => window.MediaRecorder.isTypeSupported(t)) || '';
 }
 
-export async function recordVideoClip(store, layer = null, { onProgress } = {}) {
+export async function recordVideoClip(store, layer = null, { onProgress, scale = 1 } = {}) {
   const target = layer || (store.doc.layers || []).find((l) => l.type === 'video');
   if (!target) return { ok: false, reason: 'noVideoLayer' };
   const mime = pickRecordMime();
@@ -238,8 +238,9 @@ export async function recordVideoClip(store, layer = null, { onProgress } = {}) 
   const el = await videoElementFor(target);
   if (!el) return { ok: false, reason: 'notLoaded' };
   const { renderDocument } = await import('./render-engine.js');
-  const w = Math.max(2, Math.round(store.doc.width));
-  const h = Math.max(2, Math.round(store.doc.height));
+  const factor = Math.max(0.25, Math.min(1, Number(scale) || 1));
+  const w = Math.max(2, Math.round(store.doc.width * factor));
+  const h = Math.max(2, Math.round(store.doc.height * factor));
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -269,7 +270,7 @@ export async function recordVideoClip(store, layer = null, { onProgress } = {}) 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, w, h);
       if (store.doc.background === 'color') { ctx.fillStyle = store.doc.backgroundColor; ctx.fillRect(0, 0, w, h); }
-      renderDocument(store.doc, ctx, { scale: 1 });
+      renderDocument(store.doc, ctx, { scale: factor });
       if (onProgress) onProgress({ progress: Math.min(1, elapsed / length), elapsed });
       if (elapsed >= length || el.ended) { resolve(); return; }
       requestAnimationFrame(draw);
@@ -286,14 +287,15 @@ export async function recordVideoClip(store, layer = null, { onProgress } = {}) 
 
 // Sample the clip at a fixed rate and hand the frames back as ImageData — the GIF encoder in
 // gif-engine turns these into a real animated GIF.
-export async function sampleClipFrames(store, layer = null, { fps = 6, onProgress } = {}) {
+export async function sampleClipFrames(store, layer = null, { fps = 6, onProgress, scale = 1 } = {}) {
   const target = layer || (store.doc.layers || []).find((l) => l.type === 'video');
   if (!target) return { ok: false, reason: 'noVideoLayer' };
   const el = await videoElementFor(target);
   if (!el) return { ok: false, reason: 'notLoaded' };
   const { renderDocument } = await import('./render-engine.js');
-  const w = Math.max(2, Math.round(store.doc.width));
-  const h = Math.max(2, Math.round(store.doc.height));
+  const factor = Math.max(0.25, Math.min(1, Number(scale) || 1));
+  const w = Math.max(2, Math.round(store.doc.width * factor));
+  const h = Math.max(2, Math.round(store.doc.height * factor));
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -315,7 +317,7 @@ export async function sampleClipFrames(store, layer = null, { fps = 6, onProgres
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
     if (store.doc.background === 'color') { ctx.fillStyle = store.doc.backgroundColor; ctx.fillRect(0, 0, w, h); }
-    renderDocument(store.doc, ctx, { scale: 1 });
+    renderDocument(store.doc, ctx, { scale: factor });
     frames.push(ctx.getImageData(0, 0, w, h).data);
     if (onProgress) onProgress({ progress: (i + 1) / count, frame: i + 1, count });
   }

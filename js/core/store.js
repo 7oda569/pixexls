@@ -2013,12 +2013,14 @@ export class Store {
     if (!doc) return false;
     this.setDocument(doc);
     // Now that a different document is open, clips it does not use can go.
-    this.sweepOrphanVideoAssets();
+    await this.sweepOrphanVideoAssets();
     return true;
   }
 
   async deleteProject(id) {
     await storage.remove(id);
+    // Its clips are now referenced by nothing; the sweep clears them instead of leaving megabytes.
+    await this.sweepOrphanVideoAssets();
     return true;
   }
 

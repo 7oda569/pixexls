@@ -225,9 +225,9 @@ export async function exportFramesGif(store, { scale = 1, loop = true, onProgres
 // ---------- public: a video layer's moving part -> GIF blob ----------
 // The clip is sampled at a fixed rate (each sample is a real seek), the composition is rendered per
 // sample, and the existing encoder writes the GIF. No server, no extra package.
-export async function exportVideoClipGif(store, { fps = 6, loop = true, onProgress } = {}) {
+export async function exportVideoClipGif(store, { fps = 6, loop = true, onProgress, scale = 1 } = {}) {
   const { sampleClipFrames } = await import('./video-layer-engine.js');
-  const sampled = await sampleClipFrames(store, null, { fps, onProgress });
+  const sampled = await sampleClipFrames(store, null, { fps, onProgress, scale });
   if (!sampled.ok) return sampled;
   const { frames, width, height, delayCs } = sampled;
   const palette = buildPalette(histogram(frames));
