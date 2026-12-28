@@ -260,6 +260,32 @@ Object.assign(dict.en, { selectionInverted: 'Selection inverted', selectionResto
 
 Object.assign(dict.ar, { sharedOk: 'اتفتحت قائمة المشاركة', shareDownloaded: 'المتصفح مش بيدعم المشاركة — نزّلنا الصورة', shareUnavailable: 'المشاركة مش متاحة في المتصفح ده' });
 Object.assign(dict.en, { sharedOk: 'Share sheet opened', shareDownloaded: 'Sharing is not supported here — the PNG was downloaded', shareUnavailable: 'Sharing is not available in this browser' });
+Object.assign(dict.ar, {
+  share: 'مشاركة', shareLink: 'لينك المشاركة', shareMakeLink: 'إنشاء لينك', shareCopyLink: 'نسخ اللينك',
+  shareWorking: 'بيتجهّز…', shareCopied: 'اتنسخ ✓', shareCopyManual: 'حدّد وانسخ يدوي',
+  shareLinkHint: 'اللينك بيشيل التصميم كله جوّاه — اللي يفتحه بيلاقي نسخة كاملة من تصميمك، من غير حساب ولا سيرفر.',
+  shareLinkLimit: 'الحد الصادق: اللينك بيتحمّل في المتصفح زي أي عنوان، فلو التصميم فيه صور كتير اللينك بيطول وممكن بعض التطبيقات تقصّه — ساعتها استخدم تصدير ملف المشروع.',
+  shareLinkSize: 'طول اللينك {n} حرف — كويس.',
+  shareLinkTooLong: 'طول اللينك {n} حرف، وأكتر من {max} ممكن يتقص في الشات أو الإيميل. استخدم ملف المشروع بدل اللينك.',
+  shareLinkFailed: 'مش قادر أعمل لينك للتصميم ده — جرّب تصدير ملف المشروع.',
+  shareImage: 'صورة جاهزة', shareSendPng: 'مشاركة صورة PNG',
+  shareImageHint: 'لو عايز تبعت التصميم كصورة مسطّحة بدل لينك.',
+  shareOpened: 'التصميم اتفتح من لينك المشاركة',
+  shareLinkBad: 'لينك المشاركة تالف أو ناقص — مفتحتش أي حاجة'
+});
+Object.assign(dict.en, {
+  share: 'Share', shareLink: 'Share link', shareMakeLink: 'Create link', shareCopyLink: 'Copy link',
+  shareWorking: 'Preparing…', shareCopied: 'Copied ✓', shareCopyManual: 'Select and copy',
+  shareLinkHint: 'The link carries the whole design inside it — whoever opens it gets a full copy, with no account and no server.',
+  shareLinkLimit: 'Honest limit: a link is just a URL, so designs with lots of images make long links that some apps truncate. Use a project file export for those.',
+  shareLinkSize: 'Link is {n} characters — fine.',
+  shareLinkTooLong: 'Link is {n} characters, over {max}, so chat or email may cut it. Use a project file instead.',
+  shareLinkFailed: 'Could not build a link for this design — try exporting the project file.',
+  shareImage: 'Flat image', shareSendPng: 'Share a PNG',
+  shareImageHint: 'When a flat image is easier to send than a link.',
+  shareOpened: 'Design opened from a share link',
+  shareLinkBad: 'That share link is corrupt or incomplete — nothing was opened'
+});
 
 Object.assign(dict.ar, { stepLog: 'سجل الخطوات', noSteps: 'مفيش خطوات مسجّلة لسه' });
 Object.assign(dict.en, { stepLog: 'Step log', noSteps: 'No steps recorded yet' });

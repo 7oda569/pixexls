@@ -9,6 +9,7 @@ import { setLang, getLang, onLangChange } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
 import * as videoEngine from './engines/video-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
+import { payloadFromHash, decodeDoc } from './engines/share-link.js';
 
 const els = {
   stage: document.getElementById('stage'),
@@ -104,7 +105,21 @@ function showRecoveryBanner(doc) {
 
 async function boot() {
   let doc = null;
-  const lastId = storage.lastId();
+  // A share link beats the last session: the sender meant for this design to open.
+  const shared = payloadFromHash();
+  if (shared) {
+    try {
+      doc = await decodeDoc(shared);
+      await storage.save(doc, { withThumb: false });
+      try { history.replaceState(null, '', location.pathname + location.search); } catch { /* file:// */ }
+      setTimeout(() => ui.toast('shareOpened'), 300);
+    } catch (err) {
+      console.warn('[boot] share link failed', err);
+      doc = null;
+      setTimeout(() => ui.toast('shareLinkBad'), 300);
+    }
+  }
+  const lastId = doc ? null : storage.lastId();
   if (lastId) {
     try { doc = await storage.load(lastId); } catch (err) { console.warn('[boot] restore failed', err); }
   }

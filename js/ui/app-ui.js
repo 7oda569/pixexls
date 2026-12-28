@@ -21,6 +21,7 @@ import { templatesSheet } from './sheets/templates-sheet.js';
 import { perspectiveSheet } from './sheets/perspective-sheet.js';
 import { versionsSheet } from './sheets/versions-sheet.js';
 import { exportSheet } from './sheets/export-sheet.js';
+import { shareSheet } from './sheets/share-sheet.js';
 
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
@@ -438,6 +439,7 @@ export class AppUI {
       exportOpts: () => this.exportOpts || { scale: 1, transparent: false },
       setExportOpts: (opts) => { this.exportOpts = opts; },
       saveNow: () => this.saveNow(),
+      sharePng: () => this.sharePng && this.sharePng(),
       newDocument: () => this.openNewDocModal(),
       duplicateDocument: () => { this.store.duplicateCurrent(); this.toast('projectSaved'); },
       openProject: (id) => this.openProject(id),
@@ -462,6 +464,7 @@ export class AppUI {
       case 'perspective': return perspectiveSheet(this.store);
       case 'versions': return versionsSheet(this.store);
       case 'export': return exportSheet(this.store, handlers);
+      case 'share': return shareSheet(this.store, { sharePng: handlers.sharePng });
       case 'about': return aboutSheet();
       case 'shortcuts': return shortcutsSheet();
       case 'menu':

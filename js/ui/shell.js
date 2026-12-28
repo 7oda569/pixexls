@@ -331,7 +331,8 @@ export class Shell {
     wire('strip-zoom-out', A.zoomOut);
     wire('btn-zoom-fit-2', A.zoomFit);
     wire('btn-export', () => this.ui.openSheet('export'));
-    wire('btn-share', () => this.shareDesign());
+    wire('btn-share', () => this.ui.openSheet('share'));
+    this.ui.sharePng = () => this.shareDesign();
     wire('doc-tab-add', A.newDoc);
   }
 

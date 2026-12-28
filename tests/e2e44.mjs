@@ -26,7 +26,12 @@ const btn = await page.evaluate(() => {
 });
 check('زرار المشاركة موجود ومش معطّل ولا مكتوب عليه «قريبًا»', btn.exists && !btn.disabled && !/قريبًا/.test(btn.text), btn.text || '');
 
+// the share button now opens the share panel; the PNG lives in it
 await page.click('#btn-share');
+await wait(500);
+const panelOpened = await page.evaluate(() => !document.getElementById('sheet').hidden && !!document.querySelector('#sh-png'));
+check('زر المشاركة بيفتح لوحة المشاركة (لينك + صورة)', panelOpened, '');
+await page.evaluate(() => document.querySelector('#sh-png').click());
 await wait(1200);
 const shared = await page.evaluate(() => window.__shared);
 check('المشاركة بتبعت ملف PNG حقيقي للنظام', !!shared && shared.files.length === 1 && shared.files[0].type === 'image/png', shared ? JSON.stringify(shared.files[0]) : 'none');
@@ -37,6 +42,8 @@ check('رسالة نجاح المشاركة', /قائمة المشاركة/.test
 // fallback: no share API at all
 await page.evaluate(() => { navigator.canShare = undefined; navigator.share = undefined; });
 await page.click('#btn-share');
+await wait(400);
+await page.evaluate(() => document.querySelector('#sh-png').click());
 await wait(1200);
 const toast2 = await page.evaluate(() => document.querySelector('#toast, .toast')?.textContent || '');
 check('من غير دعم مشاركة: بينزّل الصورة ويقولها', /نزّلنا الصورة/.test(toast2), toast2.slice(0, 40));
