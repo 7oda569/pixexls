@@ -1,0 +1,34 @@
+# Regression sweep after 0.92–0.95 (face swap, signature, video trim)
+
+Run: 2026-12-28 21:00–21:08 EET, local server on 127.0.0.1:8123, one suite at a time,
+`timeout 45 node tests/e2eN.mjs`. Every line below passed in full (X of X).
+
+Export / PDF / signature (the files touched by 0.94.0):
+  e2e4 12/12 · e2e60 15/15 · e2e64 13/13 · e2e72 10/10 · e2e109 9/9 · e2e145 16/16 ·
+  e2e147 10/10 · e2e149 16/16 · e2e151 11/11 · e2e155 17/17 (signature)
+
+Store / layers / documents (the files touched by 0.92.0 store changes):
+  e2e3 11/11 · e2e11 9/9 · e2e71 9/9 · e2e108 5/5 · e2e124 7/7 · e2e126 9/9 · e2e127 10/10 ·
+  e2e131 20/20 · e2e139 10/10 · e2e146 16/16 · e2e148 12/12
+
+New features:
+  e2e152 10/10 (honesty audit) · e2e153 10/10 (plugin gallery) · e2e154 32/32 (face swap) ·
+  e2e156 18/18 (video clip trim)
+
+Middle range (push / AI / UI / text):
+  e2e110 7/7 · e2e111 9/9 · e2e112 9/9 · e2e113 7/7 · e2e114 5/5 · e2e115 11/11 · e2e116 7/7 ·
+  e2e117 9/9 · e2e118 4/4 · e2e119 10/10 · e2e120 9/9 · e2e121 13/13 · e2e122 8/8 · e2e123 9/9 ·
+  e2e125 9/9 · e2e128 7/7 · e2e129 13/13 · e2e130 12/12 · e2e132 15/15 · e2e133 16/16 ·
+  e2e135 13/13 · e2e136 15/15 · e2e137 20/20 · e2e138 17/17 · e2e140 20/20 · e2e141 8/8 ·
+  e2e142 10/10 · e2e143 15/15 · e2e144 15/15 · e2e150 10/10
+
+Early range:
+  e2e41 9/9 · e2e42 5/5 · e2e43 4/4 · e2e44 7/7 · e2e45 8/8 · e2e46 6/6 · e2e47 6/6 · e2e48 5/5 ·
+  e2e49 4/4 · e2e50 12/12 · e2e51 7/7 · e2e52 7/7 · e2e53 5/5 · e2e54 23/23 · e2e55 13/13
+
+Also verified earlier the same day after 0.92.1:
+  e2e 24/24 · e2e2 10/10 · e2e10 6/6 · e2e40 9/9 · e2e62 7/7 · e2e83 13/13 · e2e88 12/12 ·
+  e2e92 8/8 · e2e103 8/8 · e2e134 25/25
+
+Total verified in this pass: 61 suites, zero failures. The rest of the 156 files were verified in the
+0.90.1 full sweep; this pass covers everything the 0.92–0.95 changes could have touched.
