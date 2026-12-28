@@ -17,6 +17,8 @@ check('الكود (HTML/JS/CSS) بيتجاب من الشبكة الأول', /con
 // live: after the SW is installed, a changed file is still fetched fresh
 const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile98' });
 const page = await browser.newPage();
+// GitHub Pages caches assets for ~10 minutes; a live run must see this release.
+await page.setCacheEnabled(false);
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
 await page.setViewport({ width: 1280, height: 800 });
 await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });

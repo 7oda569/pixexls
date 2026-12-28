@@ -8,6 +8,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---- SVG output, built inside the page (the writer needs a DOM for text layout) ----
 const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile32' });
 const page = await browser.newPage();
+// GitHub Pages caches assets for ~10 minutes; a live run must see this release.
+await page.setCacheEnabled(false);
 page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });

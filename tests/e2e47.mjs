@@ -7,6 +7,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile47' });
 const page = await browser.newPage();
+// GitHub Pages caches assets for ~10 minutes; a live run must see this release.
+await page.setCacheEnabled(false);
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });

@@ -19,6 +19,8 @@ const browser = await puppeteer.launch({
   userDataDir: '/tmp/pxprofile'
 });
 const page = await browser.newPage();
+// GitHub Pages caches assets for ~10 minutes; a live run must see this release.
+await page.setCacheEnabled(false);
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
 page.on('pageerror', (err) => errors.push(String(err)));

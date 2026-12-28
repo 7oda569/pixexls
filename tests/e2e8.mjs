@@ -8,6 +8,8 @@ const check = (n, p, d = '') => { results.push({ name: n, pass: p, detail: d });
 
 const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile8' });
 const page = await browser.newPage();
+// GitHub Pages caches assets for ~10 minutes; a live run must see this release.
+await page.setCacheEnabled(false);
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
