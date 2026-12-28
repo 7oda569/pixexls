@@ -48,7 +48,7 @@ export function contrastRatio(a, b) {
 
 // Bucket the pixels, then merge buckets that are close in colour. Cheap and stable — no k-means
 // randomness, so the same image always gives the same palette.
-export function colorStats(image, { sample = 48, tolerance = 40, maxColors = 6 } = {}) {
+export function colorStats(image, { sample = 48, tolerance = 60, maxColors = 6, minShare = 0.015 } = {}) {
   const { data, width, height } = image;
   if (!data || !width || !height) return { colors: [], transparentShare: 1, background: null };
   const stepX = Math.max(1, Math.floor(width / sample));
@@ -86,7 +86,10 @@ export function colorStats(image, { sample = 48, tolerance = 40, maxColors = 6 }
   }
 
   const opaque = Math.max(1, seen - transparent);
-  const colors = merged.slice(0, maxColors).map((c) => ({
+  // Anti-aliasing leaves a tail of near-duplicate greys; a colour under 1.5% of the picture is
+  // noise for a palette, so it is dropped instead of crowding the list.
+  const meaningful = merged.filter((c) => c.n / opaque >= minShare);
+  const colors = (meaningful.length ? meaningful : merged).slice(0, maxColors).map((c) => ({
     hex: rgbToHex(...c.rgb),
     rgb: c.rgb,
     hsl: rgbToHsl(...c.rgb),
