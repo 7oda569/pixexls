@@ -20,7 +20,7 @@ await page.waitForFunction(() => window.__pixexls?.store?.doc, { timeout: 15000 
 await wait(600);
 
 const map = await page.evaluate(async () => {
-  const m = await import('/js/engines/push-engine.js');
+  const m = await import(new URL('js/engines/push-engine.js', document.baseURI).href);
   return {
     unsupported: m.describePushState({ supported: false }),
     denied: m.describePushState({ permission: 'denied' }),
@@ -39,7 +39,7 @@ check('Connection Error لما آخر محاولة فشلت', map.connection.sta
 
 // The live status uses the same mapping and never says subscribed on its own.
 const live = await page.evaluate(async () => {
-  const m = await import('/js/engines/push-engine.js');
+  const m = await import(new URL('js/engines/push-engine.js', document.baseURI).href);
   const st = await m.pushStatus();
   return { state: st.state, subscribed: st.subscribed, permission: st.permission, supported: st.supported };
 });
@@ -67,7 +67,7 @@ check('وزرار إيقاف', panel.hasOff === true, '');
 
 // The error flag round-trips, and a recorded error turns the state into a connection error.
 const errFlow = await page.evaluate(async () => {
-  const m = await import('/js/engines/push-engine.js');
+  const m = await import(new URL('js/engines/push-engine.js', document.baseURI).href);
   m.writePushError('rpc failed');
   const withErr = await m.pushStatus();
   m.writePushError('');
