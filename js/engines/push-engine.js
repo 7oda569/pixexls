@@ -144,7 +144,8 @@ export async function enablePush({ requestPermission = true, permissionTimeoutMs
     p_token: token,
     p_ua: String(navigator.userAgent || '').slice(0, 180)
   });
-  if (!saved.ok) return { ok: false, reason: saved.reason, subscription: json.endpoint };
+  if (!saved.ok) { writePushError(saved.reason || 'saveFailed'); return { ok: false, reason: saved.reason, subscription: json.endpoint }; }
+  writePushError('');
   return { ok: true, endpoint: json.endpoint, token };
 }
 
@@ -209,6 +210,54 @@ export async function requestBackgroundSync(tag = 'pixexls-sync') {
     await reg.sync.register(tag);
     return { ok: true };
   } catch (err) { return { ok: false, reason: 'registerFailed' }; }
+}
+
+// One of the six states the spec names, derived from what the browser actually says. Pure, so the
+// panel and the tests read the same mapping.
+export function describePushState({ supported = true, permission: perm = 'default', subscribed = false, lastError = '' } = {}) {
+  if (!supported) return { state: 'unsupported', ar: 'المتصفح مش مدعّم', en: 'Unsupported browser' };
+  if (perm === 'denied') return { state: 'denied', ar: 'الإذن مرفوض', en: 'Permission denied' };
+  if (lastError) return { state: 'connectionError', ar: 'مشكلة اتصال بالسيرفر', en: 'Connection error', detail: lastError };
+  if (perm !== 'granted') return { state: 'notEnabled', ar: 'الإشعارات مقفولة', en: 'Not enabled' };
+  if (!subscribed) return { state: 'waitingDevice', ar: 'الإذن متاح — مستني الجهاز يشترك', en: 'Permission granted — waiting for the device to subscribe' };
+  return { state: 'subscribed', ar: 'مشترك ومفعّل', en: 'Subscribed' };
+}
+
+const LAST_ERROR_KEY = 'pixexls_push_last_error';
+export function readPushError() {
+  try { return localStorage.getItem(LAST_ERROR_KEY) || ''; } catch (err) { return ''; }
+}
+export function writePushError(text) {
+  try { if (text) localStorage.setItem(LAST_ERROR_KEY, String(text).slice(0, 120)); else localStorage.removeItem(LAST_ERROR_KEY); } catch (err) { /* private mode */ }
+}
+
+// The live status: what the browser says right now, plus the last server error we recorded.
+export async function pushStatus() {
+  const sup = support();
+  const supported = sup.serviceWorker && sup.push && sup.notifications;
+  const perm = permission();
+  let subscribed = false;
+  if (supported && perm === 'granted') {
+    const sub = await currentSubscription();
+    subscribed = !!sub;
+  }
+  const described = describePushState({ supported, permission: perm, subscribed, lastError: readPushError() });
+  return { ...described, supported, permission: perm, subscribed, configured: pushState().configured };
+}
+
+// A subscription can go stale: the browser expires it, or the push service drops the endpoint.
+// Renewal is silent (no permission prompt) and only reports what it did.
+export async function ensureFreshSubscription() {
+  if (permission() !== 'granted') return { renewed: false, reason: 'noPermission' };
+  const reg = await registration();
+  if (!reg) return { renewed: false, reason: 'noWorker' };
+  const sub = await reg.pushManager.getSubscription().catch(() => null);
+  const expired = sub && sub.expirationTime && sub.expirationTime > 0 && sub.expirationTime <= Date.now();
+  if (sub && !expired) return { renewed: false, reason: 'fresh' };
+  if (expired) { try { await sub.unsubscribe(); } catch (err) { /* it is dead anyway */ } }
+  const out = await enablePush({ requestPermission: false });
+  writePushError(out.ok ? '' : (out.reason || 'renewFailed'));
+  return { renewed: !!out.ok, reason: out.ok ? 'renewed' : (out.reason || 'renewFailed') };
 }
 
 export function pushState() {

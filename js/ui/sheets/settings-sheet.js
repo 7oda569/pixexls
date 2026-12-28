@@ -2,7 +2,7 @@
 import { getLang } from '../../core/i18n.js';
 import { exportSettings, importSettings, settingsFileName } from '../../engines/settings-io.js';
 import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engines/command-log.js';
-import { pushState, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync } from '../../engines/push-engine.js';
+import { pushState, pushStatus, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync, ensureFreshSubscription, writePushError } from '../../engines/push-engine.js';
 import { supported as notifySupported, permission as notifyPermission, requestPermission, enabled as notifyEnabled, setEnabled as setNotifyEnabled } from '../../engines/notify-engine.js';
 
 // Codes come from push-engine; the panel says them in words a person can act on.
@@ -59,6 +59,7 @@ export function settingsSheet(store, handlers = {}) {
         <button class="btn" id="st-push-off">${L('إيقاف', 'Turn off')}</button>
         <button class="btn" id="st-push-test">${L('جرّب إشعار', 'Send a test')}</button>
       </div>
+      <p class="small-note"><span class="chip" id="st-push-state" data-state="notEnabled">—</span></p>
       <p class="small-note" id="st-push-note"></p>
     </div>
     <div class="group">
@@ -77,20 +78,23 @@ export function settingsSheet(store, handlers = {}) {
     const logNote = root.querySelector('#st-log-note');
     const logFile = root.querySelector('#st-log-file');
     const pushNote = root.querySelector('#st-push-note');
+    const stateBadge = root.querySelector('#st-push-state');
     const paintPush = async (extra = '') => {
       if (!pushNote) return;
-      const st = pushState();
-      const sub = await currentSubscription();
+      const st = await pushStatus();
       const bits = [];
-      if (!st.serviceWorker || !st.push) bits.push(L('المتصفح مش بيدعم Web Push', 'this browser has no Web Push'));
-      bits.push(st.permission === 'granted' ? L('الإذن ممنوح', 'permission granted') : st.permission === 'denied' ? L('الإذن مرفوض من إعدادات المتصفح', 'permission blocked in the browser') : L('الإذن لسه مسموحش', 'permission not asked yet'));
-      bits.push(sub ? L('الجهاز ده مشترك', 'this device is subscribed') : L('الجهاز ده مش مشترك', 'this device is not subscribed'));
-      if (st.queued) bits.push(L(`${st.queued} حفظ في الطابور`, `${st.queued} save(s) queued`));
+      bits.push(st.subscribed ? L('الجهاز ده مشترك', 'this device is subscribed') : L('الجهاز ده مش مشترك', 'this device is not subscribed'));
       if (!st.configured) bits.push(L('السيرفر مش متظبط', 'server not configured'));
       const text = bits.join(' · ');
       pushNote.textContent = extra ? `${extra} · ${text}` : text;
+      if (stateBadge) {
+        stateBadge.textContent = ar ? st.ar : st.en;
+        stateBadge.className = `chip ${st.state === 'subscribed' ? 'on' : ''}`;
+        stateBadge.dataset.state = st.state;
+      }
     };
-    paintPush();
+    // A stale subscription is renewed quietly on open; the note says what happened.
+    ensureFreshSubscription().then((r) => paintPush(r.renewed ? L('اتجدّد الاشتراك', 'subscription renewed') : '')).catch(() => paintPush());
     root.querySelector('#st-push-on')?.addEventListener('click', async () => {
       pushNote && (pushNote.textContent = L('بيطلب الإذن…', 'asking for permission…'));
       const r = await enablePush();
