@@ -250,6 +250,8 @@ body{background:var(--bg);color:var(--txt)}
 }
 .menubar-search input{flex:1;min-width:0;background:transparent;border:0;font-size:12px;color:var(--txt)}
 .menubar-search input:focus{outline:none}
+/* Keyboard users need to see where they are: the input has no outline of its own, so the wrapper shows it. */
+.menubar-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,180,100,.35)}
 .search-icon{width:15px;height:15px;color:var(--muted)}
 .kbd{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 4px}
 .menubar-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
