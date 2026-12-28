@@ -112,3 +112,31 @@ export function specLabel(spec) {
   parts.push(spec.key.length === 1 ? spec.key.toUpperCase() : spec.key);
   return parts.join(' + ');
 }
+
+// Combos the browser keeps for itself — binding them would look broken.
+const RESERVED = [
+  { key: 'w', meta: true }, { key: 't', meta: true }, { key: 'n', meta: true },
+  { key: 'r', meta: true }, { key: 'l', meta: true }, { key: 'q', meta: true },
+  { key: 'n', meta: true, shift: true }, { key: 't', meta: true, shift: true }
+];
+
+export function isReserved(spec) {
+  if (!spec) return false;
+  const key = spec.key.length === 1 ? spec.key.toLowerCase() : spec.key;
+  return RESERVED.some((r) => r.key === key && !!r.meta === !!spec.meta && !!r.shift === !!spec.shift);
+}
+
+// Which other action already uses this combination (so the editor can move it
+// instead of silently leaving two actions on one key).
+export function findConflict(id, spec, bindings = loadBindings()) {
+  if (!spec) return null;
+  const key = spec.key.length === 1 ? spec.key.toLowerCase() : spec.key;
+  for (const a of ACTIONS) {
+    if (a.id === id) continue;
+    const b = bindings[a.id];
+    if (!b) continue;
+    const bKey = b.key.length === 1 ? b.key.toLowerCase() : b.key;
+    if (bKey === key && !!b.meta === !!spec.meta && !!b.shift === !!spec.shift && !!b.alt === !!spec.alt) return a.id;
+  }
+  return null;
+}

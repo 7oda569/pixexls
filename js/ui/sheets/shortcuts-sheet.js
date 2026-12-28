@@ -2,7 +2,7 @@
 // app actually listens for, and «عدّل» lets the user press a new combination;
 // overrides are saved locally (core/shortcuts.js) and reset per row or all at once.
 import { t, getLang } from '../../core/i18n.js';
-import { ACTIONS, loadBindings, saveBinding, resetBinding, resetAllBindings, specFromEvent, specLabel, isCustom } from '../../core/shortcuts.js';
+import { ACTIONS, loadBindings, saveBinding, resetBinding, resetAllBindings, specFromEvent, specLabel, isCustom, isReserved, findConflict } from '../../core/shortcuts.js';
 
 export function shortcutsSheet() {
   const ar = getLang() === 'ar';
@@ -26,7 +26,7 @@ export function shortcutsSheet() {
   const bindings = loadBindings();
   const html = `
     <div class="group">
-      <p class="small-note">${t('shortcutsHint')} ${L('اضغط «عدّل» وبعدها اضغط الاختصار الجديد — Esc بيلغي.', 'Press "Change", then press the new combination — Esc cancels.')}</p>
+      <p class="small-note">${t('shortcutsHint')} ${L('اضغط «عدّل» وبعدها اضغط الاختصار الجديد — Esc بيلغي. لو الاختصار مستخدم في أمر تاني، هيتشال من الأمر التاني.', 'Press "Change", then press the new combination — Esc cancels. If the combo is already taken, it is removed from the other action.')}</p>
     </div>
     ${groups.map((g) => `
       <div class="group">
@@ -36,6 +36,7 @@ export function shortcutsSheet() {
         </ul>
       </div>`).join('')}
     <div class="group">
+      <p class="small-note" id="kb-note"></p>
       <button class="dock-btn" id="kb-reset-all">${L('رجّع كل الاختصارات للافتراضي', 'Reset every shortcut to default')}</button>
     </div>`;
 
@@ -63,7 +64,24 @@ export function shortcutsSheet() {
       if (e.key === 'Escape') { stopCapture(); return; }
       const spec = specFromEvent(e);
       if (!spec) return;
+      if (isReserved(spec)) {
+        const kbd = host.querySelector(`[data-kbd="${capturing}"]`);
+        if (kbd) kbd.textContent = L('متصفح محجوز — جرّب تاني', 'Browser reserved — try again');
+        return;
+      }
+      const before = loadBindings();
+      const previous = before[capturing];
+      const conflict = findConflict(capturing, spec, before);
       saveBinding(capturing, spec);
+      if (conflict) {
+        // Swap instead of leaving two actions on one key (a reset would collide
+        // again when the other action's default is the same combo).
+        saveBinding(conflict, previous);
+        repaint(conflict);
+        const other = ACTIONS.find((a) => a.id === conflict);
+        const note = host.querySelector('#kb-note');
+        if (other && note) note.textContent = L(`الاختصارين اتبدّلوا بين «${nameOf(ACTIONS.find((a) => a.id === capturing))}» و«${other.ar}».`, `The two shortcuts were swapped between "${nameOf(ACTIONS.find((a) => a.id === capturing))}" and "${other.en}".`);
+      }
       repaint(capturing);
       stopCapture();
     };
