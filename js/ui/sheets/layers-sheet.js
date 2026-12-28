@@ -178,6 +178,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip ${active.effects?.stroke?.on ? 'on' : ''}" data-fx-toggle="stroke">${t('outline')}</button>
         <button class="chip ${active.effects?.glow?.on ? 'on' : ''}" data-fx-toggle="glow">${t('outerGlow')}</button>
         <button class="chip" id="fx-reset">${t('resetEffects')}</button>
+        ${active && !['raster', 'video'].includes(active.type) ? `<button class="chip" id="layer-rasterize" title="${t('rasterizeHint')}">${t('rasterize')}</button>` : ''}
         <button class="chip" id="style-copy" title="${t('copyStyleHint')}">${t('copyStyle')}</button>
         <button class="chip" id="style-paste" title="${t('pasteStyleHint')}">${t('pasteStyle')}${(store.readLayerStyle() ? ` (${store.readLayerStyle().from || '?'})` : '')}</button>
       </div>
@@ -206,6 +207,12 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : ''}`;
 
   function bind(root, rerender) {
+    const rasterBtn = root.querySelector('#layer-rasterize');
+    if (rasterBtn) rasterBtn.addEventListener('click', () => {
+      const res = store.rasterizeLayer();
+      store.bus.emit('toast', res.ok ? 'rasterized' : (res.reason || 'noLayer'), res.ok);
+      rerender();
+    });
     const styleCopy = root.querySelector('#style-copy');
     const stylePaste = root.querySelector('#style-paste');
     if (styleCopy) styleCopy.addEventListener('click', () => {

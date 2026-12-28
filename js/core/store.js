@@ -1665,6 +1665,56 @@ export class Store {
     return { ok: true, id: layer.id, w: clip.w, h: clip.h };
   }
 
+  // ---------- rasterize: bake a text/shape/path layer into pixels ----------
+  // What you see is what stays: the layer keeps its position, size, effects, blend and opacity,
+  // but it becomes a raster layer with an image op instead of live text or live geometry.
+  rasterizeLayer(id = null) {
+    const layer = id ? findLayer(this.doc, id) : this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (layer.type === 'raster') return { ok: false, reason: 'alreadyRaster' };
+    if (layer.type === 'video') return { ok: false, reason: 'videoLayer' };
+    const bitmap = layerBitmap(layer);
+    if (!bitmap || typeof bitmap.getContext !== 'function') return { ok: false, reason: 'noPixels' };
+    const pad = bitmap._effectsPad || 0;
+    const w = Math.max(1, Math.round(layer.w));
+    const h = Math.max(1, Math.round(layer.h));
+    const out = makeCanvas(w, h);
+    const ctx = out.getContext('2d');
+    // layerBitmap already carries effects and filters; draw it boxed the way drawLayer would.
+    ctx.drawImage(bitmap, -pad, -pad, w + pad * 2, h + pad * 2);
+    const src = out.toDataURL('image/png');
+    const index = this.doc.layers.findIndex((l) => l.id === layer.id);
+    // Remove the source first so the copy keeps its own name instead of becoming "name 2".
+    const keepName = layer.name;
+    removeLayer(this.doc, layer.id);
+    const next = createRasterLayer(this.doc, { name: uniqueName(this.doc, keepName), w, h });
+    next.x = layer.x;
+    next.y = layer.y;
+    next.rotation = layer.rotation || 0;
+    next.scaleX = layer.scaleX ?? 1;
+    next.scaleY = layer.scaleY ?? 1;
+    next.visible = layer.visible !== false;
+    next.locked = layer.locked === true;
+    next.opacity = layer.opacity ?? 1;
+    next.blend = layer.blend || 'normal';
+    next.group = layer.group || null;
+    // The pixels already contain the effects, so the raster layer must not apply them twice.
+    next.effects = defaultEffects();
+    next.ops = [{ type: 'image', src, x: 0, y: 0, w, h }];
+    replayOps(next);
+    // The PNG decodes asynchronously: repaint as soon as it is ready, or the layer stays blank.
+    const probe = new Image();
+    probe.onload = () => {
+      if (this.doc && this.doc.layers.includes(next)) { replayOps(next); this.bus.emit('doc:changed', this.doc); }
+    };
+    probe.src = src;
+    addLayer(this.doc, next, index < 0 ? null : index);
+    this.commit('rasterize', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    this.bus.emit('layer:selected', next.id);
+    return { ok: true, id: next.id, w, h, from: layer.type };
+  }
+
   // ---------- layer style clipboard: effects, blend, opacity, filters, adjustments ----------
   // Designers reuse a look far more often than they reuse a layer. This copies only the style,
   // never the content, the geometry or the text.
