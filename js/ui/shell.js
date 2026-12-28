@@ -813,6 +813,9 @@ export class Shell {
                 <label class="small-note">${L('لـ', 'to')}
                   <input type="number" class="tl-track-num" data-track-t1="${t.id}" style="width:64px" min="0" step="0.1" value="${t.trimEnd == null ? ((t.duration || 0) / 1000).toFixed(1) : (t.trimEnd / 1000).toFixed(1)}">s
                 </label>
+                <label class="small-note">${L('يبدأ', 'starts')}
+                  <input type="number" class="tl-track-num" data-track-off="${t.id}" style="width:52px" min="0" step="0.1" value="${((t.offsetMs || 0) / 1000).toFixed(1)}">s
+                </label>
                 <label class="small-note">${L('تلاشي', 'fade')}
                   <input type="number" class="tl-track-num" data-track-fi="${t.id}" style="width:52px" min="0" step="0.1" value="${((t.fadeIn || 0) / 1000).toFixed(1)}">s
                 </label>
@@ -1058,6 +1061,7 @@ export class Shell {
     bindTrackEdit('t1', 'trimEnd');
     bindTrackEdit('fi', 'fadeIn');
     bindTrackEdit('fo', 'fadeOut');
+    bindTrackEdit('off', 'offsetMs');
     const mp4Btn = host.querySelector('#tl-mp4');
     if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {
       const note = host.querySelector('#tl-video-note');

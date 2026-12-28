@@ -1283,7 +1283,8 @@ export class Store {
       trimStart: 0,
       trimEnd: null,
       fadeIn: 0,
-      fadeOut: 0
+      fadeOut: 0,
+      offsetMs: 0
     });
     this._syncAudioMirror();
     this.commit('audio-add', { coalesce: false });
@@ -1374,6 +1375,7 @@ export class Store {
     const next = { ...a };
     if ('trimStart' in edits) next.trimStart = Math.max(0, Math.min(total || Infinity, Number(edits.trimStart) || 0));
     if ('trimEnd' in edits) next.trimEnd = edits.trimEnd == null ? null : Math.max(0, Math.min(total || Infinity, Number(edits.trimEnd) || 0));
+    if ('offsetMs' in edits) next.offsetMs = Math.max(0, Math.min(10000, Number(edits.offsetMs) || 0));
     if ('fadeIn' in edits) next.fadeIn = Math.max(0, Number(edits.fadeIn) || 0);
     if ('fadeOut' in edits) next.fadeOut = Math.max(0, Number(edits.fadeOut) || 0);
     const end = next.trimEnd == null ? (total || Infinity) : next.trimEnd;

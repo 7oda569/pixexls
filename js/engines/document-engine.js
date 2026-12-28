@@ -114,7 +114,8 @@ export function validateDocument(raw) {
         trimStart: Math.max(0, Number(t.trimStart) || 0),
         trimEnd: t.trimEnd == null ? null : Math.max(0, Number(t.trimEnd) || 0),
         fadeIn: Math.max(0, Number(t.fadeIn) || 0),
-        fadeOut: Math.max(0, Number(t.fadeOut) || 0)
+        fadeOut: Math.max(0, Number(t.fadeOut) || 0),
+        offsetMs: Math.max(0, Math.min(10000, Number(t.offsetMs) || 0))
       })),
     audio: raw.audio && typeof raw.audio.src === 'string' && raw.audio.src.startsWith('data:audio/') ? {
       src: raw.audio.src,
@@ -125,6 +126,7 @@ export function validateDocument(raw) {
       trimEnd: raw.audio.trimEnd == null ? null : Math.max(0, Number(raw.audio.trimEnd) || 0),
       fadeIn: Math.max(0, Number(raw.audio.fadeIn) || 0),
       fadeOut: Math.max(0, Number(raw.audio.fadeOut) || 0),
+      offsetMs: Math.max(0, Math.min(10000, Number(raw.audio.offsetMs) || 0)),
       duration: Math.max(0, Number(raw.audio.duration) || 0)
     } : null,
     frames: Array.isArray(raw.frames)
@@ -407,7 +409,8 @@ export function modelDoc(doc) {
         trimStart: Math.max(0, Number(t.trimStart) || 0),
         trimEnd: t.trimEnd == null ? null : Math.max(0, Number(t.trimEnd) || 0),
         fadeIn: Math.max(0, Number(t.fadeIn) || 0),
-        fadeOut: Math.max(0, Number(t.fadeOut) || 0)
+        fadeOut: Math.max(0, Number(t.fadeOut) || 0),
+        offsetMs: Math.max(0, Math.min(10000, Number(t.offsetMs) || 0))
       })),
     audio: doc.audio && doc.audio.src ? {
       src: doc.audio.src,
@@ -418,6 +421,7 @@ export function modelDoc(doc) {
       trimEnd: doc.audio.trimEnd == null ? null : Math.max(0, Number(doc.audio.trimEnd) || 0),
       fadeIn: Math.max(0, Number(doc.audio.fadeIn) || 0),
       fadeOut: Math.max(0, Number(doc.audio.fadeOut) || 0),
+      offsetMs: Math.max(0, Math.min(10000, Number(doc.audio.offsetMs) || 0)),
       duration: Math.max(0, Number(doc.audio.duration) || 0)
     } : null,
     createdAt: doc.createdAt,

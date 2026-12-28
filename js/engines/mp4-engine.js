@@ -128,6 +128,8 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
       const trimEndS = w.track.trimEnd == null ? null : Math.max(0, Number(w.track.trimEnd) / 1000);
       const spanS = trimEndS == null ? null : Math.max(0.05, trimEndS - trimStartS);
       const parts = [`volume=${Math.max(0, Math.min(1, Number(w.track.volume ?? 1))).toFixed(3)}`];
+      const offsetMs = Math.max(0, Math.min(10000, Number(w.track.offsetMs) || 0));
+      if (offsetMs > 0) parts.push(`adelay=${Math.round(offsetMs)}|${Math.round(offsetMs)}`);
       const fadeIn = Math.max(0, (Number(w.track.fadeIn) || 0) / 1000);
       const fadeOut = Math.max(0, (Number(w.track.fadeOut) || 0) / 1000);
       if (fadeIn > 0) parts.push(`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`);

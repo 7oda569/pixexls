@@ -72,7 +72,9 @@ async function attachOneTrack(ctx, dest, audio, durationMs) {
       gain.gain.linearRampToValueAtTime(0.0001, now + span);
     }
     src.connect(gain).connect(dest);
-    src.start(now, trimStart / 1000, span);
+    // A track can start later than the clip: the offset is real silence, not a trim.
+    const offset = Math.max(0, (Number(audio.offsetMs) || 0) / 1000);
+    src.start(now + offset, trimStart / 1000, span);
     return src;
   } catch (err) {
     console.warn('[video] track skipped', err);
