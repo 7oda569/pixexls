@@ -784,3 +784,23 @@ body{background:var(--bg);color:var(--txt)}
 .tl-field input{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-family:inherit;font-size:11px;padding:4px 6px}
 .tl-field input[type="text"]{width:104px}
 .tl-field input[type="number"]{width:58px}
+
+/* ---------- design polish (from the design-system / make-interfaces-feel-better rules) ---------- */
+/* Numbers that change while you work must not jitter: fixed-width digits everywhere they appear. */
+#btn-zoom-fit, .strip-btn.wide, .num, .zoom-bar span, #zoom-label, .value-readout { font-variant-numeric: tabular-nums }
+/* Headings and short notes break where the eye expects, not at a random word. */
+h3, .sheet h3 { text-wrap: balance }
+.small-note { text-wrap: pretty }
+/* Concentric radius: a panel inside a panel keeps the same optical curve. */
+.group .group, .sheet .group .group { border-radius: calc(var(--radius) - 5px) }
+/* No transition: all anywhere — it animates properties nobody meant to animate. */
+* { transition-property: background-color, color, border-color, opacity, box-shadow, transform }
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important }
+}
+/* Phones get real hit areas: 40px minimum on anything you tap. */
+@media (max-width: 640px) {
+  .chip, .btn, .seg button, .strip-btn, .icon-btn { min-height: 40px }
+  .chip { padding-block: 9px }
+  .sheet .btn { padding-block: 11px }
+}
