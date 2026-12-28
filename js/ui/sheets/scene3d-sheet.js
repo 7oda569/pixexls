@@ -5,7 +5,7 @@ import { parseGLB } from '../../engines/glb-loader.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, geometry: null, modelName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -17,7 +17,11 @@ export function scene3dSheet(store, handlers = {}) {
         ${MESH_NAMES.map((m) => `<button class="chip ${!state.geometry && state.mesh === m.id ? 'on' : ''}" data-mesh="${m.id}">${ar ? m.ar : m.en}</button>`).join('')}
         <button class="chip" id="sd-import">${L('استورد ملف GLB', 'Import a GLB')}</button>
         <input type="file" id="sd-file" accept=".glb,model/gltf-binary" hidden>
+        <button class="chip" id="sd-texture">${L('خامة (صورة)', 'Texture (image)')}</button>
+        <input type="file" id="sd-tex-file" accept="image/*" hidden>
+        <button class="chip" id="sd-tex-clear" hidden>${L('شيل الخامة', 'Remove texture')}</button>
       </div>
+      <p class="small-note" id="sd-tex-name"></p>
       <p class="small-note" id="sd-model">${state.geometry ? esc(state.modelName) : L('أو استورد موديل .glb من برنامج 3D تاني (هندسة وتحويلات فقط — من غير خامات).', 'Or import a .glb model from another 3D tool (geometry and transforms only — no materials).')}</p>
       <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
         <label class="lbl">${L('اللون', 'Colour')}</label>
@@ -83,6 +87,39 @@ export function scene3dSheet(store, handlers = {}) {
       renderer.setMesh(state.mesh);
       draw();
     }));
+
+    const texFile = root.querySelector('#sd-tex-file');
+    const texName = root.querySelector('#sd-tex-name');
+    const texClear = root.querySelector('#sd-tex-clear');
+    root.querySelector('#sd-texture')?.addEventListener('click', () => texFile?.click());
+    texFile?.addEventListener('change', () => {
+      const f = texFile.files && texFile.files[0];
+      if (!f) return;
+      const img = new Image();
+      const url = URL.createObjectURL(f);
+      img.onload = () => {
+        state.textureImage = img;
+        state.textureName = f.name;
+        renderer.setTexture(img);
+        draw();
+        if (texName) texName.textContent = `${L('الخامة', 'Texture')}: ${f.name}`;
+        if (texClear) texClear.hidden = false;
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        if (texName) texName.textContent = L('الصورة مرفوضة', 'That image could not be read');
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+    texClear?.addEventListener('click', () => {
+      state.textureImage = null;
+      state.textureName = '';
+      renderer.setTexture(null);
+      draw();
+      if (texName) texName.textContent = L('مفيش خامة — اللون هو اللي بيظهر.', 'No texture — the colour shows.');
+      texClear.hidden = true;
+    });
 
     const file = root.querySelector('#sd-file');
     root.querySelector('#sd-import')?.addEventListener('click', () => file?.click());

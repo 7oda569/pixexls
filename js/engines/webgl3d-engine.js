@@ -7,15 +7,18 @@
 const VERT = `
 attribute vec3 aPos;
 attribute vec3 aNormal;
+attribute vec2 aUV;
 uniform mat4 uProj;
 uniform mat4 uModel;
 uniform mat4 uView;
 varying vec3 vNormal;
 varying vec3 vWorld;
+varying vec2 vUV;
 void main() {
   vec4 world = uModel * vec4(aPos, 1.0);
   vWorld = world.xyz;
   vNormal = mat3(uModel) * aNormal;
+  vUV = aUV;
   gl_Position = uProj * uView * world;
 }`;
 
@@ -23,6 +26,9 @@ const FRAG = `
 precision mediump float;
 varying vec3 vNormal;
 varying vec3 vWorld;
+varying vec2 vUV;
+uniform sampler2D uTex;
+uniform float uUseTex;
 uniform vec3 uColor;
 uniform vec3 uLight;
 uniform vec3 uEye;
@@ -34,8 +40,9 @@ void main() {
   vec3 h = normalize(l + v);
   float spec = pow(max(dot(n, h), 0.0), 48.0) * 0.6;
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.35;
-  vec3 base = uColor * (0.18 + 0.82 * diff);
-  gl_FragColor = vec4(base + vec3(spec) + uColor * rim, 1.0);
+  vec3 albedo = uUseTex > 0.5 ? texture2D(uTex, vUV).rgb : uColor;
+  vec3 base = albedo * (0.18 + 0.82 * diff);
+  gl_FragColor = vec4(base + vec3(spec) + albedo * rim, 1.0);
 }`;
 
 // ---------- small matrix helpers (column-major, like WebGL wants) ----------
@@ -89,6 +96,7 @@ const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] 
 function cube() {
   const positions = [];
   const normals = [];
+  const uvs = [];
   const faces = [
     { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] }, { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
     { n: [1, 0, 0], u: [0, 0, -1], v: [0, 1, 0] }, { n: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] },
@@ -97,17 +105,21 @@ function cube() {
   for (const f of faces) {
     const c = [f.n[0] * 0.5, f.n[1] * 0.5, f.n[2] * 0.5];
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
-    for (const [a, b] of corners) {
+    const cornerUVs = [[0, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 0]];
+    for (let ci = 0; ci < corners.length; ci++) {
+      const [a, b] = corners[ci];
       positions.push(c[0] + (f.u[0] * a + f.v[0] * b) * 0.5, c[1] + (f.u[1] * a + f.v[1] * b) * 0.5, c[2] + (f.u[2] * a + f.v[2] * b) * 0.5);
       normals.push(...f.n);
+      uvs.push(cornerUVs[ci][0], cornerUVs[ci][1]);
     }
   }
-  return { positions, normals };
+  return { positions, normals, uvs };
 }
 
 function sphere(seg = 40, rings = 26) {
   const positions = [];
   const normals = [];
+  const uvs = [];
   const p = (i, j) => {
     const theta = (i / seg) * Math.PI * 2;
     const phi = (j / rings) * Math.PI;
@@ -116,15 +128,20 @@ function sphere(seg = 40, rings = 26) {
   for (let j = 0; j < rings; j++) {
     for (let i = 0; i < seg; i++) {
       const a = p(i, j), b = p(i + 1, j), c = p(i + 1, j + 1), d = p(i, j + 1);
-      for (const v of [a, b, c, a, c, d]) { positions.push(...v); normals.push(...norm(v)); }
+      const uvA = [i / seg, j / rings], uvB = [(i + 1) / seg, j / rings];
+      const uvC = [(i + 1) / seg, (j + 1) / rings], uvD = [i / seg, (j + 1) / rings];
+      for (const [v, uv] of [[a, uvA], [b, uvB], [c, uvC], [a, uvA], [c, uvC], [d, uvD]]) {
+        positions.push(...v); normals.push(...norm(v)); uvs.push(uv[0], uv[1]);
+      }
     }
   }
-  return { positions, normals };
+  return { positions, normals, uvs };
 }
 
 function torus(seg = 48, tubeSeg = 20, R = 0.38, r = 0.16) {
   const positions = [];
   const normals = [];
+  const uvs = [];
   const point = (i, j) => {
     const u = (i / seg) * Math.PI * 2;
     const v = (j / tubeSeg) * Math.PI * 2;
@@ -136,10 +153,14 @@ function torus(seg = 48, tubeSeg = 20, R = 0.38, r = 0.16) {
   for (let i = 0; i < seg; i++) {
     for (let j = 0; j < tubeSeg; j++) {
       const a = point(i, j), b = point(i + 1, j), c = point(i + 1, j + 1), d = point(i, j + 1);
-      for (const v of [a, b, c, a, c, d]) { positions.push(...v.p); normals.push(...norm(v.n)); }
+      const uvA = [i / seg, j / tubeSeg], uvB = [(i + 1) / seg, j / tubeSeg];
+      const uvC = [(i + 1) / seg, (j + 1) / tubeSeg], uvD = [i / seg, (j + 1) / tubeSeg];
+      for (const [v, uv] of [[a, uvA], [b, uvB], [c, uvC], [a, uvA], [c, uvC], [d, uvD]]) {
+        positions.push(...v.p); normals.push(...norm(v.n)); uvs.push(uv[0], uv[1]);
+      }
     }
   }
-  return { positions, normals };
+  return { positions, normals, uvs };
 }
 
 export const MESHES = { cube, sphere, torus };
@@ -172,6 +193,9 @@ export function createRenderer(canvas) {
   const loc = {
     pos: gl.getAttribLocation(program, 'aPos'),
     normal: gl.getAttribLocation(program, 'aNormal'),
+    uv: gl.getAttribLocation(program, 'aUV'),
+    tex: gl.getUniformLocation(program, 'uTex'),
+    useTex: gl.getUniformLocation(program, 'uUseTex'),
     proj: gl.getUniformLocation(program, 'uProj'),
     model: gl.getUniformLocation(program, 'uModel'),
     view: gl.getUniformLocation(program, 'uView'),
@@ -181,26 +205,53 @@ export function createRenderer(canvas) {
   };
   const posBuf = gl.createBuffer();
   const normBuf = gl.createBuffer();
+  const uvBuf = gl.createBuffer();
   let count = 0;
+  let texture = null;
+  let useTexture = false;
+
+  const uploadUvs = (uvs) => {
+    // A mesh without UVs (an older GLB) still draws: it just cannot show a texture.
+    const data = uvs && uvs.length === count * 2 ? uvs : new Float32Array(count * 2);
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : new Float32Array(data), gl.STATIC_DRAW);
+  };
 
   const setMesh = (name) => {
     const build = MESHES[name] || cube;
-    const { positions, normals } = build();
+    const { positions, normals, uvs } = build();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
     count = positions.length / 3;
+    uploadUvs(uvs);
   };
 
   const proj = mat4(), view = mat4(), model = mat4(), ry = mat4(), rx = mat4(), tmp = mat4();
 
-  const setGeometry = (positions, normals) => {
+  const setTexture = (source) => {
+    if (!source) { texture = null; useTexture = false; return false; }
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    texture = tex;
+    useTexture = true;
+    return true;
+  };
+
+  const setGeometry = (positions, normals, uvs) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, positions instanceof Float32Array ? positions : new Float32Array(positions), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
     gl.bufferData(gl.ARRAY_BUFFER, normals instanceof Float32Array ? normals : new Float32Array(normals), gl.STATIC_DRAW);
     count = positions.length / 3;
+    uploadUvs(uvs);
   };
 
   const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null } = {}) => {
@@ -232,10 +283,21 @@ export function createRenderer(canvas) {
     gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
     gl.enableVertexAttribArray(loc.normal);
     gl.vertexAttribPointer(loc.normal, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+    gl.enableVertexAttribArray(loc.uv);
+    gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 0, 0);
+    if (texture && useTexture) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.uniform1i(loc.tex, 0);
+      gl.uniform1f(loc.useTex, 1);
+    } else {
+      gl.uniform1f(loc.useTex, 0);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, count);
   };
 
-  return { gl, canvas, setMesh, setGeometry, render };
+  return { gl, canvas, setMesh, setGeometry, setTexture, render };
 }
 
 export function hexToRgb(hex) {
@@ -252,8 +314,9 @@ export function renderToDataUrl(state, width, height) {
   cv.height = Math.max(2, Math.round(height));
   const r = createRenderer(cv);
   if (!r) return null;
-  if (state.geometry && state.geometry.positions) r.setGeometry(state.geometry.positions, state.geometry.normals);
+  if (state.geometry && state.geometry.positions) r.setGeometry(state.geometry.positions, state.geometry.normals, state.geometry.uvs);
   else r.setMesh(state.mesh);
+  if (state.textureImage) r.setTexture(state.textureImage);
   r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background });
   return cv.toDataURL('image/png');
 }

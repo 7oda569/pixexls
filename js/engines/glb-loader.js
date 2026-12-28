@@ -104,6 +104,7 @@ export function parseGLB(buffer) {
   const { json, bin } = readChunks(buffer);
   const positions = [];
   const normals = [];
+  const uvs = [];
 
   const walk = (nodeIndex, parent) => {
     const node = json.nodes?.[nodeIndex];
@@ -118,6 +119,7 @@ export function parseGLB(buffer) {
         const pos = readAccessor(json, bin, attrs.POSITION);
         if (!pos) continue;
         const nrm = attrs.NORMAL != null ? readAccessor(json, bin, attrs.NORMAL) : null;
+        const uvsAccessor = attrs.TEXCOORD_0 != null ? readAccessor(json, bin, attrs.TEXCOORD_0) : null;
         const idx = primitive.indices != null ? readAccessor(json, bin, primitive.indices) : null;
         const order = idx ? Array.from(idx) : Array.from({ length: pos.length / 3 }, (_, i) => i);
         for (let i = 0; i + 2 < order.length; i += 3) {
@@ -125,6 +127,7 @@ export function parseGLB(buffer) {
           for (const vi of tri) {
             const p = applyMatrix(world, [pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2]]);
             positions.push(p[0], p[1], p[2]);
+            if (uvsAccessor) uvs.push(uvsAccessor[vi * 2] || 0, uvsAccessor[vi * 2 + 1] || 0);
             if (nrm) {
               const n = applyMatrix(world, [nrm[vi * 3], nrm[vi * 3 + 1], nrm[vi * 3 + 2]]);
               const len = Math.hypot(n[0], n[1], n[2]) || 1;
@@ -184,6 +187,7 @@ export function parseGLB(buffer) {
   return {
     positions: outPos,
     normals: outNrm,
+    uvs: uvs.length === outPos.length / 3 * 2 ? new Float32Array(uvs) : null,
     count: outPos.length / 3,
     triangles: outPos.length / 9,
     generator: json.asset?.generator || 'glTF'
