@@ -1,8 +1,11 @@
 // 3D panel — orbit a WebGL mesh and bake it into the design as an image layer.
 import { getLang } from '../../core/i18n.js';
 import { createRenderer, renderToDataUrl, MESH_NAMES } from '../../engines/webgl3d-engine.js';
+import { parseGLB } from '../../engines/glb-loader.js';
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true };
+const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, geometry: null, modelName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -11,8 +14,11 @@ export function scene3dSheet(store, handlers = {}) {
     <div class="group">
       <h3>${L('شكل ثلاثي الأبعاد', '3D shape')}</h3>
       <div class="row wrap" style="gap:4px">
-        ${MESH_NAMES.map((m) => `<button class="chip ${state.mesh === m.id ? 'on' : ''}" data-mesh="${m.id}">${ar ? m.ar : m.en}</button>`).join('')}
+        ${MESH_NAMES.map((m) => `<button class="chip ${!state.geometry && state.mesh === m.id ? 'on' : ''}" data-mesh="${m.id}">${ar ? m.ar : m.en}</button>`).join('')}
+        <button class="chip" id="sd-import">${L('استورد ملف GLB', 'Import a GLB')}</button>
+        <input type="file" id="sd-file" accept=".glb,model/gltf-binary" hidden>
       </div>
+      <p class="small-note" id="sd-model">${state.geometry ? esc(state.modelName) : L('أو استورد موديل .glb من برنامج 3D تاني (هندسة وتحويلات فقط — من غير خامات).', 'Or import a .glb model from another 3D tool (geometry and transforms only — no materials).')}</p>
       <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
         <label class="lbl">${L('اللون', 'Colour')}</label>
         <input type="color" id="sd-color" value="${state.color}">
@@ -69,10 +75,33 @@ export function scene3dSheet(store, handlers = {}) {
 
     root.querySelectorAll('[data-mesh]').forEach((btn) => btn.addEventListener('click', () => {
       state.mesh = btn.dataset.mesh;
+      state.geometry = null;
+      state.modelName = '';
       root.querySelectorAll('[data-mesh]').forEach((b) => b.classList.toggle('on', b === btn));
+      const label = root.querySelector('#sd-model');
+      if (label) label.textContent = L('شكل جاهز من البرنامج.', 'A built-in shape.');
       renderer.setMesh(state.mesh);
       draw();
     }));
+
+    const file = root.querySelector('#sd-file');
+    root.querySelector('#sd-import')?.addEventListener('click', () => file?.click());
+    file?.addEventListener('change', async () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      const label = root.querySelector('#sd-model');
+      try {
+        const geometry = parseGLB(await f.arrayBuffer());
+        state.geometry = geometry;
+        state.modelName = `${f.name} · ${geometry.triangles} مثلث`;
+        renderer.setGeometry(geometry.positions, geometry.normals);
+        draw();
+        root.querySelectorAll('[data-mesh]').forEach((b) => b.classList.remove('on'));
+        if (label) label.textContent = state.modelName;
+      } catch (err) {
+        if (label) label.textContent = L(`الملف مرفوض: ${String(err.message).slice(0, 60)}`, `File refused: ${String(err.message).slice(0, 60)}`);
+      }
+    });
 
     root.querySelector('#sd-color')?.addEventListener('input', (e) => { state.color = e.target.value; draw(); });
     root.querySelector('#sd-transparent')?.addEventListener('change', (e) => { state.transparent = e.target.checked; draw(); });

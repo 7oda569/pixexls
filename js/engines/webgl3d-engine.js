@@ -195,6 +195,14 @@ export function createRenderer(canvas) {
 
   const proj = mat4(), view = mat4(), model = mat4(), ry = mat4(), rx = mat4(), tmp = mat4();
 
+  const setGeometry = (positions, normals) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, positions instanceof Float32Array ? positions : new Float32Array(positions), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, normals instanceof Float32Array ? normals : new Float32Array(normals), gl.STATIC_DRAW);
+    count = positions.length / 3;
+  };
+
   const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null } = {}) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     if (background) {
@@ -227,7 +235,7 @@ export function createRenderer(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, count);
   };
 
-  return { gl, canvas, setMesh, render };
+  return { gl, canvas, setMesh, setGeometry, render };
 }
 
 export function hexToRgb(hex) {
@@ -244,7 +252,8 @@ export function renderToDataUrl(state, width, height) {
   cv.height = Math.max(2, Math.round(height));
   const r = createRenderer(cv);
   if (!r) return null;
-  r.setMesh(state.mesh);
+  if (state.geometry && state.geometry.positions) r.setGeometry(state.geometry.positions, state.geometry.normals);
+  else r.setMesh(state.mesh);
   r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background });
   return cv.toDataURL('image/png');
 }
