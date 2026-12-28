@@ -14,6 +14,7 @@ const norm = (t) => String(t || '')
 
 // Order matters: the first intent whose pattern matches wins, so specific commands come first.
 const INTENTS = [
+  { id: 'write', test: /(اكتب|انشئ|انشي|اعمل\s*نص|نص\s*اعلاني|ادكوپي|adcopy|write|copy)/ },
   { id: 'reference', test: /(مرجع|قارن|مقارن|reference|compare)/ },
   { id: 'align', test: /(محاذ|حاذي|رت\\s*ب|نظم|align)/ },
   { id: 'typography', test: /(خطوط|الخط|فونت|حجم\\s*النص|typograph|font)/ },
@@ -38,7 +39,8 @@ export const QUICK_COMMANDS = [
   { ar: 'افحص الخطوط', en: 'Check the fonts', id: 'typography' },
   { ar: 'حسّن المحاذاة', en: 'Fix the alignment', id: 'align' },
   { ar: 'قارن بالمرجع', en: 'Compare with the reference', id: 'reference' },
-  { ar: 'كام طبقة عندي', en: 'How many layers', id: 'layers' }
+  { ar: 'كام طبقة عندي', en: 'How many layers', id: 'layers' },
+  { ar: 'اكتب نص إعلاني', en: 'Write ad copy', id: 'write' }
 ];
 
 // Typography, measured: what fonts are used, what sizes, and which of those choices cost reading.

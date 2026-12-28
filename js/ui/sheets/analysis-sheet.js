@@ -4,6 +4,7 @@ import { getLang } from '../../core/i18n.js';
 import { runAnalysis, gapMapDataUrl, reportText } from '../../engines/analysis-runner.js';
 import { diagnose, suggestFixes, previewSuggestion, applySuggestion } from '../../engines/design-diagnosis.js';
 import { layoutReport, DESIGN_TYPES, GOALS } from '../../engines/layout-intelligence.js';
+import { textAiHtml, bindTextAi } from '../text-ai-block.js';
 
 export function analysisSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -43,6 +44,7 @@ export function analysisSheet(store, handlers = {}) {
       <div id="an-dims"></div>
       <div id="an-priorities" style="margin-top:8px"></div>
     </div>
+    ${textAiHtml({ ar, tasks: ['describe', 'adCopy'] })}
     <div class="group" id="an-diag-group" hidden>
       <h3>${L('التشخيص', 'Diagnosis')}</h3>
       <p class="small-note">${L('كل بند قياس برقم وثقة — مش حكم على ذوقك. التصميم المختلف مش غلط.', 'Every line is a measurement with a confidence, not a verdict on taste. A different design is not a wrong one.')}</p>
@@ -262,6 +264,7 @@ export function analysisSheet(store, handlers = {}) {
       if (status) status.textContent = L('التقرير اتنزّل.', 'The report was downloaded.');
     });
 
+    bindTextAi(root, store, { layerId: store.doc.activeLayerId, ar });
     // First open analyses straight away: the panel is a reading, not a form to fill.
     run(false);
   };

@@ -2,6 +2,7 @@
 import { t } from '../../core/i18n.js';
 import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from '../ui-kit.js';
 import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
+import { textAiHtml, bindTextAi } from '../text-ai-block.js';
 
 export function textSheet(store, layerId = null) {
   const layer = store.doc.layers.find((l) => l.id === (layerId || store.doc.activeLayerId));
@@ -10,6 +11,7 @@ export function textSheet(store, layerId = null) {
   }
   const fonts = [...ARABIC_FONTS, ...LATIN_FONTS.filter((f) => !ARABIC_FONTS.some((a) => a.family === f.family))];
   const html = `
+    ${textAiHtml({ ar: (t('text') === 'نص') })}
     <div class="field"><span class="lbl">${t('text')}</span>
       <textarea id="txt-value" rows="3" maxlength="2000">${esc(layer.text)}</textarea>
     </div>
@@ -84,6 +86,7 @@ export function textSheet(store, layerId = null) {
     bindSeg(root, 'txt-valign', (v) => store.updateLayer(layer.id, { verticalAlign: v }, { label: 'text-valign', coalesce: false }));
     bindSeg(root, 'txt-align', (v) => store.updateLayer(layer.id, { align: v }, { label: 'text-align', coalesce: false }));
     bindSeg(root, 'txt-dir', (v) => store.updateLayer(layer.id, { direction: v }, { label: 'text-dir', coalesce: false }));
+    bindTextAi(root, store, { layerId: layer.id, ar: (t('text') === 'نص') });
   }
   return { title: t('text'), html, bind };
 }

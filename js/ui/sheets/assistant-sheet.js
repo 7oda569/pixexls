@@ -5,6 +5,8 @@ import { runAnalysis } from '../../engines/analysis-runner.js';
 import { diagnose } from '../../engines/design-diagnosis.js';
 import { colorStats, busyMap, negativeSpace } from '../../engines/design-analysis.js';
 import { parseCommand, QUICK_COMMANDS, checkTypography, compareToReference, alignmentSuggestion } from '../../engines/assistant-engine.js';
+import { generateText } from '../../engines/text-provider.js';
+import { buildPrompt, cleanResult } from '../../engines/text-tasks.js';
 
 export function assistantSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -157,6 +159,31 @@ export function assistantSheet(store, handlers = {}) {
           { label: L('تطبيق', 'Apply'), primary: true, run: () => { const o = store.applyStagedEdits(); say(L('اتطبّق', 'Applied'), [o.ok ? L(`${o.applied} طبقة اتظبطت — خطوة واحدة في التاريخ، والـUndo شغال.`, `${o.applied} layer(s) aligned — one history step, undoable.`) : L('مفيش حاجة اتطبّقت.', 'Nothing was applied.')]); } },
           { label: L('إلغاء', 'Cancel'), run: () => { store.clearStagedEdits(); say(L('اتلغى', 'Cancelled'), [L('المستند زي ما هو.', 'The design is unchanged.')]); } }
         ]);
+        return;
+      }
+
+      if (cmd.id === 'write') {
+        const layer = (store.doc.layers || []).find((l) => l.id === store.doc.activeLayerId && l.type === 'text');
+        const prompt = buildPrompt('adCopy', { text: layer ? String(layer.text || '') : '', doc: store.doc });
+        const res = await generateText('adCopy', prompt);
+        if (!res.ok) {
+          say(L('اكتب نص إعلاني', 'Write ad copy'), [
+            res.reason === 'waitingKey'
+              ? L('مستني المفتاح — سجّل مفتاح Gemini أو Groq في الإعدادات وأرجع للأمر ده.', 'Waiting for the key — save a Gemini or Groq key in Settings, then come back.')
+              : L(`مش نافع: ${res.reason}`, `could not: ${res.reason}`)
+          ], [{ label: L('افتح الإعدادات', 'Open settings'), run: () => handlers.openSheet && handlers.openSheet('settingsIO') }]);
+          return;
+        }
+        const text = cleanResult(res.text);
+        say(L('نص إعلاني جاهز', 'Ad copy ready'), [text, '', `${L('من', 'from')} ${res.provider} · ${res.ms}ms`], layer ? [{
+          label: L(`حطّه في «${layer.name}»`, `Put it in “${layer.name}”`),
+          primary: true,
+          run: () => {
+            const staged = store.stageSuggestion({ id: 'ai-adcopy', kind: 'text', title: L('نص إعلاني من المساعد', 'Ad copy from the assistant'), why: L('بيستبدل نص الطبقة', 'Replaces the layer text'), confidence: 0.6, changes: [{ layerId: layer.id, before: { text: layer.text }, after: { text } }] });
+            const applied = staged.ok ? store.applyStagedEdits() : { ok: false };
+            say(L('اتحط', 'Written'), [applied.ok ? L(`النص اتحط في «${layer.name}» — خطوة واحدة والـUndo شغال.`, `Written to “${layer.name}” — one step, undoable.`) : L('مفيش حاجة اتغيّرت.', 'Nothing changed.')]);
+          }
+        }] : []);
         return;
       }
 

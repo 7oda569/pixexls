@@ -121,30 +121,30 @@ async function callFunction(body, { timeoutMs = 12000 } = {}) {
   }
 }
 
+// The cheapest honest probe: the function answers a GET with its configuration state.
+async function probeConfigured(providerId = '') {
+  const url = endpoint();
+  if (!url) return { ok: false, reason: 'notConfigured' };
+  const cfg = readConfig();
+  try {
+    const r = await fetch(`${url}?probe=1${providerId ? `&provider=${encodeURIComponent(providerId)}` : ''}`, {
+      headers: { apikey: cfg.anonKey || '', authorization: `Bearer ${cfg.anonKey || ''}` }
+    });
+    const text = await r.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch (err) { data = null; }
+    return r.ok && data ? { ok: true, data } : { ok: false, reason: `http${r.status}`, detail: text.slice(0, 160) };
+  } catch (err) {
+    return { ok: false, reason: 'network' };
+  }
+}
+
 // Test Connection: a probe that never pretends. Three honest outcomes.
 export async function testConnection(providerId, { timeoutMs = 12000 } = {}) {
   const p = providerById(providerId);
   if (!p) return { ok: false, state: 'unknownProvider', note: 'مزوّد غير مسجّل' };
   const started = Date.now();
-  // The function answers a GET with its configuration state, which is the cheapest honest probe.
-  const url = endpoint();
-  let res;
-  if (url) {
-    const cfg = readConfig();
-    try {
-      const r = await fetch(`${url}?probe=1&provider=${encodeURIComponent(p.id)}`, {
-        headers: { apikey: cfg.anonKey || '', authorization: `Bearer ${cfg.anonKey || ''}` }
-      });
-      const text = await r.text();
-      let data = null;
-      try { data = JSON.parse(text); } catch (err) { data = null; }
-      res = r.ok && data ? { ok: true, data } : { ok: false, reason: `http${r.status}`, detail: text.slice(0, 160) };
-    } catch (err) {
-      res = { ok: false, reason: 'network' };
-    }
-  } else {
-    res = await callFunction({ probe: true, provider: p.id, model: modelFor(p.id) }, { timeoutMs });
-  }
+  const res = await probeConfigured(p.id);
   const ms = Date.now() - started;
   let out;
   if (!res.ok) {
@@ -163,6 +163,12 @@ export async function testConnection(providerId, { timeoutMs = 12000 } = {}) {
 // A text task: primary first, backup only when the primary actually failed (never on a missing key).
 export async function generateText(task, payload = {}, { timeoutMs = 20000 } = {}) {
   const prefs = readPrefs();
+  // If the function says it holds no key, a POST can only fail — say so instead of faking a call.
+  const probe = await probeConfigured(prefs.defaultProvider);
+  if (probe.ok && probe.data && probe.data.configured === false) {
+    logCall({ kind: 'generate', provider: prefs.defaultProvider, task, ok: false, error: 'waitingKey' });
+    return { ok: false, reason: 'waitingKey', attempts: [{ provider: prefs.defaultProvider, state: 'waitingKey' }] };
+  }
   const order = [prefs.defaultProvider, prefs.backupProvider].filter(Boolean);
   const attempts = [];
   for (const id of order) {
