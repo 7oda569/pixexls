@@ -95,8 +95,10 @@ export function aiSheet(store, handlers = {}) {
         <button class="btn" id="ai-title" hidden>${L('ضيف عنوان على المساحة الفاضية', 'Add a headline in the empty space')}</button>
         <button class="btn" id="ai-download" hidden>${L('نزّل الصورة', 'Download the image')}</button>
         <button class="btn" id="ai-cover" hidden>${L('خليها خلفية كاملة', 'Fill the canvas with it')}</button>
+        <button class="btn" id="ai-debrand" hidden>${L('اقص علامة Pollinations', 'Crop the Pollinations mark')}</button>
       </div>
       <p class="small-note" id="ai-note">${keyState}</p>
+      <p class="small-note">${L('الصور المجانية بتيجي بعلامة صغيرة من Pollinations في الركن — «اقص علامة Pollinations» بيشيلها.', 'Free images carry a small Pollinations mark in the corner — “Crop the Pollinations mark” removes it.')}</p>
       <div id="ai-preview" style="margin-top:8px"></div>
     </div>
     <div class="group">
@@ -129,6 +131,7 @@ export function aiSheet(store, handlers = {}) {
     const titleBtn = root.querySelector('#ai-title');
     const dlBtn = root.querySelector('#ai-download');
     const coverBtn = root.querySelector('#ai-cover');
+    const debrandBtn = root.querySelector('#ai-debrand');
     const genBtn = root.querySelector('#ai-gen');
 
     root.querySelectorAll('[data-size]').forEach((btn) => btn.addEventListener('click', () => {
@@ -163,6 +166,7 @@ export function aiSheet(store, handlers = {}) {
         if (titleBtn && state.fromBuilder && state.design) titleBtn.hidden = false;
         if (dlBtn) dlBtn.hidden = false;
         if (coverBtn) coverBtn.hidden = false;
+        if (debrandBtn) debrandBtn.hidden = false;
         if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`);
         notify(L('الصورة جاهزة', 'Your image is ready'), prompt.slice(0, 80), { tag: 'ai-image' });
         return;
@@ -182,6 +186,13 @@ export function aiSheet(store, handlers = {}) {
       const layer = store.addImageLayer(state.lastImage, state.width || state.size, state.height || state.size, L('صورة مولّدة', 'Generated image'));
       if (note) note.textContent = L('اتضافت كطبقة في التصميم ✓', 'Added as a layer ✓');
       if (layer) store.bus.emit('layer:selected', layer.id);
+    });
+
+    debrandBtn?.addEventListener('click', () => {
+      const r = store.cropWatermarkBand();
+      if (note) note.textContent = r.ok
+        ? L('اتقص شريط العلامة من تحت — الصورة اتكبّرت شوية عشان تغطي مكانه.', 'The stamped strip is cropped away — the picture grew slightly to cover it.')
+        : L('مفيش صورة مختارة اقص منها العلامة.', 'No picture is selected to crop.');
     });
 
     coverBtn?.addEventListener('click', () => {

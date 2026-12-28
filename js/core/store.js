@@ -497,6 +497,29 @@ export class Store {
     return { ok: true, w, h, x: op.x, y: op.y };
   }
 
+  // The free generator stamps a small "pollinations.ai" mark in the bottom-right corner. There is
+  // no parameter that removes it (measured: nologo / model / referrer all return the same bytes),
+  // so the honest fix is the one a designer uses — crop that bottom band away. The picture is
+  // scaled so the stamped strip falls below the canvas edge and the rest fills the frame.
+  cropWatermarkBand(id = null, band = 0.055) {
+    const layer = findLayer(this.doc, id || this.doc.activeLayerId);
+    if (!layer || layer.type !== 'raster') return { ok: false, reason: 'noImage' };
+    const op = layer.ops.find((o) => o.type === 'image');
+    if (!op || !op.w || !op.h) return { ok: false, reason: 'noImage' };
+    const frac = Math.min(0.2, Math.max(0.01, Number(band) || 0.055));
+    const docW = this.doc.width, docH = this.doc.height;
+    const keep = 1 - frac;
+    const h = Math.round(docH / keep);
+    const w = Math.round(op.w * (h / op.h));
+    op.w = w; op.h = h;
+    op.x = Math.round((docW - w) / 2);
+    op.y = 0;
+    layer.x = 0; layer.y = 0; layer.w = docW; layer.h = docH;
+    replayOps(layer);
+    this.commit('crop-watermark');
+    return { ok: true, w, h, x: op.x, y: op.y, croppedPx: Math.round(h * frac) };
+  }
+
   // ---------- smart objects ----------
   makeSmart(id = null) {
     const layer = findLayer(this.doc, id || this.doc.activeLayerId);
