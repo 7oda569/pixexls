@@ -1,0 +1,122 @@
+// Token admin panel E2E: the panel talks to pixexls-admin, sends the secret as a header (never in
+// the body or storage), shows a created token once, and lists/revokes without a reload.
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const BASE = process.env.BASE || 'http://127.0.0.1:8123';
+const results = []; const errors = [];
+const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile149-')) });
+const page = await browser.newPage();
+await page.setCacheEnabled(false);
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
+await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
+await page.waitForFunction(() => window.__pixexls?.store?.doc, { timeout: 15000 });
+await wait(500);
+
+// A stand-in for the admin function: records every request and answers by action.
+await page.evaluate(() => {
+  window.__adminCalls = [];
+  window.__adminMode = 'ok';
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, opts = {}) => {
+    if (!String(url).includes('pixexls-admin')) return realFetch(url, opts);
+    const body = JSON.parse(opts.body || '{}');
+    window.__adminCalls.push({ url: String(url), headers: opts.headers || {}, body });
+    const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
+    if (window.__adminMode === 'unauthorized') return reply({ ok: false, error: 'unauthorized' }, 401);
+    if (window.__adminMode === 'noSecret') return reply({ ok: false, error: 'adminSecretNotSet' }, 503);
+    if (body.action === 'tokens.create') return reply({ ok: true, token: 'pxa_created_once_123', row: { id: 'tok-1', agent_name: body.name, scopes: body.scopes, daily_limit: body.dailyLimit } });
+    if (body.action === 'tokens.list') return reply({ ok: true, tokens: [{ id: 'tok-1', agent_name: 'verify-agent', scopes: ['read', 'analyse'], daily_limit: 200, used_today: 3 }] });
+    if (body.action === 'tokens.revoke') return reply({ ok: true, revoked: body.id });
+    return reply({ ok: false, error: 'unknownAction' }, 400);
+  };
+});
+
+const opened = await page.evaluate(async () => {
+  window.__pixexls.ui.openSheet('apiKeys');
+  await new Promise((r) => setTimeout(r, 800));
+  return {
+    hasSecret: !!document.querySelector('#api-admin-secret'),
+    hasCreate: !!document.querySelector('#api-create'),
+    hasList: !!document.querySelector('#api-list'),
+    scopes: [...document.querySelectorAll('[data-api-scope]')].map((c) => c.dataset.apiScope)
+  };
+});
+check('لوحة إدارة التوكنات موجودة في الإعدادات', opened.hasSecret && opened.hasCreate && opened.hasList, JSON.stringify(opened.scopes));
+
+const created = await page.evaluate(async () => {
+  document.querySelector('#api-admin-secret').value = 'super-secret-xyz';
+  document.querySelector('#api-new-name').value = 'verify-agent';
+  document.querySelector('#api-new-limit').value = '77';
+  document.querySelector('#api-create').click();
+  await new Promise((r) => setTimeout(r, 600));
+  const call = window.__adminCalls.find((c) => c.body.action === 'tokens.create');
+  return {
+    result: document.querySelector('#api-admin-result')?.textContent || '',
+    secretAfter: document.querySelector('#api-admin-secret')?.value || '',
+    headerSent: call?.headers?.['x-admin-secret'] || null,
+    bodyHasSecret: JSON.stringify(call?.body || {}).includes('super-secret-xyz'),
+    body: call?.body || null,
+    stored: JSON.stringify(Object.fromEntries(Object.entries(localStorage))).includes('super-secret-xyz')
+  };
+});
+check('الإنشاء بيبعت السر في الهيدر مش في الجسم', created.headerSent === 'super-secret-xyz' && created.bodyHasSecret === false, `header=${created.headerSent ? 'موجود' : 'ناقص'} · في الجسم=${created.bodyHasSecret}`);
+check('وبيبعت الاسم والصلاحيات والسقف', created.body?.name === 'verify-agent' && created.body?.scopes?.join(',') === 'read,analyse' && created.body?.dailyLimit === 77, JSON.stringify(created.body));
+check('والتوكن بيظهر مرة واحدة في اللوحة', /pxa_created_once_123/.test(created.result), created.result.slice(0, 60));
+check('وحقل السر بيتفضّى ومابيتخزنش في المتصفح', created.secretAfter === '' && created.stored === false, `secretAfter="${created.secretAfter}" · localStorage=${created.stored}`);
+
+const listed = await page.evaluate(async () => {
+  document.querySelector('#api-admin-secret').value = 'super-secret-xyz';
+  document.querySelector('#api-list').click();
+  await new Promise((r) => setTimeout(r, 500));
+  const rows = [...document.querySelectorAll('#api-token-list [data-api-revoke]')].map((b) => b.dataset.apiRevoke);
+  return { rows, text: document.querySelector('#api-token-list')?.textContent || '' };
+});
+check('قايمة التوكنات بتتعرض بأسمائها', listed.rows.length === 1 && /verify-agent/.test(listed.text), listed.rows.join(','));
+
+const revoked = await page.evaluate(async () => {
+  document.querySelector('[data-api-revoke]').click();
+  await new Promise((r) => setTimeout(r, 600));
+  const call = window.__adminCalls.filter((c) => c.body.action === 'tokens.revoke').pop();
+  return { sent: call?.body || null, text: document.querySelector('#api-admin-result')?.textContent || '' };
+});
+check('الإلغاء بيبعت id التوكن الصح', revoked.sent?.id === 'tok-1', JSON.stringify(revoked.sent));
+
+const unauthorized = await page.evaluate(async () => {
+  window.__adminMode = 'unauthorized';
+  document.querySelector('#api-admin-secret').value = 'wrong';
+  document.querySelector('#api-list').click();
+  await new Promise((r) => setTimeout(r, 500));
+  return document.querySelector('#api-admin-result')?.textContent || '';
+});
+check('سر غلط = رسالة واضحة مش نجاح', /السر غلط/.test(unauthorized), unauthorized.slice(0, 40));
+
+const notSet = await page.evaluate(async () => {
+  window.__adminMode = 'noSecret';
+  document.querySelector('#api-admin-secret').value = 'whatever';
+  document.querySelector('#api-list').click();
+  await new Promise((r) => setTimeout(r, 500));
+  return document.querySelector('#api-admin-result')?.textContent || '';
+});
+check('سر مش متظبط على السيرفر = بيقول اسم المتغير', /PIXEXLS_ADMIN_SECRET/.test(notSet), notSet.slice(0, 60));
+
+const noSecret = await page.evaluate(async () => {
+  window.__adminMode = 'ok';
+  document.querySelector('#api-admin-secret').value = '';
+  const before = window.__adminCalls.length;
+  document.querySelector('#api-create').click();
+  await new Promise((r) => setTimeout(r, 300));
+  return { sent: window.__adminCalls.length - before, text: document.querySelector('#api-admin-result')?.textContent || '' };
+});
+check('من غير سر مابيبعتش أي طلب', noSecret.sent === 0 && /سر الإدارة/.test(noSecret.text), `${noSecret.sent} طلب · ${noSecret.text.slice(0, 30)}`);
+
+check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+await browser.close();
+const passed = results.filter((r) => r.pass).length;
+console.log(`\n${passed}/${results.length} passed`);
+process.exit(passed === results.length ? 0 : 1);

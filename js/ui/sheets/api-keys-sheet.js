@@ -6,6 +6,7 @@ import { getLang } from '../../core/i18n.js';
 import { PROVIDERS, readPrefs, modelFor, testConnection, readLog as readAiLog } from '../../engines/text-provider.js';
 
 const ENDPOINT = 'https://teomcmttjgnibngkgpin.supabase.co/functions/v1/pixexls-api';
+const ADMIN_ENDPOINT = 'https://teomcmttjgnibngkgpin.supabase.co/functions/v1/pixexls-admin';
 
 export function apiKeysSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -30,6 +31,25 @@ export function apiKeysSheet(store, handlers = {}) {
         <button class="btn primary" id="api-test">${L('اختبر', 'Test')}</button>
       </div>
       <div id="api-result" class="small-note" style="white-space:pre-wrap"></div>
+    </div>
+
+    <div class="group">
+      <h3>${L('إدارة التوكنات (سر الإدارة)', 'Manage tokens (admin secret)')}</h3>
+      <p class="small-note">${L('سر الإدارة بيتحفظ في سوبابيز (Secrets) وبيتبعت مرة واحدة لكل عملية — مابيتحفظش في المتصفح ولا في المشروع.', 'The admin secret lives in Supabase secrets and is sent once per action — it is never stored in the browser or the project.')}</p>
+      <div class="row" style="gap:6px">
+        <input class="input" id="api-admin-secret" type="password" placeholder="${L('سر الإدارة', 'admin secret')}" style="flex:1;direction:ltr" autocomplete="off">
+        <button class="btn" id="api-list">${L('اعرض التوكنات', 'List tokens')}</button>
+      </div>
+      <div class="row" style="gap:6px;margin-top:6px">
+        <input class="input" id="api-new-name" placeholder="${L('اسم الوكيل', 'agent name')}" style="flex:1">
+        <input class="input" id="api-new-limit" type="number" min="1" max="100000" value="200" style="width:90px">
+      </div>
+      <div class="row wrap" style="gap:10px;margin-top:6px">
+        ${[['read', L('قراءة', 'read')], ['analyse', L('تحليل', 'analyse')], ['write', L('كتابة', 'write')]].map(([id, label]) => `<label class="row" style="gap:4px"><input type="checkbox" data-api-scope="${id}" ${id === 'write' ? '' : 'checked'}> <span class="lbl">${label}</span></label>`).join('')}
+        <button class="btn primary" id="api-create">${L('اعمل توكن', 'Create token')}</button>
+      </div>
+      <div id="api-admin-result" class="small-note" style="white-space:pre-wrap"></div>
+      <div id="api-token-list" style="margin-top:6px"></div>
     </div>
 
     <div class="group">
@@ -112,6 +132,68 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
       } else {
         result.textContent = L(`رد غير متوقع (${out.status} — ${b.error || ''}).`, `Unexpected answer (${out.status} — ${b.error || ''}).`);
       }
+    });
+
+    // Admin actions: the secret is read from the field at click time and never kept anywhere.
+    const adminResult = root.querySelector('#api-admin-result');
+    const tokenList = root.querySelector('#api-token-list');
+    const secret = () => String(root.querySelector('#api-admin-secret')?.value || '').trim();
+    const callAdmin = async (body) => {
+      const key = secret();
+      if (!key) return { ok: false, error: 'secretRequired' };
+      try {
+        const res = await fetch(ADMIN_ENDPOINT, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-admin-secret': key },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || data.ok === false) return { ok: false, error: data?.error || `http${res.status}`, detail: data?.detail };
+        return data;
+      } catch (err) {
+        return { ok: false, error: 'network', detail: String(err?.message || err) };
+      }
+    };
+    const explain = (res) => (res.error === 'secretRequired' ? L('اكتب سر الإدارة الأول.', 'Type the admin secret first.')
+      : res.error === 'unauthorized' ? L('السر غلط.', 'Wrong secret.')
+      : res.error === 'adminSecretNotSet' ? L('السر مش متظبط على السيرفر — ضيفه في Secrets باسم PIXEXLS_ADMIN_SECRET.', 'The secret is not set on the server — add PIXEXLS_ADMIN_SECRET in Secrets.')
+      : res.error === 'nameRequired' ? L('اكتب اسم للوكيل.', 'Give the agent a name.')
+      : res.error === 'network' ? L('مشكلة شبكة.', 'Network problem.')
+      : res.error ? `${res.error}${res.detail ? ': ' + res.detail : ''}` : '');
+    const renderTokens = (tokens) => {
+      if (!tokens) { tokenList.innerHTML = ''; return; }
+      if (!tokens.length) { tokenList.innerHTML = `<p class="small-note">${L('مفيش توكنات.', 'No tokens.')}</p>`; return; }
+      tokenList.innerHTML = tokens.map((tk) => `<div class="row" style="gap:6px;align-items:center;justify-content:space-between">
+        <span class="small-note" style="margin:0;direction:ltr">${tk.agent_name} · ${(tk.scopes || []).join('+')} · ${tk.used_today ?? 0}/${tk.daily_limit}</span>
+        <button class="btn" data-api-revoke="${tk.id}">${L('إلغاء', 'Revoke')}</button>
+      </div>`).join('');
+      tokenList.querySelectorAll('[data-api-revoke]').forEach((btn) => btn.addEventListener('click', async () => {
+        const res = await callAdmin({ action: 'tokens.revoke', id: btn.dataset.apiRevoke });
+        adminResult.textContent = res.ok ? L('التوكن اتلغى.', 'Token revoked.') : explain(res);
+        if (res.ok) {
+          const again = await callAdmin({ action: 'tokens.list' });
+          if (again.ok) renderTokens(again.tokens);
+        }
+      }));
+    };
+    root.querySelector('#api-list')?.addEventListener('click', async () => {
+      adminResult.textContent = L('بيسأل…', 'Asking…');
+      const res = await callAdmin({ action: 'tokens.list' });
+      adminResult.textContent = res.ok ? L(`${res.tokens.length} توكن.`, `${res.tokens.length} token(s).`) : explain(res);
+      if (res.ok) renderTokens(res.tokens);
+    });
+    root.querySelector('#api-create')?.addEventListener('click', async () => {
+      const name = String(root.querySelector('#api-new-name')?.value || '').trim();
+      const scopes = [...root.querySelectorAll('[data-api-scope]')].filter((c) => c.checked).map((c) => c.dataset.apiScope);
+      const dailyLimit = Number(root.querySelector('#api-new-limit')?.value) || 200;
+      adminResult.textContent = L('بيعمل…', 'Creating…');
+      const res = await callAdmin({ action: 'tokens.create', name, scopes, dailyLimit });
+      if (!res.ok) { adminResult.textContent = explain(res); return; }
+      // Shown once: the database keeps only the hash, so this is the only time it can be copied.
+      adminResult.textContent = L('التوكن (هيبان مرة واحدة بس): ', 'Token (shown once): ') + res.token;
+      root.querySelector('#api-admin-secret').value = '';
+      const again = await callAdmin({ action: 'tokens.list' }).catch(() => null);
+      if (again?.ok) renderTokens(again.tokens);
     });
 
     root.querySelector('#api-provider-test')?.addEventListener('click', async () => {

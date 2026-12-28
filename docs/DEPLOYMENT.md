@@ -29,3 +29,14 @@ grant select, insert, update on public.pixexls_api_docs to service_role;
 ```
 
 من غيرها `docs.list` / `docs.save` بيرجّعوا `500 queryFailed: permission denied for table pixexls_api_docs`، وباقي الأفعال (`ping` · `geometry` · `layout` · `diagnose` · `report`) شغالة — يعني العطل بيبان في فعل واحد بس.
+
+## إدارة التوكنات: فانكشن `pixexls-admin`
+
+الكود في `supabase/functions/pixexls-admin/index.ts`. محتاج خطوتين على السيرفر (مرة واحدة):
+
+1. **سر الإدارة**: Edge Functions → Secrets → أضف `PIXEXLS_ADMIN_SECRET` بقيمة طويلة عشوائية.
+2. **النشر**: Edge Functions → Deploy a new function → الاسم `pixexls-admin` → الصق الملف → Deploy.
+
+بعد كده، من التطبيق: الإعدادات → API → «إدارة التوكنات»: اكتب السر، اسم الوكيل، الصلاحيات والسقف، واضغط «اعمل توكن». التوكن بيظهر **مرة واحدة** (الداتابيز بتخزن الـhash بس) والسر مابيتحفظش في المتصفح.
+
+الفحص المحلي: `node tests/e2e149.mjs` — بيغطي اللوحة كلها بسيرفر واقف مكان الفانكشن (السر في الهيدر، مفيش تخزين، الأخطاء مفهومة).
