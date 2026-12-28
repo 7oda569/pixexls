@@ -8,7 +8,7 @@ import {
 import {
   createRasterLayer, createTextLayer, createShapeLayer, createPathLayer, addLayer, removeLayer, findLayer,
   activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName, alignLayers, distributeLayers,
-  createGroup, findGroup, groupLayers, uniqueGroupName
+  createGroup, findGroup, groupLayers, uniqueGroupName, exportLayers, importLayers
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave, versions } from '../engines/storage-engine.js';
@@ -1605,6 +1605,41 @@ export class Store {
     this.commit('paste', { coalesce: false });
     this.bus.emit('layer:selected', layer.id);
     return { ok: true, id: layer.id, w: clip.w, h: clip.h };
+  }
+
+  // ---------- layer clipboard: move layers between pages and between projects ----------
+  // The pixel clipboard above stays inside one page; this one carries whole layers, so a logo
+  // drawn on page 1 can be pasted on page 4 or into another project. Kept in localStorage so
+  // it survives a reload and a project switch.
+  copyLayersToClipboard(ids = null) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const picked = ids && ids.length ? ids : (this.selectedLayerIds && this.selectedLayerIds.length ? this.selectedLayerIds : [this.doc.activeLayerId]);
+    const payload = exportLayers(this.doc, picked);
+    if (!payload) return { ok: false, reason: 'noLayer' };
+    this.layerClipboard = payload;
+    try { localStorage.setItem('pixexls.layerClipboard', JSON.stringify(payload)); } catch (_) { /* private mode: memory only */ }
+    this.bus.emit('layers:copied', { count: payload.layers.length });
+    return { ok: true, count: payload.layers.length };
+  }
+
+  readLayerClipboard() {
+    if (this.layerClipboard) return this.layerClipboard;
+    try {
+      const raw = localStorage.getItem('pixexls.layerClipboard');
+      if (raw) this.layerClipboard = JSON.parse(raw);
+    } catch (_) { /* unreadable payload counts as empty */ }
+    return this.layerClipboard || null;
+  }
+
+  pasteLayers() {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const payload = this.readLayerClipboard();
+    if (!payload) return { ok: false, reason: 'emptyClipboard' };
+    const created = importLayers(this.doc, payload);
+    if (!created.length) return { ok: false, reason: 'emptyClipboard' };
+    this.commit('paste-layers', { coalesce: false });
+    this.bus.emit('layer:selected', created[created.length - 1].id);
+    return { ok: true, count: created.length, ids: created.map((l) => l.id) };
   }
 
   // ---------- selection ↔ path (req. vector workflows) ----------

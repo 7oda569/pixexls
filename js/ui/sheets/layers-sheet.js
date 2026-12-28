@@ -46,6 +46,7 @@ export function layersSheet(store, { compact = false } = {}) {
         </button>
         <button class="mini-btn" data-act="up" title="${t('up')}"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         <button class="mini-btn" data-act="down" title="${t('down')}"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <button class="mini-btn" data-act="copy" title="${t('copyLayerToPages')}"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="12" height="14" rx="2"/><path d="M9 18h9a2 2 0 0 0 2-2V8"/></svg></button>
         <button class="mini-btn" data-act="dup" title="${t('duplicateLayer')}"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a1 1 0 0 0-1 1v9"/></svg></button>
         <button class="mini-btn" data-act="del" title="${t('deleteLayer')}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
       </div>
@@ -104,6 +105,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="layer-merge">${t('mergeDown')}</button>
         <button class="chip" id="layer-flatten">${t('flatten')}</button>
         <button class="chip" id="layer-group-new">${t('newGroup')}</button>
+        <button class="chip" id="layer-paste" title="${t('pasteLayersHint')}">${t('pasteLayers')}${(store.readLayerClipboard() || { layers: [] }).layers.length ? ` (${store.readLayerClipboard().layers.length})` : ''}</button>
         <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi">${t('multiSelect')}</button>
       </div>
     </div>`}
@@ -199,6 +201,14 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : ''}`;
 
   function bind(root, rerender) {
+    const pasteBtn = root.querySelector('#layer-paste');
+    if (pasteBtn) {
+      pasteBtn.addEventListener('click', () => {
+        const res = store.pasteLayers();
+        store.bus.emit('toast', res.ok ? 'layersPasted' : (res.reason || 'emptyClipboard'), res.ok);
+        rerender();
+      });
+    }
     root.querySelectorAll('[data-add]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const kind = btn.dataset.add;
@@ -225,6 +235,13 @@ export function layersSheet(store, { compact = false } = {}) {
           if (act === 'lock') store.updateLayer(id, { locked: !layer.locked }, { label: 'layer-lock', coalesce: false });
           if (act === 'up') store.nudgeLayer(id, 'up');
           if (act === 'down') store.nudgeLayer(id, 'down');
+          if (act === 'copy') {
+            const ids = store.selectedLayerIds?.includes(id) ? store.selectedLayerIds : [id];
+            const res = store.copyLayersToClipboard(ids);
+            store.bus.emit('toast', res.ok ? 'layersCopied' : (res.reason || 'noLayer'), res.ok);
+            rerender();
+            return;
+          }
           if (act === 'dup') store.duplicateLayerById(id);
           if (act === 'del') store.deleteLayer(id);
           rerender();

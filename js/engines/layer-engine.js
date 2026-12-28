@@ -148,6 +148,57 @@ export function duplicateLayer(doc, id) {
   return copy;
 }
 
+// ---------- cross-page / cross-project layer clipboard ----------
+// A layer is plain data apart from its cached canvases, so a JSON clone can move between
+// pages and between projects. Groups travel with their members and get fresh ids on paste.
+function plainLayer(layer) {
+  const copy = JSON.parse(JSON.stringify(layer));
+  // JSON cannot carry a canvas: drop every cached bitmap so it is rebuilt on paste.
+  for (const key of Object.keys(copy)) {
+    if (key === 'canvas' || key === 'bitmap' || /Canvas$/.test(key)) delete copy[key];
+  }
+  delete copy._shapeKey;
+  return copy;
+}
+
+export function exportLayers(doc, ids = null) {
+  const wanted = (ids && ids.length ? ids : [doc.activeLayerId]).filter(Boolean);
+  const picked = doc.layers.filter((l) => wanted.includes(l.id));
+  if (!picked.length) return null;
+  const groupIds = [...new Set(picked.map((l) => l.group).filter(Boolean))];
+  const groups = (doc.groups || []).filter((g) => groupIds.includes(g.id)).map((g) => ({ ...g }));
+  return {
+    kind: 'pixexls-layers',
+    version: 1,
+    from: { page: doc.activePage || 0, docName: doc.name || '' },
+    groups,
+    layers: picked.map(plainLayer)
+  };
+}
+
+export function importLayers(doc, payload, { offset = 24 } = {}) {
+  if (!payload || payload.kind !== 'pixexls-layers' || !Array.isArray(payload.layers) || !payload.layers.length) return [];
+  if (!Array.isArray(doc.groups)) doc.groups = [];
+  const groupMap = new Map();
+  for (const g of payload.groups || []) {
+    const fresh = { ...g, id: makeId('group'), name: uniqueGroupName(doc, g.name) };
+    groupMap.set(g.id, fresh.id);
+    doc.groups.push(fresh);
+  }
+  const created = [];
+  for (const raw of payload.layers) {
+    const copy = plainLayer(raw);
+    copy.id = makeId('layer');
+    copy.name = uniqueName(doc, raw.name || 'layer');
+    copy.group = raw.group && groupMap.has(raw.group) ? groupMap.get(raw.group) : null;
+    copy.x = Math.round((Number(copy.x) || 0) + offset);
+    copy.y = Math.round((Number(copy.y) || 0) + offset);
+    addLayer(doc, copy);
+    created.push(copy);
+  }
+  return created;
+}
+
 // ---------- groups ----------
 export function createGroup(doc, name) {
   const group = {

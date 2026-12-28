@@ -9,7 +9,7 @@ export const dict = {
     stroke: 'الحدود', strokeWidth: 'سُمك الحدود', font: 'الخط', fontSize: 'حجم الخط',
     align: 'المحاذاة', direction: 'اتجاه النص', left: 'يسار', center: 'وسط', right: 'يمين',
     rtl: 'عربي (RTL)', ltr: 'إنجليزي (LTR)', rect: 'مستطيل', ellipse: 'دايرة', line: 'خط',
-    layers: 'الطبقات', addLayer: 'إضافة طبقة', deleteLayer: 'حذف', duplicateLayer: 'نسخ',
+    layers: 'الطبقات', addLayer: 'إضافة طبقة', deleteLayer: 'حذف', duplicateLayer: 'نسخ', copyLayerToPages: 'نسخ للصفحات', pasteLayers: 'لصق طبقة منسوخة', pasteLayersHint: 'الطبقة المنسوخة بتتلصق في أي صفحة أو مشروع، وبتاخد اسم جديد ومكان مزحلق ٢٤ بكسل', layersCopied: 'الطبقة اتنسخت — افتح أي صفحة والصقها', layersPasted: 'الطبقة اتلصقت في الصفحة دي',
     adjustments: 'تعديلات الألوان', transform: 'تحجيم وتحريك', document: 'المستند',
     projects: 'المشاريع', about: 'عن البرنامج', status: 'حالة الميزات', plugins: 'الإضافات', promptBuilder: 'باني البرومبت', scene3d: '3D', aiAssistant: 'مساعد AI', settingsIO: 'نقل الإعدادات', assistantChat: 'المساعد',
     brightness: 'السطوع', contrast: 'التباين', saturation: 'التشبع', hue: 'درجة اللون (Hue)',
@@ -52,7 +52,7 @@ export const dict = {
     stroke: 'Stroke', strokeWidth: 'Stroke width', font: 'Font', fontSize: 'Font size',
     align: 'Align', direction: 'Text direction', left: 'Left', center: 'Center', right: 'Right',
     rtl: 'Arabic (RTL)', ltr: 'English (LTR)', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line',
-    layers: 'Layers', addLayer: 'Add layer', deleteLayer: 'Delete', duplicateLayer: 'Duplicate',
+    layers: 'Layers', addLayer: 'Add layer', deleteLayer: 'Delete', duplicateLayer: 'Duplicate', copyLayerToPages: 'Copy to pages', pasteLayers: 'Paste layer', pasteLayersHint: 'A copied layer pastes into any page or project, with a fresh name and a 24 px offset', layersCopied: 'Layer copied — open any page and paste it', layersPasted: 'Layer pasted on this page',
     adjustments: 'Color adjustments', transform: 'Scale & transform', document: 'Document',
     projects: 'Projects', plugins: 'Plugins', promptBuilder: 'Prompt builder', scene3d: '3D', aiAssistant: 'AI assistant', settingsIO: 'Move settings', assistantChat: 'Assistant', about: 'About', status: 'Feature status',
     brightness: 'Brightness', contrast: 'Contrast', saturation: 'Saturation', hue: 'Hue',
@@ -247,11 +247,11 @@ Object.assign(dict.en, { pathNodeAdded: 'Node added', pathNodeRemoved: 'Node rem
 
 Object.assign(dict.ar, {
   copiedSelection: 'اتنسخ التحديد', cutSelectionDone: 'اتقص التحديد', pasted: 'اتلزق في طبقة جديدة',
-  emptyClipboard: 'الكليبورد فاضي', rasterOnly: 'القص شغال على الطبقات النقطية بس', noPixels: 'مفيش بكسلات في الطبقة'
+  emptyClipboard: 'مفيش حاجة منسوخة — انسخ تحديد أو طبقة الأول', rasterOnly: 'القص شغال على الطبقات النقطية بس', noPixels: 'مفيش بكسلات في الطبقة'
 });
 Object.assign(dict.en, {
   copiedSelection: 'Selection copied', cutSelectionDone: 'Selection cut', pasted: 'Pasted as a new layer',
-  emptyClipboard: 'Clipboard is empty', rasterOnly: 'Cut works on raster layers only', noPixels: 'This layer has no pixels'
+  emptyClipboard: 'Nothing copied yet — copy a selection or a layer first', rasterOnly: 'Cut works on raster layers only', noPixels: 'This layer has no pixels'
 });
 
 Object.assign(dict.ar, { filledSelection: 'اتعبّى التحديد', selectionToLayerDone: 'التحديد بقى طبقة جديدة' });
