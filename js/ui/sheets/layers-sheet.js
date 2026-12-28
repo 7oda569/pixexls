@@ -109,15 +109,12 @@ export function layersSheet(store, { compact = false } = {}) {
         ${store.pageCount() > 1 ? `<select id="layer-paste-page" title="${t('pastePageHint')}" style="max-width:150px">
           ${(store.doc.pages || []).map((p, i) => `<option value="${i}" ${i === (store.doc.activePage || 0) ? 'selected' : ''}>${t('pasteInto')} ${esc(p.name || `صفحة ${i + 1}`)}</option>`).join('')}
         </select>` : ''}
-        <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi">${t('multiSelect')}</button>
+        <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi" title="${document.documentElement.lang === 'en' ? 'Shift+click on the canvas adds or removes a layer · Alt+click picks the layer underneath the active one' : 'Shift+ضغط على الكانفس بيضيف أو يشيل طبقة · Alt+ضغط بيختار الطبقة اللي تحت النشطة'}">${t('multiSelect')}</button>
         <button class="chip" id="layers-lock-all">${t('lockAll')}</button>
         <button class="chip" id="layers-unlock-all">${t('unlockAll')}</button>
         <button class="chip" id="layers-hide-all">${t('hideAll')}</button>
         <button class="chip" id="layers-show-all">${t('showAll')}</button>
       </div>
-      <p class="small-note">${document.documentElement.lang === 'en'
-        ? 'Shift+click on the canvas adds or removes a layer from the selection · Alt+click picks the layer underneath the active one.'
-        : 'Shift+ضغط على الكانفس بيضيف أو يشيل طبقة من التحديد · Alt+ضغط بيختار الطبقة اللي تحت النشطة.'}</p>
     </div>`}
     <div class="group">
       <input type="text" id="layer-search" class="grow" placeholder="${t('searchLayers')}" value="${esc(filter.query || '')}">
