@@ -30,6 +30,16 @@ export const PROVIDERS = [
     note: 'الاحتياطي لما الأساسي يتعطل'
   },
   {
+    id: 'nvidia',
+    name: 'NVIDIA Nemotron',
+    vendor: 'NVIDIA NIM',
+    role: 'available',
+    models: ['nvidia/nemotron-3-ultra-550b-a55b'],
+    defaultModel: 'nvidia/nemotron-3-ultra-550b-a55b',
+    capabilities: ALL_CAPS,
+    note: 'مجاني على NVIDIA NIM — مسجّل ومش مختار'
+  },
+  {
     id: 'openai',
     name: 'OpenAI',
     vendor: 'OpenAI',

@@ -29,7 +29,7 @@ const reg = await page.evaluate(async () => {
     groqHasDescribe: m.providerById('groq').capabilities.includes('describe')
   };
 });
-check('السجل فيه ٣ مزوّدين', reg.providers.length === 3, reg.providers.map((p) => p.id).join(','));
+check('السجل فيه ٤ مزوّدين', reg.providers.length === 4, reg.providers.map((p) => p.id).join(','));
 check('Gemini هو الافتراضي', reg.prefs.defaultProvider === 'gemini', reg.prefs.defaultProvider);
 check('Groq هو الاحتياطي', reg.prefs.backupProvider === 'groq', reg.prefs.backupProvider);
 check('وكل مزوّد ليه موديلاته', reg.providers.every((p) => p.models >= 1), JSON.stringify(reg.providers.map((p) => p.models)));
@@ -53,7 +53,7 @@ const panel = await page.evaluate(async () => {
   };
 });
 check('صفحة الإعدادات فيها اختيار الافتراضي والموديل والاحتياطي', panel.hasDefault && panel.hasModel && panel.hasBackup, '');
-check('والاختيارات جاية من السجل', panel.defaultOptions.join(',') === 'gemini,groq,openai', panel.defaultOptions.join(','));
+check('والاختيارات جاية من السجل', panel.defaultOptions.join(',') === 'gemini,groq,nvidia,openai', panel.defaultOptions.join(','));
 check('وموديلات Gemini معروضة', panel.modelOptions.some((m) => m.startsWith('gemini-')), panel.modelOptions.join(','));
 check('والاحتياطي مش بيشمل الافتراضي', !panel.backupOptions.includes('gemini'), panel.backupOptions.join(','));
 check('وحالة كل مزوّد مكتوبة', /Gemini/.test(panel.status) && /Groq/.test(panel.status), panel.status.slice(0, 60));
