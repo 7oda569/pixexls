@@ -3,6 +3,7 @@ import { t } from '../../core/i18n.js';
 import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from '../ui-kit.js';
 import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
 import { textAiHtml, bindTextAi } from '../text-ai-block.js';
+import { isArabic, canvasMeasurer, justifyBlock, probeMissing, toArabicDigits, toWesternDigits, isolateLtrRuns } from '../../engines/arabic-type.js';
 
 export function textSheet(store, layerId = null) {
   const layer = store.doc.layers.find((l) => l.id === (layerId || store.doc.activeLayerId));
@@ -12,6 +13,17 @@ export function textSheet(store, layerId = null) {
   const fonts = [...ARABIC_FONTS, ...LATIN_FONTS.filter((f) => !ARABIC_FONTS.some((a) => a.family === f.family))];
   const html = `
     ${textAiHtml({ ar: (t('text') === 'نص') })}
+    <div class="group" id="ar-type">
+      <h3>${t('text') === 'نص' ? 'التايبوجرافي العربي' : 'Arabic typography'}</h3>
+      <p class="small-note" id="ar-note"></p>
+      <div class="row wrap" style="gap:6px">
+        <button class="btn" id="ar-justify">${t('text') === 'نص' ? 'ساوِ السطور بالكشيدة' : 'Justify with kashida'}</button>
+        <button class="btn" id="ar-check">${t('text') === 'نص' ? 'افحص تغطية الخط' : 'Check font coverage'}</button>
+        <button class="btn" id="ar-digits">${t('text') === 'نص' ? 'حوّل الأرقام لعربي-هندي' : 'Arabic-Indic digits'}</button>
+        <button class="btn" id="ar-isolate">${t('text') === 'نص' ? 'اعزل النص اللاتيني' : 'Isolate Latin runs'}</button>
+      </div>
+      <div id="ar-out" class="small-note" style="white-space:pre-wrap"></div>
+    </div>
     <div class="field"><span class="lbl">${t('text')}</span>
       <textarea id="txt-value" rows="3" maxlength="2000">${esc(layer.text)}</textarea>
     </div>
@@ -87,6 +99,62 @@ export function textSheet(store, layerId = null) {
     bindSeg(root, 'txt-align', (v) => store.updateLayer(layer.id, { align: v }, { label: 'text-align', coalesce: false }));
     bindSeg(root, 'txt-dir', (v) => store.updateLayer(layer.id, { direction: v }, { label: 'text-dir', coalesce: false }));
     bindTextAi(root, store, { layerId: layer.id, ar: (t('text') === 'نص') });
+
+    // ---- Arabic typography ----
+    const arNote = root.querySelector('#ar-note');
+    const arOut = root.querySelector('#ar-out');
+    // Always read the layer as it is now: the panel can outlive several edits.
+    const currentText = () => String(((store.doc.layers || []).find((l) => l.id === layer.id) || layer).text || '');
+    const arText = currentText();
+    const arabic = isArabic(arText);
+    if (arNote) {
+      arNote.textContent = arabic
+        ? (t('text') === 'نص'
+          ? 'الطبقة عربي: تباعد الحروف بيتقفل تلقائيًا لأنه بيقطّع الوصل. التساوي بيستخدم كشيدة (ـ) مش تمديد مسافات.'
+          : 'This layer is Arabic: letter spacing is forced to 0 because it cuts the joins. Justification uses kashida, not stretched gaps.')
+        : (t('text') === 'نص' ? 'الطبقة مش عربي — الأدوات دي بتشتغل برضه لو حبيت.' : 'This layer is not Arabic — the tools still work if you want them.');
+    }
+    const trackInput = root.querySelector('#txt-track');
+    if (arabic && trackInput) { trackInput.disabled = true; trackInput.value = 0; }
+    const stageText = (next, label) => {
+      const staged = store.stageSuggestion({
+        id: 'ar-type', kind: 'text', title: label,
+        why: t('text') === 'نص' ? 'بيغيّر نص الطبقة — خطوة واحدة وقابلة للـUndo.' : 'Changes the layer text — one step, undoable.',
+        confidence: 0.7,
+        changes: [{ layerId: layer.id, before: { text: layer.text }, after: { text: next } }]
+      });
+      if (!staged.ok) return false;
+      const out = store.applyStagedEdits();
+      return !!out.ok;
+    };
+    root.querySelector('#ar-justify')?.addEventListener('click', () => {
+      const measure = canvasMeasurer(layer.font || 'Cairo', Math.round(layer.size || 48));
+      const lines = justifyBlock(currentText(), Math.max(40, Math.round(layer.w || 400)), measure);
+      const next = lines.map((l) => l.text).join('\n');
+      const ok = stageText(next, t('text') === 'نص' ? 'تساوي بالكشيدة' : 'Kashida justification');
+      if (arOut) arOut.textContent = ok
+        ? `${lines.filter((l) => l.added > 0).length} ${t('text') === 'نص' ? 'سطر اتساوى بـ' : 'lines justified with'} ${lines.reduce((s2, l) => s2 + l.added, 0)} ${t('text') === 'نص' ? 'كشيدة' : 'kashidas'}`
+        : (t('text') === 'نص' ? 'مفيش مواضع كشيدة في النص ده.' : 'No kashida positions in this text.');
+    });
+    root.querySelector('#ar-check')?.addEventListener('click', () => {
+      const measure = canvasMeasurer(layer.font || 'Cairo', Math.round(layer.size || 48));
+      const missing = probeMissing(currentText(), measure.drawGlyph);
+      if (arOut) arOut.textContent = missing.length
+        ? `${t('text') === 'نص' ? 'الخط ناقصه' : 'Missing from the font'}: ${missing.join(' ')}`
+        : (t('text') === 'نص' ? 'الخط فيه كل الحروف اللي في النص.' : 'The font covers every character in the text.');
+    });
+    root.querySelector('#ar-digits')?.addEventListener('click', () => {
+      const now = currentText();
+      const next = toArabicDigits(now);
+      const ok = next !== now && stageText(next, t('text') === 'نص' ? 'أرقام عربي-هندي' : 'Arabic-Indic digits');
+      if (arOut) arOut.textContent = ok ? toWesternDigits(next) + ' → ' + next : (t('text') === 'نص' ? 'مفيش أرقام غربية في النص.' : 'No western digits in the text.');
+    });
+    root.querySelector('#ar-isolate')?.addEventListener('click', () => {
+      const now = currentText();
+      const next = isolateLtrRuns(now);
+      const ok = next !== now && stageText(next, t('text') === 'نص' ? 'عزل النص اللاتيني' : 'Isolate Latin runs');
+      if (arOut) arOut.textContent = ok ? (t('text') === 'نص' ? 'اتعزلت المقاطع اللاتينية بعلامات عزل bidi.' : 'Latin runs wrapped in bidi isolates.') : (t('text') === 'نص' ? 'مفيش مقاطع لاتينية.' : 'No Latin runs.');
+    });
   }
   return { title: t('text'), html, bind };
 }

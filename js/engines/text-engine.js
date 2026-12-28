@@ -17,9 +17,12 @@ export const LATIN_FONTS = [
   { family: 'monospace', ar: 'Mono', stack: 'ui-monospace, Menlo, monospace' }
 ];
 
-// Canvas letter spacing where the browser supports it (keeps Arabic shaping intact).
+// Canvas letter spacing where the browser supports it. Arabic is exempt on purpose: the browser
+// shapes the joins, and spacing them apart cuts the word in pieces. An Arabic layer renders at 0.
+const ARABIC_TEXT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 export function applyLetterSpacing(ctx, layer) {
-  const spacing = Number(layer.letterSpacing) || 0;
+  const arabic = ARABIC_TEXT_RE.test(String(layer && layer.text || ''));
+  const spacing = arabic ? 0 : Number(layer.letterSpacing) || 0;
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
   return spacing;
 }
