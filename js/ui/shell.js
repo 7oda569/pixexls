@@ -325,12 +325,14 @@ export class Shell {
         { sep: true },
         { label: L('سجل الإصدارات', 'Version history'), run: A.openVersions }
       ] },
-      { id: 'plugins', label: L('إضافات', 'Plugins'), soon: true, items: [
-        { label: L('سوق الإضافات', 'Plugin marketplace'), soon: true }
+      { id: 'plugins', label: L('إضافات', 'Plugins'), items: [
+        { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins') },
+        { label: L('نقل الإعدادات', 'Move settings'), run: () => this.ui.openSheet('settingsIO') }
       ] },
-      { id: 'ai', label: L('AI', 'AI'), soon: true, items: [
-        { label: L('مساعد الذكاء الاصطناعي', 'AI assistant'), soon: true },
-        { label: L('توليد تصميم', 'Generate design'), soon: true }
+      { id: 'ai', label: L('AI', 'AI'), items: [
+        { label: L('مساعد AI', 'AI assistant'), run: () => this.ui.openSheet('ai') },
+        { label: L('المساعد (محادثة)', 'Assistant chat'), run: () => this.ui.openSheet('chat') },
+        { label: L('باني البرومبت', 'Prompt builder'), run: () => this.ui.openSheet('prompt') }
       ] },
       { id: 'help', label: L('مساعدة', 'Help'), items: [
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
@@ -1215,6 +1217,12 @@ export class Shell {
         <div class="ai-bubble"><button class="chip primary" id="ai-open">افتح مساعد AI</button> <button class="chip" id="ai-chat-open">المساعد (محادثة)</button></div>`;
       aiBody.querySelector('#ai-open')?.addEventListener('click', () => this.ui.openSheet('ai'));
       aiBody.querySelector('#ai-chat-open')?.addEventListener('click', () => this.ui.openSheet('chat'));
+      const aiInput = document.getElementById('ai-input');
+      const aiSend = document.getElementById('ai-send');
+      const openAI = () => this.ui.openSheet('ai');
+      aiInput?.addEventListener('focus', openAI);
+      aiInput?.addEventListener('click', openAI);
+      aiSend?.addEventListener('click', openAI);
     }
   }
 

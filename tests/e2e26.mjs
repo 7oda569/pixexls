@@ -31,11 +31,12 @@ const shell = await page.evaluate(() => ({
   clientW: document.documentElement.clientWidth
 }));
 check('menu bar has every menu from the mockup', ['file', 'edit', 'image', 'layer', 'select', 'filter', 'view', 'plugins', 'ai', 'help'].every((m) => shell.menus.includes(m)), shell.menus.join(','));
-check('menus that are not built are disabled', shell.menusDisabled.includes('plugins') && shell.menusDisabled.includes('ai'), shell.menusDisabled.join(','));
+check('menus from the mockup all open something real', shell.menusDisabled.length === 0, shell.menusDisabled.join(','));
 check('left rail is vertical on desktop and holds the tools', shell.rail >= 10 && shell.railVertical, `${shell.rail} tools`);
 check('layers are docked in the right panel', shell.dockLayers >= 1, `${shell.dockLayers} rows`);
-check('quick tools grid has 8 entries, the unbuilt ones disabled and labelled', shell.quick.length === 8 && shell.quick.filter((q) => q.disabled).length === 2, JSON.stringify(shell.quick));
-check('the AI panel is present and disabled', shell.aiDisabled === true);
+// every quick tool is real now (3D Model and Edit Video included), so none is disabled or says «قريبًا»
+check('quick tools grid has 8 entries and all of them are real', shell.quick.length === 8 && shell.quick.filter((q) => q.disabled).length === 0, JSON.stringify(shell.quick));
+check('the AI card offers a working entry point', shell.aiDisabled !== true, String(shell.aiDisabled));
 check('status bar, export button and panel tabs exist', shell.statusBar && shell.exportBtn && shell.tabs.length === 3, shell.tabs.join(','));
 check('desktop has no horizontal scroll', shell.scrollW === shell.clientW, `${shell.scrollW}/${shell.clientW}`);
 await page.screenshot({ path: `${SHOTS}/310-desktop-shell.png` });

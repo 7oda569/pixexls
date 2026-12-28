@@ -23,7 +23,7 @@ const tools = await page.evaluate(() => {
 const video = tools.find((b) => /Edit Video/i.test(b.label));
 const cube = tools.find((b) => /3D Model/i.test(b.label));
 check('«Edit Video» بقى زرار شغال', !!video && !video.disabled && !video.soon, JSON.stringify(video));
-check('«3D Model» لسه معلّم «قريبًا» بصدق', !!cube && cube.disabled && cube.soon, JSON.stringify(cube));
+check('«3D Model» كمان بقى شغال (بقى بيفتح لوحة 3D)', !!cube && !cube.disabled && !cube.soon, JSON.stringify(cube));
 
 await page.evaluate(() => {
   const btns = [...document.querySelectorAll('#quick-tools .qt')];
