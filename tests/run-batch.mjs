@@ -10,7 +10,9 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const CONCURRENCY = Number(process.env.CONC || 3);
 // Suites that drive the mouse (drag selections, brush strokes, masks) lose events
 // when several browsers compete for CPU, so they always run on their own.
-const SERIAL = new Set(['e2e.mjs', 'e2e3.mjs', 'e2e4.mjs', 'e2e7.mjs', 'e2e18.mjs', 'e2e30.mjs', 'e2e31.mjs', 'e2e38.mjs']);
+// Timing-sensitive too: e2e73 measures how long a real MediaRecorder run takes, and
+// CPU contention from parallel browsers stretches it past the tolerance.
+const SERIAL = new Set(['e2e.mjs', 'e2e3.mjs', 'e2e4.mjs', 'e2e7.mjs', 'e2e18.mjs', 'e2e30.mjs', 'e2e31.mjs', 'e2e38.mjs', 'e2e73.mjs', 'e2e88.mjs', 'e2e91.mjs']);
 
 const serve = (port) => new Promise((resolve) => {
   const server = http.createServer((req, res) => {

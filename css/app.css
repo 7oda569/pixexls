@@ -690,7 +690,7 @@ body{background:var(--bg);color:var(--txt)}
 .tl-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tl-bar .small-note{font-size:10px;line-height:1.25;flex:1 1 140px;min-width:0}
 .tl-bar .chip.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);border:0;color:#fff}
-.tl-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tl-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;position:sticky;bottom:0;background:var(--panel);z-index:2}
 .tl-frame{
   flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;
   padding:8px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
