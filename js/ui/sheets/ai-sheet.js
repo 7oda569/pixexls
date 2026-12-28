@@ -34,10 +34,10 @@ export function aiSheet(store, handlers = {}) {
           <option value="openai" ${s.mode === 'openai' ? 'selected' : ''}>${L('endpoint متوافق مع OpenAI', 'OpenAI-compatible endpoint')}</option>
         </select>
       </div>
-      <div class="row" style="margin-top:6px"><input class="text" id="ai-endpoint" style="flex:1;direction:ltr" placeholder="https://api.example.com/v1" value="${s.endpoint || ''}"></div>
+      <div class="row" style="margin-top:6px"><input type="text" class="text" id="ai-endpoint" style="flex:1;direction:ltr;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="https://api.example.com/v1" value="${s.endpoint || ''}"></div>
       <div class="row" style="margin-top:6px;gap:6px">
-        <input class="text" id="ai-model" style="flex:1;direction:ltr" placeholder="${L('اسم الموديل', 'model name')}" value="${s.model || ''}">
-        <input class="text" id="ai-key" type="password" style="flex:1;direction:ltr" placeholder="${L('المفتاح (اختياري)', 'API key (optional)')}" value="${s.key || ''}">
+        <input type="text" class="text" id="ai-model" style="flex:1;direction:ltr;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="${L('اسم الموديل', 'model name')}" value="${s.model || ''}">
+        <input type="password" class="text" id="ai-key" style="flex:1;direction:ltr;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="${L('المفتاح (اختياري)', 'API key (optional)')}" value="${s.key || ''}">
       </div>
       <div class="row wrap" style="margin-top:6px">
         <button class="btn" id="ai-save">${L('حفظ على الجهاز', 'Save on this device')}</button>
