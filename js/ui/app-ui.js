@@ -25,6 +25,7 @@ import { shareSheet } from './sheets/share-sheet.js';
 import { pluginsSheet } from './sheets/plugins-sheet.js';
 import { promptSheet } from './sheets/prompt-sheet.js';
 import { scene3dSheet } from './sheets/scene3d-sheet.js';
+import { aiSheet } from './sheets/ai-sheet.js';
 
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
@@ -56,6 +57,7 @@ const MENU_ITEMS = [
   { kind: 'plugins', label: 'plugins' },
   { kind: 'prompt', label: 'promptBuilder' },
   { kind: 'scene3d', label: 'scene3d' },
+  { kind: 'ai', label: 'aiAssistant' },
   { kind: 'about', label: 'about' }
 ];
 
@@ -474,6 +476,7 @@ export class AppUI {
       case 'plugins': return pluginsSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) });
       case 'prompt': return promptSheet(this.store, { toast: (key) => this.toast(key) });
       case 'scene3d': return scene3dSheet(this.store, { refresh: handlers.refresh });
+      case 'ai': return aiSheet(this.store, {});
       case 'about': return aboutSheet();
       case 'shortcuts': return shortcutsSheet();
       case 'menu':

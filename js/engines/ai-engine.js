@@ -34,3 +34,108 @@ export async function enhancePrompt(text, kind = 'image') {
     return { ok: false, reason: 'failed', message: String(err && err.message || err), text: String(text || '') };
   }
 }
+
+// ---------- settings (this browser only — the site is public, so no key in the code) ----------
+const SETTINGS_KEY = 'pixexls.ai.v1';
+
+export const DEFAULTS = {
+  mode: 'free',            // 'free' = keyless Pollinations · 'openai' = any OpenAI-compatible endpoint
+  endpoint: '',
+  model: '',
+  key: '',
+  imageWidth: 1024,
+  imageHeight: 1024
+};
+
+export function readSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return { ...DEFAULTS, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+  } catch { return { ...DEFAULTS }; }
+}
+
+export function writeSettings(patch) {
+  const next = { ...readSettings(), ...(patch || {}) };
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  return next;
+}
+
+export function clearKey() {
+  return writeSettings({ key: '' });
+}
+
+export function hasKey() {
+  return !!readSettings().key;
+}
+
+// ---------- keyless image generation (Pollinations) ----------
+// Measured limit: one image every 45 seconds per network, then HTTP 402 FREE_LIMIT.
+export const FREE_COOLDOWN_MS = 45000;
+let lastFreeCall = 0;
+
+export function cooldownLeft() {
+  return Math.max(0, FREE_COOLDOWN_MS - (Date.now() - lastFreeCall));
+}
+
+export function freeImageUrl(prompt, { width = 1024, height = 1024, seed = 0 } = {}) {
+  const q = encodeURIComponent(String(prompt || '').slice(0, 900));
+  return `https://image.pollinations.ai/prompt/${q}?width=${Math.round(width)}&height=${Math.round(height)}&nologo=true&seed=${seed}`;
+}
+
+export async function generateImage(prompt, opts = {}) {
+  const text = String(prompt || '').trim();
+  if (!text) return { ok: false, reason: 'emptyPrompt' };
+  const settings = readSettings();
+  const width = opts.width || settings.imageWidth;
+  const height = opts.height || settings.imageHeight;
+  const wait = cooldownLeft();
+  if (wait > 0) return { ok: false, reason: 'rateLimited', retryAfterMs: wait };
+  lastFreeCall = Date.now();
+  const url = freeImageUrl(text, { width, height, seed: opts.seed || 0 });
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) {
+      let message = '';
+      try { const body = await res.json(); message = body?.error?.message || body?.error || ''; } catch { /* not json */ }
+      return { ok: false, reason: res.status === 402 ? 'rateLimited' : 'httpError', status: res.status, message, retryAfterMs: res.status === 402 ? FREE_COOLDOWN_MS : 0 };
+    }
+    const blob = await res.blob();
+    if (!/^image\//.test(blob.type || '')) return { ok: false, reason: 'notAnImage', status: res.status };
+    const dataUrl = await new Promise((resolve) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => resolve('');
+      fr.readAsDataURL(blob);
+    });
+    if (!dataUrl.startsWith('data:image/')) return { ok: false, reason: 'notAnImage' };
+    return { ok: true, dataUrl, bytes: blob.size, width, height, url };
+  } catch (err) {
+    return { ok: false, reason: 'network', message: String(err && err.message || err) };
+  }
+}
+
+// ---------- optional: any OpenAI-compatible endpoint (opencode, Gemini proxy, local) ----------
+export async function chatComplete(messages, opts = {}) {
+  const settings = readSettings();
+  if (settings.mode !== 'openai' || !settings.endpoint) return { ok: false, reason: 'notConfigured' };
+  const base = String(settings.endpoint).replace(/\/+$/, '');
+  const url = /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(settings.key ? { Authorization: `Bearer ${settings.key}` } : {})
+      },
+      body: JSON.stringify({ model: opts.model || settings.model || 'default', messages, temperature: 0.7 })
+    });
+    if (!res.ok) return { ok: false, reason: 'httpError', status: res.status };
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content;
+    if (typeof text !== 'string') return { ok: false, reason: 'badAnswer' };
+    return { ok: true, text };
+  } catch (err) {
+    return { ok: false, reason: 'network', message: String(err && err.message || err) };
+  }
+}

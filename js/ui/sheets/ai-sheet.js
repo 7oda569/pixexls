@@ -1,0 +1,117 @@
+// AI panel — image generation with no key (Pollinations) and an optional
+// OpenAI-compatible endpoint for text. Nothing is sent anywhere until you press a button.
+import { getLang } from '../../core/i18n.js';
+import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS } from '../../engines/ai-engine.js';
+
+const state = { size: 1024, lastImage: null, lastPrompt: '' };
+
+export function aiSheet(store, handlers = {}) {
+  const ar = getLang() === 'ar';
+  const L = (a, e) => (ar ? a : e);
+  const s = readSettings();
+  const keyState = hasKey() ? L('مفتاح محفوظ على الجهاز ده', 'A key is saved on this device') : L('مفيش مفتاح — التوليد المجاني شغال', 'No key — free generation works');
+  const html = `
+    <div class="group">
+      <h3>${L('توليد صورة بدون مفتاح', 'Generate an image, no key')}</h3>
+      <p class="small-note">${L('بيستخدم Pollinations مجانًا. الحد الحقيقي: صورة واحدة كل ٤٥ ثانية لكل شبكة — لو استعجلت، البرنامج هيقولك استنى كام ثانية بدل ما يفشل بصمت.', 'Uses Pollinations for free. Real limit: one image every 45 seconds per network — if you rush it, the editor tells you how long to wait instead of failing silently.')}</p>
+      <textarea id="ai-prompt" class="text" rows="3" style="width:100%;direction:ltr" placeholder="a cup of coffee on a wooden table, warm light">${state.lastPrompt}</textarea>
+      <div class="row wrap" style="gap:4px;margin-top:6px">
+        ${[512, 768, 1024].map((n) => `<button class="chip ${state.size === n ? 'on' : ''}" data-size="${n}">${n}×${n}</button>`).join('')}
+      </div>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn primary" id="ai-gen">${L('ولّد صورة', 'Generate')}</button>
+        <button class="btn" id="ai-add" hidden>${L('أضف للتصميم', 'Add to the design')}</button>
+      </div>
+      <p class="small-note" id="ai-note">${keyState}</p>
+      <div id="ai-preview" style="margin-top:8px"></div>
+    </div>
+    <div class="group">
+      <h3>${L('إعدادات المزوّد', 'Provider settings')}</h3>
+      <p class="small-note">${L('المفتاح بيتخزن على جهازك بس (localStorage). الموقع عمومي، فمفيش مفتاح جوه الكود — ولو مسحت بيانات المتصفح المفتاح بيروح.', 'The key is stored on your device only (localStorage). The site is public, so no key lives in the code — clearing browser data removes it.')}</p>
+      <div class="row wrap" style="gap:6px">
+        <select class="text" id="ai-mode" style="min-width:220px">
+          <option value="free" ${s.mode === 'free' ? 'selected' : ''}>${L('مجاني بدون مفتاح (Pollinations)', 'Free, no key (Pollinations)')}</option>
+          <option value="openai" ${s.mode === 'openai' ? 'selected' : ''}>${L('endpoint متوافق مع OpenAI', 'OpenAI-compatible endpoint')}</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:6px"><input class="text" id="ai-endpoint" style="flex:1;direction:ltr" placeholder="https://api.example.com/v1" value="${s.endpoint || ''}"></div>
+      <div class="row" style="margin-top:6px;gap:6px">
+        <input class="text" id="ai-model" style="flex:1;direction:ltr" placeholder="${L('اسم الموديل', 'model name')}" value="${s.model || ''}">
+        <input class="text" id="ai-key" type="password" style="flex:1;direction:ltr" placeholder="${L('المفتاح (اختياري)', 'API key (optional)')}" value="${s.key || ''}">
+      </div>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn" id="ai-save">${L('حفظ على الجهاز', 'Save on this device')}</button>
+        <button class="btn" id="ai-clear">${L('امسح المفتاح', 'Clear the key')}</button>
+      </div>
+    </div>`;
+
+  const bind = (root) => {
+    const note = root.querySelector('#ai-note');
+    const preview = root.querySelector('#ai-preview');
+    const addBtn = root.querySelector('#ai-add');
+    const genBtn = root.querySelector('#ai-gen');
+
+    root.querySelectorAll('[data-size]').forEach((btn) => btn.addEventListener('click', () => {
+      state.size = Number(btn.dataset.size);
+      root.querySelectorAll('[data-size]').forEach((b) => b.classList.toggle('on', b === btn));
+    }));
+
+    const countdown = () => {
+      const left = cooldownLeft();
+      if (left <= 0) return;
+      if (note) note.textContent = L(`استنى ${Math.ceil(left / 1000)} ثانية — الحد صورة كل ٤٥ ثانية.`, `Wait ${Math.ceil(left / 1000)}s — the limit is one image per 45s.`);
+      setTimeout(() => { if (note && /استنى|Wait/.test(note.textContent)) { if (cooldownLeft() > 0) countdown(); else note.textContent = L('جاهز تاني.', 'Ready again.'); } }, 1000);
+    };
+
+    genBtn?.addEventListener('click', async () => {
+      const prompt = root.querySelector('#ai-prompt').value.trim();
+      if (!prompt) { if (note) note.textContent = L('اكتب وصف الأول.', 'Write a prompt first.'); return; }
+      genBtn.disabled = true;
+      if (note) note.textContent = L('بيولّد… (ممكن ياخد ثواني)', 'Generating… (this can take a few seconds)');
+      const r = await generateImage(prompt, { width: state.size, height: state.size });
+      genBtn.disabled = false;
+      if (r.ok) {
+        state.lastImage = r.dataUrl;
+        state.lastPrompt = prompt;
+        if (preview) preview.innerHTML = `<img alt="AI" src="${r.dataUrl}" style="max-width:100%;border-radius:10px">`;
+        if (addBtn) addBtn.hidden = false;
+        if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`);
+        return;
+      }
+      if (r.reason === 'rateLimited') {
+        if (note) note.textContent = L(`الحد المجاني: صورة كل ٤٥ ثانية (${Math.ceil((r.retryAfterMs || FREE_COOLDOWN_MS) / 1000)} ثانية).`, `Free limit: one image per 45s (${Math.ceil((r.retryAfterMs || FREE_COOLDOWN_MS) / 1000)}s).`);
+        countdown();
+        return;
+      }
+      if (note) note.textContent = r.reason === 'network'
+        ? L('مفيش اتصال بالسيرفر — جرّب تاني.', 'Could not reach the server — try again.')
+        : L(`التوليد فشل: ${r.reason}`, `Generation failed: ${r.reason}`);
+    });
+
+    addBtn?.addEventListener('click', () => {
+      if (!state.lastImage || !store.doc) return;
+      const layer = store.addImageLayer(state.lastImage, state.size, state.size, L('صورة مولّدة', 'Generated image'));
+      if (note) note.textContent = L('اتضافت كطبقة في التصميم ✓', 'Added as a layer ✓');
+      if (layer) store.bus.emit('layer:selected', layer.id);
+    });
+
+    root.querySelector('#ai-save')?.addEventListener('click', () => {
+      writeSettings({
+        mode: root.querySelector('#ai-mode').value,
+        endpoint: root.querySelector('#ai-endpoint').value.trim(),
+        model: root.querySelector('#ai-model').value.trim(),
+        key: root.querySelector('#ai-key').value.trim()
+      });
+      if (note) note.textContent = L('اتحفظ على الجهاز ده ✓', 'Saved on this device ✓');
+    });
+
+    root.querySelector('#ai-clear')?.addEventListener('click', () => {
+      clearKey();
+      const k = root.querySelector('#ai-key');
+      if (k) k.value = '';
+      if (note) note.textContent = L('المفتاح اتمسح.', 'The key was cleared.');
+    });
+  };
+
+  return { title: L('مساعد AI', 'AI assistant'), html, bind };
+}
