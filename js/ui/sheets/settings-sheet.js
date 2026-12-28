@@ -2,6 +2,7 @@
 import { getLang } from '../../core/i18n.js';
 import { exportSettings, importSettings, settingsFileName } from '../../engines/settings-io.js';
 import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engines/command-log.js';
+import { supported as notifySupported, permission as notifyPermission, requestPermission, enabled as notifyEnabled, setEnabled as setNotifyEnabled } from '../../engines/notify-engine.js';
 
 export function settingsSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -27,6 +28,15 @@ export function settingsSheet(store, handlers = {}) {
         <input type="file" id="st-log-file" accept="application/json,.json" hidden>
       </div>
       <p class="small-note" id="st-log-note">${L(`${readLog().length} أمر في السجل`, `${readLog().length} commands in the log`)}</p>
+    </div>
+    <div class="group">
+      <h3>${L('إشعارات المتصفح', 'Browser notifications')}</h3>
+      <p class="small-note">${L('إشعار حقيقي لما شغل طويل يخلص والتطبيق في الخلفية (تصدير، صورة AI). الإشعار بيطلع من الصفحة نفسها — «Push» والتطبيق مقفول محتاج سيرفر، وده مكتوب في الحدود.', 'A real notification when a long job finishes while the tab is in the background (export, AI image). The page raises it itself — push while the app is closed needs a server, which is written down in the limits.')}</p>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn" id="st-notify-on">${L('فعّل الإشعارات', 'Turn notifications on')}</button>
+        <button class="btn" id="st-notify-off">${L('اقفلها', 'Turn them off')}</button>
+      </div>
+      <p class="small-note" id="st-notify-note"></p>
     </div>`;
 
   const bind = (root) => {
@@ -34,6 +44,25 @@ export function settingsSheet(store, handlers = {}) {
     const file = root.querySelector('#st-file');
     const logNote = root.querySelector('#st-log-note');
     const logFile = root.querySelector('#st-log-file');
+    const notifyNote = root.querySelector('#st-notify-note');
+    const paintNotify = (extra = '') => {
+      if (!notifyNote) return;
+      const p = notifyPermission();
+      const state = p === 'unsupported' ? L('المتصفح ده مش بيدعم الإشعارات', 'This browser has no notification support')
+        : p === 'granted' ? (notifyEnabled() ? L('مفعّلة', 'on') : L('مسموحة بس مقفولة', 'allowed but off'))
+        : p === 'denied' ? L('مرفوضة من إعدادات المتصفح — لازم تسمحها من هناك', 'Blocked in the browser settings — allow it there')
+        : L('لسه مسموحش', 'not asked yet');
+      notifyNote.textContent = extra ? `${extra} · ${state}` : state;
+    };
+    paintNotify();
+    root.querySelector('#st-notify-on')?.addEventListener('click', async () => {
+      const r = await requestPermission();
+      paintNotify(r.ok ? L('اتفعّلت', 'turned on') : L(`مش هينفع: ${r.reason}`, `could not: ${r.reason}`));
+    });
+    root.querySelector('#st-notify-off')?.addEventListener('click', () => {
+      setNotifyEnabled(false);
+      paintNotify(L('اتقفلت', 'turned off'));
+    });
     const logCount = () => {
       if (logNote) logNote.textContent = L(`${readLog().length} أمر في السجل`, `${readLog().length} commands in the log`);
     };

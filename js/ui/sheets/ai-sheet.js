@@ -2,6 +2,7 @@
 // OpenAI-compatible endpoint for text. Nothing is sent anywhere until you press a button.
 import { getLang } from '../../core/i18n.js';
 import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS } from '../../engines/ai-engine.js';
+import { notify } from '../../engines/notify-engine.js';
 
 const state = { size: 1024, lastImage: null, lastPrompt: '' };
 
@@ -76,6 +77,7 @@ export function aiSheet(store, handlers = {}) {
         if (preview) preview.innerHTML = `<img alt="AI" src="${r.dataUrl}" style="max-width:100%;border-radius:10px">`;
         if (addBtn) addBtn.hidden = false;
         if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`);
+        notify(L('الصورة جاهزة', 'Your image is ready'), prompt.slice(0, 80), { tag: 'ai-image' });
         return;
       }
       if (r.reason === 'rateLimited') {

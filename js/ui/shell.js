@@ -9,6 +9,7 @@ import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
 import { recordCommand, recentLabels } from '../engines/command-log.js';
+import { notify } from '../engines/notify-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { exportFramesGif } from '../engines/gif-engine.js';
 import { exportFramesMp4 } from '../engines/mp4-engine.js';
@@ -915,6 +916,7 @@ export class Shell {
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.webm`);
         this.ui.toast('videoExported');
+        notify(getLang() === 'ar' ? 'الفيديو جاهز' : 'Your video is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · WebM`, { tag: 'export-webm' });
         if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · WebM`;
       } else {
         this.ui.toast(r.reason === 'noVideoSupport' ? 'noVideoSupport' : (r.reason || 'needTwoFrames'));
@@ -931,6 +933,7 @@ export class Shell {
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.gif`);
         this.ui.toast('gifExported');
+        notify(getLang() === 'ar' ? 'الـGIF جاهز' : 'Your GIF is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.frames} إطار`, { tag: 'export-gif' });
         if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.frames} إطار · GIF`;
       } else {
         this.ui.toast(r.reason || 'noFrames');
@@ -1084,6 +1087,7 @@ export class Shell {
       });
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.mp4`);
+        notify(getLang() === 'ar' ? 'الـMP4 جاهز' : 'Your MP4 is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height}`, { tag: 'export-mp4' });
         this.ui.toast('mp4Exported');
         if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.fps}fps · MP4`;
       } else {
