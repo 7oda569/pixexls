@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.123.0';
+export const VERSION = '0.124.0';
 
 export const PHASE1_FEATURES = [
   { id: 'video-layer', name: 'كليب فيديو كطبقة متحركة في التصميم: تشغيل/إيقاف/تكرار/كتم/سرعة + تصدير الحركة فيديو/GIF', state: 'verified' },
@@ -9,7 +9,7 @@ export const PHASE1_FEATURES = [
   { id: 'pdf-sign', name: 'توقيع مرئي على الـPDF: ترسمه مرة، وتسحبه لمكانه على الصفحة وقت التصدير', state: 'verified' },
   { id: 'face-swap', name: 'تبديل وش: صورتين → صورة واحدة، شريط تقدّم، اقتراح بتراجع واحد', state: 'verified' },
   { id: 'doc-new', name: 'مستند جديد: مقاسات جاهزة + مخصص + خلفية (لون/تدرج)', state: 'verified' },
-  { id: 'layers', name: 'طبقات: إضافة/حذف/ترتيب بالسحب/إخفاء/قفل/مجموعات + نسخ طبقة ولصقها في صفحة أو مشروع تاني، أو في صفحة تانية من غير ما تسيب اللي إنت فيها + نسخ ستايل الطبقة (تأثيرات/بلند/شفافية/فلاتر)', state: 'verified' },
+  { id: 'layers', name: 'طبقات: إضافة/حذف/ترتيب بالسحب/قدّم للكل وابعت للآخر/إخفاء/قفل/مجموعات + نسخ طبقة ولصقها في صفحة أو مشروع تاني، أو في صفحة تانية من غير ما تسيب اللي إنت فيها + نسخ ستايل الطبقة (تأثيرات/بلند/شفافية/فلاتر)', state: 'verified' },
   { id: 'layer-props', name: 'شفافية + بلند مود + تحويل (موضع/مقاس/دوران/تحجيم)', state: 'verified' },
   { id: 'history', name: 'تراجع/إعادة + سجل خطوات في شيت الإصدارات', state: 'verified' },
   { id: 'brush', name: 'فرشاة: حجم/صلابة/شفافية/لون + ممحاة + قطارة + استنساخ', state: 'verified' },

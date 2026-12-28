@@ -141,11 +141,16 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" data-bool="union">اتحاد</button>
         <button class="chip" data-bool="subtract">طرح</button>
         <button class="chip" data-bool="intersect">تقاطع</button>
+        <button class="chip" id="layers-front">${t('bringToFront')}</button>
+        <button class="chip" id="layers-back">${t('sendToBack')}</button>
         <button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button>
         <button class="chip" id="sel-clear-layers">${t('clearSelection')}</button>
       </div>
       <p class="small-note">${t('alignHint')}</p>
-    </div>` : `<div class="group"><div class="row wrap"><button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button></div></div>`}
+    </div>` : `<div class="group"><div class="row wrap">
+      <button class="chip" id="layers-front">${t('bringToFront')}</button>
+      <button class="chip" id="layers-back">${t('sendToBack')}</button>
+      <button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button></div></div>`}
     ${!compact && active && active.ops?.some((o) => o.type === 'image') ? `<div class="group">
       <h3>${t('smartObject')}</h3>
       <div class="row wrap">
@@ -214,6 +219,17 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : ''}`;
 
   function bind(root, rerender) {
+    const edgeBtn = (sel, edge, toastKey) => {
+      const btn = root.querySelector(sel);
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        const res = store.moveLayersToEdge(null, edge);
+        store.bus.emit('toast', res.ok ? toastKey : (res.reason || 'noLayer'), res.ok);
+        rerender();
+      });
+    };
+    edgeBtn('#layers-front', 'front', 'movedToFront');
+    edgeBtn('#layers-back', 'back', 'movedToBack');
     const bulk = (id, flag, value, toastKey) => {
       const btn = root.querySelector(id);
       if (!btn) return;

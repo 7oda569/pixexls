@@ -633,6 +633,21 @@ export class Store {
     return true;
   }
 
+  // Send a layer (or the selected layers) all the way to the front or the back, keeping the
+  // relative order of the layers being moved.
+  moveLayersToEdge(ids = null, edge = 'front') {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const list = (ids && ids.length ? ids : (this.selectedLayerIds && this.selectedLayerIds.length ? this.selectedLayerIds : [this.doc.activeLayerId])).filter(Boolean);
+    const moving = this.doc.layers.filter((l) => list.includes(l.id));
+    if (!moving.length) return { ok: false, reason: 'noLayer' };
+    if (moving.length === this.doc.layers.length) return { ok: true, changed: 0 };
+    const rest = this.doc.layers.filter((l) => !list.includes(l.id));
+    this.doc.layers = edge === 'back' ? [...moving, ...rest] : [...rest, ...moving];
+    this.commit(`layer-${edge}`, { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, changed: moving.length, count: this.doc.layers.length };
+  }
+
   nudgeLayer(id, dir) {
     if (moveLayerById(this.doc, id, dir)) {
       this.commit('reorder-layer');
