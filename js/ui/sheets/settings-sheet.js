@@ -1,6 +1,7 @@
 // Settings file panel — carry your shortcuts, plugins and AI setup to another device.
 import { getLang } from '../../core/i18n.js';
 import { exportSettings, importSettings, settingsFileName } from '../../engines/settings-io.js';
+import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engines/command-log.js';
 
 export function settingsSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -15,11 +16,58 @@ export function settingsSheet(store, handlers = {}) {
         <input type="file" id="st-file" accept="application/json,.json" hidden>
       </div>
       <p class="small-note" id="st-note"></p>
+    </div>
+    <div class="group">
+      <h3>${L('سجل الأوامر', 'Command history')}</h3>
+      <p class="small-note">${L('آخر ٦٠ أمر شغّلتهم، بنفس الترتيب اللي بيفتح بيه لوحة الأوامر. الملف بينقل السجل لجهاز تاني ويدمجه مع اللي عنده بدل ما يمسحه.', 'The last 60 commands you ran, in the same order the command palette opens with. The file carries the log to another device and merges it with what is already there instead of replacing it.')}</p>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn" id="st-log-export">${L('نزّل سجل الأوامر', 'Download the command log')}</button>
+        <button class="btn" id="st-log-import">${L('استورد سجل أوامر', 'Import a command log')}</button>
+        <button class="btn" id="st-log-clear">${L('امسح السجل', 'Clear the log')}</button>
+        <input type="file" id="st-log-file" accept="application/json,.json" hidden>
+      </div>
+      <p class="small-note" id="st-log-note">${L(`${readLog().length} أمر في السجل`, `${readLog().length} commands in the log`)}</p>
     </div>`;
 
   const bind = (root) => {
     const note = root.querySelector('#st-note');
     const file = root.querySelector('#st-file');
+    const logNote = root.querySelector('#st-log-note');
+    const logFile = root.querySelector('#st-log-file');
+    const logCount = () => {
+      if (logNote) logNote.textContent = L(`${readLog().length} أمر في السجل`, `${readLog().length} commands in the log`);
+    };
+    root.querySelector('#st-log-export')?.addEventListener('click', () => {
+      const data = exportLog();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = logFileName();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (logNote) logNote.textContent = L(`اتنزّل: ${data.entries.length} أمر.`, `Downloaded: ${data.entries.length} commands.`);
+    });
+    root.querySelector('#st-log-import')?.addEventListener('click', () => logFile?.click());
+    root.querySelector('#st-log-clear')?.addEventListener('click', () => {
+      clearLog();
+      logCount();
+      if (logNote) logNote.textContent = L('السجل فضي.', 'The log is empty.');
+    });
+    logFile?.addEventListener('change', () => {
+      const f = logFile.files && logFile.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const r = importLog(String(reader.result || ''));
+        if (!r.ok) {
+          if (logNote) logNote.textContent = L(`الملف مرفوض: ${r.reason}`, `File refused: ${r.reason}`);
+          return;
+        }
+        if (logNote) logNote.textContent = L(`اتضاف ${r.added} أمر — السجل بقى ${r.total}.`, `Added ${r.added} commands — the log now has ${r.total}.`);
+      };
+      reader.readAsText(f);
+    });
     root.querySelector('#st-export')?.addEventListener('click', () => {
       const data = exportSettings();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });

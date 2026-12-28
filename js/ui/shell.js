@@ -8,6 +8,7 @@ import { esc } from './ui-kit.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
+import { recordCommand, recentLabels } from '../engines/command-log.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { exportFramesGif } from '../engines/gif-engine.js';
 import { exportFramesMp4 } from '../engines/mp4-engine.js';
@@ -1334,20 +1335,12 @@ export class Shell {
 
   // Recently run commands, so the palette opens on what you actually use.
   recentCommands() {
-    try {
-      const raw = window.localStorage.getItem('pixexls.recentCommands.v1');
-      const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list.filter((x) => typeof x === 'string').slice(0, 5) : [];
-    } catch (err) { return []; }
+    return recentLabels(5);
   }
 
-  rememberCommand(label) {
+  rememberCommand(label, group) {
     if (!label) return;
-    try {
-      const list = this.recentCommands().filter((x) => x !== label);
-      list.unshift(label);
-      window.localStorage.setItem('pixexls.recentCommands.v1', JSON.stringify(list.slice(0, 5)));
-    } catch (err) { /* private mode: recents are a bonus */ }
+    recordCommand(label, group);
   }
 
   openPalette() {
@@ -1381,7 +1374,7 @@ export class Shell {
       const cmd = all[idx];
       this.closePalette();
       if (!cmd) return;
-      this.rememberCommand(cmd.label);
+      this.rememberCommand(cmd.label, cmd.group);
       cmd.run();
     };
     const filter = () => {
