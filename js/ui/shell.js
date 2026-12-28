@@ -1027,8 +1027,9 @@ export class Shell {
     if (aiBody) {
       aiBody.innerHTML = `
         <div class="ai-bubble">توليد صور من وصف مكتوب — مجاني وبدون مفتاح (بحد صورة كل ٤٥ ثانية).</div>
-        <div class="ai-bubble"><button class="chip primary" id="ai-open">افتح مساعد AI</button></div>`;
+        <div class="ai-bubble"><button class="chip primary" id="ai-open">افتح مساعد AI</button> <button class="chip" id="ai-chat-open">المساعد (محادثة)</button></div>`;
       aiBody.querySelector('#ai-open')?.addEventListener('click', () => this.ui.openSheet('ai'));
+      aiBody.querySelector('#ai-chat-open')?.addEventListener('click', () => this.ui.openSheet('chat'));
     }
   }
 

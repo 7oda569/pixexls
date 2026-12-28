@@ -27,6 +27,7 @@ import { promptSheet } from './sheets/prompt-sheet.js';
 import { scene3dSheet } from './sheets/scene3d-sheet.js';
 import { aiSheet } from './sheets/ai-sheet.js';
 import { settingsSheet } from './sheets/settings-sheet.js';
+import { chatSheet } from './sheets/chat-sheet.js';
 
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
@@ -60,6 +61,7 @@ const MENU_ITEMS = [
   { kind: 'scene3d', label: 'scene3d' },
   { kind: 'ai', label: 'aiAssistant' },
   { kind: 'settingsIO', label: 'settingsIO' },
+  { kind: 'chat', label: 'assistantChat' },
   { kind: 'about', label: 'about' }
 ];
 
@@ -480,6 +482,7 @@ export class AppUI {
       case 'scene3d': return scene3dSheet(this.store, { refresh: handlers.refresh });
       case 'ai': return aiSheet(this.store, {});
       case 'settingsIO': return settingsSheet(this.store, { refresh: handlers.refresh });
+      case 'chat': return chatSheet(this.store, { openAI: () => this.openSheet('ai') });
       case 'about': return aboutSheet();
       case 'shortcuts': return shortcutsSheet();
       case 'menu':
