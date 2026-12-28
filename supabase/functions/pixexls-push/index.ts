@@ -65,6 +65,11 @@ Deno.serve(async (req) => {
     } catch (err) {
       failed += 1;
       const code = (err as { statusCode?: number })?.statusCode || 0;
+      // 404/410 means the browser threw that subscription away (reinstall, cleared data,
+      // permission revoked). Keep it and every later send to it fails, so retire it here.
+      if (code === 404 || code === 410) {
+        await rpc('pixexls_drop_endpoint', { p_key: TRIGGER_KEY, p_endpoint: row.endpoint }).catch(() => {});
+      }
       await rpc('pixexls_settle', { p_key: TRIGGER_KEY, p_id: row.id, p_error: `push ${code}` }).catch(() => {});
     }
   }
