@@ -1,0 +1,26 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const b = await puppeteer.launch({ executablePath:'/opt/google/chrome/chrome', headless:'new', args:['--no-sandbox'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(),'pxd150-')) });
+const p = await b.newPage();
+p.on('pageerror', e=>console.log('PAGEERR', String(e).slice(0,150)));
+await p.setViewport({ width: 1440, height: 900 });
+await p.goto('http://127.0.0.1:8123/index.html', { waitUntil:'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.store?.doc);
+await new Promise(r=>setTimeout(r,800));
+console.log(JSON.stringify(await p.evaluate(() => {
+  const s = window.__pixexls.store; const v = window.__pixexls.view;
+  s.doc.layers = []; s.addLayer('shape', { shape:'rect', x:296, y:400, w:200, h:200, fill:'#2b6fd9', radius:0 });
+  s.setTool('move'); s.doc.activeLayerId = s.doc.layers[0].id;
+  s.view.zoom = 1; s.view.fit = false; v.applyTransform();
+  const wrap = v.wrap.getBoundingClientRect();
+  const stage = v.stage.getBoundingClientRect();
+  return { tool: s.tool, zoom: s.view.zoom, wrap: [wrap.x, wrap.y, wrap.width, wrap.height], stage: [stage.x, stage.y, stage.width, stage.height], docAt396: v.toDoc(wrap.x + 396, wrap.y + 500) };
+})));
+const m = await p.evaluate(() => { const r = window.__pixexls.view.wrap.getBoundingClientRect(); return { x: r.x, y: r.y, zoom: window.__pixexls.store.view.zoom }; });
+await p.mouse.move(m.x + 396, m.y + 500);
+await p.mouse.down();
+await p.mouse.move(m.x + 396 - 30, m.y + 500, { steps: 5 });
+await new Promise(r=>setTimeout(r,150));
+console.log('during', JSON.stringify(await p.evaluate(() => ({ move: !!window.__pixexls.view.moveDraft, x: window.__pixexls.store.doc.layers[0].x, tool: window.__pixexls.store.tool, target: (document.elementFromPoint(window.__pixexls.view.wrap.getBoundingClientRect().x+396, window.__pixexls.view.wrap.getBoundingClientRect().y+500)||{}).className }))));
+await p.mouse.up();
+await b.close();

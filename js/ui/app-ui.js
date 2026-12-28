@@ -183,6 +183,7 @@ export class AppUI {
         <button class="chip" id="opt-transform">${t('transform')}</button>
         <button class="chip ${grid.on ? 'on' : ''}" id="opt-grid">${t('showGrid')}</button>
         <button class="chip ${grid.snap ? 'on' : ''}" id="opt-snap">${t('snapToGrid')}</button>
+        <button class="chip ${this.store.guides ? 'on' : ''}" id="opt-guides">الأدلة الذكية</button>
         <div style="min-width:120px">${slider({ id: 'opt-grid-size', label: t('gridSize'), value: grid.size, min: 8, max: 400 })}</div>
       </div>`;
     } else if (tool === 'pen') {
@@ -285,6 +286,11 @@ export class AppUI {
         this.renderOptions();
       });
       bindSlider(bar, 'opt-grid-size', (v) => { this.store.setGrid({ size: v }); });
+      const guidesBtn = bar.querySelector('#opt-guides');
+      if (guidesBtn) guidesBtn.addEventListener('click', () => {
+        this.store.guides = !this.store.guides;
+        guidesBtn.classList.toggle('on', this.store.guides);
+      });
     }
     this.renderSuggestions();
   }

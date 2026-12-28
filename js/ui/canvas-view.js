@@ -1,6 +1,7 @@
 // CanvasView — the interactive surface: pointer input, view transform and the render loop.
 // It owns no document data; every change goes back through the Store.
 import { renderDocument, layerBounds } from '../engines/render-engine.js';
+import { computeSnap, drawGuides } from '../engines/guides-engine.js';
 import { drawSegment, replayOps, drawDab, snapshotCanvas } from '../engines/paint-engine.js';
 import { ensureCanvas, cloneCanvas } from '../engines/canvas-factory.js';
 import { renderMask, hasMask } from '../engines/mask-engine.js';
@@ -443,8 +444,15 @@ export class CanvasView {
       } else {
         const layer = store.doc.layers.find((l) => l.id === this.moveDraft.id);
         if (!layer) return;
-        layer.x = store.snapValue(this.moveDraft.x + dx);
-        layer.y = store.snapValue(this.moveDraft.y + dy);
+        const want = { x: store.snapValue(this.moveDraft.x + dx), y: store.snapValue(this.moveDraft.y + dy), w: layer.w, h: layer.h };
+        // Grid snapping wins when it is on; otherwise the smart guides line the layer up with
+        // everything else on the canvas and draw the line they snapped to.
+        const snap = store.guides && !(store.grid && store.grid.snap)
+          ? computeSnap(store.doc, want, { excludeIds: [layer.id], threshold: 6 })
+          : null;
+        layer.x = snap ? snap.x : want.x;
+        layer.y = snap ? snap.y : want.y;
+        this.guides = snap ? snap.guides : [];
       }
       this.bus.emit('doc:changed', store.doc);
       this.requestRender();
@@ -558,7 +566,9 @@ export class CanvasView {
 
     if (this.moveDraft) {
       this.moveDraft = null;
+      this.guides = [];
       store.commit('move-layer');
+      this.requestRender();
       return;
     }
 
@@ -575,6 +585,7 @@ export class CanvasView {
     }
     this.shapeDraft = null;
     this.moveDraft = null;
+    this.guides = [];
     this.panDraft = null;
     if (this.store.selection.active && !this.store.selection.path) this.store.selection.clear();
   }
@@ -631,6 +642,7 @@ export class CanvasView {
       ctx.stroke();
       ctx.restore();
     }
+    if (this.guides && this.guides.length) drawGuides(ctx, this.guides, doc, zoom);
     if (this.store.selection.active || this.store.selection.points.length) {
       this.antsPhase = (this.antsPhase + 1) % 20;
       this.store.selection.drawOverlay(ctx, zoom);

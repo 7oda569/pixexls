@@ -52,6 +52,9 @@ export class Store {
     this.clonePickSource = false;
     this.resizeScaleContent = true;
     this.grid = { on: false, size: 60, snap: false };
+    // Smart guides: align a dragged layer to other layers and the canvas. On by default, off when
+    // the user turns on grid snapping (one snapping rule at a time).
+    this.guides = true;
     this.layersFilter = { query: '', kind: 'all' };
     this.multiSelectMode = false;
     this.selectedLayerIds = [];
