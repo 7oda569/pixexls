@@ -2,6 +2,7 @@
 import { getLang } from '../../core/i18n.js';
 import { exportSettings, importSettings, settingsFileName } from '../../engines/settings-io.js';
 import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engines/command-log.js';
+import { PROVIDERS, readPrefs, writePrefs, modelFor, testConnection, readLog as readAiLog, clearLog as clearAiLog, providerById } from '../../engines/text-provider.js';
 import { pushState, pushStatus, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync, ensureFreshSubscription, writePushError } from '../../engines/push-engine.js';
 import { supported as notifySupported, permission as notifyPermission, requestPermission, enabled as notifyEnabled, setEnabled as setNotifyEnabled } from '../../engines/notify-engine.js';
 
@@ -70,6 +71,26 @@ export function settingsSheet(store, handlers = {}) {
         <button class="btn" id="st-notify-off">${L('اقفلها', 'Turn them off')}</button>
       </div>
       <p class="small-note" id="st-notify-note"></p>
+    </div>
+    <div class="group">
+      <h3>${L('مزوّد النصوص (AI)', 'Text provider (AI)')}</h3>
+      <p class="small-note">${L('المفتاح مش هنا ومابيتعرضش في الواجهة: كل طلب بيروح لدالة سيرفر على Supabase وهي اللي بتحمل السر. لو مفيش مفتاح، الاختبار بيقول «مستني المفتاح» مش نجاح.', 'The key is not here and is never shown in the UI: every call goes to a Supabase Edge Function that holds the secret. With no key, the test says “waiting for the key”, not success.')}</p>
+      <div class="row wrap" style="gap:6px;margin-top:6px">
+        <label class="small-note">${L('الافتراضي', 'Default')}</label>
+        <select id="st-ai-default" class="input"></select>
+        <label class="small-note">${L('الموديل', 'Model')}</label>
+        <select id="st-ai-model" class="input"></select>
+        <label class="small-note">${L('الاحتياطي', 'Backup')}</label>
+        <select id="st-ai-backup" class="input"></select>
+      </div>
+      <div id="st-ai-status" class="small-note" style="margin-top:6px"></div>
+      <div class="row wrap" style="gap:6px;margin-top:6px">
+        <button class="btn" id="st-ai-test">${L('اختبر الاتصال', 'Test connection')}</button>
+        <button class="btn" id="st-ai-clear">${L('فضّي اللوج', 'Clear log')}</button>
+      </div>
+      <p class="small-note" id="st-ai-note"></p>
+      <div id="st-ai-caps" class="small-note"></div>
+      <div id="st-ai-log" class="small-note" style="direction:ltr;text-align:left"></div>
     </div>`;
 
   const bind = (root) => {
@@ -108,6 +129,68 @@ export function settingsSheet(store, handlers = {}) {
       const r = await enqueueNotification({ title: L('اختبار من Pixexls', 'Test from Pixexls'), body: L('لو وصلتك دي والتطبيق مقفول، يبقى Push شغال.', 'If this reached you with the app closed, push works.'), tag: 'pixexls-test' });
       paintPush(r.ok ? L('الإشعار في طابور السيرفر — بيوصل خلال دقيقة', 'queued on the server — arrives within a minute') : L(`الطابور رفض: ${pushReasonText(r.reason, true)}`, `the queue refused: ${pushReasonText(r.reason, false)}`));
     });
+    // ---- text providers ----
+    const aiDefault = root.querySelector('#st-ai-default');
+    const aiModel = root.querySelector('#st-ai-model');
+    const aiBackup = root.querySelector('#st-ai-backup');
+    const aiNote = root.querySelector('#st-ai-note');
+    const aiStatus = root.querySelector('#st-ai-status');
+    const aiCaps = root.querySelector('#st-ai-caps');
+    const aiLog = root.querySelector('#st-ai-log');
+    const CAP_WORDS = {
+      write: L('كتابة', 'write'), rewrite: L('إعادة صياغة', 'rewrite'), proofread: L('تدقيق', 'proofread'),
+      summarize: L('تلخيص', 'summarise'), titles: L('عناوين', 'titles'), describe: L('وصف التصميم', 'describe'),
+      adCopy: L('نص إعلاني', 'ad copy'), analyse: L('تحليل نص', 'analyse text'), typography: L('تايبوجرافي', 'typography'),
+      arabic: L('عربي', 'Arabic')
+    };
+    const paintAi = () => {
+      const prefs = readPrefs();
+      const opts = (sel, value, list, label) => {
+        sel.innerHTML = list.map((x) => `<option value="${x.id}" ${x.id === value ? 'selected' : ''}>${label(x)}</option>`).join('');
+      };
+      const roleWord = (r) => (r === 'default' ? ` (${L('أساسي', 'default')})` : r === 'backup' ? ` (${L('احتياطي', 'backup')})` : '');
+      if (aiDefault) opts(aiDefault, prefs.defaultProvider, PROVIDERS, (x) => `${x.name}${roleWord(x.role)}`);
+      if (aiBackup) opts(aiBackup, prefs.backupProvider, PROVIDERS.filter((p) => p.id !== prefs.defaultProvider), (p) => p.name);
+      const p = providerById(prefs.defaultProvider);
+      if (aiModel && p) aiModel.innerHTML = p.models.map((m) => `<option value="${m}" ${m === modelFor(p.id, prefs) ? 'selected' : ''}>${m}</option>`).join('');
+      if (aiStatus) {
+        aiStatus.innerHTML = PROVIDERS.map((x) => {
+          const role = x.id === prefs.defaultProvider ? L('أساسي', 'default') : x.id === prefs.backupProvider ? L('احتياطي', 'backup') : L('متاح', 'available');
+          return `<span class="chip" data-provider="${x.id}">${x.name} · ${role} · ${modelFor(x.id, prefs)}</span>`;
+        }).join(' ');
+      }
+      if (aiCaps && p) aiCaps.textContent = `${L('قدرات', 'Capabilities')}: ${p.capabilities.map((c) => CAP_WORDS[c] || c).join(' · ')}`;
+      if (aiLog) {
+        const log = readAiLog().slice(-8).reverse();
+        aiLog.textContent = log.length ? log.map((e) => `${new Date(e.at).toLocaleTimeString()} · ${e.provider || ''} · ${e.kind || ''}${e.task ? '/' + e.task : ''} · ${e.ok ? 'ok' : (e.state || e.error || 'fail')} · ${e.ms || 0}ms`).join('\n') : L('اللوج فاضي.', 'The log is empty.');
+      }
+    };
+    paintAi();
+    aiDefault?.addEventListener('change', () => {
+      const prefs = readPrefs();
+      const next = aiDefault.value;
+      writePrefs({ defaultProvider: next, backupProvider: prefs.backupProvider === next ? (next === 'groq' ? 'gemini' : 'groq') : prefs.backupProvider });
+      paintAi();
+    });
+    aiModel?.addEventListener('change', () => {
+      const prefs = readPrefs();
+      writePrefs({ models: { ...(prefs.models || {}), [prefs.defaultProvider]: aiModel.value } });
+      paintAi();
+    });
+    aiBackup?.addEventListener('change', () => { writePrefs({ backupProvider: aiBackup.value }); paintAi(); });
+    root.querySelector('#st-ai-test')?.addEventListener('click', async () => {
+      const prefs = readPrefs();
+      if (aiNote) aiNote.textContent = L('بيختبر…', 'testing…');
+      const out = await testConnection(prefs.defaultProvider);
+      const label = out.state === 'waitingKey' ? L('مستني المفتاح — الدالة شغالة ومفيش مفتاح محفوظ لسه', 'Waiting for the key — the function runs but no key is stored yet')
+        : out.state === 'ready' ? L(`شغال ✓ (${out.model || ''} · ${out.ms}ms)`, `working ✓ (${out.model || ''} · ${out.ms}ms)`)
+        : out.state === 'notConfigured' ? L('السيرفر مش متظبط', 'the server is not configured')
+        : L(`فشل: ${out.reason || out.state}`, `failed: ${out.reason || out.state}`);
+      if (aiNote) aiNote.textContent = label;
+      paintAi();
+    });
+    root.querySelector('#st-ai-clear')?.addEventListener('click', () => { clearAiLog(); paintAi(); });
+
     const notifyNote = root.querySelector('#st-notify-note');
     const paintNotify = (extra = '') => {
       if (!notifyNote) return;
