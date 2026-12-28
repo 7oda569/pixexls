@@ -13,3 +13,13 @@ This folder is the source of what runs on the Supabase project the app uses
 **Secrets live only in Supabase Secrets:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
 `VAPID_SUBJECT`, `PUSH_TRIGGER_KEY`. The private VAPID key is never in this repo and never in
 the browser. The trigger key in the SQL files is a placeholder — the live value is the secret.
+
+## AI proxy (`pixexls-ai`)
+
+- `functions/pixexls-ai/index.ts` — proxies chat completions so the model key never reaches a
+  browser. Secrets it reads: `AI_API_KEY` (required), `AI_BASE_URL` (default
+  `https://api.openai.com/v1`), `AI_MODEL`, `AI_LIMIT_PER_HOUR` (default 30).
+- `migrations/0004_pixexls_ai.sql` — `pixexls_ai_quota` and `pixexls_ai_take`, which checks the
+  device token against the registered push devices and counts the call. Not executable by `anon`
+  (verified: `anon_can=false`, `service_can=true`).
+- `GET` returns `{configured, provider, model, limitPerHour}` and never the key.

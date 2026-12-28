@@ -1,4 +1,10 @@
-// AI seam — the one place a model gets connected later.
+// AI seam — the one place a model gets connected.
+// Three modes, all honest about what they are:
+//   free   — keyless Pollinations for images, no text model at all
+//   openai — any OpenAI-compatible endpoint the user configures (key stays in this browser)
+//   proxy  — the same endpoint through our own Edge Function, so the key lives in Supabase
+//            Secrets and never reaches a browser (see supabase/functions/pixexls-ai)
+import { readConfig as pushConfig, deviceToken } from './push-engine.js';
 // Right now nothing is connected: the editor never sends anything anywhere, and the
 // prompt builder works from its own rules. When a key arrives, an adapter registers
 // here and the panels gain a real "enhance with the model" step; nothing else changes.
@@ -39,7 +45,7 @@ export async function enhancePrompt(text, kind = 'image') {
 const SETTINGS_KEY = 'pixexls.ai.v1';
 
 export const DEFAULTS = {
-  mode: 'free',            // 'free' = keyless Pollinations · 'openai' = any OpenAI-compatible endpoint
+  mode: 'free',            // 'free' = keyless Pollinations · 'openai' = own endpoint · 'proxy' = our Edge Function
   endpoint: '',
   model: '',
   key: '',
@@ -115,9 +121,58 @@ export async function generateImage(prompt, opts = {}) {
   }
 }
 
+// ---------- proxy mode: the model key lives on the server, not in this browser ----------
+export function proxyUrl() {
+  const c = pushConfig();
+  const base = String(c.url || '').replace(/\/+$/, '');
+  return { url: base ? `${base}/functions/v1/pixexls-ai` : '', anonKey: String(c.anonKey || '') };
+}
+
+// Ask the function what it can do. It answers with whether a key is configured and which
+// model — never the key itself, so this is safe to show in the panel.
+export async function serverStatus() {
+  const { url, anonKey } = proxyUrl();
+  if (!url || !anonKey) return { ok: false, reason: 'notConfigured' };
+  try {
+    const res = await fetch(url, { headers: { apikey: anonKey, authorization: `Bearer ${anonKey}` } });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) return { ok: false, reason: 'httpError', status: res.status };
+    return {
+      ok: true,
+      configured: !!data.configured,
+      provider: String(data.provider || ''),
+      model: String(data.model || ''),
+      limitPerHour: Number(data.limitPerHour || 0)
+    };
+  } catch (err) {
+    return { ok: false, reason: 'network', message: String(err && err.message || err) };
+  }
+}
+
+async function proxyChat(messages, opts) {
+  const { url, anonKey } = proxyUrl();
+  if (!url || !anonKey) return { ok: false, reason: 'notConfigured' };
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: anonKey, authorization: `Bearer ${anonKey}` },
+      body: JSON.stringify({ device_token: deviceToken(), messages, model: opts.model || readSettings().model || '' })
+    });
+    const data = await res.json().catch(() => null);
+    if (res.status === 503) return { ok: false, reason: 'serverNotConfigured' };
+    if (res.status === 429) return { ok: false, reason: 'quota' };
+    if (!res.ok || !data || data.ok !== true) return { ok: false, reason: 'httpError', status: res.status, message: String(data?.message || data?.error || '') };
+    if (typeof data.text !== 'string') return { ok: false, reason: 'badAnswer' };
+    return { ok: true, text: data.text, model: data.model || '' };
+  } catch (err) {
+    return { ok: false, reason: 'network', message: String(err && err.message || err) };
+  }
+}
+
 // ---------- optional: any OpenAI-compatible endpoint (opencode, Gemini proxy, local) ----------
 export async function chatComplete(messages, opts = {}) {
   const settings = readSettings();
+  if (settings.mode === 'proxy') return proxyChat(messages, opts);
   if (settings.mode !== 'openai' || !settings.endpoint) return { ok: false, reason: 'notConfigured' };
   const base = String(settings.endpoint).replace(/\/+$/, '');
   const url = /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;

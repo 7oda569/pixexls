@@ -1,7 +1,7 @@
 // AI panel — image generation with no key (Pollinations) and an optional
 // OpenAI-compatible endpoint for text. Nothing is sent anywhere until you press a button.
 import { getLang } from '../../core/i18n.js';
-import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS } from '../../engines/ai-engine.js';
+import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS, serverStatus } from '../../engines/ai-engine.js';
 import { notify } from '../../engines/notify-engine.js';
 
 const state = { size: 1024, lastImage: null, lastPrompt: '' };
@@ -33,8 +33,11 @@ export function aiSheet(store, handlers = {}) {
         <select class="text" id="ai-mode" style="min-width:220px">
           <option value="free" ${s.mode === 'free' ? 'selected' : ''}>${L('مجاني بدون مفتاح (Pollinations)', 'Free, no key (Pollinations)')}</option>
           <option value="openai" ${s.mode === 'openai' ? 'selected' : ''}>${L('endpoint متوافق مع OpenAI', 'OpenAI-compatible endpoint')}</option>
+          <option value="proxy" ${s.mode === 'proxy' ? 'selected' : ''}>${L('سيرفر Pixexls (المفتاح على السوبابيز)', 'Pixexls server (key on Supabase)')}</option>
         </select>
+        <button class="btn" id="ai-server-check">${L('اسأل السيرفر', 'Ask the server')}</button>
       </div>
+      <p class="small-note" id="ai-server-note">${L('في وضع السيرفر المفتاح بيقعد في Supabase Secrets ومابيوصلش للمتصفح خالص. اسأل السيرفر يقولك المفتاح متظبط ولا لأ.', 'In server mode the key lives in Supabase Secrets and never reaches the browser. Ask the server whether a key is set.')}</p>
       <div class="row" style="margin-top:6px"><input type="text" class="text" id="ai-endpoint" style="flex:1;direction:ltr;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="https://api.example.com/v1" value="${s.endpoint || ''}"></div>
       <div class="row" style="margin-top:6px;gap:6px">
         <input type="text" class="text" id="ai-model" style="flex:1;direction:ltr;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="${L('اسم الموديل', 'model name')}" value="${s.model || ''}">
@@ -95,6 +98,22 @@ export function aiSheet(store, handlers = {}) {
       const layer = store.addImageLayer(state.lastImage, state.size, state.size, L('صورة مولّدة', 'Generated image'));
       if (note) note.textContent = L('اتضافت كطبقة في التصميم ✓', 'Added as a layer ✓');
       if (layer) store.bus.emit('layer:selected', layer.id);
+    });
+
+    const serverNote = root.querySelector('#ai-server-note');
+    root.querySelector('#ai-server-check')?.addEventListener('click', async () => {
+      if (serverNote) serverNote.textContent = L('بنسأل السيرفر…', 'asking the server…');
+      const st = await serverStatus();
+      if (!serverNote) return;
+      if (!st.ok) {
+        serverNote.textContent = st.reason === 'network'
+          ? L('مش قادر أوصل للسيرفر — اتأكد من النت.', 'Could not reach the server — check the connection.')
+          : L(`السيرفر مش متاح (${st.reason}).`, `The server is not available (${st.reason}).`);
+        return;
+      }
+      serverNote.textContent = st.configured
+        ? L(`المفتاح متظبط على السيرفر ✓ · الموديل: ${st.model || 'افتراضي'} · المزوّد: ${st.provider || '—'} · الحد ${st.limitPerHour || 0} طلب/ساعة`, `The server has a key ✓ · model: ${st.model || 'default'} · provider: ${st.provider || '—'} · limit ${st.limitPerHour || 0}/hour`)
+        : L('السيرفر شغال بس مفيش مفتاح متظبط فيه — لازم يتضاف في Supabase Secrets باسم AI_API_KEY.', 'The server is up but has no key set — add AI_API_KEY in Supabase Secrets.');
     });
 
     root.querySelector('#ai-save')?.addEventListener('click', () => {
