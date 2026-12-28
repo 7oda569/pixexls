@@ -106,6 +106,9 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="layer-flatten">${t('flatten')}</button>
         <button class="chip" id="layer-group-new">${t('newGroup')}</button>
         <button class="chip" id="layer-paste" title="${t('pasteLayersHint')}">${t('pasteLayers')}${(store.readLayerClipboard() || { layers: [] }).layers.length ? ` (${store.readLayerClipboard().layers.length})` : ''}</button>
+        ${store.pageCount() > 1 ? `<select id="layer-paste-page" title="${t('pastePageHint')}" style="max-width:150px">
+          ${(store.doc.pages || []).map((p, i) => `<option value="${i}" ${i === (store.doc.activePage || 0) ? 'selected' : ''}>${t('pasteInto')} ${esc(p.name || `صفحة ${i + 1}`)}</option>`).join('')}
+        </select>` : ''}
         <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi">${t('multiSelect')}</button>
       </div>
     </div>`}
@@ -202,10 +205,13 @@ export function layersSheet(store, { compact = false } = {}) {
 
   function bind(root, rerender) {
     const pasteBtn = root.querySelector('#layer-paste');
+    const pastePage = root.querySelector('#layer-paste-page');
     if (pasteBtn) {
       pasteBtn.addEventListener('click', () => {
-        const res = store.pasteLayers();
-        store.bus.emit('toast', res.ok ? 'layersPasted' : (res.reason || 'emptyClipboard'), res.ok);
+        const target = pastePage ? Number(pastePage.value) : null;
+        const onOtherPage = target != null && Number.isInteger(target) && target !== (store.doc.activePage || 0);
+        const res = onOtherPage ? store.pasteLayersIntoPage(target) : store.pasteLayers();
+        store.bus.emit('toast', res.ok ? (onOtherPage ? 'layersPastedOnPage' : 'layersPasted') : (res.reason || 'emptyClipboard'), res.ok);
         rerender();
       });
     }

@@ -1642,6 +1642,26 @@ export class Store {
     return { ok: true, count: created.length, ids: created.map((l) => l.id) };
   }
 
+  // Paste the layer clipboard straight into another page without leaving the current one.
+  pasteLayersIntoPage(index) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const payload = this.readLayerClipboard();
+    if (!payload) return { ok: false, reason: 'emptyClipboard' };
+    const pages = this.ensurePages();
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= pages.length) return { ok: false, reason: 'noPage' };
+    this.snapshotActivePage();
+    const target = pages[i];
+    target.layers = target.layers || [];
+    target.groups = target.groups || [];
+    const before = target.layers.length;
+    const created = importLayers(target, payload);
+    if (!created.length) return { ok: false, reason: 'emptyClipboard' };
+    this.commit('paste-layers-page', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, count: created.length, page: i, before, after: target.layers.length, samePage: i === (this.doc.activePage || 0) };
+  }
+
   // ---------- selection ↔ path (req. vector workflows) ----------
   // Turn the current selection into a real, editable vector path layer.
   selectionToPath() {
