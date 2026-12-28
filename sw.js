@@ -3,7 +3,7 @@
 // fallback: a new release is picked up on the next load instead of waiting for a
 // cache version bump. Images and icons stay cache-first (they rarely change).
 // Keep VERSION in step with the app version in js/core/status.js (e2e98 checks it).
-const VERSION = 'pixexls-0.55.2';
+const VERSION = 'pixexls-0.55.3';
 const SHELL = [
   './',
   './index.html',
@@ -34,8 +34,11 @@ self.addEventListener('fetch', (event) => {
   const isHtml = req.mode === 'navigate' || /\.html?$/.test(url.pathname);
   const isCode = isHtml || /\.(js|mjs|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
   if (isCode) {
+    // `no-cache` = revalidate with the server instead of trusting the HTTP cache. GitHub Pages
+    // sends `cache-control: max-age=600`, so without this a returning visitor can run the previous
+    // release for ten minutes after a deploy (e2e118).
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
