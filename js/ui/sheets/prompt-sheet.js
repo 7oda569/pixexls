@@ -3,6 +3,7 @@ import { getLang } from '../../core/i18n.js';
 import { buildPrompt, promptBlock, STYLES, RATIOS, SHOTS, DESIGN_TYPES } from '../../engines/prompt-engine.js';
 import { status as aiStatus, enhancePrompt } from '../../engines/ai-engine.js';
 import { presetAiPrompt } from './ai-sheet.js';
+import { addPrompt, listPrompts, clearPrompts, promptFileName } from '../../engines/prompt-history.js';
 
 let lastIdea = '';
 let lastOpts = { design: 'post', style: 'photo', ratio: '4:5', shot: 'wide', background: 'clean', variant: 0 };
@@ -56,6 +57,13 @@ export function promptSheet(store, handlers = {}) {
       <p class="small-note" id="pb-note">${ai.note}</p>
     </div>
     <div class="group">
+      <h3>${L('آخر البرومبتات', 'Recent prompts')}</h3>
+      <div id="pb-history"></div>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn" id="pb-history-clear">${L('امسح السجل', 'Clear the list')}</button>
+      </div>
+    </div>
+    <div class="group">
       <h3>${L('البرومبت', 'The prompt')}</h3>
       <textarea id="pb-out" class="text" rows="6" style="width:100%;direction:ltr;font-family:monospace;font-size:12px" readonly></textarea>
       <div class="small-note" id="pb-parts" style="white-space:pre-wrap"></div>
@@ -83,6 +91,52 @@ export function promptSheet(store, handlers = {}) {
       return r;
     };
 
+    const historyEl = root.querySelector('#pb-history');
+    const designLabel = (id) => {
+      const d = DESIGN_TYPES.find((x) => x.id === id);
+      return d ? (ar ? d.ar : d.en) : '';
+    };
+    const renderHistory = () => {
+      if (!historyEl) return;
+      const items = listPrompts().slice(0, 5);
+      if (!items.length) {
+        historyEl.innerHTML = `<p class="small-note">${L('لسه مفيش برومبتات محفوظة على الجهاز ده.', 'No prompts saved on this device yet.')}</p>`;
+        return;
+      }
+      historyEl.innerHTML = items.map((it, i) => `
+        <div class="row wrap" style="gap:6px;align-items:center;margin:4px 0">
+          <span class="small-note" style="flex:1;min-width:120px">${(it.idea || it.prompt).slice(0, 48)}${designLabel(it.design) ? ` · ${designLabel(it.design)}` : ''}</span>
+          <button class="btn" data-history-restore="${i}">${L('رجّعه', 'Restore')}</button>
+          <button class="btn" data-history-download="${i}">${L('نزّل', 'Download')}</button>
+        </div>`).join('');
+      historyEl.querySelectorAll('[data-history-restore]').forEach((b) => b.addEventListener('click', () => {
+        const it = listPrompts()[Number(b.dataset.historyRestore)];
+        if (!it) return;
+        ideaEl.value = it.idea || '';
+        lastOpts = { ...lastOpts, design: it.design || lastOpts.design, style: it.style || lastOpts.style, ratio: it.ratio || lastOpts.ratio };
+        root.querySelectorAll('[data-opt-key]').forEach((x) => x.classList.toggle('on', lastOpts[x.dataset.optKey] === x.dataset.optVal));
+        render();
+        note.textContent = L('رجّعنا البرومبت ده.', 'That prompt is back.');
+      }));
+      historyEl.querySelectorAll('[data-history-download]').forEach((b) => b.addEventListener('click', () => {
+        const it = listPrompts()[Number(b.dataset.historyDownload)];
+        if (!it) return;
+        const blob = new Blob([`${it.prompt}\n\nNegative prompt: ${it.negative}\nAspect ratio: ${it.ratio}\n`], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = promptFileName(it);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }));
+    };
+
+    root.querySelector('#pb-history-clear')?.addEventListener('click', () => {
+      clearPrompts();
+      renderHistory();
+      note.textContent = L('اتمسح السجل.', 'The list is cleared.');
+    });
+
     root.querySelectorAll('[data-opt-key]').forEach((btn) => btn.addEventListener('click', () => {
       const key = btn.dataset.optKey;
       lastOpts[key] = btn.dataset.optVal;
@@ -102,7 +156,11 @@ export function promptSheet(store, handlers = {}) {
     root.querySelector('#pb-build')?.addEventListener('click', () => {
       lastIdea = ideaEl.value;
       const r = render();
-      if (r) note.textContent = L('جاهز — انسخه في أي مولد صور.', 'Ready — paste it into any image generator.');
+      if (r) {
+        addPrompt({ prompt: r.prompt, negative: r.negative, idea: ideaEl.value, design: r.design, style: r.style, ratio: r.ratio, seed: r.seed });
+        renderHistory();
+        note.textContent = L('جاهز — انسخه في أي مولد صور.', 'Ready — paste it into any image generator.');
+      }
     });
 
     root.querySelector('#pb-again')?.addEventListener('click', () => {
@@ -141,6 +199,7 @@ export function promptSheet(store, handlers = {}) {
       note.textContent = why;
     });
 
+    renderHistory();
     if (lastIdea) render();
   };
 

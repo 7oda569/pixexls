@@ -91,6 +91,7 @@ export function aiSheet(store, handlers = {}) {
         <button class="btn primary" id="ai-gen">${L('ولّد صورة', 'Generate')}</button>
         <button class="btn" id="ai-add" hidden>${L('أضف للتصميم', 'Add to the design')}</button>
         <button class="btn" id="ai-title" hidden>${L('ضيف عنوان على المساحة الفاضية', 'Add a headline in the empty space')}</button>
+        <button class="btn" id="ai-download" hidden>${L('نزّل الصورة', 'Download the image')}</button>
       </div>
       <p class="small-note" id="ai-note">${keyState}</p>
       <div id="ai-preview" style="margin-top:8px"></div>
@@ -123,6 +124,7 @@ export function aiSheet(store, handlers = {}) {
     const preview = root.querySelector('#ai-preview');
     const addBtn = root.querySelector('#ai-add');
     const titleBtn = root.querySelector('#ai-title');
+    const dlBtn = root.querySelector('#ai-download');
     const genBtn = root.querySelector('#ai-gen');
 
     root.querySelectorAll('[data-size]').forEach((btn) => btn.addEventListener('click', () => {
@@ -155,6 +157,7 @@ export function aiSheet(store, handlers = {}) {
         if (preview) preview.innerHTML = `<img alt="AI" src="${r.dataUrl}" style="max-width:100%;border-radius:10px">`;
         if (addBtn) addBtn.hidden = false;
         if (titleBtn && state.fromBuilder && state.design) titleBtn.hidden = false;
+        if (dlBtn) dlBtn.hidden = false;
         if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`);
         notify(L('الصورة جاهزة', 'Your image is ready'), prompt.slice(0, 80), { tag: 'ai-image' });
         return;
@@ -174,6 +177,15 @@ export function aiSheet(store, handlers = {}) {
       const layer = store.addImageLayer(state.lastImage, state.width || state.size, state.height || state.size, L('صورة مولّدة', 'Generated image'));
       if (note) note.textContent = L('اتضافت كطبقة في التصميم ✓', 'Added as a layer ✓');
       if (layer) store.bus.emit('layer:selected', layer.id);
+    });
+
+    dlBtn?.addEventListener('click', () => {
+      if (!state.lastImage) return;
+      const a = document.createElement('a');
+      a.href = state.lastImage;
+      a.download = `pixexls-ai-${Date.now()}.jpg`;
+      a.click();
+      if (note) note.textContent = L('الصورة اتنزّلت.', 'The image was downloaded.');
     });
 
     titleBtn?.addEventListener('click', async () => {
