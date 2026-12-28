@@ -332,6 +332,7 @@ export class Shell {
         { label: L('نقل الإعدادات', 'Move settings'), run: () => this.ui.openSheet('settingsIO') }
       ] },
       { id: 'ai', label: L('AI', 'AI'), items: [
+        { label: L('مسار التحليل (١٤ خطوة)', 'Analysis path (14 steps)'), run: () => this.ui.openSheet('workflow') },
         { label: L('تحليل التصميم', 'Design analysis'), run: () => this.ui.openSheet('analysis') },
         { label: L('الطبقات الذكية', 'Smart layers'), run: () => this.ui.openSheet('extract') },
         { label: L('المساعد (أوامر)', 'Assistant (commands)'), run: () => this.ui.openSheet('assistant') },

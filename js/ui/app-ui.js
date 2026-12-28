@@ -31,6 +31,7 @@ import { settingsSheet } from './sheets/settings-sheet.js';
 import { analysisSheet } from './sheets/analysis-sheet.js';
 import { extractSheet } from './sheets/extract-sheet.js';
 import { assistantSheet } from './sheets/assistant-sheet.js';
+import { workflowSheet } from './sheets/workflow-sheet.js';
 import { chatSheet } from './sheets/chat-sheet.js';
 
 const TOOLS = [
@@ -491,6 +492,7 @@ export class AppUI {
       case 'analysis': return analysisSheet(this.store, {});
       case 'extract': return extractSheet(this.store, { toast: (key) => this.toast(key) });
       case 'assistant': return assistantSheet(this.store, { openSheet: (id) => this.openSheet(id) });
+      case 'workflow': return workflowSheet(this.store, { openImport: () => handlers.importImage() });
       case 'settingsIO': return settingsSheet(this.store, { refresh: handlers.refresh });
       case 'chat': return chatSheet(this.store, { openAI: () => this.openSheet('ai') });
       case 'about': return aboutSheet();
