@@ -3,6 +3,7 @@
 import { getLang } from '../../core/i18n.js';
 import { runAnalysis, gapMapDataUrl, reportText } from '../../engines/analysis-runner.js';
 import { diagnose, suggestFixes, previewSuggestion, applySuggestion } from '../../engines/design-diagnosis.js';
+import { layoutReport, DESIGN_TYPES, GOALS } from '../../engines/layout-intelligence.js';
 
 export function analysisSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -32,6 +33,15 @@ export function analysisSheet(store, handlers = {}) {
       <p class="small-note">${L('الفراغ جزء من التكوين مش خطأ — الأرقام دي وصف، والقرار لمحمود.', 'Empty space is part of a composition, not a fault — these numbers describe, they do not judge.')}</p>
       <div id="an-gaps"></div>
       <div id="an-map" style="margin-top:8px"></div>
+    </div>
+    <div class="group" id="an-layout-group" hidden>
+      <h3>${L('ذكاء التخطيط', 'Layout intelligence')}</h3>
+      <p class="small-note">${L('١٣ بُعد مقاس، وأوزانها بتتغيّر حسب نوع التصميم وهدفه — اللوجو مش زي البروشور. الأرقام قياس مش حكم.', 'Thirteen measured dimensions whose weights follow the design type and goal — a logo is not a brochure. Numbers, not a verdict.')}</p>
+      <div class="row wrap" id="an-type" style="gap:4px"></div>
+      <div class="row wrap" id="an-goal" style="gap:4px;margin-top:4px"></div>
+      <div id="an-score" style="margin:8px 0"></div>
+      <div id="an-dims"></div>
+      <div id="an-priorities" style="margin-top:8px"></div>
     </div>
     <div class="group" id="an-diag-group" hidden>
       <h3>${L('التشخيص', 'Diagnosis')}</h3>
@@ -89,6 +99,58 @@ export function analysisSheet(store, handlers = {}) {
           g.gaps.length ? `${L('مسافات أفقية', 'Horizontal gaps')}: ${g.gaps.map((x) => `${x.gap}px`).join(' · ')}` : L('مفيش مسافات أفقية متداخلة', 'No horizontal gaps to report')
         ].join('\n');
       }
+
+      const paintLayout = () => {
+        const group = root.querySelector('#an-layout-group');
+        if (!group) return;
+        show('#an-layout-group', true);
+        const type = root.dataset.layoutType || 'poster';
+        const goal = root.dataset.layoutGoal || 'attention';
+        const rep = layoutReport({ doc: store.doc, analysis: r, type, goal });
+        const typeRow = root.querySelector('#an-type');
+        const goalRow = root.querySelector('#an-goal');
+        if (typeRow) {
+          typeRow.innerHTML = DESIGN_TYPES.map((t) => `<button class="chip ${t.id === type ? 'on' : ''}" data-type="${t.id}">${ar ? t.ar : t.en}</button>`).join('');
+          typeRow.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
+            root.dataset.layoutType = b.dataset.type;
+            paintLayout();
+          }));
+        }
+        if (goalRow) {
+          goalRow.innerHTML = GOALS.map((t) => `<button class="chip ${t.id === goal ? 'on' : ''}" data-goal="${t.id}">${ar ? t.ar : t.en}</button>`).join('');
+          goalRow.querySelectorAll('[data-goal]').forEach((b) => b.addEventListener('click', () => {
+            root.dataset.layoutGoal = b.dataset.goal;
+            paintLayout();
+          }));
+        }
+        if (!rep.ok) return;
+        root.querySelector('#an-score').innerHTML = `
+          <div class="row" style="align-items:baseline;gap:8px">
+            <strong style="font-size:22px">${rep.total}</strong>
+            <span class="small-note">/100 · ${L('مقاس على', 'measured on')} ${rep.measuredDimensions} ${L('بُعد', 'dimensions')}${rep.unmeasured.length ? ` · ${L('مش مقاس', 'not measurable')}: ${rep.unmeasured.length}` : ''}</span>
+          </div>
+          <div style="height:6px;border-radius:3px;background:#2a2320;overflow:hidden;margin-top:4px">
+            <div style="height:100%;width:${rep.total}%;background:${rep.total >= 70 ? '#22c1a5' : rep.total >= 45 ? '#f4a33b' : '#ef5da8'}"></div>
+          </div>`;
+        root.querySelector('#an-dims').innerHTML = rep.dimensions.map((d) => `
+          <div style="margin:6px 0">
+            <div class="row" style="gap:6px;align-items:baseline">
+              <span style="flex:1">${d.name}</span>
+              <span class="small-note">${L('وزن', 'weight')} ${Math.round(d.weight * 100)}٪</span>
+              <strong style="min-width:28px;text-align:center">${d.score === null ? '—' : d.score}</strong>
+            </div>
+            <div style="height:4px;border-radius:2px;background:#2a2320;overflow:hidden">
+              <div style="height:100%;width:${d.score === null ? 0 : d.score}%;background:${d.score === null ? 'transparent' : d.score >= 70 ? '#22c1a5' : d.score >= 45 ? '#f4a33b' : '#ef5da8'}"></div>
+            </div>
+            <div class="small-note">${d.note}</div>
+          </div>`).join('');
+        root.querySelector('#an-priorities').innerHTML = rep.priorities.length
+          ? `<div class="small-note" style="margin-bottom:4px">${L('أول ٣ أولويات بالنوع ده:', 'Top 3 priorities for this type:')}</div>` +
+            rep.priorities.map((d, i) => `<div class="small-note">${i + 1}. <b>${d.name}</b> — ${L('الدرجة', 'score')} ${d.score} ${L('والوزن', 'weight')} ${Math.round(d.weight * 100)}٪: ${d.note}</div>`).join('')
+          : '';
+        root.dataset.layoutReady = '1';
+      };
+      paintLayout();
 
       const diag = diagnose({ doc: store.doc, analysis: r });
       const fixes = suggestFixes({ doc: store.doc, analysis: r, diagnosis: diag }).suggestions;

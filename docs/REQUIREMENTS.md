@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 67 Verified · 2 In Progress · 381 Not Started — من 450.
+**الإجمالي:** 67 Verified · 3 In Progress · 380 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -105,7 +105,7 @@
 | 85 | AI Vector Generation | Not Started |
 | 86 | AI Typography | Not Started |
 | 87 | AI Color Intelligence | Not Started |
-| 88 | AI Layout Intelligence | Not Started |
+| 88 | AI Layout Intelligence | In Progress |
 | 89 | AI Reference Interpreter | Not Started |
 | 90 | AI Style Consistency | Not Started |
 | 91 | AI Quality Inspector | Not Started |
@@ -592,6 +592,7 @@
 |---|---|---|
 | 2 | اكتشاف العناصر والطبقات | اكتشاف العناصر والطبقات: فصل الخلفية + كل عنصر كطبقة شفافة بإحداثياته الأصلية + تصنيف الشكل (مستطيل/بيضاوي/خط/حر) + مناطق النص + تسمية وترتيب، مع علامة «تقريبي» على كل طبقة مستخرجة — ناقص قراءة الحروف (OCR) لأنها محتاجة موديل ومفتاح |
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) + انتقالات إطارات (تلاشي/سحب/مسح) — ناقص تأثيرات الفيديو (تصحيح ألوان على كليب) والـ3D |
+| 88 | AI Layout Intelligence | AI Layout Intelligence (نسخة قياس): ١٣ بُعد مقاس — تسلسل بصري · توازن · تكوين · محاذاة · تقارب · تكرار · إيقاع · تباين · مساحة بيضاء · هوامش · نقطة تركيز · مسار بصري · شبكة — بأوزان بتتغيّر حسب نوع التصميم (بوستر/سوشيال/لوجو/مطبوعات/ويب) وهدفه، ودرجة كلية وأول ٣ أولويات. **بدون موديل** — كلها قياس من هندسة الطبقات والبكسلات، مش ذكاء اصطناعي مولّد |
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 
