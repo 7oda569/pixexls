@@ -332,6 +332,33 @@ export class Store {
     return this.doc?.activeLayerId ? [this.doc.activeLayerId] : [];
   }
 
+  // Clip the selected layer to another layer's shape (any type), or clear it.
+  setLayerClip(clipId = null) {
+    const id = this.doc?.activeLayerId;
+    const layer = id ? findLayer(this.doc, id) : null;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (clipId) {
+      const clipLayer = findLayer(this.doc, clipId);
+      if (!clipLayer) return { ok: false, reason: 'noClipLayer' };
+      if (clipLayer.id === layer.id) return { ok: false, reason: 'sameLayer' };
+      layer.clipTo = clipLayer.id;
+      this.commit('clip-layer', { coalesce: false });
+      return { ok: true, clipTo: clipLayer.id };
+    }
+    delete layer.clipTo;
+    this.commit('clear-clip', { coalesce: false });
+    return { ok: true, clipTo: null };
+  }
+
+  // Clip to the layer directly below this one — the everyday "clip to the shape under me".
+  clipToLayerBelow() {
+    const id = this.doc?.activeLayerId;
+    if (!id) return { ok: false, reason: 'noLayer' };
+    const index = this.doc.layers.findIndex((l) => l.id === id);
+    if (index <= 0) return { ok: false, reason: 'noLayerBelow' };
+    return this.setLayerClip(this.doc.layers[index - 1].id);
+  }
+
   // Path boolean: two selected shapes/paths in, one real path layer out (union/subtract/intersect).
   booleanPaths(op = 'union') {
     const ids = this.selectionIds();

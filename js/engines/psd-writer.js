@@ -2,6 +2,7 @@
 // Every layer keeps its name, opacity, blend mode and visibility; pixels are baked
 // with the layer's transform, colour adjustments, filters and mask applied.
 import { makeCanvas } from './canvas-factory.js';
+import { drawLayerClipped } from './clip-engine.js';
 import { drawLayer } from './render-engine.js';
 
 const BLEND_KEYS = {
@@ -206,7 +207,10 @@ export function buildPsd(doc) {
       : doc.backgroundColor;
     cctx.fillRect(0, 0, w, h);
   }
-  for (const layer of doc.layers) drawLayer(cctx, layer, 1);
+  for (const layer of doc.layers) {
+    if (layer.clipTo) drawLayerClipped(cctx, layer, 1, doc);
+    else drawLayer(cctx, layer, 1);
+  }
   const comp = cctx.getImageData(0, 0, w, h).data;
   const compPlanes = [new Uint8Array(w * h), new Uint8Array(w * h), new Uint8Array(w * h), new Uint8Array(w * h)];
   for (let p = 0; p < w * h; p += 1) {

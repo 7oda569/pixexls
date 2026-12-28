@@ -127,6 +127,8 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" data-align="bottom">${t('alignBottom')}</button>
         <button class="chip" data-dist="h">${t('distributeH')}</button>
         <button class="chip" data-dist="v">${t('distributeV')}</button>
+        <button class="chip" data-clip="below">قص للطبقة اللي تحتها</button>
+        <button class="chip" data-clip="clear">شيل القص</button>
         <button class="chip" data-bool="union">اتحاد</button>
         <button class="chip" data-bool="subtract">طرح</button>
         <button class="chip" data-bool="intersect">تقاطع</button>
@@ -309,6 +311,16 @@ export function layersSheet(store, { compact = false } = {}) {
       btn.addEventListener('click', () => {
         const res = store.alignSelected(btn.dataset.align);
         store.bus.emit('toast', res.ok ? 'layersAligned' : (res.reason || 'noLayer'));
+        rerender();
+      });
+    });
+    root.querySelectorAll('[data-clip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = btn.dataset.clip === 'clear' ? store.setLayerClip(null) : store.clipToLayerBelow();
+        const msg = res.ok
+          ? (btn.dataset.clip === 'clear' ? 'اتشال القص' : 'الطبقة بقت مقصوصة على اللي تحتها')
+          : (res.reason === 'noLayerBelow' ? 'مفيش طبقة تحت دي' : res.reason === 'noLayer' ? 'اختار طبقة الأول' : (res.reason || 'noLayer'));
+        store.bus.emit('toast', msg, res.ok);
         rerender();
       });
     });

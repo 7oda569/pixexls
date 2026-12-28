@@ -1,0 +1,24 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const b = await puppeteer.launch({ executablePath:'/opt/google/chrome/chrome', headless:'new', args:['--no-sandbox'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(),'pxd148-')) });
+const p = await b.newPage();
+p.on('pageerror', e=>console.log('PAGEERROR', String(e).slice(0,200)));
+await p.goto('http://127.0.0.1:8123/index.html', { waitUntil:'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.store?.doc);
+console.log(JSON.stringify(await p.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const ce = await import(new URL('js/engines/clip-engine.js', document.baseURI).href);
+  const re = await import(new URL('js/engines/render-engine.js', document.baseURI).href);
+  s.doc.layers = [];
+  s.addLayer('shape', { shape:'rect', x:100,y:100,w:400,h:400, fill:'#d92b2b', radius:0 });
+  const rect = s.doc.layers[0];
+  s.addLayer('shape', { shape:'ellipse', x:200,y:200,w:200,h:200, fill:'#000000' });
+  const circle = s.doc.layers[1];
+  const circleBmp = re.layerBitmap(circle);
+  const circlePixels = (() => { const d = circleBmp.getContext('2d').getImageData(0,0,circleBmp.width,circleBmp.height).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]>8) n++; return n; })();
+  rect.clipTo = circle.id;
+  const clipped = ce.clippedBitmap(rect, s.doc);
+  const cov = ce.clipCoverage(rect, s.doc);
+  return { circleBmp: [circleBmp.width, circleBmp.height], circlePixels, clipped: [clipped.width, clipped.height], cov };
+})));
+await b.close();

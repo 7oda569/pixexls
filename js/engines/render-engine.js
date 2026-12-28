@@ -10,6 +10,9 @@ import { renderShapeLayer } from './shape-engine.js';
 import { renderPathLayer } from './path-engine.js';
 import { applyEffects } from './effects-engine.js';
 import { gradientStyle } from './shape-engine.js';
+// Circular on purpose: clip-engine renders the clip layer through this module's drawLayer, and the
+// functions are only called after both modules are evaluated, so the cycle is safe.
+import { drawLayerClipped } from './clip-engine.js';
 
 // Cached canvases do not survive JSON (copy/paste, duplicate, project load): a
 // cloned canvas is a plain {} that is still truthy. Drop anything that is not a
@@ -80,7 +83,10 @@ export function renderDocument(doc, ctx, { scale = 1, withBackground = true } = 
     ctx.fillStyle = grad || doc.backgroundColor;
     ctx.fillRect(0, 0, doc.width, doc.height);
   }
-  for (const layer of doc.layers) drawLayer(ctx, layer, scale);
+  for (const layer of doc.layers) {
+    if (layer.clipTo) drawLayerClipped(ctx, layer, scale, doc);
+    else drawLayer(ctx, layer, scale);
+  }
   ctx.restore();
 }
 

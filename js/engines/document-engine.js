@@ -278,6 +278,8 @@ function sanitizeLayer(l) {
     mask: sanitizeMask(l.mask),
     group: typeof l.group === 'string' && l.group ? l.group : null,
     groupHidden: l.groupHidden === true,
+    // Clipped to another layer's shape; the id must survive save/load or the clip silently vanishes.
+    clipTo: typeof l.clipTo === 'string' && l.clipTo ? l.clipTo : null,
     effects: sanitizeEffects(l.effects)
   };
   if (type === 'raster') {

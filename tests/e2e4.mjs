@@ -1,6 +1,8 @@
 // Phase 2b E2E: layered PSD, SVG and PDF exports — structure plus real rendering checks.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
 const SHOTS = '/workspace/pixexls/tests/shots';
@@ -16,7 +18,9 @@ const browser = await puppeteer.launch({
   executablePath: '/opt/google/chrome/chrome',
   headless: 'new',
   args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  userDataDir: '/tmp/pxprofile4'
+  // A fresh profile every run: a reused one restores an old project and the first layer is not the
+  // raster this test expects, which looks like a product failure but is the test's own state.
+  userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile4-'))
 });
 const page = await browser.newPage();
 // GitHub Pages caches assets for ~10 minutes; a live run must see this release.
