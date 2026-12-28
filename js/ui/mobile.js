@@ -451,6 +451,12 @@ export class MobileShell {
             <option value="wipe">${L('مسح', 'Wipe')}</option>
           </select>
           <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
+          <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
+            <option value="0.5">${L('نص', 'Half')}</option>
+            <option value="0.75" selected>75%</option>
+            <option value="1">${L('كامل', 'Full')}</option>
+          </select>
+          <label class="mtl-loop"><input type="checkbox" id="mtl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}</label>
         </div>`;
       body.querySelectorAll('[data-mframe]').forEach((b) => b.addEventListener('click', () => {
         this.store.applyFrame(Number(b.dataset.mframe));
@@ -479,7 +485,7 @@ export class MobileShell {
         const label = videoBtn.textContent;
         videoBtn.textContent = L('بيسجّل…', 'Recording…');
         const r = await exportFramesVideo(this.store, {
-          scale: 0.75,
+          scale: Number(body.querySelector('#mtl-vres')?.value) || 0.75,
           transition: body.querySelector('#mtl-trans')?.value || 'none',
           steps: 3,
           perFrame: true
@@ -493,14 +499,28 @@ export class MobileShell {
         videoBtn.textContent = label;
         videoBtn.disabled = false;
       });
-      body.querySelector('#mtl-play').addEventListener('click', () => {
+      const loopBox = body.querySelector('#mtl-loop');
+      if (loopBox) loopBox.addEventListener('change', () => { this.loopPlayback = loopBox.checked; });
+      const playBtn = body.querySelector('#mtl-play');
+      playBtn.addEventListener('click', () => {
+        if (this.mobileTimer) {
+          clearInterval(this.mobileTimer);
+          this.mobileTimer = null;
+          playBtn.textContent = L('تشغيل', 'Play');
+          return;
+        }
         const total = this.store.frames().length;
         if (total < 2) { this.ui.toast('needTwoFrames'); return; }
         let i = 0;
-        const timer = setInterval(() => {
+        playBtn.textContent = L('إيقاف', 'Stop');
+        this.mobileTimer = setInterval(() => {
           this.store.applyFrame(i % total);
           i += 1;
-          if (i >= total * 2) clearInterval(timer);
+          if (!this.loopPlayback && i >= total * 2) {
+            clearInterval(this.mobileTimer);
+            this.mobileTimer = null;
+            playBtn.textContent = L('تشغيل', 'Play');
+          }
         }, 450);
       });
       return;
