@@ -197,6 +197,42 @@ export function uninstallPlugin(id) {
   return writePlugins(listPlugins().filter((p) => p.id !== id));
 }
 
+// ---------- permission grants (per plugin, remembered on this browser) ----------
+const GRANT_KEY = 'pixexls.pluginGrants.v1';
+
+export function grantsFor(id) {
+  try {
+    const raw = localStorage.getItem(GRANT_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    return Array.isArray(map[id]) ? map[id] : [];
+  } catch { return []; }
+}
+
+export function grantPlugin(id, permissions) {
+  try {
+    const raw = localStorage.getItem(GRANT_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[id] = [...new Set([...(map[id] || []), ...(permissions || [])])];
+    localStorage.setItem(GRANT_KEY, JSON.stringify(map));
+  } catch { /* storage off: the grant lasts for this page only */ }
+  return grantsFor(id);
+}
+
+export function revokeGrant(id) {
+  try {
+    const raw = localStorage.getItem(GRANT_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    delete map[id];
+    localStorage.setItem(GRANT_KEY, JSON.stringify(map));
+  } catch { /* ignore */ }
+  return [];
+}
+
+export function missingPermissions(plugin) {
+  const granted = grantsFor(plugin.id);
+  return (plugin.permissions || []).filter((p) => !granted.includes(p));
+}
+
 export function permissionLabel(key, lang = 'ar') {
   const p = PERMISSIONS[key];
   return p ? p[lang] : key;

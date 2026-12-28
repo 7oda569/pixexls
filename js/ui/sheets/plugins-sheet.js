@@ -1,0 +1,147 @@
+// Plugins panel — install, inspect permissions, run, uninstall. The plugin itself
+// never runs here: it goes to the worker sandbox and comes back as operations.
+import { t, getLang } from '../../core/i18n.js';
+import {
+  listPlugins, installPlugin, uninstallPlugin, runPlugin, applyPluginOps,
+  grantsFor, grantPlugin, revokeGrant, missingPermissions, permissionLabel, SAMPLE_PLUGIN
+} from '../../engines/plugin-engine.js';
+
+// The panel rebuilds itself after every run, so the log lives outside the render.
+const LOG_LINES = [];
+
+export function pluginsSheet(store, handlers = {}) {
+  const ar = getLang() === 'ar';
+  const L = (a, e) => (ar ? a : e);
+  const plugins = listPlugins();
+
+  const permChips = (p) => (p.permissions || []).map((key) => {
+    const ok = grantsFor(p.id).includes(key);
+    return `<span class="chip ${ok ? 'on' : ''}" style="font-size:11px">${permissionLabel(key, ar ? 'ar' : 'en')}${ok ? ' ✓' : ''}</span>`;
+  }).join('');
+
+  const rowHtml = (p) => `
+    <li data-plugin="${p.id}" style="display:block;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div class="row" style="gap:6px;align-items:center">
+        <b>${p.name}</b><span class="small-note">v${p.version}</span>
+        <span class="grow"></span>
+        <button class="btn primary" data-run="${p.id}">${L('تشغيل', 'Run')}</button>
+        <button class="btn" data-del="${p.id}">${L('حذف', 'Remove')}</button>
+      </div>
+      ${p.description ? `<div class="small-note">${p.description}</div>` : ''}
+      <div class="row wrap" style="gap:4px;margin-top:4px">${permChips(p)}</div>
+    </li>`;
+
+  const html = `
+    <div class="group">
+      <h3>${L('إضافات متثبتة', 'Installed plugins')}</h3>
+      ${plugins.length
+        ? `<ul class="list-plain">${plugins.map(rowHtml).join('')}</ul>`
+        : `<p class="small-note">${L('مفيش إضافات لسه. جرّب المثال تحت.', 'No plugins yet. Try the example below.')}</p>`}
+    </div>
+    <div class="group">
+      <h3>${L('تثبيت إضافة', 'Install a plugin')}</h3>
+      <p class="small-note">${L('إضافة = كود JavaScript بياخد نسخة من المستند ويرجّع تعديلات. بتشتغل في Worker معزول: مفيش DOM ولا تخزين ولا شبكة، وأي تعديل لازم صلاحية صريحة منك.', 'A plugin is JavaScript that reads a copy of the document and returns changes. It runs in an isolated worker: no DOM, no storage, no network, and every change needs a permission you grant.')}</p>
+      <textarea id="pl-code" class="text" rows="6" style="width:100%;direction:ltr;font-family:monospace;font-size:11px"
+        placeholder='{"id":"my-plugin","name":"اسم","permissions":["doc:read","doc:write"],"code":"pixexls.notify(\\"أهلاً\\")"}'></textarea>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn primary" id="pl-install">${L('تثبيت من النص', 'Install from text')}</button>
+        <button class="btn" id="pl-sample">${L('جرّب المثال الجاهز', 'Install the example')}</button>
+      </div>
+    </div>
+    <div class="group">
+      <h3>${L('سجل التشغيل', 'Run log')}</h3>
+      <pre id="pl-log" class="small-note" style="white-space:pre-wrap;direction:ltr;margin:0">${LOG_LINES.length ? LOG_LINES.slice(-12).join('\n') : L('لسه مفيش تشغيل.', 'Nothing has run yet.')}</pre>
+    </div>
+    <div class="group" id="pl-ask" hidden>
+      <h3>${L('صلاحية مطلوبة', 'Permission needed')}</h3>
+      <p class="small-note" id="pl-ask-text"></p>
+      <div class="row wrap">
+        <button class="btn primary" id="pl-allow">${L('اسمح وشغّل', 'Allow and run')}</button>
+        <button class="btn" id="pl-deny">${L('إلغاء', 'Cancel')}</button>
+      </div>
+    </div>`;
+
+  const bind = (root) => {
+    const logEl = root.querySelector('#pl-log');
+    const log = (line) => {
+      LOG_LINES.push(line);
+      if (logEl) logEl.textContent = LOG_LINES.slice(-12).join('\n');
+    };
+    let pending = null;
+
+    const runOne = async (plugin) => {
+      const missing = missingPermissions(plugin);
+      if (missing.length) {
+        pending = plugin;
+        const ask = root.querySelector('#pl-ask');
+        const askText = root.querySelector('#pl-ask-text');
+        if (askText) askText.textContent = `${plugin.name}: ${missing.map((m) => permissionLabel(m, ar ? 'ar' : 'en')).join(' · ')}`;
+        if (ask) ask.hidden = false;
+        return;
+      }
+      log(`${L('بيشغّل', 'Running')} ${plugin.name}…`);
+      const r = await runPlugin(plugin, store.doc, { timeout: 4000 });
+      if (!r.ok) {
+        log(r.reason === 'timeout'
+          ? L('اتقفل بالتايم أوت (٤ ثواني) — الإضافة دخلت في حلقة.', 'Stopped by the timeout (4s) — the plugin looped.')
+          : `${L('فشل', 'Failed')}: ${r.message || r.reason}`);
+        return;
+      }
+      const applied = applyPluginOps(store, r.ops, `plugin:${plugin.name}`);
+      (r.log || []).forEach((line) => log(`· ${line}`));
+      applied.notes.forEach((note) => { log(`→ ${note}`); if (handlers.toast) handlers.toast(note); });
+      log(L(`تم: ${applied.changed} تغيير`, `Done: ${applied.changed} change(s)`) +
+        (applied.rejected.length ? ` · ${L('مرفوض', 'rejected')}: ${applied.rejected.length}` : ''));
+      handlers.refresh?.();
+    };
+
+    root.querySelectorAll('[data-run]').forEach((btn) => btn.addEventListener('click', () => {
+      const plugin = listPlugins().find((p) => p.id === btn.dataset.run);
+      if (plugin) runOne(plugin);
+    }));
+
+    root.querySelectorAll('[data-del]').forEach((btn) => btn.addEventListener('click', () => {
+      uninstallPlugin(btn.dataset.del);
+      revokeGrant(btn.dataset.del);
+      handlers.refresh?.();
+    }));
+
+    root.querySelector('#pl-allow')?.addEventListener('click', async () => {
+      if (!pending) return;
+      grantPlugin(pending.id, pending.permissions);
+      const plugin = pending;
+      pending = null;
+      const ask = root.querySelector('#pl-ask');
+      if (ask) ask.hidden = true;
+      await runOne(plugin);
+    });
+
+    root.querySelector('#pl-deny')?.addEventListener('click', () => {
+      pending = null;
+      const ask = root.querySelector('#pl-ask');
+      if (ask) ask.hidden = true;
+      log(L('اتلغى — الإضافة ماشتغلتش.', 'Cancelled — the plugin did not run.'));
+    });
+
+    root.querySelector('#pl-install')?.addEventListener('click', () => {
+      const text = (root.querySelector('#pl-code')?.value || '').trim();
+      if (!text) { log(L('الصق كود الإضافة الأول.', 'Paste the plugin first.')); return; }
+      try {
+        const parsed = JSON.parse(text);
+        const clean = installPlugin(parsed);
+        log(`${L('اتثبتت', 'Installed')}: ${clean.name} v${clean.version}`);
+        handlers.refresh?.();
+      } catch (err) {
+        log(`${L('النص مش JSON سليم', 'Not valid JSON')}: ${String(err.message).slice(0, 60)}`);
+      }
+    });
+
+    root.querySelector('#pl-sample')?.addEventListener('click', () => {
+      const clean = installPlugin(SAMPLE_PLUGIN);
+      log(`${L('اتثبتت', 'Installed')}: ${clean.name} v${clean.version}`);
+      handlers.refresh?.();
+    });
+  };
+
+  return { title: L('الإضافات', 'Plugins'), html, bind };
+}
