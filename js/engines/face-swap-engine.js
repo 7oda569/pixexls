@@ -1,0 +1,190 @@
+// Face swap — two photos in, one swapped photo out, through a free Gradio Space.
+// Three calls: upload both files, start the job, then listen to the job's SSE stream for the result.
+// Nothing here touches the DOM, so the whole flow can be tested against a stand-in server.
+
+// Two Gradio Spaces, both free and keyless. They are not interchangeable: the primary takes six
+// arguments and picks a model, the backup takes only the two images. Each space carries its own
+// endpoint name and its own body builder so neither is sent the other's shape.
+export const FACE_SPACES = {
+  primary: {
+    id: 'primary',
+    url: 'https://v0pr0s-comfyui-reactor-fast-face-swap-cpu.hf.space',
+    endpoint: 'generate_image',
+    note: 'hyperSwap + GPEN — أفضل جودة، ٨٠–١٠٠ ثانية',
+    build: ({ sourcePath, targetPath, swapModel, enhancer, targetIndex, restore }) => [
+      { path: sourcePath },
+      { path: targetPath },
+      String(Math.max(0, Math.min(4, Number(targetIndex) || 0))),
+      swapModel,
+      enhancer,
+      Number(restore)
+    ]
+  },
+  backup: {
+    id: 'backup',
+    url: 'https://tonyassi-face-swap.hf.space',
+    endpoint: 'swap_faces',
+    note: 'احتياطي أسرع وأقل جودة (٧ ثواني في القياس)',
+    build: ({ sourcePath, targetPath }) => [{ path: sourcePath }, { path: targetPath }]
+  }
+};
+
+// The filenames the Space's dropdowns carry, read from its own /gradio_api/info on 2026-12-28:
+// target_index is a text choice '0'..'4', swap_model is one of four .onnx files, and face restore
+// is either 'none' or 'GPEN-BFR-512.onnx' with a strength from 0 to 1.
+export const SWAP_MODELS = [
+  { id: 'quality', swap: 'hyperswap_1b_256.onnx', enhancer: 'GPEN-BFR-512.onnx', ar: 'جودة (أبطأ ~٩٠ ثا)', en: 'Quality (slower ~90s)' },
+  { id: 'fast', swap: 'inswapper_128.onnx', enhancer: 'GPEN-BFR-512.onnx', ar: 'أسرع (~٣٠ ثا)', en: 'Faster (~30s)' }
+];
+
+const API = (space) => `${space.replace(/\/$/, '')}/gradio_api`;
+
+function randomId() {
+  const bytes = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 1) Upload one file; Gradio answers with the temporary path to reference in the job body.
+export async function uploadImage(space, blob, filename = 'image.png') {
+  const form = new FormData();
+  form.append('files', blob, filename);
+  const res = await fetch(`${API(space)}/upload?upload_id=${randomId()}`, { method: 'POST', body: form });
+  if (!res.ok) return { ok: false, reason: `upload${res.status}` };
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  const path = Array.isArray(data) ? data[0] : (typeof data === 'string' ? data : null);
+  if (!path) return { ok: false, reason: 'uploadNoPath' };
+  return { ok: true, path };
+}
+
+// 2) Start the job: the body is the Space's positional argument list, in its own order.
+export async function startSwap(space, { sourcePath, targetPath, swapModel, enhancer, targetIndex = 0, restore = 0.7 } = {}) {
+  const cfg = typeof space === 'string' ? { url: space, endpoint: 'generate_image' } : space;
+  const build = cfg.build || ((a) => [
+    { path: a.sourcePath },
+    { path: a.targetPath },
+    String(Math.max(0, Math.min(4, Number(a.targetIndex) || 0))),
+    a.swapModel,
+    a.enhancer,
+    Number(a.restore)
+  ]);
+  const body = { data: build({ sourcePath, targetPath, swapModel, enhancer, targetIndex, restore }) };
+  const res = await fetch(`${API(cfg.url)}/call/${cfg.endpoint}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) return { ok: false, reason: `call${res.status}`, status: res.status };
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!data || !data.event_id) return { ok: false, reason: 'noEventId' };
+  return { ok: true, eventId: data.event_id, sent: body.data };
+}
+
+// 3) Listen to the job stream until it says complete, and pull the image URL out of the result.
+export async function awaitResult(space, eventId, { timeoutMs = 180000, onProgress, signal, endpoint = 'generate_image' } = {}) {
+  const started = Date.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  if (signal) signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+  try {
+    const res = await fetch(`${API(space)}/call/${endpoint}/${eventId}`, { signal: ctrl.signal });
+    if (!res.ok || !res.body) return { ok: false, reason: `stream${res.status}` };
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let event = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let cut = buffer.indexOf('\n\n');
+      while (cut !== -1) {
+        const chunk = buffer.slice(0, cut);
+        buffer = buffer.slice(cut + 2);
+        for (const line of chunk.split('\n')) {
+          if (line.startsWith('event:')) event = line.slice(6).trim();
+          else if (line.startsWith('data:')) {
+            const raw = line.slice(5).trim();
+            if (event === 'complete') {
+              let data = null;
+              try { data = JSON.parse(raw); } catch { data = null; }
+              const first = Array.isArray(data) ? data[0] : data;
+              const url = first?.url || first?.path || (typeof first === 'string' ? first : null);
+              if (!url) return { ok: false, reason: 'resultNoUrl', raw: raw.slice(0, 120) };
+              return { ok: true, url, ms: Date.now() - started };
+            }
+            if (event === 'error') return { ok: false, reason: 'jobError', detail: raw.slice(0, 160) };
+          }
+        }
+        cut = buffer.indexOf('\n\n');
+      }
+      if (onProgress) onProgress({ ms: Date.now() - started });
+    }
+    return { ok: false, reason: 'streamEnded' };
+  } catch (err) {
+    return { ok: false, reason: err?.name === 'AbortError' ? 'timeout' : 'network', detail: String(err?.message || err) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function downloadResult(url) {
+  const res = await fetch(url);
+  if (!res.ok) return { ok: false, reason: `download${res.status}` };
+  const blob = await res.blob();
+  return { ok: true, blob };
+}
+
+// The whole flow with one retry, because the free Space sleeps: a 503 or a dropped stream usually
+// works on the second try, and the caller gets a real error only when it does not.
+export async function runFaceSwap({ sourceBlob, targetBlob, model = 'quality', targetIndex = 0, restore = 0.7, onProgress, onStage, spaces = FACE_SPACES, timeoutMs = 180000 } = {}) {
+  const chosen = SWAP_MODELS.find((m) => m.id === model) || SWAP_MODELS[0];
+  const started = Date.now();
+  const attempts = [];
+  const order = [spaces.primary, spaces.backup].filter(Boolean);
+  for (const space of order) {
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      if (onStage) onStage({ space: space.id, attempt, stage: 'upload' });
+      const src = await uploadImage(space.url, sourceBlob, 'source.png');
+      if (!src.ok) { attempts.push({ space: space.id, attempt, reason: src.reason }); continue; }
+      const tgt = await uploadImage(space.url, targetBlob, 'target.png');
+      if (!tgt.ok) { attempts.push({ space: space.id, attempt, reason: tgt.reason }); continue; }
+      if (onStage) onStage({ space: space.id, attempt, stage: 'run' });
+      const job = await startSwap(space, { sourcePath: src.path, targetPath: tgt.path, swapModel: chosen.swap, enhancer: chosen.enhancer, targetIndex, restore });
+      if (!job.ok) {
+        attempts.push({ space: space.id, attempt, reason: job.reason });
+        if (job.reason === 'call503' || job.reason === 'call502') continue;
+        break;
+      }
+      const done = await awaitResult(space.url, job.eventId, { timeoutMs, onProgress, endpoint: space.endpoint });
+      if (!done.ok) {
+        attempts.push({ space: space.id, attempt, reason: done.reason, detail: done.detail });
+        // The space answered and refused the job itself (no face, handler error): another try on the
+        // same space gives the same answer, so move on to the next one instead.
+        if (done.reason === 'jobError') break;
+        continue;
+      }
+      const file = await downloadResult(done.url);
+      if (!file.ok) { attempts.push({ space: space.id, attempt, reason: file.reason }); continue; }
+      return { ok: true, blob: file.blob, url: done.url, ms: Date.now() - started, attempts, space: space.id, model: chosen.id, spaceNote: space.note || '' };
+    }
+  }
+  return { ok: false, reason: attempts.length ? attempts[attempts.length - 1].reason : 'noSpace', attempts, ms: Date.now() - started };
+}
+
+// What the user reads when it fails. The Space sleeping is the common case, so it says so.
+export function failureMessage(reason, ar = true) {
+  const map = {
+    call503: ar ? 'السيرفر نايم، بيصحى دلوقتي — جرّب تاني بعد شوية.' : 'The server is asleep and waking up — try again shortly.',
+    call502: ar ? 'السيرفر ماردّش — جرّب تاني.' : 'The server did not answer — try again.',
+    timeout: ar ? 'خد وقت أطول من المسموح — جرّب الجودة الأسرع.' : 'Took longer than allowed — try the faster setting.',
+    network: ar ? 'مشكلة شبكة.' : 'Network problem.',
+    jobError: ar ? 'السيرفر رفض العملية (ممكن الصورة مافيهاش وش واضح).' : 'The server refused the job (maybe no clear face in the photo).',
+    resultNoUrl: ar ? 'السيرفر خلّص بس مارجّعش صورة.' : 'The job finished without an image.',
+    upload413: ar ? 'الصورة كبيرة — صغّرها وجرّب.' : 'Image too large — shrink it and retry.'
+  };
+  return map[reason] || (ar ? `فشل: ${reason}` : `Failed: ${reason}`);
+}

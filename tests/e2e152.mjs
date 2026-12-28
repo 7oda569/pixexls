@@ -32,7 +32,8 @@ const PROOF = {
   // panel that talks to it has e2e142, so that is what this id points at.
   'api': 'tests/e2e142.mjs',
   'audio': 'tests/e2e88.mjs',
-  'plugin-gallery': 'tests/e2e153.mjs'
+  'plugin-gallery': 'tests/e2e153.mjs',
+  'face-swap': 'tests/e2e154.mjs'
 };
 
 // If a capability has a passing test, it may not be listed as missing. This is the check that

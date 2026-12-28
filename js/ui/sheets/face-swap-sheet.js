@@ -1,0 +1,179 @@
+// Face swap panel — a face photo and a target photo go out, one swapped photo comes back as a
+// suggestion the user can keep or throw away. The free Space sends no percentage, so the bar is
+// built from elapsed time against the measured duration and the panel says so.
+import { t } from '../../core/i18n.js';
+import { runFaceSwap, failureMessage, SWAP_MODELS } from '../../engines/face-swap-engine.js';
+
+const EXPECTED_MS = { quality: 95000, fast: 32000 };
+
+function fileToBlob(file) { return file instanceof Blob ? file : null; }
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('read'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function faceSwapSheet(store, deps = {}) {
+  const target = store.faceSwapTarget ? store.faceSwapTarget() : { ok: false, reason: 'noLayer' };
+  const canUseLayer = !!target.ok;
+  const html = `
+    <div class="group">
+      <h3>${t('faceSwap')}</h3>
+      <p class="small-note">${t('faceSwapHint')}</p>
+      <label class="small-note">${t('faceSwapFace')}</label>
+      <input type="file" id="fs-face" class="input" accept="image/*">
+      <label class="small-note">${t('faceSwapTarget')}</label>
+      <input type="file" id="fs-target" class="input" accept="image/*">
+      <label class="row" style="gap:6px;align-items:center">
+        <input type="checkbox" id="fs-use-layer" ${canUseLayer ? 'checked' : 'disabled'}>
+        <span class="small-note">${canUseLayer ? t('faceSwapUseLayer') : t('faceSwapNoLayer')}</span>
+      </label>
+      <label class="small-note">${t('faceSwapQuality')}</label>
+      <select id="fs-model" class="input">
+        ${SWAP_MODELS.map((m) => `<option value="${m.id}">${m.ar}</option>`).join('')}
+      </select>
+      <label class="small-note">${t('faceSwapWhichFace')}</label>
+      <select id="fs-index" class="input">
+        ${[0, 1, 2, 3, 4].map((i) => `<option value="${i}">${i + 1}</option>`).join('')}
+      </select>
+      <label class="small-note">${t('faceSwapRestore')}</label>
+      <select id="fs-restore" class="input">
+        <option value="0.7">0.7</option>
+        <option value="0.85">0.85</option>
+        <option value="1">1.0</option>
+      </select>
+      <button class="chip" id="fs-go">${t('faceSwapStart')}</button>
+      <div id="fs-progress-wrap" hidden>
+        <div style="height:8px;border-radius:6px;background:#2a2521;overflow:hidden">
+          <div id="fs-progress" style="height:100%;width:0%;background:var(--accent);transition:width .3s linear"></div>
+        </div>
+        <p class="small-note" id="fs-status"></p>
+      </div>
+      <p class="small-note" id="fs-error" style="color:#e08a7a"></p>
+    </div>
+    <div class="group" id="fs-result" hidden>
+      <h3>${t('faceSwapResult')}</h3>
+      <img id="fs-preview" alt="" style="max-width:320px;max-height:320px;border-radius:8px;display:block;object-fit:contain">
+      <div class="row wrap">
+        <button class="chip" id="fs-apply">${t('faceSwapApply')}</button>
+        <button class="chip" id="fs-discard">${t('faceSwapDiscard')}</button>
+      </div>
+    </div>`;
+
+  function bind(root) {
+    const faceInput = root.querySelector('#fs-face');
+    const targetInput = root.querySelector('#fs-target');
+    const useLayer = root.querySelector('#fs-use-layer');
+    const modelSel = root.querySelector('#fs-model');
+    const indexSel = root.querySelector('#fs-index');
+    const restoreSel = root.querySelector('#fs-restore');
+    const go = root.querySelector('#fs-go');
+    const wrap = root.querySelector('#fs-progress-wrap');
+    const bar = root.querySelector('#fs-progress');
+    const status = root.querySelector('#fs-status');
+    const errorEl = root.querySelector('#fs-error');
+    const resultBox = root.querySelector('#fs-result');
+    const preview = root.querySelector('#fs-preview');
+    let result = null;
+    let timer = null;
+
+    function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+    function setBar(pct, text) {
+      bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (text != null) status.textContent = text;
+    }
+
+    go.addEventListener('click', async () => {
+      errorEl.textContent = '';
+      resultBox.hidden = true;
+      result = null;
+      const faceFile = faceInput.files && faceInput.files[0];
+      if (!faceFile) { errorEl.textContent = t('faceSwapNeedFace'); return; }
+      let targetBlob = targetInput.files && targetInput.files[0];
+      if (useLayer.checked && target.ok) {
+        const blob = await new Promise((resolve) => {
+          const c = target.bitmap;
+          if (c && c.toBlob) c.toBlob((b) => resolve(b), 'image/png');
+          else resolve(null);
+        });
+        if (blob) targetBlob = blob;
+      }
+      if (!targetBlob) { errorEl.textContent = t('faceSwapNeedTarget'); return; }
+      const model = modelSel.value;
+      const expected = EXPECTED_MS[model] || 95000;
+      const started = Date.now();
+      go.disabled = true;
+      wrap.hidden = false;
+      setBar(3, t('faceSwapUploading'));
+      timer = setInterval(() => {
+        const elapsed = Date.now() - started;
+        // Honest estimate: the Space reports no progress, so the bar follows measured time.
+        const pct = Math.min(95, 5 + (elapsed / expected) * 90);
+        const secs = Math.round(elapsed / 1000);
+        setBar(pct, `${t('faceSwapWorking')} ${secs} ${t('faceSwapSeconds')} · ${t('faceSwapEstimate')}`);
+      }, 500);
+      const out = await runFaceSwap({
+        sourceBlob: fileToBlob(faceFile),
+        targetBlob,
+        model,
+        targetIndex: Number(indexSel.value) || 0,
+        restore: Number(restoreSel.value) || 0.7,
+        onStage: (s) => {
+          if (s.stage === 'upload') setBar(4, t('faceSwapUploading'));
+          else setBar(10, t('faceSwapWorking'));
+        }
+      });
+      stopTimer();
+      go.disabled = false;
+      if (!out.ok) {
+        setBar(0, '');
+        wrap.hidden = true;
+        errorEl.textContent = failureMessage(out.reason, true);
+        return;
+      }
+      const dataUrl = await blobToDataUrl(out.blob);
+      result = { dataUrl, layerId: target.ok ? target.layerId : null, ms: out.ms };
+      preview.src = dataUrl;
+      resultBox.hidden = false;
+      // The panel is tall: bring the preview into view so "done" is never the last thing on screen.
+      if (resultBox.scrollIntoView) resultBox.scrollIntoView({ block: 'center' });
+      const secs = Math.round(out.ms / 1000);
+      // Say which server did the work: the backup is much faster and visibly lower quality.
+      const where = out.space === 'backup' ? ` · ${t('faceSwapBackupNote')}` : '';
+      setBar(100, `${t('faceSwapDone')} · ${secs} ${t('faceSwapSeconds')}${where}`);
+      if (!target.ok) {
+        // No picture layer to replace: the result still becomes a new layer the user can place.
+        if (deps.addImageLayer) deps.addImageLayer(dataUrl);
+        errorEl.textContent = t('faceSwapAsNewLayer');
+      }
+    });
+
+    root.querySelector('#fs-apply').addEventListener('click', () => {
+      if (!result) return;
+      if (!result.layerId) { store.bus.emit('toast', 'faceSwapAsNewLayer'); return; }
+      const out = store.applyFaceSwap(result.layerId, result.dataUrl);
+      store.bus.emit('toast', out.ok ? 'faceSwapApplied' : (out.reason || 'faceSwapFailed'));
+      if (out.ok) {
+        resultBox.hidden = true;
+        result = null;
+        if (deps.refresh) deps.refresh();
+      }
+    });
+
+    root.querySelector('#fs-discard').addEventListener('click', () => {
+      store.clearStagedEdits && store.clearStagedEdits();
+      resultBox.hidden = true;
+      result = null;
+      wrap.hidden = true;
+      setBar(0, '');
+      store.bus.emit('toast', 'faceSwapDiscarded');
+    });
+  }
+
+  return { title: t('faceSwap'), html, bind };
+}

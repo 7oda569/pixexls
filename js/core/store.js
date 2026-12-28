@@ -1138,6 +1138,47 @@ export class Store {
     return out;
   }
 
+  // ---------- face swap ----------
+  // The swapped photo replaces the picture inside the layer the user picked, and it arrives as a
+  // staged suggestion first: one press to keep it, one press to throw it away, and one undo step.
+  faceSwapTarget() {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (!layer.ops || !layer.ops.some((o) => o.type === 'image')) return { ok: false, reason: 'notImage' };
+    const bitmap = layerBitmap(layer);
+    if (!bitmap) return { ok: false, reason: 'notImage' };
+    return { ok: true, layerId: layer.id, name: layer.name, width: bitmap.width, height: bitmap.height, bitmap };
+  }
+
+  stageFaceSwap(layerId, dataUrl, { title = t('faceSwap'), why = '' } = {}) {
+    const layer = findLayer(this.doc, layerId);
+    if (!layer || !Array.isArray(layer.ops)) return { ok: false, reason: 'noLayer' };
+    const idx = layer.ops.findIndex((o) => o.type === 'image');
+    if (idx === -1) return { ok: false, reason: 'notImage' };
+    const before = { ops: layer.ops.map((o) => ({ ...o })) };
+    const afterOps = layer.ops.map((o) => ({ ...o }));
+    afterOps[idx] = { ...afterOps[idx], src: dataUrl };
+    const staged = this.stageSuggestion({
+      id: 'face-swap',
+      title,
+      why,
+      kind: 'image',
+      confidence: 1,
+      changes: [{ layerId, before, after: { ops: afterOps } }]
+    });
+    return { ...staged, layerId };
+  }
+
+  applyFaceSwap(layerId, dataUrl) {
+    const staged = this.stageFaceSwap(layerId, dataUrl);
+    if (!staged.ok) return staged;
+    const out = this.applyStagedEdits();
+    if (!out.ok) return out;
+    const layer = findLayer(this.doc, layerId);
+    if (layer) { replayOps(layer); this.bus.emit('doc:changed', this.doc); }
+    return out;
+  }
+
   // Bind a text layer to a path layer: the text follows the curve. The nodes are copied into the
   // text layer's own space, so the text keeps its shape even if the path is moved or deleted.
   bindTextToPath(textLayerId, pathLayerId) {

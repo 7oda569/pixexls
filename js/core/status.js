@@ -1,9 +1,10 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.91.0';
+export const VERSION = '0.92.0';
 
 export const PHASE1_FEATURES = [
+  { id: 'face-swap', name: 'تبديل وش: صورتين → صورة واحدة، شريط تقدّم، اقتراح بتراجع واحد', state: 'verified' },
   { id: 'doc-new', name: 'مستند جديد: مقاسات جاهزة + مخصص + خلفية (لون/تدرج)', state: 'verified' },
   { id: 'layers', name: 'طبقات: إضافة/حذف/ترتيب بالسحب/إخفاء/قفل/مجموعات', state: 'verified' },
   { id: 'layer-props', name: 'شفافية + بلند مود + تحويل (موضع/مقاس/دوران/تحجيم)', state: 'verified' },
