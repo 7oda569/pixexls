@@ -33,6 +33,10 @@ const runOne = async (file, i) => {
   const server = await serve(port);
   const profile = `/tmp/pxbatch-${port}`;
   fs.rmSync(profile, { recursive: true, force: true });
+  // Suites bring their own profile dir; a leftover one carries the previous run's
+  // document, which makes unrelated checks fail. Clear every profile the suite names.
+  const src = fs.readFileSync(path.join(root, 'tests', file), 'utf8');
+  for (const m of src.matchAll(/userDataDir:\s*'([^']+)'/g)) fs.rmSync(m[1], { recursive: true, force: true });
   return new Promise((resolve) => {
     const child = spawn('node', [path.join('tests', file)], {
       cwd: root,

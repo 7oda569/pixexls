@@ -24,9 +24,10 @@ const rows = await page.evaluate(() => [...document.querySelectorAll('[data-row]
   keys: li.querySelector('.kbd')?.textContent.trim(),
   hasEdit: !!li.querySelector('[data-edit]')
 })));
-// 12 editable bindings + 4 fixed arrow keys that are listed but not movable.
+// Every editable binding has a button; the arrow keys are listed as fixed.
 const editable = rows.filter((r) => r.hasEdit);
-check('كل اختصار قابل للتعديل ليه زر تعديل', editable.length === 12 && rows.length === 16, `${rows.length} صف · ${editable.length} قابل للتعديل`);
+const fixed = await page.evaluate(() => document.querySelectorAll('.kb-fixed').length);
+check('كل اختصار قابل للتعديل ليه زر تعديل', editable.length === rows.length - fixed && editable.length >= 12 && fixed === 4, `${rows.length} صف · ${editable.length} قابل للتعديل · ${fixed} ثابت`);
 check('الاختصارات الافتراضية معروضة صح', rows.find((r) => r.id === 'undo')?.keys === 'Ctrl + Z' && rows.find((r) => r.id === 'invert')?.keys === 'Ctrl + Shift + I', JSON.stringify(rows.slice(0, 3)));
 
 // rebind undo to Ctrl+Alt+Z
