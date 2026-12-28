@@ -704,7 +704,7 @@ body{background:var(--bg);color:var(--txt)}
 .tl-frame{padding:4px 8px;min-width:72px;gap:1px}
 .tl-strip{padding-bottom:2px}
 .tl-wrap{gap:6px}
-#bottom-body{max-height:224px;overflow:auto}
+#bottom-body{max-height:268px;overflow:auto}
 .tl-frame{flex-direction:row;align-items:center;gap:6px;min-width:auto;padding:5px 8px}
 .tl-thumb{width:44px;height:33px}
 .tl-frame-no{font-size:9.5px}
