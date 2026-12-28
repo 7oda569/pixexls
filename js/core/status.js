@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.88.0';
+export const VERSION = '0.89.0';
 
 export const PHASE1_FEATURES = [
   { id: 'doc-new', name: 'مستند جديد: مقاسات جاهزة + مخصص + خلفية (لون/تدرج)', state: 'verified' },
@@ -37,7 +37,8 @@ export const PHASE1_FEATURES = [
   { id: 'guides', name: 'أدلة ذكية: علوق على الطبقات والكانفس', state: 'verified' },
   { id: 'api', name: 'HTTP API للقياس (توكنات بصلاحيات وسقف يومي)', state: 'verified' },
   { id: 'mcp', name: 'سيرفر MCP بيعرّض الـAPI كأدوات للمساعدين', state: 'verified' },
-  { id: 'tokens', name: 'إدارة توكنات من داخل التطبيق (دوال SQL آمنة)', state: 'verified' }
+  { id: 'tokens', name: 'إدارة توكنات من داخل التطبيق (دوال SQL آمنة)', state: 'verified' },
+  { id: '3d', name: 'مشهد ثلاثي الأبعاد حقيقي بـWebGL: مكعب/كرة/حلقة + استيراد GLB + خامات + تحويله لطبقة', state: 'verified' }
 ];
 
 // What is genuinely not built. Anything that moves into PHASE1_FEATURES must leave
@@ -45,7 +46,6 @@ export const PHASE1_FEATURES = [
 export const NOT_YET = [
   'محرّر صوت وموسيقى بمسارات (التصدير بيحط مسار صوت واحد)',
   'محرّر فيديو بمسارات متعددة وقص كليب (تصدير WebM/MP4 من الإطارات بس)',
-  'موديلات 3D ومحرّر ثلاثي الأبعاد (فيه مشهد 3D بسيط بـCSS بس)',
   'إزالة خلفية بموديل ذكاء اصطناعي (اللي موجود: إزالة بمفتاح لون وقياس هندسي)',
   'حسابات ومزامنة سحابية وتعاون لحظي',
   'سوق إضافات عام (التثبيت من نص/مثال شغال، السوق نفسه لأ)',

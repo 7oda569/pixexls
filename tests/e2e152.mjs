@@ -24,8 +24,23 @@ const PROOF = {
   'clip': 'tests/e2e148.mjs',
   'guides': 'tests/e2e150.mjs',
   'tokens': 'tests/e2e149.mjs',
-  'mcp': 'tests/mcp-protocol.mjs'
+  'mcp': 'tests/mcp-protocol.mjs',
+  '3d': 'tests/e2e92.mjs',
+  'ai-text': 'tests/e2e137.mjs',
+  'arabic-type': 'tests/e2e140.mjs',
+  // The HTTP API itself was verified with real tokens and HTTP codes, not from a test file; the
+  // panel that talks to it has e2e142, so that is what this id points at.
+  'api': 'tests/e2e142.mjs'
 };
+
+// If a capability has a passing test, it may not be listed as missing. This is the check that
+// would have caught "3D is not built" sitting in the list while the WebGL engine had two tests.
+const MUST_BE_SHIPPED = [
+  { id: '3d', forbidden: /^موديلات 3D/, label: '3D' },
+  { id: 'mp4', forbidden: /^تصدير MP4/, label: 'MP4' },
+  { id: 'gif', forbidden: /^تصدير GIF/, label: 'GIF' },
+  { id: 'push', forbidden: /^Push notifications/, label: 'Push' }
+];
 const ids = PHASE1_FEATURES.map((f) => f.id);
 check('النسخة في status.js هي نفسها في sw.js', VERSION === /pixexls-([\d.]+)/.exec(fs.readFileSync('sw.js', 'utf8'))?.[1], VERSION);
 
@@ -36,6 +51,8 @@ check('كل ميزة متحققة ليها بند + ملف اختبار موجو
 // be the subject of the line itself.
 const SHIPPED_SUBJECTS = [/^تصدير MP4/, /^تصدير GIF/, /^Push notifications/, /^سوق إضافات وتشغيل إضافات/];
 const lying = NOT_YET.filter((n) => SHIPPED_SUBJECTS.some((re) => re.test(n.trim())));
+const lyingShipped = MUST_BE_SHIPPED.filter((m) => NOT_YET.some((n) => m.forbidden.test(n.trim())));
+check('مفيش قدرة ليها اختبار موجودة في «لسه»', lyingShipped.length === 0, lyingShipped.map((m) => m.label).join(' | ') || `${MUST_BE_SHIPPED.length} قدرة`);
 check('قايمة «لسه» مافيهاش حاجة اتعملت', lying.length === 0, lying.join(' | ') || `${NOT_YET.length} بند`);
 
 const unreasoned = NOT_YET.filter((n) => n.trim().length < 12);
