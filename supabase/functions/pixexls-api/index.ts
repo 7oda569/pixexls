@@ -946,6 +946,8 @@ Deno.serve(async (req) => {
   if (authErr) return json({ ok: false, error: 'authFailed', detail: authErr.message }, 500);
   const row = Array.isArray(authRows) ? authRows[0] : authRows;
   if (!row) return json({ ok: false, error: 'unknownToken' }, 401);
+  // An unknown token is unauthenticated (401), not forbidden (403): the caller has to get a token.
+  if (row.reason === 'unknownToken') return json({ ok: false, error: 'unknownToken' }, 401);
   if (row.reason === 'revoked') return json({ ok: false, error: 'revoked' }, 403);
   if (row.reason === 'limit') return json({ ok: false, error: 'rateLimited', limit: 'daily' }, 429);
   if (!row.allowed) return json({ ok: false, error: row.reason || 'notAllowed' }, 403);
