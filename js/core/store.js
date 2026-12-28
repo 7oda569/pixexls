@@ -19,7 +19,7 @@ import { replayOps } from '../engines/paint-engine.js';
 import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
-import { layerBitmap, drawLayer } from '../engines/render-engine.js';
+import { layerBitmap, drawLayer, layerBounds } from '../engines/render-engine.js';
 import { idb } from './idb.js';
 import { playLayer as playVideoLayer, pauseLayer as pauseVideoLayer, isPlaying as isVideoPlaying, setLayerFlags, stillFromAsset, saveVideoAsset, removeVideoAsset, forgetElement as forgetVideoElement } from '../engines/video-layer-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
@@ -775,6 +775,48 @@ export class Store {
     this.commit('doc-resize', { coalesce: false });
     this.bus.emit('doc:loaded', this.doc);
     return { ok: true, width: this.doc.width, height: this.doc.height };
+  }
+
+  // Crop the canvas to the box that actually holds artwork (every visible layer's bounds).
+  cropCanvasToArtwork({ padding = 0 } = {}) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const pad = Math.max(0, Math.round(Number(padding) || 0));
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const bottom = this.doc.layers[0] || null;
+    const isBackdrop = (layer, b) => {
+      if (layer !== bottom || !b || !Array.isArray(b.corners) || b.corners.length < 4) return false;
+      const xs = b.corners.map((p) => p.x), ys = b.corners.map((p) => p.y);
+      return Math.min(...xs) <= 0 && Math.min(...ys) <= 0
+        && Math.max(...xs) >= this.doc.width && Math.max(...ys) >= this.doc.height;
+    };
+    for (const layer of this.doc.layers) {
+      if (layer.visible === false) continue;
+      const b = layerBounds(layer);
+      // A bottom layer that already covers the whole canvas is the backdrop, not the artwork.
+      if (isBackdrop(layer, b)) continue;
+      // layerBounds gives the rotated corners, so the union is taken over those.
+      const pts = (b && Array.isArray(b.corners) && b.corners.length)
+        ? b.corners
+        : (b ? [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y + b.h }] : []);
+      for (const pt of pts) {
+        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+        minX = Math.min(minX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxX = Math.max(maxX, pt.x);
+        maxY = Math.max(maxY, pt.y);
+      }
+    }
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX)) return { ok: false, reason: 'noArtwork' };
+    const x = Math.max(0, Math.floor(minX) - pad);
+    const y = Math.max(0, Math.floor(minY) - pad);
+    const w = Math.min(this.doc.width - x, Math.ceil(maxX - minX) + pad * 2);
+    const h = Math.min(this.doc.height - y, Math.ceil(maxY - minY) + pad * 2);
+    const res = cropDocument(this.doc, { x, y, w, h });
+    if (!res.changed) return { ok: false, reason: res.reason || 'sameRect' };
+    this.deselect();
+    this.commit('doc-crop-artwork', { coalesce: false });
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true, width: this.doc.width, height: this.doc.height, box: { x, y, w, h } };
   }
 
   // Add a margin around the whole design (before printing, for example).

@@ -59,6 +59,7 @@ export function docSheet(store, handlers) {
         <div class="field" style="min-width:90px"><span class="lbl">${t('marginPx')}</span>
           <input type="number" class="num" id="doc-margin" value="40" min="1" max="2000"></div>
         <button class="chip" id="doc-expand" title="${t('expandHint')}">${t('expandCanvas')}</button>
+        <button class="chip" id="doc-crop-art" title="${t('cropToArtworkHint')}">${t('cropToArtwork')}</button>
       </div>
       <p class="small-note">${t('canvasTransformHint')}</p>
     </div>
@@ -130,6 +131,12 @@ export function docSheet(store, handlers) {
       const m = Math.max(1, Math.min(2000, Math.round(Number(root.querySelector('#doc-margin').value) || 40)));
       const res = store.expandCanvas(m);
       store.bus.emit('toast', res.ok ? 'canvasExpanded' : (res.reason || 'noMargin'), res.ok);
+      if (res.ok) handlers.refresh && handlers.refresh();
+    });
+    root.querySelector('#doc-crop-art').addEventListener('click', () => {
+      const pad = Math.max(0, Math.min(2000, Math.round(Number(root.querySelector('#doc-margin').value) || 0)));
+      const res = store.cropCanvasToArtwork({ padding: pad });
+      store.bus.emit('toast', res.ok ? 'croppedToArtwork' : (res.reason || 'noArtwork'), res.ok);
       if (res.ok) handlers.refresh && handlers.refresh();
     });
     root.querySelector('#doc-save-file').addEventListener('click', () => {
