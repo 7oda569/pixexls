@@ -939,4 +939,5 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | الأخطاء بتتحول isError (401/429/docRequired) | Verified | mcp-protocol |
 | التوكن من البيئة ومش بيطلع في المخرَج | Verified | mcp-protocol |
 | مسار شبكي حقيقي على الـAPI المنشور | Verified — 401 unknownToken | PIXEXLS_LIVE=1 |
-| توكن شغال كامل من غير المستخدم | لسه — بيتعمل من SQL Editor | — |
+| تحقق كامل بتوكن حقيقي على المنشور | Verified — ٦ أدوات 200، وبعد المسح 401 | 2026-12-28 |
+| صلاحية `pixexls_api_docs` لـservice_role | Verified | `docs.list` 500 → 200 |

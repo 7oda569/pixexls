@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.81.1 — 2026-12-28 (تحقق حقيقي لـMCP على الـAPI المنشور + إصلاح صلاحية)
+### اتأكد بالأرقام
+- توكن مؤقت (`mcp-verify` · `read, analyse` · سقف ٥٠) اتعمل من SQL Editor، والسيرفر الحقيقي نادى الست أدوات: **كلها 200** — `ping` (السقف نزل 49 → 35) · `geometry` (هوامش 60/60/80/80) · `diagnose` · `layout` · `report` (٨٤ حرف) · `docs_list`. بعد مسح التوكن: **401 unknownToken**، فمفيش توكن سايب شغال.
+### اتصلح
+- **`docs.list` و`docs.save` كانوا بيرجّعوا 500 `permission denied for table pixexls_api_docs`** — الجدول اللي اتعمل من SQL Editor ماخدش صلاحية `service_role`. الحل: `grant select, insert, update on public.pixexls_api_docs to service_role;` (متسجّل في `docs/DEPLOYMENT.md` و`docs/MCP.md`). بعدها `docs.list` رجّع 200.
+### ملاحظات
+- الحادثة دي بتورّي نمط: فعل واحد بيرجّع 500 والتاني 200، فالفحص لازم يغطي **كل** فعل مش واحد.
 ## 0.81.0 — 2026-12-28 (MCP: نفس أفعال الـAPI كأدوات للمساعدين)
 ### أُضيف
 - **`mcp/server.mjs`**: سيرفر MCP على stdio (JSON-RPC 2.0) بيعرّض الـHTTP API كـ**٦ أدوات**: `pixexls_ping` · `pixexls_geometry` · `pixexls_diagnose` · `pixexls_layout` · `pixexls_report` · `pixexls_docs_list`. مفيش منطق جديد: كل أداة = فعل واحد للـAPI، فالقياس هو نفسه اللي في المحرر.
