@@ -4,48 +4,20 @@
 import { idb } from '../core/idb.js';
 
 const ASSETS = 'videoAssets';
-const elements = new Map(); // layer id → HTMLVideoElement
-const urls = new Map(); // asset id → object URL
-const ready = new Map(); // layer id → true once the element has a frame
-
-function assetStoreAvailable() {
-  return idb.available();
-}
-
-// idb only knows the project and version stores, so video assets get their own tiny store here.
-function openAssets() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB unavailable')); return; }
-    const req = indexedDB.open('pixexls', 3);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(ASSETS)) db.createObjectStore(ASSETS, { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('versions')) db.createObjectStore('versions', { keyPath: 'id' });
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error('open failed'));
-  });
-}
-
-let dbPromise = null;
-function db() {
-  if (!dbPromise) dbPromise = openAssets();
-  return dbPromise;
-}
+const elements = new Map(); // layer id -> HTMLVideoElement
+const urls = new Map(); // asset id -> object URL
+const ready = new Map(); // layer id -> true once the element has a frame
 
 export function assetStoreName() { return ASSETS; }
+
+function assetStoreAvailable() {
+  return typeof indexedDB !== 'undefined';
+}
 
 export async function saveVideoAsset(id, blob, meta = {}) {
   if (!assetStoreAvailable()) return { ok: false, reason: 'noIdb' };
   try {
-    const handle = await db();
-    await new Promise((resolve, reject) => {
-      const t = handle.transaction(ASSETS, 'readwrite');
-      t.objectStore(ASSETS).put({ id, blob, name: meta.name || '', type: blob.type || '', size: blob.size, savedAt: Date.now() });
-      t.oncomplete = resolve;
-      t.onerror = () => reject(t.error);
-    });
+    await idb.video.put({ id, blob, name: meta.name || '', type: blob.type || '', size: blob.size, savedAt: Date.now() });
     return { ok: true, id, size: blob.size };
   } catch {
     return { ok: false, reason: 'idbWrite' };
@@ -55,13 +27,7 @@ export async function saveVideoAsset(id, blob, meta = {}) {
 export async function loadVideoAsset(id) {
   if (!assetStoreAvailable()) return null;
   try {
-    const handle = await db();
-    return await new Promise((resolve, reject) => {
-      const t = handle.transaction(ASSETS, 'readonly');
-      const req = t.objectStore(ASSETS).get(id);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
+    return (await idb.video.get(id)) || null;
   } catch {
     return null;
   }
@@ -69,13 +35,7 @@ export async function loadVideoAsset(id) {
 
 export async function removeVideoAsset(id) {
   try {
-    const handle = await db();
-    await new Promise((resolve, reject) => {
-      const t = handle.transaction(ASSETS, 'readwrite');
-      t.objectStore(ASSETS).delete(id);
-      t.oncomplete = resolve;
-      t.onerror = () => reject(t.error);
-    });
+    await idb.video.remove(id);
     const url = urls.get(id);
     if (url) { URL.revokeObjectURL(url); urls.delete(id); }
     return true;

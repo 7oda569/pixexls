@@ -1,8 +1,11 @@
 // Minimal IndexedDB wrapper (requirement 218/122: local persistence + crash recovery).
 const DB_NAME = 'pixexls';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE = 'projects';
 const VERSIONS = 'versions';
+// Video clips are far too big for the project JSON, so their bytes live here and the layer keeps
+// only the asset id.
+const ASSETS = 'videoAssets';
 let dbPromise = null;
 
 function openDb() {
@@ -17,6 +20,9 @@ function openDb() {
       }
       if (!db.objectStoreNames.contains(VERSIONS)) {
         db.createObjectStore(VERSIONS, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(ASSETS)) {
+        db.createObjectStore(ASSETS, { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -45,6 +51,12 @@ export const idb = {
   async all() { return tx('readonly', (s) => s.getAll()); },
   async remove(id) { return tx('readwrite', (s) => s.delete(id)); },
   available() { return typeof indexedDB !== 'undefined'; },
+  video: {
+    async put(record) { return tx('readwrite', (s) => s.put(record), ASSETS); },
+    async get(id) { return tx('readonly', (s) => s.get(id), ASSETS); },
+    async all() { return tx('readonly', (s) => s.getAll(), ASSETS); },
+    async remove(id) { return tx('readwrite', (s) => s.delete(id), ASSETS); }
+  },
   versions: {
     async put(record) { return tx('readwrite', (s) => s.put(record), VERSIONS); },
     async get(id) { return tx('readonly', (s) => s.get(id), VERSIONS); },

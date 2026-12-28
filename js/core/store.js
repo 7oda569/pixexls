@@ -20,6 +20,7 @@ import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap, drawLayer } from '../engines/render-engine.js';
+import { playLayer as playVideoLayer, pauseLayer as pauseVideoLayer, isPlaying as isVideoPlaying, setLayerFlags, stillFromAsset, saveVideoAsset } from '../engines/video-layer-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
 import { makeNode } from '../engines/path-engine.js';
 import { transformDocument, resizeDocument } from '../engines/transform-doc-engine.js';
@@ -440,6 +441,77 @@ export class Store {
     this.commit('add-layer');
     this.bus.emit('layer:selected', layer.id);
     return layer;
+  }
+
+  // ---------- video layers ----------
+  // The clip itself lives in IndexedDB; the layer keeps the id, the trim and the playback flags.
+  addVideoLayer(meta = {}) {
+    if (!this.doc) return null;
+    const w = Math.max(1, Math.round(meta.w || 640));
+    const h = Math.max(1, Math.round(meta.h || 360));
+    const layer = createRasterLayer(this.doc, { name: meta.name || 'فيديو', w, h });
+    layer.type = 'video';
+    layer.ops = [];
+    layer.assetId = meta.assetId || null;
+    layer.poster = meta.poster || null;
+    layer.trimStart = 0;
+    layer.trimEnd = Math.max(0, Number(meta.duration) || 0);
+    layer.loop = true;
+    layer.muted = true;
+    layer.name = uniqueName(this.doc, layer.name);
+    addLayer(this.doc, layer);
+    this.commit('add-video');
+    this.bus.emit('layer:selected', layer.id);
+    this.bus.emit('doc:changed', this.doc);
+    return layer;
+  }
+
+  setVideoTrim(id, { trimStart, trimEnd }) {
+    const layer = findLayer(this.doc, id);
+    if (!layer || layer.type !== 'video') return { ok: false, reason: 'notVideo' };
+    if (trimStart != null) layer.trimStart = Math.max(0, Number(trimStart) || 0);
+    if (trimEnd != null) layer.trimEnd = Math.max(layer.trimStart + 0.1, Number(trimEnd) || 0);
+    this.commit('video-trim', { coalesce: true });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, trimStart: layer.trimStart, trimEnd: layer.trimEnd };
+  }
+
+  setVideoFlags(id, flags = {}) {
+    const layer = findLayer(this.doc, id);
+    if (!layer || layer.type !== 'video') return { ok: false, reason: 'notVideo' };
+    setLayerFlags(layer, flags);
+    this.commit('video-flags', { coalesce: true });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, loop: layer.loop, muted: layer.muted };
+  }
+
+  async toggleVideoPlayback(id = null) {
+    const layer = id ? findLayer(this.doc, id) : this.active;
+    if (!layer || layer.type !== 'video') return { ok: false, reason: 'notVideo' };
+    if (isVideoPlaying(layer.id)) {
+      pauseVideoLayer(layer.id);
+      this.bus.emit('video:playing', { id: layer.id, playing: false });
+      this.bus.emit('doc:changed', this.doc);
+      return { ok: true, playing: false };
+    }
+    const res = await playVideoLayer(layer, () => this.bus.emit('doc:changed', this.doc), () => {
+      this.bus.emit('video:playing', { id: layer.id, playing: false });
+      this.bus.emit('doc:changed', this.doc);
+    });
+    if (res.ok) this.bus.emit('video:playing', { id: layer.id, playing: true });
+    return res;
+  }
+
+  async videoLayerStill(id, seconds = null) {
+    const layer = findLayer(this.doc, id);
+    if (!layer || layer.type !== 'video' || !layer.assetId) return { ok: false, reason: 'notVideo' };
+    const at = seconds == null ? (layer.trimStart || 0) : seconds;
+    const still = await stillFromAsset(layer.assetId, at, { width: layer.w, height: layer.h });
+    if (!still.ok) return still;
+    layer.poster = still.dataUrl;
+    this.commit('video-poster', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return still;
   }
 
   addImageLayer(src, naturalW, naturalH, name = 'Image') {

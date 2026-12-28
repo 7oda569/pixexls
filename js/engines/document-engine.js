@@ -258,7 +258,7 @@ export function sanitizeEffects(raw) {
 }
 
 function sanitizeLayer(l) {
-  const type = ['raster', 'text', 'shape', 'path'].includes(l.type) ? l.type : 'raster';
+  const type = ['raster', 'text', 'shape', 'path', 'video'].includes(l.type) ? l.type : 'raster';
   const layer = {
     id: typeof l.id === 'string' && l.id ? l.id : makeId('layer'),
     name: typeof l.name === 'string' && l.name ? l.name.slice(0, 60) : type,
@@ -286,6 +286,18 @@ function sanitizeLayer(l) {
     layer.w = clampDim(l.w) ?? 1080;
     layer.h = clampDim(l.h) ?? 1080;
     layer.ops = Array.isArray(l.ops) ? l.ops.filter((op) => op && typeof op.type === 'string').map(sanitizeOp) : [];
+  } else if (type === 'video') {
+    // A clip lives in IndexedDB; the layer only carries its id, the trim and the playback flags.
+    layer.w = clampDim(l.w) ?? 640;
+    layer.h = clampDim(l.h) ?? 360;
+    layer.assetId = typeof l.assetId === 'string' && l.assetId ? l.assetId : null;
+    layer.poster = typeof l.poster === 'string' && l.poster.startsWith('data:image') ? l.poster : null;
+    layer.trimStart = Math.max(0, num(l.trimStart, 0));
+    layer.trimEnd = Math.max(0, num(l.trimEnd, 0));
+    layer.loop = l.loop !== false;
+    layer.muted = l.muted !== false;
+    layer.playOnOpen = l.playOnOpen === true;
+    if (!layer.assetId) { layer.type = 'raster'; layer.ops = []; }
   } else if (type === 'text') {
     layer.text = typeof l.text === 'string' ? l.text.slice(0, 2000) : 'نص';
     layer.font = typeof l.font === 'string' ? l.font : 'Cairo';

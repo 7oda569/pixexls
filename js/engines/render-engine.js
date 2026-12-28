@@ -13,6 +13,7 @@ import { gradientStyle } from './shape-engine.js';
 // Circular on purpose: clip-engine renders the clip layer through this module's drawLayer, and the
 // functions are only called after both modules are evaluated, so the cycle is safe.
 import { drawLayerClipped } from './clip-engine.js';
+import { videoFrameCanvas } from './video-layer-engine.js';
 
 // Cached canvases do not survive JSON (copy/paste, duplicate, project load): a
 // cloned canvas is a plain {} that is still truthy. Drop anything that is not a
@@ -40,6 +41,7 @@ export function layerBitmap(layer) {
   else if (layer.type === 'text') base = renderTextLayer(layer);
   else if (layer.type === 'shape') base = renderShapeLayer(layer);
   else if (layer.type === 'path') base = renderPathLayer(layer);
+  else if (layer.type === 'video') base = videoFrameCanvas(layer);
   else {
     // A layer copied through JSON can hold a truthy non-canvas here — rebuild it.
     if (!layer.canvas || typeof layer.canvas.getContext !== 'function') replayOps(layer);
