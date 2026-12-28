@@ -653,49 +653,60 @@ export class Shell {
     host.innerHTML = `
       <div class="tl-wrap">
         <div class="tl-bar">
-          <button class="chip" id="tl-add">${L('إطار جديد', 'New frame')}</button>
-          <button class="chip" id="tl-dup">${L('تكرار', 'Duplicate')}</button>
-          <button class="chip" id="tl-move-l" title="${L('قدّم الإطار', 'Move frame earlier')}" ${active > 0 ? '' : 'disabled'}>◀</button>
-          <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
-          <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
-          <button class="chip" id="tl-save">${L('حفظ الحالة في الإطار', 'Save state into frame')}</button>
-          <label class="tl-name" title="${L('اسم الإطار', 'Frame name')}">
-            <input type="text" id="tl-name" maxlength="40" value="${esc(store.frames()[active]?.name || '')}" />
-          </label>
-          <label class="tl-dur" title="${L('مدة الإطار في الفيديو', 'Frame duration in the video')}">
-            <span>${L('مدة', 'Duration')}</span>
-            <input type="number" id="tl-dur" min="50" max="5000" step="50" value="${store.frames()[active]?.duration || 200}" /> ms
-          </label>
-          <select class="tl-ease" id="tl-transition" title="${L('انتقال بين الإطارات في الفيديو', 'Transition between frames in the video')}">
-            <option value="none">${L('قطع مباشر', 'Cut')}</option>
-            <option value="fade">${L('تلاشي', 'Crossfade')}</option>
-            <option value="slide">${L('سحب', 'Slide')}</option>
-            <option value="wipe">${L('مسح', 'Wipe')}</option>
-          </select>
-          <select class="tl-ease" id="tl-ease" title="${L('منحنى التوقيت', 'Easing')}">
-            <option value="linear">${L('خطي', 'Linear')}</option>
-            <option value="ease-in">${L('تسارع', 'Ease in')}</option>
-            <option value="ease-out">${L('تباطؤ', 'Ease out')}</option>
-            <option value="ease-in-out">${L('تسارع ثم تباطؤ', 'Ease in-out')}</option>
-          </select>
-          <span class="tl-props" id="tl-props" title="${L('الخصائص اللي بتتحرك بين الإطارين', 'Which properties animate between the frames')}">
-            <span class="tl-props-label">${L('بيتحرك:', 'Animates:')}</span>
-            ${[['position', L('موضع', 'Position')], ['size', L('مقاس', 'Size')], ['opacity', L('شفافية', 'Opacity')], ['rotation', L('دوران', 'Rotation')], ['scale', L('تحجيم', 'Scale')], ['color', L('لون', 'Color')]]
+          <div class="tl-group">
+            <span class="tl-glabel">${L('الإطارات', 'Frames')}</span>
+            <button class="chip" id="tl-add">${L('إطار جديد', 'New frame')}</button>
+            <button class="chip" id="tl-dup">${L('تكرار', 'Duplicate')}</button>
+            <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
+            <button class="chip" id="tl-move-l" title="${L('قدّم الإطار', 'Move frame earlier')}" ${active > 0 ? '' : 'disabled'}>◀</button>
+            <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
+            <button class="chip" id="tl-save">${L('حفظ الحالة', 'Save state')}</button>
+            <label class="tl-field" title="${L('اسم الإطار', 'Frame name')}">
+              <span>${L('اسم', 'Name')}</span>
+              <input type="text" id="tl-name" maxlength="40" value="${esc(store.frames()[active]?.name || '')}" />
+            </label>
+            <label class="tl-field" title="${L('مدة الإطار في الفيديو', 'Frame duration in the video')}">
+              <span>${L('مدة', 'Duration')}</span>
+              <input type="number" id="tl-dur" min="50" max="5000" step="50" value="${store.frames()[active]?.duration || 200}" />
+              <span>ms</span>
+            </label>
+          </div>
+          <div class="tl-group">
+            <span class="tl-glabel">${L('الحركة', 'Motion')}</span>
+            <select class="tl-ease" id="tl-transition" title="${L('انتقال بين الإطارات في الفيديو', 'Transition between frames in the video')}">
+              <option value="none">${L('قطع', 'Cut')}</option>
+              <option value="fade">${L('تلاشي', 'Fade')}</option>
+              <option value="slide">${L('سحب', 'Slide')}</option>
+              <option value="wipe">${L('مسح', 'Wipe')}</option>
+            </select>
+            <select class="tl-ease" id="tl-ease" title="${L('منحنى التوقيت', 'Easing')}">
+              <option value="linear">${L('خطي', 'Linear')}</option>
+              <option value="ease-in">${L('تسارع', 'Ease in')}</option>
+              <option value="ease-out">${L('تباطؤ', 'Ease out')}</option>
+              <option value="ease-in-out">${L('تسارع ثم تباطؤ', 'Ease in-out')}</option>
+            </select>
+            <span class="tl-props" id="tl-props" title="${L('الخصائص اللي بتتحرك بين الإطارين', 'Which properties animate between the frames')}">
+              <span class="tl-props-label">${L('بيتحرك:', 'Animates:')}</span>
+              ${[['position', L('موضع', 'Position')], ['size', L('مقاس', 'Size')], ['opacity', L('شفافية', 'Opacity')], ['rotation', L('دوران', 'Rotation')], ['scale', L('تحجيم', 'Scale')], ['color', L('لون', 'Color')]]
     .map(([g, label]) => `<button class="tl-prop ${this.tweenProps.includes(g) ? 'on' : ''}" data-prop="${g}" aria-pressed="${this.tweenProps.includes(g)}">${label}</button>`).join('')}
-          </span>
-          <button class="chip" id="tl-tween" ${store.frames().length >= 2 ? '' : 'disabled'}>${L('انتقال بين إطارين', 'Tween two frames')}</button>
-          <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
-          <label class="tl-loop" title="${L('تشغيل متكرر', 'Loop playback')}">
-            <input type="checkbox" id="tl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}
-          </label>
-          <select class="tl-ease" id="tl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
-            <option value="0.5">${L('نص الدقة', 'Half size')}</option>
-            <option value="0.75">75%</option>
-            <option value="1" selected>${L('كامل', 'Full size')}</option>
-          </select>
-          <button class="chip" id="tl-video" ${store.frames().length >= 2 && videoSupported() ? '' : 'disabled'}
-            title="${videoSupported() ? L('بيسجّل الإطارات كفيديو WebM من غير صوت', 'Records the frames as a WebM video, no audio') : L('المتصفح ده مش بيدعم تسجيل الفيديو', 'This browser cannot record video')}">${L('تصدير فيديو (WebM)', 'Export video (WebM)')}</button>
-          <span class="small-note" id="tl-video-note">${videoSupported() ? L('فيديو WebM · من غير صوت', 'WebM video · no audio') : L('تسجيل الفيديو مش مدعوم في المتصفح ده', 'Video recording is not supported in this browser')}</span>
+            </span>
+            <button class="chip" id="tl-tween" ${store.frames().length >= 2 ? '' : 'disabled'}>${L('انتقال', 'Tween')}</button>
+          </div>
+          <div class="tl-group">
+            <span class="tl-glabel">${L('تشغيل', 'Play')}</span>
+            <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
+            <label class="tl-loop" title="${L('تشغيل متكرر', 'Loop playback')}">
+              <input type="checkbox" id="tl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}
+            </label>
+            <select class="tl-ease" id="tl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
+              <option value="0.5">${L('نص', 'Half')}</option>
+              <option value="0.75">75%</option>
+              <option value="1" selected>${L('كامل', 'Full')}</option>
+            </select>
+            <button class="chip" id="tl-video" ${store.frames().length >= 2 && videoSupported() ? '' : 'disabled'}
+              title="${videoSupported() ? L('بيسجّل الإطارات كفيديو WebM من غير صوت', 'Records the frames as a WebM video, no audio') : L('المتصفح ده مش بيدعم تسجيل الفيديو', 'This browser cannot record video')}">${L('فيديو WebM', 'WebM video')}</button>
+            <span class="small-note" id="tl-video-note"></span>
+          </div>
         </div>
         <div class="tl-strip">${strip}</div>
       </div>`;
