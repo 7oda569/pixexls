@@ -659,6 +659,10 @@ export class Shell {
           <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
           <button class="chip" id="tl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="tl-save">${L('حفظ الحالة في الإطار', 'Save state into frame')}</button>
+          <label class="tl-dur" title="${L('مدة الإطار في الفيديو', 'Frame duration in the video')}">
+            <span>${L('مدة', 'Duration')}</span>
+            <input type="number" id="tl-dur" min="50" max="5000" step="50" value="${store.frames()[active]?.duration || 200}" /> ms
+          </label>
           <select class="tl-ease" id="tl-transition" title="${L('انتقال بين الإطارات في الفيديو', 'Transition between frames in the video')}">
             <option value="none">${L('قطع مباشر', 'Cut')}</option>
             <option value="fade">${L('تلاشي', 'Crossfade')}</option>
@@ -739,6 +743,12 @@ export class Shell {
       this.ui.toast(r.ok ? 'framesTweened' : (r.reason || 'noFrame'));
       this.renderBottom();
     });
+    const durInput = host.querySelector('#tl-dur');
+    if (durInput) durInput.addEventListener('change', () => {
+      const r = store.setFrameDuration(store.activeFrame ?? 0, durInput.value);
+      if (r.ok) durInput.value = r.duration;
+      this.drawFrameThumbs(host);
+    });
     const videoBtn = host.querySelector('#tl-video');
     if (videoBtn && !videoBtn.disabled) videoBtn.addEventListener('click', async () => {
       const note = host.querySelector('#tl-video-note');
@@ -749,6 +759,7 @@ export class Shell {
         scale: 1,
         transition: host.querySelector('#tl-transition')?.value || 'none',
         steps: 3,
+        perFrame: true,
         onProgress: (i, total) => { if (note) note.textContent = `${(getLang() === 'ar') ? 'بيسجّل' : 'Recording'} ${i}/${total}`; }
       });
       if (r.ok) {

@@ -1223,7 +1223,7 @@ export class Store {
     if (!this.doc) return { ok: false, reason: 'noDoc' };
     const frames = this.frames();
     const snap = frames.length ? this.snapshotForFrame() : this.snapshotForFrame();
-    frames.push({ id: makeId('frame'), name: `إطار ${frames.length + 1}`, snap });
+    frames.push({ id: makeId('frame'), name: `إطار ${frames.length + 1}`, duration: 200, snap });
     this.activeFrame = frames.length - 1;
     this.commit('frame-add', { coalesce: false });
     return { ok: true, index: frames.length - 1 };
@@ -1233,10 +1233,20 @@ export class Store {
     const frames = this.frames();
     const src = frames[index];
     if (!src) return { ok: false, reason: 'noFrame' };
-    frames.splice(index + 1, 0, { id: makeId('frame'), name: `${src.name} نسخة`, snap: JSON.parse(JSON.stringify(src.snap)) });
+    frames.splice(index + 1, 0, { id: makeId('frame'), name: `${src.name} نسخة`, duration: src.duration || 200, snap: JSON.parse(JSON.stringify(src.snap)) });
     this.activeFrame = index + 1;
     this.commit('frame-duplicate', { coalesce: false });
     return { ok: true, index: index + 1 };
+  }
+
+  // How long this frame stays on screen in the exported video.
+  setFrameDuration(index, ms) {
+    const frame = this.frames()[Number(index)];
+    if (!frame) return { ok: false, reason: 'noFrame' };
+    const value = Math.max(50, Math.min(5000, Math.round(Number(ms) || 200)));
+    frame.duration = value;
+    this.commit('frame-duration', { coalesce: false });
+    return { ok: true, duration: value };
   }
 
   // Move a frame one step earlier (-1) or later (+1) in the strip.

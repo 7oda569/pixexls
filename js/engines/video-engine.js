@@ -29,7 +29,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Render the timeline frames into a WebM video.
 //   fps      how many timeline frames play per second (6 = each frame on screen ~167ms)
 //   scale    resolution multiplier (1 = document size)
-export async function exportFramesVideo(store, { fps = 6, scale = 1, transition = 'none', steps = 3, onProgress } = {}) {
+export async function exportFramesVideo(store, { fps = 6, scale = 1, transition = 'none', steps = 3, perFrame = false, onProgress } = {}) {
   const frames = store.frames();
   if (frames.length < 2) return { ok: false, reason: 'needTwoFrames' };
   const mime = videoMime();
@@ -44,7 +44,7 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
   // Manual capture: the canvas only emits a frame when it changes, so holding a
   // frame would otherwise be dropped. captureStream(0) + requestFrame keeps the
   // timing the user sees in the timeline.
-  const stream = cv.captureStream(0);
+  const stream = cv.captureStream(fps);
   const track = stream.getVideoTracks()[0];
   const forceFrame = () => { if (track && typeof track.requestFrame === 'function') track.requestFrame(); };
   const rec = new window.MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
@@ -88,6 +88,16 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
     drawFrame(frames[i].snap);
     onProgress?.(i + 1, frames.length);
     forceFrame();
+    // Per-frame timing: the frame is held for its own duration. The encoder drops
+    // pixel-identical frames, so each repeat flips one corner pixel — invisible at
+    // 1/255 alpha, but enough to keep the timing.
+    const hold = perFrame ? Math.max(50, Math.min(5000, Number(frames[i].duration) || 200)) : tick;
+    const repeats = Math.max(1, Math.round(hold / tick));
+    for (let r = 1; r < repeats; r += 1) {
+      drawFrame(frames[i].snap);
+      forceFrame();
+      await sleep(tick);
+    }
     await sleep(tick);
     // In-between frames to the next one (real transition, not a cut).
     const next = frames[i + 1];
@@ -114,6 +124,8 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
     frames: frames.length,
     width,
     height,
-    ms: Math.round((frames.length + Math.max(0, frames.length - 1) * nSteps + 2) * tick)
+    ms: Math.round(perFrame
+      ? frames.reduce((sum, f) => sum + Math.max(50, Math.min(5000, Number(f.duration) || 200)), 0) + Math.max(0, frames.length - 1) * nSteps * tick
+      : (frames.length + Math.max(0, frames.length - 1) * nSteps + 2) * tick)
   };
 }
