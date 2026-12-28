@@ -116,7 +116,7 @@ export function promptSheet(store, handlers = {}) {
       const r = current || render();
       if (!r || !r.ok) { note.textContent = L('اكتب فكرة الأول.', 'Write an idea first.'); return; }
       const size = sizeForRatio(r.ratio);
-      presetAiPrompt({ prompt: r.prompt, width: size.width, height: size.height, seed: r.seed, negative: r.negative });
+      presetAiPrompt({ prompt: r.prompt, width: size.width, height: size.height, seed: r.seed, negative: r.negative, design: r.design });
       handlers.openSheet?.('ai');
     });
 

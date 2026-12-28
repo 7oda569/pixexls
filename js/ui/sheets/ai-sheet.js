@@ -3,20 +3,40 @@
 import { getLang } from '../../core/i18n.js';
 import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS, serverStatus } from '../../engines/ai-engine.js';
 import { notify } from '../../engines/notify-engine.js';
+import { DESIGN_TYPES } from '../../engines/prompt-engine.js';
 
-const state = { size: 1024, width: 0, height: 0, seed: 0, negative: '', lastImage: null, lastPrompt: '', fromBuilder: false };
+const state = { size: 1024, width: 0, height: 0, seed: 0, negative: '', lastImage: null, lastPrompt: '', fromBuilder: false, design: '' };
 
 // The prompt builder hands its result straight to this panel: same prompt, same ratio,
 // same seed, same negative — so "generate" is one click after "build".
-export function presetAiPrompt({ prompt = '', width = 0, height = 0, seed = 0, negative = '' } = {}) {
+export function presetAiPrompt({ prompt = '', width = 0, height = 0, seed = 0, negative = '', design = '' } = {}) {
   state.lastPrompt = String(prompt || '');
   state.width = Math.round(width) || 0;
   state.height = Math.round(height) || 0;
   state.seed = seed || 0;
   state.negative = String(negative || '');
   state.fromBuilder = true;
+  state.design = String(design || '');
   state.size = state.width && state.height ? Math.max(state.width, state.height) : 1024;
   return { ...state };
+}
+
+// Where the design type said the text goes. A generated picture cannot render Arabic text
+// properly, so the honest path is the one a designer already uses: a clean image with room
+// left, then real text as a layer the editor can edit.
+export function titleArea(designId, doc) {
+  const pad = Math.round(Math.min(doc.width, doc.height) * 0.06);
+  const wide = doc.width - pad * 2;
+  const size = Math.max(18, Math.round(doc.width * 0.07));
+  const h = Math.round(size * 2.4);
+  switch (designId) {
+    case 'story': return { x: pad, y: doc.height - pad - h, w: wide, h, size };
+    case 'banner': return { x: pad, y: Math.round((doc.height - h) / 2), w: Math.round(doc.width * 0.44), h, size };
+    case 'product': return { x: pad, y: doc.height - pad - h, w: wide, h, size };
+    case 'thumb': return { x: pad, y: pad, w: Math.round(doc.width * 0.5), h, size };
+    case 'post':
+    default: return { x: pad, y: pad, w: wide, h, size };
+  }
 }
 
 export function aiSheet(store, handlers = {}) {
@@ -36,6 +56,7 @@ export function aiSheet(store, handlers = {}) {
       <div class="row wrap" style="margin-top:6px">
         <button class="btn primary" id="ai-gen">${L('ولّد صورة', 'Generate')}</button>
         <button class="btn" id="ai-add" hidden>${L('أضف للتصميم', 'Add to the design')}</button>
+        <button class="btn" id="ai-title" hidden>${L('ضيف عنوان على المساحة الفاضية', 'Add a headline in the empty space')}</button>
       </div>
       <p class="small-note" id="ai-note">${keyState}</p>
       <div id="ai-preview" style="margin-top:8px"></div>
@@ -67,6 +88,7 @@ export function aiSheet(store, handlers = {}) {
     const note = root.querySelector('#ai-note');
     const preview = root.querySelector('#ai-preview');
     const addBtn = root.querySelector('#ai-add');
+    const titleBtn = root.querySelector('#ai-title');
     const genBtn = root.querySelector('#ai-gen');
 
     root.querySelectorAll('[data-size]').forEach((btn) => btn.addEventListener('click', () => {
@@ -98,6 +120,7 @@ export function aiSheet(store, handlers = {}) {
         state.lastPrompt = prompt;
         if (preview) preview.innerHTML = `<img alt="AI" src="${r.dataUrl}" style="max-width:100%;border-radius:10px">`;
         if (addBtn) addBtn.hidden = false;
+        if (titleBtn && state.fromBuilder && state.design) titleBtn.hidden = false;
         if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`);
         notify(L('الصورة جاهزة', 'Your image is ready'), prompt.slice(0, 80), { tag: 'ai-image' });
         return;
@@ -114,8 +137,26 @@ export function aiSheet(store, handlers = {}) {
 
     addBtn?.addEventListener('click', () => {
       if (!state.lastImage || !store.doc) return;
-      const layer = store.addImageLayer(state.lastImage, state.size, state.size, L('صورة مولّدة', 'Generated image'));
+      const layer = store.addImageLayer(state.lastImage, state.width || state.size, state.height || state.size, L('صورة مولّدة', 'Generated image'));
       if (note) note.textContent = L('اتضافت كطبقة في التصميم ✓', 'Added as a layer ✓');
+      if (layer) store.bus.emit('layer:selected', layer.id);
+    });
+
+    titleBtn?.addEventListener('click', () => {
+      if (!store.doc) return;
+      const area = titleArea(state.design, store.doc);
+      const layer = store.addLayer('text', {
+        text: L('عنوانك هنا', 'Your headline'),
+        x: area.x,
+        y: area.y,
+        w: area.w,
+        h: area.h,
+        size: area.size,
+        color: '#ffffff',
+        align: 'center',
+        direction: L('rtl', 'ltr')
+      });
+      if (layer && note) note.textContent = L('العنوان اتحط في المساحة الفاضية — اكتبه من لوحة النص.', 'The headline sits in the empty space — type it in the text panel.');
       if (layer) store.bus.emit('layer:selected', layer.id);
     });
 
