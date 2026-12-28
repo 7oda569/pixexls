@@ -146,6 +146,13 @@ export function validateDocument(raw) {
     // Pages: each page keeps its own layers and groups. The active page's layers are doc.layers,
     // so everything that already works on doc.layers keeps working unchanged.
     pages: sanitizePages(raw.pages),
+    // Print bleed in pixels: the artwork is drawn inside, and the export adds this much around it.
+    bleed: {
+      top: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.top, 0))),
+      right: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.right, 0))),
+      bottom: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.bottom, 0))),
+      left: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.left, 0)))
+    },
     activePage: 0,
     reference: raw.reference && typeof raw.reference.src === 'string' && /^data:image\//.test(raw.reference.src)
       ? {
@@ -419,6 +426,7 @@ export function modelDoc(doc) {
     backgroundColor: doc.backgroundColor,
     gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
+    bleed: doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 },
     pages: Array.isArray(doc.pages) && doc.pages.length
       ? doc.pages.map((pg, i) => ({
         id: String(pg.id || `page-${i + 1}`),

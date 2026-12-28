@@ -1,6 +1,11 @@
 // Export panel — every format the editor can really write, in one place.
 import { t } from '../../core/i18n.js';
 
+function bleedVal(doc) {
+  const b = doc?.bleed || {};
+  return Math.max(0, Math.min(400, Number(b.top) || 0));
+}
+
 export function exportSheet(store, handlers) {
   const opts = (handlers.exportOpts && handlers.exportOpts()) || { scale: 1, transparent: false };
   const W = store.doc?.width || 0;
@@ -19,6 +24,16 @@ export function exportSheet(store, handlers) {
         <span class="lbl">${t('exportTransparent')}</span>
       </label>
       <p class="small-note">${t('exportTransparentHint')}</p>
+      <div class="row" style="gap:8px;margin-top:10px;align-items:center">
+        <span class="lbl">هوامش الطباعة (bleed)</span>
+        <input type="number" id="ex-bleed-val" min="0" max="400" step="1" value="${bleedVal(store.doc)}" style="width:76px">
+        <span class="small-note" style="margin:0">px من كل ناحية</span>
+      </div>
+      <label class="row" style="gap:6px;margin-top:6px">
+        <input type="checkbox" id="ex-bleed" ${opts.bleed && bleedVal(store.doc) > 0 ? 'checked' : ''} ${bleedVal(store.doc) > 0 ? '' : 'disabled'}>
+        <span class="lbl" id="ex-bleed-lbl">${bleedVal(store.doc) > 0 ? 'صدّر مع الـbleed' : 'اكتب رقم فوق الأول علشان تشغّله'}</span>
+      </label>
+      <p class="small-note">المستند بيفضل بمقاسه، والصورة بتكبر بالهوامش دي وبتتعبّى بلون الخلفية — للطباعة اللي بتتقص.</p>
     </div>
     <div class="group">
       <h3>${t('exportPng')} · ${t('exportJpg')}</h3>
@@ -48,7 +63,7 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
-    const state = { scale: opts.scale, transparent: opts.transparent };
+    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed };
     const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
     root.querySelectorAll('[data-ex-scale]').forEach((b) => b.addEventListener('click', () => {
       state.scale = Number(b.dataset.exScale) || 1;
@@ -57,6 +72,18 @@ export function exportSheet(store, handlers) {
       if (size) size.textContent = `${Math.round(W * state.scale)}×${Math.round(H * state.scale)}`;
       push();
     }));
+    const bl = root.querySelector('#ex-bleed');
+    if (bl) bl.addEventListener('change', () => { state.bleed = bl.checked; if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); });
+    const blv = root.querySelector('#ex-bleed-val');
+    if (blv) blv.addEventListener('change', () => {
+      const v = Math.max(0, Math.min(400, Math.round(Number(blv.value) || 0)));
+      blv.value = v;
+      store.setBleed({ top: v, right: v, bottom: v, left: v });
+      if (bl) { bl.disabled = v === 0; bl.checked = v > 0; state.bleed = v > 0; }
+      const lbl = root.querySelector('#ex-bleed-lbl');
+      if (lbl) lbl.textContent = v > 0 ? 'صدّر مع الـbleed' : 'اكتب رقم فوق الأول علشان تشغّله';
+      if (handlers.setExportOpts) handlers.setExportOpts({ ...state });
+    });
     const tr = root.querySelector('#ex-transparent');
     if (tr) tr.addEventListener('change', () => { state.transparent = tr.checked; push(); });
     push();

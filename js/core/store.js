@@ -1126,6 +1126,15 @@ export class Store {
     return true;
   }
 
+  // Print bleed: pixels added around the artwork on export.
+  setBleed(bleed) {
+    if (!this.doc) return false;
+    const n = (v) => Math.max(0, Math.min(400, Math.round(Number(v) || 0)));
+    this.doc.bleed = { top: n(bleed.top), right: n(bleed.right), bottom: n(bleed.bottom), left: n(bleed.left) };
+    this.commit('bleed');
+    return true;
+  }
+
   // ---- pages -------------------------------------------------------------------------------
   // A page is a saved set of layers and groups. The page being edited always keeps its layers in
   // doc.layers, so every existing feature keeps working without knowing pages exist.

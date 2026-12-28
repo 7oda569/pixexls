@@ -43,10 +43,25 @@ export function safeFileName(name, ext) {
   return `${base}.${ext}`;
 }
 
-export async function exportImage(doc, format = 'png', quality = 0.92, { scale = 1, transparent = false } = {}) {
+// Bleed: the artwork stays exactly where it is and the canvas grows around it, filled with the
+// document background. What sits in the bleed is whatever the design already had there.
+export function flattenWithBleed(doc, { scale = 1, opaque = false } = {}) {
+  const b = doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 };
+  const pad = [b.top, b.right, b.bottom, b.left].some((v) => v > 0);
+  if (!pad) return flatten(doc, { scale, opaque });
+  const k = Math.max(0.1, Math.min(4, Number(scale) || 1));
+  const art = flatten(doc, { scale: k, opaque: true });
+  const canvas = makeCanvas(Math.round((doc.width + b.left + b.right) * k), Math.round((doc.height + b.top + b.bottom) * k));
+  const ctx = canvas.getContext('2d');
+  if (doc.background === 'color') { ctx.fillStyle = doc.backgroundColor; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.drawImage(art, Math.round(b.left * k), Math.round(b.top * k));
+  return canvas;
+}
+
+export async function exportImage(doc, format = 'png', quality = 0.92, { scale = 1, transparent = false, bleed = false } = {}) {
   const isJpg = format === 'jpg' || format === 'jpeg';
   // JPEG has no alpha channel, so it is always flattened onto a background.
-  const canvas = flatten(doc, { opaque: isJpg || !transparent, scale });
+  const canvas = bleed ? flattenWithBleed(doc, { scale, opaque: isJpg || !transparent }) : flatten(doc, { opaque: isJpg || !transparent, scale });
   const type = isJpg ? 'image/jpeg' : 'image/png';
   const blob = await canvasToBlob(canvas, type, isJpg ? quality : undefined);
   return { blob, fileName: safeFileName(doc.name, isJpg ? 'jpg' : 'png'), canvas };
