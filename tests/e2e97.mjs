@@ -9,6 +9,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'], userDataDir: '/tmp/pxprofile97', protocolTimeout: 180000 });
 const page = await browser.newPage();
+// GitHub Pages serves static assets with a 10-minute cache; a live verification has
+// to see the release that was just pushed, not the previous one.
+await page.setCacheEnabled(false);
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });

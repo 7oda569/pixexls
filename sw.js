@@ -1,7 +1,9 @@
 // Service worker — keeps the app shell on the device so Pixexls opens without a
-// network. Static assets are cache-first; the HTML itself is network-first so a
-// new release is picked up as soon as the user is online.
-const VERSION = 'pixexls-v1';
+// network. Code (HTML, JS, CSS) is network-first with the cache as the offline
+// fallback: a new release is picked up on the next load instead of waiting for a
+// cache version bump. Images and icons stay cache-first (they rarely change).
+// Keep VERSION in step with the app version in js/core/status.js (e2e98 checks it).
+const VERSION = 'pixexls-0.52.7';
 const SHELL = [
   './',
   './index.html',
@@ -30,7 +32,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   const isHtml = req.mode === 'navigate' || /\.html?$/.test(url.pathname);
-  if (isHtml) {
+  const isCode = isHtml || /\.(js|mjs|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isCode) {
     event.respondWith(
       fetch(req)
         .then((res) => {
