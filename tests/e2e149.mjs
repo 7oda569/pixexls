@@ -75,7 +75,7 @@ const listAfterCreate = await page.evaluate(() => document.querySelector('#api-t
 check('القايمة بتتحدّث بعد الإنشاء (قبل ما السر يتفضّى)', /verify-agent/.test(listAfterCreate), listAfterCreate.slice(0, 40).replace(/\s+/g, ' '));
 
 check('والتوكن بيظهر مرة واحدة في اللوحة', /pxa_created_once_123/.test(created.result), created.result.slice(0, 60));
-check('وحقل السر بيتفضّى ومابيتخزنش في المتصفح', created.secretAfter === '' && created.stored === false, `secretAfter="${created.secretAfter}" · localStorage=${created.stored}`);
+check('السر بيفضل في الحقل للجلسة ومابيتخزنش في المتصفح', created.secretAfter === 'super-secret-xyz' && created.stored === false, `في الحقل=${!!created.secretAfter} · localStorage=${created.stored}`);
 
 const listed = await page.evaluate(async () => {
   document.querySelector('#api-admin-secret').value = 'super-secret-xyz';
@@ -87,6 +87,7 @@ const listed = await page.evaluate(async () => {
 check('قايمة التوكنات بتتعرض بأسمائها', listed.rows.length === 1 && /verify-agent/.test(listed.text), listed.rows.join(','));
 
 const revoked = await page.evaluate(async () => {
+  document.querySelector('#api-admin-secret').value = 'super-secret-xyz';
   document.querySelector('[data-api-revoke]').click();
   await new Promise((r) => setTimeout(r, 600));
   const call = window.__adminCalls.filter((c) => c.fn === 'pixexls_admin_revoke_token').pop();
@@ -129,7 +130,17 @@ const firstSet = await page.evaluate(async () => {
   const call = window.__adminCalls.filter((c) => c.fn === 'pixexls_admin_set_secret').pop();
   return { sent: call?.body || null, text: document.querySelector('#api-admin-result')?.textContent || '', field: document.querySelector('#api-admin-secret')?.value };
 });
-check('«احفظ السر» بينادي set_secret وبيفضّي الحقل', firstSet.sent?.p_secret === 'a-very-long-admin-secret-1234' && firstSet.field === '' && /اتحفظ/.test(firstSet.text), firstSet.text.slice(0, 40));
+check('«احفظ السر» بينادي set_secret وبيفضل في الحقل', firstSet.sent?.p_secret === 'a-very-long-admin-secret-1234' && firstSet.field === 'a-very-long-admin-secret-1234' && /اتحفظ/.test(firstSet.text), firstSet.text.slice(0, 40));
+
+// Closing the panel must wipe the field: the secret lives in the DOM, nowhere else.
+const reopened = await page.evaluate(async () => {
+  window.__pixexls.ui.openSheet('export');
+  await new Promise((r) => setTimeout(r, 400));
+  window.__pixexls.ui.openSheet('apiKeys');
+  await new Promise((r) => setTimeout(r, 700));
+  return { field: document.querySelector('#api-admin-secret')?.value ?? 'missing', stored: JSON.stringify(Object.fromEntries(Object.entries(localStorage))).includes('a-very-long-admin-secret-1234') };
+});
+check('وقفل اللوحة بيمسح السر من الحقل', reopened.field === '' && reopened.stored === false, `field="${reopened.field}" · localStorage=${reopened.stored}`);
 
 const noSecret = await page.evaluate(async () => {
   window.__adminMode = 'ok';

@@ -38,7 +38,7 @@ export function apiKeysSheet(store, handlers = {}) {
 
     <div class="group">
       <h3>${L('إدارة التوكنات (سر الإدارة)', 'Manage tokens (admin secret)')}</h3>
-      <p class="small-note">${L('السر بيتحفظ في الداتابيز كـhash (مرة واحدة، أول استخدام)، وبيتبعت مع كل عملية ومابيتحفظش في المتصفح ولا في المشروع. ٢٤ حرف على الأقل.', 'The secret is stored as a hash (once, on first use) and sent with each action — never kept in the browser or the project. 24 characters minimum.')}</p>
+      <p class="small-note">${L('السر بيتحفظ في الداتابيز كـhash (مرة واحدة، أول استخدام)، وبيتبعت مع كل عملية وبيفضل في الحقل طول ما اللوحة مفتوحة بس — مابيتخزنش في المتصفح ولا في المشروع. ٢٤ حرف على الأقل.', 'The secret is stored as a hash (once, on first use) and sent with each action — never kept in the browser or the project. 24 characters minimum.')}</p>
       <div class="row" style="gap:6px">
         <input class="input" id="api-admin-secret" type="password" placeholder="${L('سر الإدارة', 'admin secret')}" style="flex:1;direction:ltr" autocomplete="off">
         <button class="btn" id="api-list">${L('اعرض التوكنات', 'List tokens')}</button>
@@ -197,7 +197,7 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
       adminResult.textContent = res.ok
         ? L('السر اتحفظ — احفظه عندك، مفيش طريقة تطلّعه تاني.', 'Secret saved — keep it, it cannot be shown again.')
         : explain(res);
-      if (res.ok) root.querySelector('#api-admin-secret').value = '';
+      // Kept in the field for the rest of this sheet; never persisted.
     });
     root.querySelector('#api-list')?.addEventListener('click', async () => {
       adminResult.textContent = L('بيسأل…', 'Asking…');
@@ -216,9 +216,10 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
       adminResult.textContent = L('التوكن (هيبان مرة واحدة بس): ', 'Token (shown once): ') + res.token;
       // Refresh the list while the secret is still in the field, then clear it: clearing first made
       // the refresh send no secret, so the new token never showed up in the list.
+      // The secret stays in the field for this sheet only: closing the panel destroys it, and it is
+      // never written to storage. Clearing it here made the next click (list/revoke) send nothing.
       const again = await callAdmin({ action: 'tokens.list' }).catch(() => null);
       if (again?.ok) renderTokens(again.tokens);
-      root.querySelector('#api-admin-secret').value = '';
     });
 
     root.querySelector('#api-provider-test')?.addEventListener('click', async () => {
