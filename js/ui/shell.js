@@ -1046,7 +1046,62 @@ export class Shell {
 
     host.querySelectorAll('[data-track-wave]').forEach((cv) => {
       const track = store.audioTracks().find((t) => t.id === cv.getAttribute('data-track-wave'));
-      if (track) drawWaveform(cv, track);
+      if (!track) return;
+      drawWaveform(cv, track);
+      // Every track's mini waveform drags its own trim handles, same rule as the big one:
+      // preview on move, write to the store once on pointerup so the dock is not
+      // re-rendered out from under the pointer mid-drag.
+      const trackId = track.id;
+      let drag = null;
+      const fractionAt = (e) => {
+        const r = cv.getBoundingClientRect();
+        if (!r.width) return 0;
+        return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      };
+      const preview = () => {
+        const live = store.audioTracks().find((t) => t.id === trackId);
+        if (!live || !drag) return;
+        const total = Number(live.duration) || 0;
+        if (!total) return;
+        const ms = Math.round(fractionAt(drag.last) * total);
+        if (drag.handle === 'start') drag.trimStart = Math.max(0, Math.min(ms, (drag.trimEnd ?? total) - 100));
+        else drag.trimEnd = Math.max(Math.min(ms, total), (drag.trimStart || 0) + 100);
+        const t0 = host.querySelector(`[data-track-t0="${trackId}"]`);
+        const t1 = host.querySelector(`[data-track-t1="${trackId}"]`);
+        if (t0) t0.value = (drag.trimStart / 1000).toFixed(1);
+        if (t1) t1.value = (drag.trimEnd / 1000).toFixed(1);
+        drawWaveform(cv, { ...live, trimStart: drag.trimStart, trimEnd: drag.trimEnd });
+      };
+      cv.style.cursor = 'ew-resize';
+      cv.style.touchAction = 'none';
+      cv.title = L('اسحب الطرفين للقص', 'Drag the ends to trim');
+      cv.addEventListener('pointerdown', (e) => {
+        const live = store.audioTracks().find((t) => t.id === trackId);
+        if (!live) return;
+        const total = Number(live.duration) || 1;
+        const f = fractionAt(e);
+        const startF = (live.trimStart || 0) / total;
+        const endF = live.trimEnd == null ? 1 : live.trimEnd / total;
+        drag = {
+          handle: Math.abs(f - startF) <= Math.abs(f - endF) ? 'start' : 'end',
+          trimStart: live.trimStart || 0,
+          trimEnd: live.trimEnd == null ? (Number(live.duration) || 0) : live.trimEnd,
+          last: e
+        };
+        try { cv.setPointerCapture?.(e.pointerId); } catch (err) { /* synthetic pointer */ }
+        preview();
+      });
+      cv.addEventListener('pointermove', (e) => { if (drag) { drag.last = e; preview(); } });
+      const commit = () => {
+        if (!drag) return;
+        const pending = { trimStart: drag.trimStart, trimEnd: drag.trimEnd };
+        drag = null;
+        const r = store.setAudioEdits(pending, trackId);
+        if (!r.ok) this.ui.toast(r.reason === 'emptyRange' ? 'audioEmptyRange' : (r.reason || 'noAudio'));
+        this.renderBottom();
+      };
+      cv.addEventListener('pointerup', commit);
+      cv.addEventListener('pointercancel', commit);
     });
     host.querySelectorAll('[data-track-vol]').forEach((el) => el.addEventListener('input', () => {
       store.setAudioVolume(Number(el.value) / 100, el.dataset.trackVol);
