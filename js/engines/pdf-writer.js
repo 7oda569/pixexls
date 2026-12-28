@@ -90,7 +90,16 @@ export function docPages(doc, allPages) {
 export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null } = {}) {
   const pages = docPages(doc, allPages);
   const rendered = [];
-  for (const pageDoc of pages) rendered.push(await renderPage(pageDoc, quality, marks, signature));
+  // A signature can go on every page, or only on the first or the last — the three cases people
+  // actually sign. The page index decides, so the artwork itself stays untouched.
+  const onPage = (index) => {
+    if (!signature) return null;
+    const where = signature.pages || 'all';
+    if (where === 'first') return index === 0 ? signature : null;
+    if (where === 'last') return index === pages.length - 1 ? signature : null;
+    return signature;
+  };
+  for (let i = 0; i < pages.length; i += 1) rendered.push(await renderPage(pages[i], quality, marks, onPage(i)));
 
   // Object layout: 1 catalog, 2 pages tree, then three objects per page (page, image, content).
   const pageObjId = (i) => 3 + i * 3;

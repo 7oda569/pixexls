@@ -69,6 +69,9 @@ export function exportSheet(store, handlers) {
         <span class="lbl">كل الصفحات في PDF واحد (${store.pageCount()} صفحة)</span>
       </label>` : ''}
       <p class="small-note">${t('exportHint')}</p>
+      ${(store.doc?.layers || []).some((l) => l.type === 'video') ? `<p class="small-note" style="color:#d9b48a">${getLang() === 'ar'
+        ? 'في التصميم طبقة فيديو: التصدير هنا (PNG/JPG/PDF) بياخد فريم واحد — البوستر أو الفريم الحالي. الحركة بتتصدّر من لوحة «كليب فيديو في التصميم» (فيديو أو GIF).'
+        : 'This design has a video layer: the export here (PNG/JPG/PDF) carries a single frame. Export the motion from the video clip panel (video or GIF).'}</p>` : ''}
     </div>
     <div class="group">
       <h3>${getLang() === 'ar' ? 'توقيع على الـPDF' : 'Signature on the PDF'}</h3>
@@ -89,6 +92,14 @@ export function exportSheet(store, handlers) {
         <option value="top-right">${getLang() === 'ar' ? 'فوق يمين' : 'top right'}</option>
         <option value="top-left">${getLang() === 'ar' ? 'فوق شمال' : 'top left'}</option>
       </select>
+      <label class="small-note">${getLang() === 'ar' ? 'على أي صفحة؟' : 'On which page?'}</label>
+      <select id="ex-sign-pages" class="input">
+        <option value="all">${getLang() === 'ar' ? 'كل الصفحات' : 'every page'}</option>
+        <option value="last">${getLang() === 'ar' ? 'آخر صفحة بس' : 'last page only'}</option>
+        <option value="first">${getLang() === 'ar' ? 'أول صفحة بس' : 'first page only'}</option>
+      </select>
+      <label class="small-note">${getLang() === 'ar' ? 'حجم التوقيع' : 'Signature size'}</label>
+      <input type="range" id="ex-sign-size" min="12" max="40" step="2" value="22" style="width:100%">
       <label class="row" style="gap:6px;margin-top:6px">
         <input type="checkbox" id="ex-sign-use">
         <span class="lbl">${getLang() === 'ar' ? 'حط التوقيع في الـPDF' : 'Stamp it on the PDF'}</span>
@@ -201,7 +212,14 @@ export function exportSheet(store, handlers) {
             push();
             return;
           }
-          state.signature = { dataUrl: saved.dataUrl, name: signName.value || saved.name, corner: signCorner.value, ratio: 0.22, date: new Date().toLocaleDateString('en-CA') };
+          state.signature = {
+            dataUrl: saved.dataUrl,
+            name: signName.value || saved.name,
+            corner: signCorner.value,
+            pages: signPages ? signPages.value : 'all',
+            ratio: signSize ? Number(signSize.value) / 100 : 0.22,
+            date: new Date().toLocaleDateString('en-CA')
+          };
           signNote.textContent = arSign ? 'التوقيع هيتحط على كل صفحة في الـPDF' : 'the signature goes on every PDF page';
         } else {
           state.signature = null;
@@ -209,7 +227,11 @@ export function exportSheet(store, handlers) {
         push();
       };
       if (signUse) signUse.addEventListener('change', syncUse);
+      const signPages = root.querySelector('#ex-sign-pages');
+      const signSize = root.querySelector('#ex-sign-size');
       if (signCorner) signCorner.addEventListener('change', () => { if (state.signature) { state.signature = { ...state.signature, corner: signCorner.value }; push(); } });
+      if (signPages) signPages.addEventListener('change', () => { if (state.signature) { state.signature = { ...state.signature, pages: signPages.value }; push(); } });
+      if (signSize) signSize.addEventListener('input', () => { if (state.signature) { state.signature = { ...state.signature, ratio: Number(signSize.value) / 100 }; push(); } });
       if (signName) signName.addEventListener('input', () => { if (state.signature) { state.signature = { ...state.signature, name: signName.value }; push(); } });
       paintSaved();
       if (opts.signature && signUse) { signUse.checked = true; syncUse(); }

@@ -145,6 +145,13 @@ const honesty = await page.evaluate(async () => {
   };
 });
 check('اللوحة بتقول إن التصدير العادي فريم واحد والحركة من هنا', honesty.says, '');
+const exportNote = await page.evaluate(async () => {
+  window.__pixexls.ui.openSheet('export');
+  await new Promise((r) => setTimeout(r, 600));
+  const text = document.querySelector('.sheet')?.textContent || '';
+  return { says: text.includes('فريم واحد') && text.includes('كليب فيديو في التصميم') };
+});
+check('وشيت التصدير نفسه بيحذر من طبقة الفيديو', exportNote.says, '');
 check('البند في «الشغّال» مش في «لسه»', honesty.shipped && honesty.notYet.length === 0, `${honesty.shipped} · ${honesty.notYet.length}`);
 
 // ---- deleting the layer frees its clip, and orphans get swept ----

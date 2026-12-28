@@ -84,6 +84,23 @@ const pdf = await page.evaluate(async () => {
 check('الـPDF بالتوقيع ملف PDF سليم', pdf.isPdf, `${pdf.head.trim()} … ${pdf.tail.trim()}`);
 check('والصفحة الموقّعة مختلفة فعلاً عن غيرها', !pdf.same, `${pdf.plainSize} → ${pdf.signedSize} بايت`);
 
+// ---- which page carries the signature, and how big ----
+const perPage = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const { buildPdf } = await import(new URL('js/engines/pdf-writer.js', document.baseURI).href);
+  const m = await import(new URL('js/engines/signature-engine.js', document.baseURI).href);
+  const sig = m.readSignature();
+  s.addPage();
+  const pages = (s.doc.pages || []).length;
+  const all = await buildPdf(s.doc, 0.85, { allPages: true, signature: { dataUrl: sig.dataUrl, corner: 'bottom-right', pages: 'all' } });
+  const last = await buildPdf(s.doc, 0.85, { allPages: true, signature: { dataUrl: sig.dataUrl, corner: 'bottom-right', pages: 'last' } });
+  const small = await buildPdf(s.doc, 0.85, { allPages: true, signature: { dataUrl: sig.dataUrl, corner: 'bottom-right', pages: 'all', ratio: 0.12 } });
+  const big = await buildPdf(s.doc, 0.85, { allPages: true, signature: { dataUrl: sig.dataUrl, corner: 'bottom-right', pages: 'all', ratio: 0.4 } });
+  return { pages, allSize: all.size, lastSize: last.size, smallSize: small.size, bigSize: big.size };
+});
+check('صفحتين: التوقيع على آخر صفحة بس بيدي ملف أصغر من كل الصفحات', perPage.pages >= 2 && perPage.lastSize < perPage.allSize, `${perPage.pages} صفحات · كلهم ${perPage.allSize} · آخر صفحة ${perPage.lastSize}`);
+check('حجم التوقيع بيفرق فعلاً في الملف', perPage.bigSize > perPage.smallSize, `${perPage.smallSize} -> ${perPage.bigSize}`);
+
 const panel = await page.evaluate(async () => {
   window.__pixexls.ui.openSheet('export');
   await new Promise((r) => setTimeout(r, 700));
@@ -117,7 +134,10 @@ const panel = await page.evaluate(async () => {
     optCorner: opts.signature?.corner || '',
     note,
     intro: intro.includes('مش توقيع رقمي') ? 'مش توقيع رقمي' : intro.slice(0, 40),
-    corners
+    corners,
+    hasPages: !!document.querySelector('#ex-sign-pages'),
+    hasSize: !!document.querySelector('#ex-sign-size'),
+    pageOptions: [...document.querySelectorAll('#ex-sign-pages option')].map((o) => o.value)
   };
 });
 check('شيت التصدير فيه لوحة رسم وزر حفظ', panel.hasPad && panel.hasSave, '');
@@ -125,6 +145,7 @@ check('الرسم من اللوحة بيتحفظ بالاسم', panel.savedName 
 check('التشيك بيحط التوقيع في خيارات التصدير', panel.optHasSignature && panel.optCorner === 'bottom-right', panel.optCorner);
 check('والصفحة بتقول إنه توقيع مرئي مش مشفّر', panel.intro === 'مش توقيع رقمي', panel.intro);
 check('أربع أركان في الاختيار', panel.corners.length === 4, panel.corners.join(','));
+check('وفي اختيار الصفحة وحجم التوقيع', panel.hasPages && panel.hasSize && panel.pageOptions.join(',') === 'all,last,first', panel.pageOptions.join(','));
 
 const honesty = await page.evaluate(async () => {
   const st = await import(new URL('js/core/status.js', document.baseURI).href);
