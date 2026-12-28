@@ -73,6 +73,7 @@ export async function videoElementFor(layer, onReady) {
   el.playsInline = true;
   el.loop = layer.loop !== false;
   el.muted = layer.muted !== false;
+  el.playbackRate = normalSpeed(layer.speed);
   el.src = url;
   elements.set(layer.id, el);
   const markReady = () => { ready.set(layer.id, true); if (onReady) onReady(el); };
@@ -103,6 +104,7 @@ export async function playLayer(layer, onFrame, onEnd) {
   if (!el) return { ok: false, reason: 'notLoaded' };
   el.loop = false;
   el.muted = layer.muted !== false;
+  el.playbackRate = normalSpeed(layer.speed);
   el.currentTime = Math.max(0, Number(layer.trimStart) || 0);
   try {
     await el.play();
@@ -135,13 +137,25 @@ export function pauseLayer(layerId) {
   return !!el;
 }
 
-export function setLayerFlags(layer, { loop, muted }) {
+export const VIDEO_SPEEDS = [0.5, 1, 1.5, 2];
+
+// Playback speed is stored on the layer so it travels with the project, and pushed onto the
+// live element so the canvas shows the new speed immediately.
+export function normalSpeed(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 1;
+  return Math.max(0.25, Math.min(4, Math.round(n * 100) / 100));
+}
+
+export function setLayerFlags(layer, { loop, muted, speed }) {
   if (typeof loop === 'boolean') layer.loop = loop;
   if (typeof muted === 'boolean') layer.muted = muted;
+  if (speed != null) layer.speed = normalSpeed(speed);
   const el = elements.get(layer.id);
   if (el) {
     if (typeof loop === 'boolean') el.loop = loop;
     if (typeof muted === 'boolean') el.muted = muted;
+    el.playbackRate = normalSpeed(layer.speed);
   }
 }
 

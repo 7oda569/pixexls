@@ -1,10 +1,10 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.101.0';
+export const VERSION = '0.102.0';
 
 export const PHASE1_FEATURES = [
-  { id: 'video-layer', name: 'كليب فيديو كطبقة متحركة في التصميم: تشغيل/إيقاف/تكرار/كتم + تصدير الحركة فيديو/GIF', state: 'verified' },
+  { id: 'video-layer', name: 'كليب فيديو كطبقة متحركة في التصميم: تشغيل/إيقاف/تكرار/كتم/سرعة + تصدير الحركة فيديو/GIF', state: 'verified' },
   { id: 'video-clip', name: 'قص كليب فيديو: استيراد، تحديد من/لفين، كليب جديد + الفريم كصورة', state: 'verified' },
   { id: 'pdf-sign', name: 'توقيع مرئي على الـPDF: ترسمه مرة، وتسحبه لمكانه على الصفحة وقت التصدير', state: 'verified' },
   { id: 'face-swap', name: 'تبديل وش: صورتين → صورة واحدة، شريط تقدّم، اقتراح بتراجع واحد', state: 'verified' },

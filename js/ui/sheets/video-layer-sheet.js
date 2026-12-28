@@ -38,6 +38,11 @@ export function videoLayerSheet(store, deps = {}) {
         <label class="row" style="gap:6px"><input type="checkbox" id="vl-loop" ${target.loop !== false ? 'checked' : ''}><span class="lbl">${L('تكرار', 'Loop')}</span></label>
         <label class="row" style="gap:6px"><input type="checkbox" id="vl-mute" ${target.muted !== false ? 'checked' : ''}><span class="lbl">${L('كتم', 'Mute')}</span></label>
       </div>
+      <div class="row wrap" style="margin-top:6px">
+        <span class="lbl">${L('السرعة', 'Speed')}</span>
+        ${[0.5, 1, 1.5, 2].map((v) => `<button class="chip ${(target.speed ?? 1) === v ? 'on' : ''}" data-vspeed="${v}">${v}×</button>`).join('')}
+      </div>
+      <p class="small-note">${L('السرعة بتتحفظ مع المشروع وبتشتغل في التشغيل على الكانفس.', 'The speed is saved with the project and applies to playback on the canvas.')}</p>
       <p class="small-note" id="vl-state">${L('واقف', 'paused')}</p>
     </div>
     <div class="group">
@@ -145,6 +150,12 @@ export function videoLayerSheet(store, deps = {}) {
       });
     }
 
+    root.querySelectorAll('[data-vspeed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        store.setVideoFlags(target.id, { speed: Number(btn.dataset.vspeed) });
+        root.querySelectorAll('[data-vspeed]').forEach((b) => b.classList.toggle('on', b === btn));
+      });
+    });
     const loopEl = root.querySelector('#vl-loop');
     const muteEl = root.querySelector('#vl-mute');
     if (loopEl) loopEl.addEventListener('change', () => store.setVideoFlags(target.id, { loop: loopEl.checked }));

@@ -518,7 +518,7 @@ export class Store {
     setLayerFlags(layer, flags);
     this.commit('video-flags', { coalesce: true });
     this.bus.emit('doc:changed', this.doc);
-    return { ok: true, loop: layer.loop, muted: layer.muted };
+    return { ok: true, loop: layer.loop, muted: layer.muted, speed: layer.speed ?? 1 };
   }
 
   async toggleVideoPlayback(id = null) {
