@@ -147,6 +147,68 @@ check('والصفحة بتقول إنه توقيع مرئي مش مشفّر', pa
 check('أربع أركان في الاختيار', panel.corners.length === 4, panel.corners.join(','));
 check('وفي اختيار الصفحة وحجم التوقيع', panel.hasPages && panel.hasSize && panel.pageOptions.join(',') === 'all,last,first', panel.pageOptions.join(','));
 
+// ---- free placement: drag the signature anywhere, not just four corners ----
+const free = await page.evaluate(async () => {
+  const m = await import(new URL('js/engines/signature-engine.js', document.baseURI).href);
+  const box = m.placeBox(1000, 800, { x: 0.1, y: 0.2, ratio: 0.22 });
+  const clamped = m.placeBox(1000, 800, { x: 1.5, y: -0.4, ratio: 0.22 });
+  const cv = document.createElement('canvas');
+  cv.width = 1000; cv.height = 800;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 800);
+  const sig = m.readSignature();
+  const ok = await m.stampSignature(cv, { dataUrl: sig.dataUrl }, { x: 0.1, y: 0.2, ratio: 0.22, name: 'MH', date: '2026-12-28' });
+  const ink = (x, y, w, h) => {
+    const d = g.getImageData(x, y, Math.max(1, w), Math.max(1, h)).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] < 240 || d[i + 1] < 240 || d[i + 2] < 240) n += 1;
+    return n;
+  };
+  const draggedInk = ink(box.x, box.y, box.w, box.h + 40);
+  const brCornerInk = ink(1000 - box.w, 800 - box.h - 40, box.w, box.h + 40);
+  return { box, clamped, ok, draggedInk, brCornerInk };
+});
+check('المكان المسحوب بيتحوّل إحداثيات صح', Math.abs(free.box.x - 100) <= 2 && Math.abs(free.box.y - 160) <= 2, `${free.box.x},${free.box.y} · ${free.box.w}×${free.box.h}`);
+check('والمكان بره الصفحة بيتقصّ لجواها', free.clamped.x <= 1000 - free.clamped.w && free.clamped.y === 0, `${free.clamped.x},${free.clamped.y}`);
+check('الختم بيروح للمكان المسحوب مش للركن', free.ok && free.draggedInk > 200 && free.brCornerInk === 0, `مسحوب ${free.draggedInk} بكسل · ركن ${free.brCornerInk}`);
+
+const pdfFree = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const { buildPdf } = await import(new URL('js/engines/pdf-writer.js', document.baseURI).href);
+  const m = await import(new URL('js/engines/signature-engine.js', document.baseURI).href);
+  const sig = m.readSignature();
+  const cornerPdf = await buildPdf(s.doc, 0.85, { signature: { dataUrl: sig.dataUrl, corner: 'bottom-right', ratio: 0.22 } });
+  const draggedPdf = await buildPdf(s.doc, 0.85, { signature: { dataUrl: sig.dataUrl, corner: 'bottom-right', ratio: 0.22, x: 0.12, y: 0.18 } });
+  const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
+  const a = await bytes(cornerPdf); const b = await bytes(draggedPdf);
+  return { same: a.length === b.length && a.every((v, i) => v === b[i]), cornerSize: a.length, draggedSize: b.length };
+});
+check('الـPDF بيحترم المكان المسحوب (ملف مختلف عن الركن)', !pdfFree.same, `${pdfFree.cornerSize} → ${pdfFree.draggedSize} بايت`);
+
+const drag = await page.evaluate(async () => {
+  const prev = document.querySelector('#ex-sign-preview');
+  if (!prev) return { hasPreview: false };
+  const r = prev.getBoundingClientRect();
+  const at = (fx, fy) => ({ clientX: r.left + r.width * fx, clientY: r.top + r.height * fy });
+  const fire = (type, fx, fy) => prev.dispatchEvent(new PointerEvent(type, { ...at(fx, fy), bubbles: true, pointerId: 2 }));
+  fire('pointerdown', 0.9, 0.94);
+  fire('pointermove', 0.3, 0.3);
+  fire('pointermove', 0.18, 0.22);
+  fire('pointerup', 0.18, 0.22);
+  await new Promise((res) => setTimeout(res, 150));
+  const opts = window.__pixexls.ui.exportOpts || {};
+  const afterDrag = { x: opts.signature?.x, y: opts.signature?.y };
+  const corner = document.querySelector('#ex-sign-corner');
+  corner.value = 'top-left';
+  corner.dispatchEvent(new Event('change'));
+  await new Promise((res) => setTimeout(res, 120));
+  const afterCorner = window.__pixexls.ui.exportOpts?.signature || {};
+  return { hasPreview: true, afterDrag, afterCornerHasX: afterCorner.x != null, afterCornerCorner: afterCorner.corner, note: document.querySelector('.sheet')?.textContent?.includes('المكان المسحوب') || false };
+});
+check('شيت التصدير فيه معاينة للصفحة', drag.hasPreview, '');
+check('السحب على المعاينة بيحط مكان حر', drag.afterDrag.x != null && drag.afterDrag.x < 0.35 && drag.afterDrag.y < 0.4, `x=${drag.afterDrag.x} y=${drag.afterDrag.y}`);
+check('اختيار ركن بعد السحب بيلغي المكان الحر', drag.afterCornerHasX === false && drag.afterCornerCorner === 'top-left', `corner=${drag.afterCornerCorner}`);
+
 const honesty = await page.evaluate(async () => {
   const st = await import(new URL('js/core/status.js', document.baseURI).href);
   return {

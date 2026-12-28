@@ -1,6 +1,6 @@
 // Export panel — every format the editor can really write, in one place.
 import { t, getLang } from '../../core/i18n.js';
-import { readSignature, saveSignature, clearSignature, trimToInk, strokesToCanvas, CORNERS } from '../../engines/signature-engine.js';
+import { readSignature, saveSignature, clearSignature, trimToInk, strokesToCanvas, CORNERS, placeBox, stampBox } from '../../engines/signature-engine.js';
 
 function outSize(doc, scale, withBleed) {
   const b = withBleed ? bleedVal(doc) : 0;
@@ -98,6 +98,9 @@ export function exportSheet(store, handlers) {
         <option value="last">${getLang() === 'ar' ? 'آخر صفحة بس' : 'last page only'}</option>
         <option value="first">${getLang() === 'ar' ? 'أول صفحة بس' : 'first page only'}</option>
       </select>
+      <label class="small-note">${getLang() === 'ar' ? 'أو اسحب التوقيع لمكانه على الصفحة' : 'Or drag the signature where you want it'}</label>
+      <canvas id="ex-sign-preview" width="260" height="260" style="width:100%;max-width:260px;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:grab"></canvas>
+      <p class="small-note">${getLang() === 'ar' ? 'المكان المسحوب بيلغي اختيار الركن.' : 'A dragged spot overrides the corner choice.'}</p>
       <label class="small-note">${getLang() === 'ar' ? 'حجم التوقيع' : 'Signature size'}</label>
       <input type="range" id="ex-sign-size" min="12" max="40" step="2" value="22" style="width:100%">
       <label class="row" style="gap:6px;margin-top:6px">
@@ -156,7 +159,7 @@ export function exportSheet(store, handlers) {
         return { x: ((ev.clientX - box.left) / box.width) * pad.width, y: ((ev.clientY - box.top) / box.height) * pad.height };
       };
       pad.addEventListener('pointerdown', (ev) => {
-        if (pad.setPointerCapture) pad.setPointerCapture(ev.pointerId);
+        try { if (pad.setPointerCapture) pad.setPointerCapture(ev.pointerId); } catch (_) { /* synthetic events have no live pointer */ }
         current = [point(ev)];
         strokes.push(current);
         dirty = true;
@@ -202,6 +205,79 @@ export function exportSheet(store, handlers) {
           push();
         }
       });
+      // ---- page preview: drag the signature to any spot, stored as a fraction of the page ----
+      const preview = root.querySelector('#ex-sign-preview');
+      const previewBox = { x: 0, y: 0, w: 0, h: 0 };
+      let dragOffset = null;
+      const docRatio = (store.doc?.height || 1) / (store.doc?.width || 1);
+      if (preview) {
+        preview.height = Math.round(260 * docRatio);
+        const ctx2 = preview.getContext('2d');
+        // One image element and a generation counter: an async load that finishes late must not
+        // paint a ghost of the old position over the new one while the user drags.
+        let previewImg = null;
+        let previewGen = 0;
+        const drawPreview = () => {
+          const gen = ++previewGen;
+          const sig = state.signature || readSignature();
+          ctx2.fillStyle = '#fbf8f4';
+          ctx2.fillRect(0, 0, preview.width, preview.height);
+          if (!sig || !sig.dataUrl) return;
+          const box = (state.signature && state.signature.x != null)
+            ? placeBox(preview.width, preview.height, { x: state.signature.x, y: state.signature.y, ratio: state.signature.ratio || 0.22 })
+            : stampBox(preview.width, preview.height, state.signature?.corner || 'bottom-right', state.signature?.ratio || 0.22);
+          previewBox.x = box.x; previewBox.y = box.y; previewBox.w = box.w; previewBox.h = box.h;
+          const paint = (img) => {
+            if (gen !== previewGen) return;
+            const scale = Math.min(box.w / img.width, box.h / img.height);
+            ctx2.drawImage(img, box.x, box.y, img.width * scale, img.height * scale);
+            ctx2.strokeStyle = 'rgba(0,0,0,0.18)';
+            ctx2.strokeRect(box.x, box.y, box.w, box.h);
+          };
+          if (previewImg && previewImg.src === sig.dataUrl && previewImg.complete) { paint(previewImg); return; }
+          const img = new Image();
+          img.onload = () => { previewImg = img; paint(img); };
+          img.src = sig.dataUrl;
+        };
+        const localPoint = (ev) => {
+          const r = preview.getBoundingClientRect();
+          return { x: ((ev.clientX - r.left) / r.width) * preview.width, y: ((ev.clientY - r.top) / r.height) * preview.height };
+        };
+        preview.addEventListener('pointerdown', (ev) => {
+          const pt = localPoint(ev);
+          if (pt.x >= previewBox.x && pt.x <= previewBox.x + previewBox.w && pt.y >= previewBox.y && pt.y <= previewBox.y + previewBox.h) {
+            dragOffset = { dx: pt.x - previewBox.x, dy: pt.y - previewBox.y };
+            try { if (preview.setPointerCapture) preview.setPointerCapture(ev.pointerId); } catch (_) { /* synthetic events have no live pointer */ }
+          }
+        });
+        preview.addEventListener('pointermove', (ev) => {
+          if (!dragOffset) return;
+          const pt = localPoint(ev);
+          const nx = Math.max(0, Math.min(1, (pt.x - dragOffset.dx) / preview.width));
+          const ny = Math.max(0, Math.min(1, (pt.y - dragOffset.dy) / preview.height));
+          const saved = readSignature();
+          if (!saved) return;
+          state.signature = {
+            dataUrl: saved.dataUrl,
+            name: signName.value || saved.name,
+            corner: signCorner.value,
+            pages: signPages ? signPages.value : 'all',
+            ratio: signSize ? Number(signSize.value) / 100 : 0.22,
+            date: new Date().toLocaleDateString('en-CA'),
+            x: Math.round(nx * 1000) / 1000,
+            y: Math.round(ny * 1000) / 1000
+          };
+          if (signUse) signUse.checked = true;
+          drawPreview();
+          push();
+        });
+        const endDrag = () => { dragOffset = null; };
+        preview.addEventListener('pointerup', endDrag);
+        preview.addEventListener('pointercancel', endDrag);
+        root.__drawSignPreview = drawPreview;
+        drawPreview();
+      }
+
       const syncUse = () => {
         const saved = readSignature();
         if (signUse.checked) {
@@ -225,11 +301,18 @@ export function exportSheet(store, handlers) {
           state.signature = null;
         }
         push();
+        if (root.__drawSignPreview) root.__drawSignPreview();
       };
       if (signUse) signUse.addEventListener('change', syncUse);
       const signPages = root.querySelector('#ex-sign-pages');
       const signSize = root.querySelector('#ex-sign-size');
-      if (signCorner) signCorner.addEventListener('change', () => { if (state.signature) { state.signature = { ...state.signature, corner: signCorner.value }; push(); } });
+      if (signCorner) signCorner.addEventListener('change', () => {
+        if (!state.signature) return;
+        const { x, y, ...rest } = state.signature;
+        state.signature = { ...rest, corner: signCorner.value };
+        push();
+        if (root.__drawSignPreview) root.__drawSignPreview();
+      });
       if (signPages) signPages.addEventListener('change', () => { if (state.signature) { state.signature = { ...state.signature, pages: signPages.value }; push(); } });
       if (signSize) signSize.addEventListener('input', () => { if (state.signature) { state.signature = { ...state.signature, ratio: Number(signSize.value) / 100 }; push(); } });
       if (signName) signName.addEventListener('input', () => { if (state.signature) { state.signature = { ...state.signature, name: signName.value }; push(); } });

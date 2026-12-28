@@ -94,6 +94,18 @@ export function stampBox(canvasWidth, canvasHeight, corner = 'bottom-right', rat
   }
 }
 
+// A free spot on the page, in fractions of its width and height, clamped so the signature never
+// hangs off the edge.
+export function placeBox(canvasWidth, canvasHeight, { x = 0.7, y = 0.8, ratio = 0.22 } = {}) {
+  const w = Math.round(canvasWidth * Math.max(0.08, Math.min(0.5, ratio)));
+  const h = Math.round(w * 0.38);
+  const maxX = Math.max(0, canvasWidth - w);
+  const maxY = Math.max(0, canvasHeight - h);
+  const px = Math.min(maxX, Math.max(0, Math.round((Number(x) || 0) * canvasWidth)));
+  const py = Math.min(maxY, Math.max(0, Math.round((Number(y) || 0) * canvasHeight)));
+  return { x: px, y: py, w, h };
+}
+
 function loadImage(src) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -105,27 +117,31 @@ function loadImage(src) {
 
 // Draw the signature (and the name plus date under it) onto a page canvas. Returns false when the
 // image will not decode, so the caller can decide to export without it instead of failing.
-export async function stampSignature(canvas, signature, { corner = 'bottom-right', ratio = 0.22, name = '', date = null } = {}) {
+export async function stampSignature(canvas, signature, { corner = 'bottom-right', ratio = 0.22, name = '', date = null, x = null, y = null } = {}) {
   if (!canvas || !signature || !signature.dataUrl) return false;
   const img = await loadImage(signature.dataUrl);
   if (!img) return false;
   const ctx = canvas.getContext('2d');
-  const box = stampBox(canvas.width, canvas.height, corner, ratio);
+  // A dragged position wins over the corner; both end up as the same box.
+  const box = (x != null && y != null)
+    ? placeBox(canvas.width, canvas.height, { x, y, ratio })
+    : stampBox(canvas.width, canvas.height, corner, ratio);
   const scale = Math.min(box.w / img.width, box.h / img.height);
   const w = Math.max(1, Math.round(img.width * scale));
   const h = Math.max(1, Math.round(img.height * scale));
-  const x = box.x + Math.round((box.w - w) / 2);
-  const y = box.y;
+  const drawX = box.x + Math.round((box.w - w) / 2);
+  const drawY = box.y;
   ctx.save();
-  ctx.drawImage(img, x, y, w, h);
+  ctx.drawImage(img, drawX, drawY, w, h);
   const label = [name, date].filter(Boolean).join(' · ');
   if (label) {
     const size = Math.max(9, Math.round(canvas.width * 0.012));
     ctx.fillStyle = 'rgba(17,17,17,0.82)';
     ctx.font = `${size}px system-ui, sans-serif`;
-    ctx.textAlign = corner.includes('left') ? 'left' : 'right';
-    const tx = corner.includes('left') ? box.x : box.x + box.w;
-    ctx.fillText(label, tx, y + h + size * 1.3);
+    const onLeft = (x != null && y != null) ? false : corner.includes('left');
+    ctx.textAlign = onLeft ? 'left' : 'right';
+    const tx = onLeft ? box.x : box.x + box.w;
+    ctx.fillText(label, tx, drawY + h + size * 1.3);
   }
   ctx.restore();
   return true;

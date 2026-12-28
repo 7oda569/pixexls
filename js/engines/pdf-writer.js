@@ -57,7 +57,9 @@ async function renderPage(doc, quality, marks, signature = null) {
       corner: signature.corner,
       ratio: signature.ratio,
       name: signature.name,
-      date: signature.date
+      date: signature.date,
+      x: signature.x,
+      y: signature.y
     });
   }
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
