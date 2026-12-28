@@ -5,6 +5,8 @@
 // that no model is connected yet.
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { suggestionsFor } from './suggestions.js';
+import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
+import { downloadBlob } from '../engines/export-engine.js';
 import { TEMPLATES, buildFromTemplate } from '../engines/templates.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
@@ -430,12 +432,25 @@ export class MobileShell {
       const frames = this.store.frames();
       if (!frames.length) this.store.addFrame();
       const active = this.store.activeFrame ?? 0;
+      const videoOk = videoSupported();
       body.innerHTML = `
         <div class="mtl-row">
           ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
           <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
           <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
           <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
+        </div>
+        <div class="mtl-row">
+          <label class="mtl-dur">${L('مدة', 'Duration')}
+            <input type="number" id="mtl-dur" min="50" max="5000" step="50" value="${frames[active]?.duration || 200}" /> ms
+          </label>
+          <select class="mtl-sel" id="mtl-trans">
+            <option value="none">${L('قطع', 'Cut')}</option>
+            <option value="fade">${L('تلاشي', 'Fade')}</option>
+            <option value="slide">${L('سحب', 'Slide')}</option>
+            <option value="wipe">${L('مسح', 'Wipe')}</option>
+          </select>
+          <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
         </div>`;
       body.querySelectorAll('[data-mframe]').forEach((b) => b.addEventListener('click', () => {
         this.store.applyFrame(Number(b.dataset.mframe));
@@ -452,6 +467,31 @@ export class MobileShell {
         const r = this.store.tweenFrames(0, total - 1, 3, 'linear');
         this.ui.toast(r.ok ? 'framesTweened' : (r.reason || 'noFrame'));
         this.renderEditorTab();
+      });
+      const durInput = body.querySelector('#mtl-dur');
+      if (durInput) durInput.addEventListener('change', () => {
+        const r = this.store.setFrameDuration(this.store.activeFrame ?? 0, durInput.value);
+        if (r.ok) durInput.value = r.duration;
+      });
+      const videoBtn = body.querySelector('#mtl-video');
+      if (videoBtn && !videoBtn.disabled) videoBtn.addEventListener('click', async () => {
+        videoBtn.disabled = true;
+        const label = videoBtn.textContent;
+        videoBtn.textContent = L('بيسجّل…', 'Recording…');
+        const r = await exportFramesVideo(this.store, {
+          scale: 0.75,
+          transition: body.querySelector('#mtl-trans')?.value || 'none',
+          steps: 3,
+          perFrame: true
+        });
+        if (r.ok) {
+          downloadBlob(r.blob, `${(this.store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.webm`);
+          this.ui.toast('videoExported');
+        } else {
+          this.ui.toast(r.reason || 'needTwoFrames');
+        }
+        videoBtn.textContent = label;
+        videoBtn.disabled = false;
       });
       body.querySelector('#mtl-play').addEventListener('click', () => {
         const total = this.store.frames().length;
