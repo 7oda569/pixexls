@@ -24,6 +24,40 @@ export function presetAiPrompt({ prompt = '', width = 0, height = 0, seed = 0, n
 // Where the design type said the text goes. A generated picture cannot render Arabic text
 // properly, so the honest path is the one a designer already uses: a clean image with room
 // left, then real text as a layer the editor can edit.
+// White text on a light photo is unreadable. Sample the picture under the headline area and
+// pick the colour that actually reads — the same judgement a designer makes by eye.
+export async function titleColorFor(src, area, imageBox) {
+  try {
+    const img = new Image();
+    img.src = src;
+    if (img.decode) await img.decode(); else await new Promise((res) => { img.onload = res; img.onerror = res; });
+    const natW = img.naturalWidth || 1;
+    const natH = img.naturalHeight || 1;
+    // Overlap between the headline box and the picture, in document coordinates.
+    const x0 = Math.max(area.x, imageBox.x), y0 = Math.max(area.y, imageBox.y);
+    const x1 = Math.min(area.x + area.w, imageBox.x + imageBox.w);
+    const y1 = Math.min(area.y + area.h, imageBox.y + imageBox.h);
+    if (x1 <= x0 || y1 <= y0) return '#ffffff';
+    const canvas = document.createElement('canvas');
+    canvas.width = 48; canvas.height = 48;
+    const ctx = canvas.getContext('2d');
+    const sx = ((x0 - imageBox.x) / imageBox.w) * natW;
+    const sy = ((y0 - imageBox.y) / imageBox.h) * natH;
+    const sw = Math.max(1, ((x1 - x0) / imageBox.w) * natW);
+    const sh = Math.max(1, ((y1 - y0) / imageBox.h) * natH);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 48, 48);
+    const data = ctx.getImageData(0, 0, 48, 48).data;
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      sum += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+    }
+    const mean = sum / (data.length / 4);
+    return mean > 0.55 ? '#141414' : '#ffffff';
+  } catch (err) {
+    return '#ffffff';
+  }
+}
+
 export function titleArea(designId, doc) {
   const pad = Math.round(Math.min(doc.width, doc.height) * 0.06);
   const wide = doc.width - pad * 2;
@@ -142,9 +176,14 @@ export function aiSheet(store, handlers = {}) {
       if (layer) store.bus.emit('layer:selected', layer.id);
     });
 
-    titleBtn?.addEventListener('click', () => {
+    titleBtn?.addEventListener('click', async () => {
       if (!store.doc) return;
       const area = titleArea(state.design, store.doc);
+      // The picture sits centred in the document; sample under the headline before choosing
+      // the colour so the text is legible on the actual photo.
+      const imgLayer = [...store.doc.layers].reverse().find((l) => l.type === 'raster' && l.ops?.some((o) => o.type === 'image'));
+      const box = imgLayer ? { x: imgLayer.x, y: imgLayer.y, w: imgLayer.w, h: imgLayer.h } : { x: 0, y: 0, w: store.doc.width, h: store.doc.height };
+      const color = state.lastImage ? await titleColorFor(state.lastImage, area, box) : '#ffffff';
       const layer = store.addLayer('text', {
         text: L('عنوانك هنا', 'Your headline'),
         x: area.x,
@@ -152,7 +191,7 @@ export function aiSheet(store, handlers = {}) {
         w: area.w,
         h: area.h,
         size: area.size,
-        color: '#ffffff',
+        color,
         align: 'center',
         direction: L('rtl', 'ltr')
       });
