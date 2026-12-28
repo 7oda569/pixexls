@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.87.0';
+export const VERSION = '0.88.0';
 
 export const PHASE1_FEATURES = [
   { id: 'doc-new', name: 'مستند جديد: مقاسات جاهزة + مخصص + خلفية (لون/تدرج)', state: 'verified' },
@@ -21,20 +21,37 @@ export const PHASE1_FEATURES = [
   { id: 'storage', name: 'حفظ محلي IndexedDB + حفظ تلقائي + استرجاع بعد التعطّل', state: 'verified' },
   { id: 'pwa', name: 'تطبيق ويب قابل للتثبيت + يفتح أوفلاين (service worker)', state: 'verified' },
   { id: 'commands', name: 'لوحة أوامر (Ctrl+K) + محرّر اختصارات + اقتراحات حسب السياق', state: 'verified' },
-  { id: 'i18n', name: 'عربي/إنجليزي مع RTL', state: 'verified' }
+  { id: 'i18n', name: 'عربي/إنجليزي مع RTL', state: 'verified' },
+  { id: 'gif', name: 'تصدير GIF متحرك (مكتوب في البرنامج: median cut + LZW)', state: 'verified' },
+  { id: 'mp4', name: 'تصدير MP4 عبر ffmpeg.wasm جوه المتصفح', state: 'verified' },
+  { id: 'push', name: 'إشعارات Push حقيقية (اشتراك + إرسال + ست حالات)', state: 'verified' },
+  { id: 'plugins', name: 'ساندبوكس إضافات: تثبيت من نص، صلاحيات، تشغيل، سجل', state: 'verified' },
+  { id: 'prompt', name: 'باني برومبت عربي (كاميرا/إضاءة/ستايل/نسبة/نيجاتيف) بدون مفتاح', state: 'verified' },
+  { id: 'ai-text', name: 'مزوّدو نصوص (Gemini أساسي · Groq احتياطي · NVIDIA للاختيار) + اختبار اتصال', state: 'verified' },
+  { id: 'arabic-type', name: 'طباعة عربية: كشيدة، أرقام هندية، عزل اتجاه، فحص تغطية الخط', state: 'verified' },
+  { id: 'pages', name: 'صفحات متعددة في المشروع + PDF بكل الصفحات', state: 'verified' },
+  { id: 'bleed', name: 'هوامش طباعة (bleed) + علامات قص + TrimBox/BleedBox', state: 'verified' },
+  { id: 'text-path', name: 'نص على مسار (كلمة كلمة، مش حرف حرف)', state: 'verified' },
+  { id: 'boolean', name: 'بوليان مسارات: اتحاد/طرح/تقاطع بثقوب حقيقية', state: 'verified' },
+  { id: 'clip', name: 'قص طبقة على شكل طبقة تانية (أي نوع)', state: 'verified' },
+  { id: 'guides', name: 'أدلة ذكية: علوق على الطبقات والكانفس', state: 'verified' },
+  { id: 'api', name: 'HTTP API للقياس (توكنات بصلاحيات وسقف يومي)', state: 'verified' },
+  { id: 'mcp', name: 'سيرفر MCP بيعرّض الـAPI كأدوات للمساعدين', state: 'verified' },
+  { id: 'tokens', name: 'إدارة توكنات من داخل التطبيق (دوال SQL آمنة)', state: 'verified' }
 ];
 
 // What is genuinely not built. Anything that moves into PHASE1_FEATURES must leave
 // this list in the same change.
 export const NOT_YET = [
-  'محرّر صوت وموسيقى (Audio Engine)',
-  'محرّر فيديو بمسارات صوت/فيديو متعددة (تصدير WebM من الإطارات فقط)',
-  'موديلات 3D ومحرّر ثلاثي الأبعاد',
-  'إزالة خلفية وموديلات ذكاء اصطناعي (مفيش موديل متوصّل)',
+  'محرّر صوت وموسيقى بمسارات (التصدير بيحط مسار صوت واحد)',
+  'محرّر فيديو بمسارات متعددة وقص كليب (تصدير WebM/MP4 من الإطارات بس)',
+  'موديلات 3D ومحرّر ثلاثي الأبعاد (فيه مشهد 3D بسيط بـCSS بس)',
+  'إزالة خلفية بموديل ذكاء اصطناعي (اللي موجود: إزالة بمفتاح لون وقياس هندسي)',
   'حسابات ومزامنة سحابية وتعاون لحظي',
-  'سوق إضافات وتشغيل إضافات (قرار لسه معلّق)',
-  'Push notifications ومزامنة خلفية',
+  'سوق إضافات عام (التثبيت من نص/مثال شغال، السوق نفسه لأ)',
   'تطبيقات سطح المكتب وأندرويد الأصلية',
-  'تصدير MP4/GIF (المتصفح بيسجّل WebM بس)',
-  'مزامنة الاختصارات بين الأجهزة'
+  'مزامنة الاختصارات بين الأجهزة (التصدير/الاستيراد يدوي)',
+  'نص عربي متجه جوه PDF (الـPDF بيحط النص كصورة — شوف docs/ARABIC-PDF.md)',
+  'OCR لقراءة الحروف من صورة (محتاج موديل ومفتاح)',
+  'علامات تسجيل/توقيع رقمي في الـPDF'
 ];
