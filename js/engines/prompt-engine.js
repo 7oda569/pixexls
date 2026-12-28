@@ -1,0 +1,194 @@
+// Prompt builder — turns an Arabic idea into a full image-generation prompt using
+// written rules, with no model and no key. It is deterministic: the same idea and
+// the same options always give the same prompt, so the result is explainable.
+//
+// A model can be plugged in later (js/engines/ai-engine.js): when a key exists the
+// panel offers "enhance with the model"; until then the rules are the whole feature.
+
+const SUBJECTS = [
+  [['قهوة', 'كوب قهوة', 'اسبريسو', 'لاتيه'], 'a cup of coffee with rising steam', 'drink'],
+  [['شاي', 'كوب شاي'], 'a glass of hot tea', 'drink'],
+  [['بحر', 'شاطئ', 'موج'], 'the sea with rolling waves', 'nature'],
+  [['صحراء', 'رمل'], 'a desert dune landscape', 'nature'],
+  [['جبل', 'جبال'], 'a mountain range', 'nature'],
+  [['غابة', 'شجر', 'أشجار'], 'a forest of tall trees', 'nature'],
+  [['سماء', 'سحاب', 'غيوم'], 'a dramatic cloudy sky', 'nature'],
+  [['مدينة', 'شارع', 'عمارة', 'مباني'], 'a city street with tall buildings', 'city'],
+  [['سيارة', 'عربية'], 'a car on the road', 'object'],
+  [['موبايل', 'هاتف', 'تليفون'], 'a smartphone floating on a plain surface', 'product'],
+  [['لابتوب', 'كمبيوتر'], 'a laptop on a clean desk', 'product'],
+  [['ساعة'], 'a wristwatch in close-up', 'product'],
+  [['عطر', 'برفان'], 'a perfume bottle on a stone pedestal', 'product'],
+  [['كتاب', 'كتب'], 'an open book with soft pages', 'object'],
+  [['فاكهة', 'برتقال', 'تفاح', 'ليمون'], 'fresh fruit with water droplets', 'food'],
+  [['طعام', 'أكل', 'طبق'], 'a plated dish shot from above', 'food'],
+  [['قطة', 'قط'], 'a cat looking at the camera', 'animal'],
+  [['كلب'], 'a dog in motion', 'animal'],
+  [['طير', 'عصفور'], 'a bird in flight', 'animal'],
+  [['ورد', 'زهور', 'زهرة'], 'a bouquet of flowers', 'nature'],
+  [['شعار', 'لوجو'], 'a clean logo mark on a plain background', 'logo'],
+  [['بوستر', 'إعلان'], 'a poster layout with a strong focal point', 'poster'],
+  [['غرفة', 'أوضة'], 'an interior room with furniture', 'interior'],
+  [['مطبخ'], 'a modern kitchen interior', 'interior'],
+  [['رجل', 'ولد', 'شخص', 'بنت', 'امرأة', 'طفل'], 'a person as the main subject', 'person'],
+  [['نادي', 'كرة'], 'a football on a stadium pitch', 'sport'],
+  [['مدرسة', 'تعليم'], 'a study desk with books and a notebook', 'object'],
+  [['سفر', 'حقيبة'], 'a travel bag packed for a trip', 'object']
+];
+
+const MOODS = [
+  [['هادي', 'هادئ', 'ساكن', 'مريح'], 'calm and quiet', 'soft'],
+  [['قوي', 'جريء', 'صادم'], 'bold and high contrast', 'dramatic'],
+  [['حزين', 'كئيب'], 'melancholic and muted', 'dim'],
+  [['مرح', 'مبهج', 'سعيد'], 'bright and cheerful', 'bright'],
+  [['فخم', 'راقي', 'لكشري'], 'luxurious and refined', 'soft'],
+  [['غامض', 'سري'], 'mysterious and shadowy', 'dim'],
+  [['دافئ'], 'warm and inviting', 'warm'],
+  [['بارد'], 'cool and crisp', 'cold']
+];
+
+const COLORS = [
+  [['أحمر'], 'red'], [['أزرق'], 'deep blue'], [['أخضر'], 'green'], [['أصفر'], 'yellow'],
+  [['برتقالي'], 'orange'], [['بنفسجي'], 'violet'], [['وردي'], 'pink'], [['أسود'], 'black'],
+  [['أبيض'], 'white'], [['ذهبي'], 'gold'], [['فضي'], 'silver'], [['بني'], 'brown'],
+  [['تركواز', 'فيروزي'], 'turquoise'], [['بيج'], 'beige']
+];
+
+const TIMES = [
+  [['صباح', 'فجر', 'شروق'], 'early morning light', 'golden hour'],
+  [['ظهر', 'نهار'], 'midday light', 'hard noon'],
+  [['غروب', 'مغرب'], 'sunset light', 'golden hour'],
+  [['ليل', 'مساء', 'ليلي'], 'night scene with practical lights', 'night']
+];
+
+export const STYLES = [
+  { id: 'photo', ar: 'فوتوغرافي', en: 'Photographic', tags: 'photorealistic, 50mm lens, shallow depth of field, fine detail' },
+  { id: '3d', ar: '3D', en: '3D render', tags: '3D render, soft global illumination, octane render, clean surfaces' },
+  { id: 'flat', ar: 'مسطح', en: 'Flat vector', tags: 'flat vector illustration, solid shapes, minimal shading, crisp edges' },
+  { id: 'cine', ar: 'سينمائي', en: 'Cinematic', tags: 'cinematic still, anamorphic flare, film grain, teal and orange grade' },
+  { id: 'retro', ar: 'ريترو', en: 'Retro print', tags: 'retro print poster, halftone texture, limited palette, 1970s feel' },
+  { id: 'water', ar: 'ألوان مائية', en: 'Watercolour', tags: 'watercolour painting, soft bleeding edges, paper texture' }
+];
+
+export const RATIOS = [
+  { id: '1:1', ar: 'مربع ١:١', en: 'Square 1:1', note: 'منشور إنستجرام' },
+  { id: '4:5', ar: 'طولي ٤:٥', en: 'Portrait 4:5', note: 'بوست فيد' },
+  { id: '9:16', ar: 'ستوري ٩:١٦', en: 'Story 9:16', note: 'ستوري/ريلز' },
+  { id: '16:9', ar: 'عريض ١٦:٩', en: 'Wide 16:9', note: 'غلاف/يوتيوب' },
+  { id: '3:2', ar: 'كاميرا ٣:٢', en: 'Camera 3:2', note: 'تصوير' }
+];
+
+export const SHOTS = [
+  { id: 'close', ar: 'قريبة', en: 'Close-up', tags: 'close-up shot, subject fills the frame' },
+  { id: 'wide', ar: 'واسعة', en: 'Wide', tags: 'wide establishing shot, subject in context' },
+  { id: 'macro', ar: 'ماكرو', en: 'Macro', tags: 'macro shot, extreme detail on texture' },
+  { id: 'top', ar: 'من فوق', en: 'Top-down', tags: 'top-down flat lay, straight above' },
+  { id: 'low', ar: 'من تحت', en: 'Low angle', tags: 'low angle shot, subject looks powerful' }
+];
+
+const COMPOSITIONS = [
+  'rule of thirds, strong focal point, negative space on one side',
+  'centred symmetrical composition, balanced weight',
+  'diagonal composition, leading lines into the subject',
+  'layered depth, foreground bokeh behind the subject',
+  'minimal composition, subject small in a large frame',
+  'tight framing, subject bleeding off the edges'
+];
+
+const NEGATIVE = 'text, watermark, logo watermark, extra limbs, deformed hands, blurry, low resolution, jpeg artifacts, oversaturated, cluttered background';
+
+const normalize = (text) => String(text || '').toLowerCase().replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[ًٌٍَُِّْـ]/g, '');
+
+function find(list, text) {
+  for (const [words, value] of list) {
+    if (words.some((w) => text.includes(normalize(w)))) return value;
+  }
+  return null;
+}
+
+function detectSubject(text, raw) {
+  for (const [words, subject, kind] of SUBJECTS) {
+    if (words.some((w) => text.includes(normalize(w)))) return { subject, kind };
+  }
+  // No known noun: keep the user's own words as the subject instead of inventing one.
+  return { subject: String(raw || '').trim() || 'the main idea', kind: 'idea' };
+}
+
+// A stable seed so "regenerate" gives a different but still reproducible variant.
+function seedOf(text, salt) {
+  let h = 2166136261;
+  for (const ch of text + '|' + salt) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+
+export function buildPrompt(idea, opts = {}) {
+  const raw = String(idea || '').trim();
+  if (!raw) return { ok: false, reason: 'emptyIdea' };
+  const text = normalize(raw);
+  const style = STYLES.find((s) => s.id === opts.style) || STYLES[0];
+  const ratio = RATIOS.find((r) => r.id === opts.ratio) || RATIOS[0];
+  const shot = SHOTS.find((s) => s.id === opts.shot) || SHOTS[1];
+
+  const subject = detectSubject(text, raw);
+  const mood = find(MOODS, text);
+  const colors = COLORS.filter(([words]) => words.some((w) => text.includes(normalize(w)))).map(([, en]) => en);
+  const time = find(TIMES, text);
+  const seed = seedOf(text, opts.variant || 0);
+
+  const light = time ? time[1] : (mood ? mood[2] : 'soft');
+  const lighting = {
+    soft: 'soft diffused light, gentle shadows',
+    dramatic: 'hard directional light, deep shadows, strong contrast',
+    dim: 'low-key lighting, single light source',
+    bright: 'bright even lighting, minimal shadows',
+    warm: 'warm golden light, soft falloff',
+    cold: 'cool blue light, crisp edges',
+    night: 'night lighting, glowing highlights, deep blacks',
+    'golden hour': 'golden hour light, long soft shadows',
+    'hard noon': 'hard midday light, short sharp shadows'
+  }[light] || 'soft diffused light';
+
+  const palette = colors.length ? colors.slice(0, 3).join(' and ') : (mood ? `${mood[1]} tones` : 'balanced natural colours');
+
+  const parts = [
+    subject.subject,
+    `${shot.tags}`,
+    `${style.tags}`,
+    lighting,
+    `colour palette: ${palette}`,
+    time ? `time of day: ${time[0]}` : null,
+    mood ? `mood: ${mood[0]}` : null,
+    opts.background === 'plain' ? 'plain seamless background' : opts.background === 'scene' ? 'natural environment background' : 'clean uncluttered background',
+    `composition: ${COMPOSITIONS[seed % COMPOSITIONS.length]}`,
+    'high detail, sharp focus',
+    `--ar ${ratio.id}`
+  ].filter(Boolean);
+
+  return {
+    ok: true,
+    prompt: parts.join(', '),
+    negative: NEGATIVE,
+    ratio: ratio.id,
+    style: style.id,
+    shot: shot.id,
+    kind: subject.kind,
+    seed,
+    notes: [
+      `الموضوع: ${subject.subject}`,
+      `الستايل: ${style.ar} · اللقطة: ${shot.ar} · النسبة: ${ratio.ar} (${ratio.note})`,
+      `الإضاءة: ${lighting}`,
+      `الألوان: ${palette}`
+    ]
+  };
+}
+
+// Ready-to-paste block: the prompt, the negative prompt and the ratio on their own lines.
+export function promptBlock(result) {
+  if (!result || !result.ok) return '';
+  return [
+    result.prompt,
+    '',
+    `Negative prompt: ${result.negative}`,
+    `Aspect ratio: ${result.ratio}`
+  ].join('\n');
+}
