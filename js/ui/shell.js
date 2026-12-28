@@ -230,6 +230,7 @@ export class Shell {
       openShapes: () => ui.openSheet('shapes'),
       openPerspective: () => ui.openSheet('perspective'),
       openFaceSwap: () => ui.openSheet('faceSwap'),
+      openVideoTrim: () => ui.openSheet('videoTrim'),
       openAbout: () => ui.openSheet('about'),
       openMenuSheet: () => ui.openSheet('menu'),
       openShortcuts: () => ui.openSheet('shortcuts'),
@@ -285,6 +286,7 @@ export class Shell {
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap },
+        { label: L('قص كليب فيديو', 'Cut a video clip'), run: A.openVideoTrim },
         { label: L('إزالة الخلفية', 'Remove background'), run: A.removeBg }
       ] },
       { id: 'layer', label: L('طبقة', 'Layer'), items: [

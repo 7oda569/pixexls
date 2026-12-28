@@ -27,6 +27,7 @@ import { pluginsSheet } from './sheets/plugins-sheet.js';
 import { promptSheet } from './sheets/prompt-sheet.js';
 import { scene3dSheet } from './sheets/scene3d-sheet.js';
 import { faceSwapSheet } from './sheets/face-swap-sheet.js';
+import { videoTrimSheet } from './sheets/video-trim-sheet.js';
 import { aiSheet } from './sheets/ai-sheet.js';
 import { settingsSheet } from './sheets/settings-sheet.js';
 import { analysisSheet } from './sheets/analysis-sheet.js';
@@ -61,6 +62,7 @@ const MENU_ITEMS = [
   { kind: 'templates', label: 'templates' },
   { kind: 'perspective', label: 'perspective' },
   { kind: 'faceSwap', label: 'faceSwap' },
+  { kind: 'videoTrim', label: 'videoTrim' },
   { kind: 'versions', label: 'versionHistory' },
   { kind: 'transform', label: 'transform' },
   { kind: 'doc', label: 'document' },
@@ -492,6 +494,9 @@ export class AppUI {
       case 'shapes': return shapesSheet(this.store);
       case 'templates': return templatesSheet(this.store, { onLoad: () => this.closeSheet() });
       case 'perspective': return perspectiveSheet(this.store);
+      case 'videoTrim': return videoTrimSheet(this.store, {
+        addImageLayer: (src, w, h) => this.store.addImageLayer(src, w || 1024, h || 1024, 'فريم فيديو')
+      });
       case 'faceSwap': return faceSwapSheet(this.store, {
         refresh: handlers.refresh,
         addImageLayer: (src) => this.store.addImageLayer(src, 1024, 1024, t('faceSwap'))

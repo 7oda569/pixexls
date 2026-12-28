@@ -1,9 +1,10 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.94.0';
+export const VERSION = '0.95.0';
 
 export const PHASE1_FEATURES = [
+  { id: 'video-clip', name: 'قص كليب فيديو: استيراد، تحديد من/لفين، كليب جديد + الفريم كصورة', state: 'verified' },
   { id: 'pdf-sign', name: 'توقيع مرئي على الـPDF: ترسمه مرة، بيتحط على الصفحة وقت التصدير', state: 'verified' },
   { id: 'face-swap', name: 'تبديل وش: صورتين → صورة واحدة، شريط تقدّم، اقتراح بتراجع واحد', state: 'verified' },
   { id: 'doc-new', name: 'مستند جديد: مقاسات جاهزة + مخصص + خلفية (لون/تدرج)', state: 'verified' },
@@ -48,7 +49,7 @@ export const PHASE1_FEATURES = [
 // What is genuinely not built. Anything that moves into PHASE1_FEATURES must leave
 // this list in the same change.
 export const NOT_YET = [
-  'استيراد كليب فيديو وقصّه (الموجود: إطارات + انتقالات + تصدير WebM/MP4)',
+  'كليب فيديو كطبقة متحركة جوه التصميم نفسه (الموجود: قص الكليب لملف جديد + فريم منه كصورة + إطارات وانتقالات وتصدير WebM/MP4)',
   'إزالة خلفية بموديل ذكاء اصطناعي (اللي موجود: إزالة بمفتاح لون وقياس هندسي)',
   'حسابات ومزامنة سحابية وتعاون لحظي',
   'سوق إضافات عام بنشر ومشاركة من المستخدمين (الموجود: سوق محلي بـ٦ إضافات جاهزة + تثبيت من نص)',
