@@ -74,6 +74,7 @@ export function exportSheet(store, handlers) {
       </label>` : ''}
       ${(store.pageCount ? store.pageCount() : 1) > 1 ? `<div class="row wrap" style="margin-top:8px">
         <button class="btn" id="ex-pages-zip">${getLang() === 'ar' ? `تصدير الصفحات ZIP (${store.pageCount()} صور — بيحترم المدى)` : `Export pages as ZIP (${store.pageCount()} images — follows the range)`}</button>
+        <label class="row" style="gap:6px"><input type="checkbox" id="ex-zip-pdf" ${opts.zipPdf ? 'checked' : ''}><span class="lbl">${getLang() === 'ar' ? 'ضيف PDF بنفس الصفحات جوّا الأرشيف' : 'Add a PDF of the same pages inside the archive'}</span></label>
       </div>` : ''}
       <div class="field" style="margin-top:10px"><span class="lbl">${getLang() === 'ar' ? 'علامة مائية على الصادر (اختياري)' : 'Watermark on the export (optional)'}</span>
         <input type="text" id="ex-wm-text" maxlength="40" placeholder="${getLang() === 'ar' ? 'مثال: مسودة — مش للنشر' : 'e.g. Draft — do not publish'}" value="${(opts.watermark && opts.watermark.text) || ''}">
@@ -135,7 +136,7 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
-    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages, pageRange: opts.pageRange || '', watermark: opts.watermark ? { ...opts.watermark } : { text: '', opacity: 0.14, size: 0.05 }, signature: opts.signature || null };
+    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages, pageRange: opts.pageRange || '', zipPdf: !!opts.zipPdf, watermark: opts.watermark ? { ...opts.watermark } : { text: '', opacity: 0.14, size: 0.05 }, signature: opts.signature || null };
     const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
     // ---- signature pad: draw once, saved on the device, stamped onto every exported PDF ----
     const pad = root.querySelector('#ex-sign-pad');
@@ -371,6 +372,8 @@ export function exportSheet(store, handlers) {
     };
     if (wmText) wmText.addEventListener('input', pushWatermark);
     if (wmOpacity) wmOpacity.addEventListener('input', pushWatermark);
+    const zipPdf = root.querySelector('#ex-zip-pdf');
+    if (zipPdf) zipPdf.addEventListener('change', () => { state.zipPdf = zipPdf.checked; push(); });
     const pr = root.querySelector('#ex-page-range');
     if (pr) pr.addEventListener('input', () => { state.pageRange = pr.value; push(); });
     const mk = root.querySelector('#ex-marks');
@@ -388,7 +391,7 @@ export function exportSheet(store, handlers) {
     root.querySelector('#ex-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
     const zipBtn = root.querySelector('#ex-pages-zip');
     if (zipBtn) zipBtn.addEventListener('click', () => {
-      if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed, pageRange: state.pageRange, watermark: state.watermark });
+      if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed, pageRange: state.pageRange, watermark: state.watermark, includePdf: !!state.zipPdf });
     });
     root.querySelector('#ex-project').addEventListener('click', () => {
       const res = store.saveProjectFile();

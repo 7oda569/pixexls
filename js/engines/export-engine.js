@@ -72,7 +72,7 @@ export async function exportImage(doc, format = 'png', quality = 0.92, { scale =
 }
 
 // Every page as its own image, packed in one ZIP — the "give me all the pages as files" export.
-export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scale = 1, transparent = false, bleed = false, pageRange = '', watermark = null } = {}) {
+export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scale = 1, transparent = false, bleed = false, pageRange = '', watermark = null, includePdf = false } = {}) {
   const { createZip } = await import('./zip-writer.js');
   const { docPages, parsePageRange } = await import('./pdf-writer.js');
   const all = docPages(doc, true);
@@ -88,8 +88,14 @@ export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scal
     const label = String(page.pageName || `page-${index + 1}`).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 40) || `page-${index + 1}`;
     files.push({ name: `${String(index + 1).padStart(2, '0')}-${label}.${ext}`, bytes });
   }
+  if (includePdf) {
+    // One archive the printer can use as-is: the images plus a print-ready PDF of the same pages.
+    const { buildPdf } = await import('./pdf-writer.js');
+    const pdf = await buildPdf(doc, 0.92, { marks: false, allPages: true, pageRange, watermark });
+    files.push({ name: `${safeFileName(doc.name, 'pdf')}`, bytes: new Uint8Array(await pdf.arrayBuffer()) });
+  }
   const blob = createZip(files);
-  return { blob, fileName: safeFileName(doc.name, 'zip'), count: files.length, names: files.map((f) => f.name) };
+  return { blob, fileName: safeFileName(doc.name, 'zip'), count: files.filter((f) => !f.name.endsWith('.pdf')).length, names: files.map((f) => f.name) };
 }
 
 export async function exportPsd(doc) {
