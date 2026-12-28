@@ -49,7 +49,7 @@ export function exportSheet(store, handlers) {
         <button class="btn primary" id="ex-png">${t('exportPng')}</button>
         <button class="btn" id="ex-jpg">${t('exportJpg')}</button>
       </div>
-      <div class="row"><span class="lbl">${t('exportJpegQuality')}</span><span class="grow"></span>
+      <div class="row"><span class="lbl">${getLang() === 'ar' ? 'جودة JPG وPDF (30-100)' : 'JPG and PDF quality (30-100)'}</span><span class="grow"></span>
         <input type="number" class="num" id="ex-jpg-q" value="92" min="30" max="100">
       </div>
     </div>
@@ -81,7 +81,9 @@ export function exportSheet(store, handlers) {
       </div>
       <div class="row wrap" style="gap:8px">
         <label class="small-note">${getLang() === 'ar' ? 'الشفافية' : 'Opacity'} <span id="ex-wm-opacity-label">${Math.round(((opts.watermark && opts.watermark.opacity) || 0.14) * 100)}%</span></label>
-        <input type="range" id="ex-wm-opacity" min="5" max="60" step="1" value="${Math.round(((opts.watermark && opts.watermark.opacity) || 0.14) * 100)}" style="max-width:180px">
+        <input type="range" id="ex-wm-opacity" min="5" max="60" step="1" value="${Math.round(((opts.watermark && opts.watermark.opacity) || 0.14) * 100)}" style="max-width:160px">
+        <label class="small-note">${getLang() === 'ar' ? 'الحجم' : 'Size'} <span id="ex-wm-size-label">${Math.round(((opts.watermark && opts.watermark.size) || 0.05) * 100)}%</span></label>
+        <input type="range" id="ex-wm-size" min="3" max="20" step="1" value="${Math.round(((opts.watermark && opts.watermark.size) || 0.05) * 100)}" style="max-width:160px">
       </div>
       <p class="small-note">${getLang() === 'ar'
         ? 'بتتحرق في الملفات الصادرة (PNG/JPG/PDF/ZIP) — التصميم المحفوظ ما بيتغيّرش. سيبها فاضية لو مش عايزها.'
@@ -364,14 +366,23 @@ export function exportSheet(store, handlers) {
     const wmText = root.querySelector('#ex-wm-text');
     const wmOpacity = root.querySelector('#ex-wm-opacity');
     const wmLabel = root.querySelector('#ex-wm-opacity-label');
+    const wmSize = root.querySelector('#ex-wm-size');
+    const wmSizeLabel = root.querySelector('#ex-wm-size-label');
     const pushWatermark = () => {
       const text = (wmText?.value || '').trim();
-      state.watermark = { ...(state.watermark || {}), text, opacity: (Number(wmOpacity?.value) || 18) / 100 };
+      state.watermark = {
+        ...(state.watermark || {}),
+        text,
+        opacity: (Number(wmOpacity?.value) || 14) / 100,
+        size: (Number(wmSize?.value) || 5) / 100
+      };
       if (wmLabel && wmOpacity) wmLabel.textContent = `${wmOpacity.value}%`;
+      if (wmSizeLabel && wmSize) wmSizeLabel.textContent = `${wmSize.value}%`;
       push();
     };
     if (wmText) wmText.addEventListener('input', pushWatermark);
     if (wmOpacity) wmOpacity.addEventListener('input', pushWatermark);
+    if (wmSize) wmSize.addEventListener('input', pushWatermark);
     const zipPdf = root.querySelector('#ex-zip-pdf');
     if (zipPdf) zipPdf.addEventListener('change', () => { state.zipPdf = zipPdf.checked; push(); });
     const pr = root.querySelector('#ex-page-range');
@@ -388,7 +399,11 @@ export function exportSheet(store, handlers) {
     });
     root.querySelector('#ex-psd').addEventListener('click', () => handlers.exportAs('psd'));
     root.querySelector('#ex-svg').addEventListener('click', () => handlers.exportAs('svg'));
-    root.querySelector('#ex-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
+    root.querySelector('#ex-pdf').addEventListener('click', () => {
+      // The same quality number drives JPG and the JPEG inside the PDF — one control, both formats.
+      const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q')?.value) || 92)) / 100;
+      handlers.exportAs('pdf', q);
+    });
     const zipBtn = root.querySelector('#ex-pages-zip');
     if (zipBtn) zipBtn.addEventListener('click', () => {
       if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed, pageRange: state.pageRange, watermark: state.watermark, includePdf: !!state.zipPdf });
