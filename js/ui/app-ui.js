@@ -482,9 +482,9 @@ export class AppUI {
       case 'export': return exportSheet(this.store, handlers);
       case 'share': return shareSheet(this.store, { sharePng: handlers.sharePng });
       case 'plugins': return pluginsSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) });
-      case 'prompt': return promptSheet(this.store, { toast: (key) => this.toast(key) });
+      case 'prompt': return promptSheet(this.store, { toast: (key) => this.toast(key), openSheet: (id) => this.openSheet(id) });
       case 'scene3d': return scene3dSheet(this.store, { refresh: handlers.refresh });
-      case 'ai': return aiSheet(this.store, {});
+      case 'ai': return aiSheet(this.store, { openPrompt: () => this.openSheet('prompt') });
       case 'settingsIO': return settingsSheet(this.store, { refresh: handlers.refresh });
       case 'chat': return chatSheet(this.store, { openAI: () => this.openSheet('ai') });
       case 'about': return aboutSheet();

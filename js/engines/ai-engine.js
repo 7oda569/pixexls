@@ -106,9 +106,11 @@ export function cooldownLeft() {
   return Math.max(0, FREE_COOLDOWN_MS - (Date.now() - lastFreeCall));
 }
 
-export function freeImageUrl(prompt, { width = 1024, height = 1024, seed = 0 } = {}) {
+export function freeImageUrl(prompt, { width = 1024, height = 1024, seed = 0, negative = '' } = {}) {
   const q = encodeURIComponent(String(prompt || '').slice(0, 900));
-  return `https://image.pollinations.ai/prompt/${q}?width=${Math.round(width)}&height=${Math.round(height)}&nologo=true&seed=${seed}`;
+  const neg = String(negative || '').trim();
+  return `https://image.pollinations.ai/prompt/${q}?width=${Math.round(width)}&height=${Math.round(height)}&nologo=true&seed=${seed}`
+    + (neg ? `&negative_prompt=${encodeURIComponent(neg.slice(0, 400))}` : '');
 }
 
 export async function generateImage(prompt, opts = {}) {
@@ -120,7 +122,7 @@ export async function generateImage(prompt, opts = {}) {
   const wait = cooldownLeft();
   if (wait > 0) return { ok: false, reason: 'rateLimited', retryAfterMs: wait };
   lastFreeCall = Date.now();
-  const url = freeImageUrl(text, { width, height, seed: opts.seed || 0 });
+  const url = freeImageUrl(text, { width, height, seed: opts.seed || 0, negative: opts.negative || '' });
   try {
     const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) {

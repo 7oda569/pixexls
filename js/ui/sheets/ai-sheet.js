@@ -4,7 +4,20 @@ import { getLang } from '../../core/i18n.js';
 import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS, serverStatus } from '../../engines/ai-engine.js';
 import { notify } from '../../engines/notify-engine.js';
 
-const state = { size: 1024, lastImage: null, lastPrompt: '' };
+const state = { size: 1024, width: 0, height: 0, seed: 0, negative: '', lastImage: null, lastPrompt: '', fromBuilder: false };
+
+// The prompt builder hands its result straight to this panel: same prompt, same ratio,
+// same seed, same negative — so "generate" is one click after "build".
+export function presetAiPrompt({ prompt = '', width = 0, height = 0, seed = 0, negative = '' } = {}) {
+  state.lastPrompt = String(prompt || '');
+  state.width = Math.round(width) || 0;
+  state.height = Math.round(height) || 0;
+  state.seed = seed || 0;
+  state.negative = String(negative || '');
+  state.fromBuilder = true;
+  state.size = state.width && state.height ? Math.max(state.width, state.height) : 1024;
+  return { ...state };
+}
 
 export function aiSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -16,6 +29,7 @@ export function aiSheet(store, handlers = {}) {
       <h3>${L('توليد صورة بدون مفتاح', 'Generate an image, no key')}</h3>
       <p class="small-note">${L('بيستخدم Pollinations مجانًا. الحد الحقيقي: صورة واحدة كل ٤٥ ثانية لكل شبكة — لو استعجلت، البرنامج هيقولك استنى كام ثانية بدل ما يفشل بصمت.', 'Uses Pollinations for free. Real limit: one image every 45 seconds per network — if you rush it, the editor tells you how long to wait instead of failing silently.')}</p>
       <textarea id="ai-prompt" class="text" rows="3" style="width:100%;direction:ltr" placeholder="a cup of coffee on a wooden table, warm light">${state.lastPrompt}</textarea>
+      ${state.fromBuilder && state.width ? `<p class="small-note" id="ai-from-builder">${L(`جاي من باني البرومبت — نفس المقاس ${state.width}×${state.height} ونفس النيجاتيف.`, `From the prompt builder — same size ${state.width}×${state.height} and the same negative prompt.`)}</p>` : ''}
       <div class="row wrap" style="gap:4px;margin-top:6px">
         ${[512, 768, 1024].map((n) => `<button class="chip ${state.size === n ? 'on' : ''}" data-size="${n}">${n}×${n}</button>`).join('')}
       </div>
@@ -72,7 +86,12 @@ export function aiSheet(store, handlers = {}) {
       if (!prompt) { if (note) note.textContent = L('اكتب وصف الأول.', 'Write a prompt first.'); return; }
       genBtn.disabled = true;
       if (note) note.textContent = L('بيولّد… (ممكن ياخد ثواني)', 'Generating… (this can take a few seconds)');
-      const r = await generateImage(prompt, { width: state.size, height: state.size });
+      const r = await generateImage(prompt, {
+        width: state.width || state.size,
+        height: state.height || state.size,
+        seed: state.seed || 0,
+        negative: state.negative || ''
+      });
       genBtn.disabled = false;
       if (r.ok) {
         state.lastImage = r.dataUrl;

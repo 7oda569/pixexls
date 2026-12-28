@@ -2,9 +2,18 @@
 import { getLang } from '../../core/i18n.js';
 import { buildPrompt, promptBlock, STYLES, RATIOS, SHOTS, DESIGN_TYPES } from '../../engines/prompt-engine.js';
 import { status as aiStatus, enhancePrompt } from '../../engines/ai-engine.js';
+import { presetAiPrompt } from './ai-sheet.js';
 
 let lastIdea = '';
 let lastOpts = { design: 'post', style: 'photo', ratio: '4:5', shot: 'wide', background: 'clean', variant: 0 };
+
+// Longest side 1024: the free generator keeps the aspect ratio and its own pixel bucket, so
+// asking for a 4:5 frame is what actually matters.
+function sizeForRatio(ratio) {
+  const [w, h] = String(ratio || '1:1').split(':').map(Number);
+  if (!w || !h) return { width: 1024, height: 1024 };
+  return w >= h ? { width: 1024, height: Math.round((1024 * h) / w) } : { width: Math.round((1024 * w) / h), height: 1024 };
+}
 
 export function promptSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -41,6 +50,7 @@ export function promptSheet(store, handlers = {}) {
         <button class="btn primary" id="pb-build">${L('ابنِ البرومبت', 'Build the prompt')}</button>
         <button class="btn" id="pb-again">${L('نسخة تانية', 'Another version')}</button>
         <button class="btn" id="pb-copy">${L('نسخ', 'Copy')}</button>
+        <button class="btn" id="pb-generate">${L('ولّد صورة بالبرومبت ده', 'Generate an image with this prompt')}</button>
         ${ai.connected ? `<button class="btn" id="pb-ai">${L('حسّنه بالموديل', 'Enhance with the model')}</button>` : ''}
       </div>
       <p class="small-note" id="pb-note">${ai.note}</p>
@@ -100,6 +110,14 @@ export function promptSheet(store, handlers = {}) {
       lastOpts.variant = (lastOpts.variant || 0) + 1;
       const r = render();
       if (r) note.textContent = L('نسخة تانية من نفس الفكرة.', 'A different take on the same idea.');
+    });
+
+    root.querySelector('#pb-generate')?.addEventListener('click', () => {
+      const r = current || render();
+      if (!r || !r.ok) { note.textContent = L('اكتب فكرة الأول.', 'Write an idea first.'); return; }
+      const size = sizeForRatio(r.ratio);
+      presetAiPrompt({ prompt: r.prompt, width: size.width, height: size.height, seed: r.seed, negative: r.negative });
+      handlers.openSheet?.('ai');
     });
 
     root.querySelector('#pb-copy')?.addEventListener('click', async () => {
