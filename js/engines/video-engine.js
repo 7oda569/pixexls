@@ -24,16 +24,34 @@ export function audioVideoMime() {
 }
 
 // The project's soundtrack, decoded and wired into a stream the recorder can hear.
-async function attachAudio(stream, audio, durationMs) {
-  if (!audio || !audio.src) return null;
+async function attachAudio(stream, tracks, durationMs) {
+  const list = (Array.isArray(tracks) ? tracks : [tracks]).filter((t) => t && t.src);
+  if (!list.length) return null;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const ctx = new AC();
+    const dest = ctx.createMediaStreamDestination();
+    const sources = [];
+    for (const audio of list) {
+      const started = await attachOneTrack(ctx, dest, audio, durationMs);
+      if (started) sources.push(started);
+    }
+    if (!sources.length) { try { ctx.close(); } catch { /* closed */ } return null; }
+    dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    return { ctx, stop: () => { sources.forEach((s) => { try { s.stop(); } catch { /* stopped */ } }); try { ctx.close(); } catch { /* closed */ } } };
+  } catch (err) {
+    console.warn('[video] audio attach failed', err);
+    return null;
+  }
+}
+
+// One track: decode, honour trim, apply the fade envelope, and start it.
+async function attachOneTrack(ctx, dest, audio, durationMs) {
+  try {
     const res = await fetch(audio.src);
     const bytes = await res.arrayBuffer();
     const buffer = await ctx.decodeAudioData(bytes);
-    const dest = ctx.createMediaStreamDestination();
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const totalMs = buffer.duration * 1000;
@@ -54,11 +72,10 @@ async function attachAudio(stream, audio, durationMs) {
       gain.gain.linearRampToValueAtTime(0.0001, now + span);
     }
     src.connect(gain).connect(dest);
-    dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
     src.start(now, trimStart / 1000, span);
-    return { ctx, src, stop: () => { try { src.stop(); } catch { /* already stopped */ } try { ctx.close(); } catch { /* closed */ } } };
+    return src;
   } catch (err) {
-    console.warn('[video] audio attach failed', err);
+    console.warn('[video] track skipped', err);
     return null;
   }
 }
@@ -83,7 +100,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function exportFramesVideo(store, { fps = 6, scale = 1, transition = 'none', steps = 3, perFrame = false, onProgress } = {}) {
   const frames = store.frames();
   if (frames.length < 2) return { ok: false, reason: 'needTwoFrames' };
-  const wantsAudio = !!(store.doc.audio && store.doc.audio.src);
+  const audioList = (store.doc.audioTracks && store.doc.audioTracks.length) ? store.doc.audioTracks : (store.doc.audio ? [store.doc.audio] : []);
+  const wantsAudio = audioList.length > 0;
   const mime = wantsAudio ? (audioVideoMime() || videoMime()) : videoMime();
   if (!mime) return { ok: false, reason: 'noVideoSupport' };
   const base = store.doc;
@@ -132,7 +150,7 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
   const tick = Math.max(16, Math.round(1000 / fps));
   const kind = TRANSITIONS.includes(transition) ? transition : 'none';
   const nSteps = kind === 'none' ? 0 : Math.max(1, Math.min(8, Number(steps) || 3));
-  const audioHandle = wantsAudio ? await attachAudio(stream, store.doc.audio, 1e9) : null;
+  const audioHandle = wantsAudio ? await attachAudio(stream, audioList, 1e9) : null;
   rec.start();
   drawFrame(frames[0].snap);
   forceFrame();

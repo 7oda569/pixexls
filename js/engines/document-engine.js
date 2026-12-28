@@ -101,6 +101,21 @@ export function validateDocument(raw) {
     height: h,
     background: raw.background === 'color' ? 'color' : raw.background === 'gradient' ? 'gradient' : 'transparent',
     backgroundColor: normalizeColor(raw.backgroundColor),
+    audioTracks: (Array.isArray(raw.audioTracks) ? raw.audioTracks : (raw.audio && raw.audio.src ? [raw.audio] : []))
+      .filter((t) => t && typeof t.src === 'string' && t.src.startsWith('data:audio/'))
+      .slice(0, 4)
+      .map((t, i) => ({
+        id: String(t.id || `track-${i + 1}`).slice(0, 40),
+        src: t.src,
+        name: String(t.name || 'audio').slice(0, 80),
+        type: String(t.type || 'audio/mpeg'),
+        volume: Math.max(0, Math.min(1, Number(t.volume ?? 1))),
+        duration: Math.max(0, Number(t.duration) || 0),
+        trimStart: Math.max(0, Number(t.trimStart) || 0),
+        trimEnd: t.trimEnd == null ? null : Math.max(0, Number(t.trimEnd) || 0),
+        fadeIn: Math.max(0, Number(t.fadeIn) || 0),
+        fadeOut: Math.max(0, Number(t.fadeOut) || 0)
+      })),
     audio: raw.audio && typeof raw.audio.src === 'string' && raw.audio.src.startsWith('data:audio/') ? {
       src: raw.audio.src,
       name: String(raw.audio.name || 'audio').slice(0, 80),
@@ -377,6 +392,23 @@ export function modelDoc(doc) {
     frames: Array.isArray(doc.frames) ? doc.frames.map((f) => ({ id: f.id, name: f.name, snap: f.snap, duration: f.duration })) : [],
     // An optional soundtrack for the timeline: the file itself travels with the
     // project so a reopened design still exports with its audio.
+    // Several soundtrack tracks (music + voice). `audio` stays as a mirror of the
+    // first track so older code and saved projects keep working.
+    audioTracks: (Array.isArray(doc.audioTracks) ? doc.audioTracks : (doc.audio && doc.audio.src ? [doc.audio] : []))
+      .filter((t) => t && typeof t.src === 'string' && t.src.startsWith('data:audio/'))
+      .slice(0, 4)
+      .map((t, i) => ({
+        id: String(t.id || `track-${i + 1}`).slice(0, 40),
+        src: t.src,
+        name: String(t.name || 'audio').slice(0, 80),
+        type: String(t.type || 'audio/mpeg'),
+        volume: Math.max(0, Math.min(1, Number(t.volume ?? 1))),
+        duration: Math.max(0, Number(t.duration) || 0),
+        trimStart: Math.max(0, Number(t.trimStart) || 0),
+        trimEnd: t.trimEnd == null ? null : Math.max(0, Number(t.trimEnd) || 0),
+        fadeIn: Math.max(0, Number(t.fadeIn) || 0),
+        fadeOut: Math.max(0, Number(t.fadeOut) || 0)
+      })),
     audio: doc.audio && doc.audio.src ? {
       src: doc.audio.src,
       name: String(doc.audio.name || 'audio').slice(0, 80),

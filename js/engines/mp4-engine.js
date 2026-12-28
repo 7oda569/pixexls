@@ -99,41 +99,49 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
     // frames in the input list at a fixed fps.
     const avgDelay = painted.frames.reduce((s, f) => s + f.delay, 0) / painted.frames.length;
     const rate = Math.max(1, Math.round(1000 / Math.max(20, avgDelay))) || fps;
-    // Optional soundtrack: the same audio the WebM export mixes in.
-    let audioName = null;
-    if (store.doc.audio && store.doc.audio.src) {
+    // Soundtrack: every track is its own input, trimmed, faded and mixed together.
+    const tracks = (store.doc.audioTracks && store.doc.audioTracks.length)
+      ? store.doc.audioTracks
+      : (store.doc.audio && store.doc.audio.src ? [store.doc.audio] : []);
+    const written = [];
+    for (let i = 0; i < tracks.length; i++) {
+      const t = tracks[i];
       try {
-        const m = /^data:(audio\/[^;]+);base64,(.*)$/.exec(store.doc.audio.src);
-        if (m) {
-          const ext = m[1].includes('wav') ? 'wav' : m[1].includes('ogg') ? 'ogg' : m[1].includes('mp4') || m[1].includes('aac') ? 'm4a' : 'mp3';
-          audioName = `audio.${ext}`;
-          const raw = atob(m[2]);
-          const bytes = new Uint8Array(raw.length);
-          for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-          await ffmpeg.writeFile(audioName, bytes);
-        }
-      } catch { audioName = null; }
+        const m = /^data:(audio\/[^;]+);base64,(.*)$/.exec(t.src || '');
+        if (!m) continue;
+        const ext = m[1].includes('wav') ? 'wav' : m[1].includes('ogg') ? 'ogg' : m[1].includes('mp4') || m[1].includes('aac') ? 'm4a' : 'mp3';
+        const name = `audio${i}.${ext}`;
+        const raw = atob(m[2]);
+        const bytes = new Uint8Array(raw.length);
+        for (let k = 0; k < raw.length; k++) bytes[k] = raw.charCodeAt(k);
+        await ffmpeg.writeFile(name, bytes);
+        written.push({ name, track: t, index: i });
+      } catch { /* skip this track */ }
     }
+
     const args = ['-framerate', String(rate), '-i', 'f%04d.png'];
-    const a = store.doc.audio || {};
-    const trimStartS = Math.max(0, (Number(a.trimStart) || 0) / 1000);
-    const trimEndS = a.trimEnd == null ? null : Math.max(0, Number(a.trimEnd) / 1000);
-    const spanS = trimEndS == null ? null : Math.max(0.05, trimEndS - trimStartS);
-    if (audioName) {
+    const filters = [];
+    for (const w of written) {
+      const trimStartS = Math.max(0, (Number(w.track.trimStart) || 0) / 1000);
       if (trimStartS > 0) args.push('-ss', trimStartS.toFixed(3));
-      args.push('-i', audioName);
+      args.push('-i', w.name);
+      const trimEndS = w.track.trimEnd == null ? null : Math.max(0, Number(w.track.trimEnd) / 1000);
+      const spanS = trimEndS == null ? null : Math.max(0.05, trimEndS - trimStartS);
+      const parts = [`volume=${Math.max(0, Math.min(1, Number(w.track.volume ?? 1))).toFixed(3)}`];
+      const fadeIn = Math.max(0, (Number(w.track.fadeIn) || 0) / 1000);
+      const fadeOut = Math.max(0, (Number(w.track.fadeOut) || 0) / 1000);
+      if (fadeIn > 0) parts.push(`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`);
+      if (fadeOut > 0 && spanS != null) parts.push(`afade=t=out:st=${Math.max(0, spanS - fadeOut).toFixed(3)}:d=${fadeOut.toFixed(3)}`);
+      if (spanS != null) parts.push(`atrim=0:${spanS.toFixed(3)}`);
+      filters.push(`[${w.index + 1}:a]${parts.join(',')}[a${w.index}]`);
     }
-    args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast');
-    if (audioName) {
-      args.push('-c:a', 'aac', '-b:a', '128k');
-      if (spanS != null) args.push('-t', spanS.toFixed(3));
-      const fades = [];
-      const fadeIn = Math.max(0, (Number(a.fadeIn) || 0) / 1000);
-      const fadeOut = Math.max(0, (Number(a.fadeOut) || 0) / 1000);
-      if (fadeIn > 0) fades.push(`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`);
-      if (fadeOut > 0 && spanS != null) fades.push(`afade=t=out:st=${Math.max(0, spanS - fadeOut).toFixed(3)}:d=${fadeOut.toFixed(3)}`);
-      if (fades.length) args.push('-af', fades.join(','));
-      args.push('-shortest');
+    if (written.length) {
+      const labels = written.map((w) => `[a${w.index}]`).join('');
+      filters.push(`${labels}amix=inputs=${written.length}:duration=longest:dropout_transition=0[aout]`);
+      args.push('-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[aout]');
+      args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-c:a', 'aac', '-b:a', '128k', '-shortest');
+    } else {
+      args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast');
     }
     args.push('-movflags', '+faststart', 'out.mp4');
     await ffmpeg.exec(args);
@@ -142,7 +150,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
     for (let i = 0; i < painted.frames.length; i++) {
       try { await ffmpeg.deleteFile(`f${String(i).padStart(4, '0')}.png`); } catch { /* ignore */ }
     }
-    if (audioName) { try { await ffmpeg.deleteFile(audioName); } catch { /* ignore */ } }
+    for (const w of written) { try { await ffmpeg.deleteFile(w.name); } catch { /* ignore */ } }
     return {
       ok: true,
       blob: new Blob([bytes], { type: 'video/mp4' }),

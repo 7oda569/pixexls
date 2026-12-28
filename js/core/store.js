@@ -1252,6 +1252,57 @@ export class Store {
 
   // How long this frame stays on screen in the exported video.
   // ---------- soundtrack ----------
+  // ---------- soundtrack tracks ----------
+  audioTracks() {
+    if (!this.doc) return [];
+    if (!Array.isArray(this.doc.audioTracks)) {
+      this.doc.audioTracks = this.doc.audio && this.doc.audio.src ? [this.doc.audio] : [];
+    }
+    return this.doc.audioTracks;
+  }
+
+  _syncAudioMirror() {
+    const first = this.audioTracks()[0];
+    this.doc.audio = first ? { ...first } : null;
+  }
+
+  addAudioTrack(audio) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    if (!audio || typeof audio.src !== 'string' || !audio.src.startsWith('data:audio/')) {
+      return { ok: false, reason: 'notAudio' };
+    }
+    const tracks = this.audioTracks();
+    if (tracks.length >= 4) return { ok: false, reason: 'tooManyTracks' };
+    tracks.push({
+      id: `track-${Date.now()}-${tracks.length}`,
+      src: audio.src,
+      name: String(audio.name || 'audio').slice(0, 80),
+      type: String(audio.type || 'audio/mpeg'),
+      volume: Math.max(0, Math.min(1, Number(audio.volume ?? 1))),
+      duration: Math.max(0, Number(audio.duration) || 0),
+      trimStart: 0,
+      trimEnd: null,
+      fadeIn: 0,
+      fadeOut: 0
+    });
+    this._syncAudioMirror();
+    this.commit('audio-add', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, tracks: tracks.length };
+  }
+
+  removeAudioTrack(id) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const tracks = this.audioTracks();
+    const at = tracks.findIndex((t) => t.id === id);
+    if (at < 0) return { ok: false, reason: 'noTrack' };
+    tracks.splice(at, 1);
+    this._syncAudioMirror();
+    this.commit('audio-remove', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, tracks: tracks.length };
+  }
+
   setAudio(audio) {
     if (!this.doc) return { ok: false, reason: 'noDoc' };
     if (!audio || typeof audio.src !== 'string' || !audio.src.startsWith('data:audio/')) {
@@ -1268,14 +1319,20 @@ export class Store {
       fadeIn: Math.max(0, Number(audio.fadeIn) || 0),
       fadeOut: Math.max(0, Number(audio.fadeOut) || 0)
     };
+    // setAudio owns the first track: replace it (or create it).
+    const tracks = this.audioTracks();
+    if (tracks.length) tracks[0] = { ...this.doc.audio, id: tracks[0].id || 'track-1' };
+    else tracks.push({ ...this.doc.audio, id: 'track-1' });
+    this._syncAudioMirror();
     this.commit('audio-set', { coalesce: false });
     this.bus.emit('doc:changed', this.doc);
     return { ok: true };
   }
 
   clearAudio() {
-    if (!this.doc || !this.doc.audio) return { ok: false, reason: 'noAudio' };
+    if (!this.doc || (!this.doc.audio && !(this.doc.audioTracks || []).length)) return { ok: false, reason: 'noAudio' };
     this.doc.audio = null;
+    this.doc.audioTracks = [];
     this.commit('audio-clear', { coalesce: false });
     this.bus.emit('doc:changed', this.doc);
     return { ok: true };
@@ -1308,9 +1365,11 @@ export class Store {
     return { ok: true, frames: frames.length, layers: touched };
   }
 
-  setAudioEdits(edits = {}) {
-    if (!this.doc || !this.doc.audio) return { ok: false, reason: 'noAudio' };
-    const a = this.doc.audio;
+  setAudioEdits(edits = {}, trackId = null) {
+    if (!this.doc) return { ok: false, reason: 'noAudio' };
+    const tracks = this.audioTracks();
+    const a = trackId ? tracks.find((t) => t.id === trackId) : tracks[0];
+    if (!a) return { ok: false, reason: 'noAudio' };
     const total = Number(a.duration) || 0;
     const next = { ...a };
     if ('trimStart' in edits) next.trimStart = Math.max(0, Math.min(total || Infinity, Number(edits.trimStart) || 0));
@@ -1325,16 +1384,22 @@ export class Store {
       next.fadeIn = Math.min(next.fadeIn, span);
       next.fadeOut = Math.min(next.fadeOut, span);
     }
-    this.doc.audio = next;
+    const at = tracks.indexOf(a);
+    if (at >= 0) tracks[at] = next;
+    this._syncAudioMirror();
     this.bus.emit('doc:changed', this.doc);
     return { ok: true, audio: next };
   }
 
-  setAudioVolume(v) {
-    if (!this.doc || !this.doc.audio) return { ok: false, reason: 'noAudio' };
-    this.doc.audio.volume = Math.max(0, Math.min(1, Number(v)));
+  setAudioVolume(v, trackId = null) {
+    if (!this.doc) return { ok: false, reason: 'noAudio' };
+    const tracks = this.audioTracks();
+    const a = trackId ? tracks.find((t) => t.id === trackId) : tracks[0];
+    if (!a) return { ok: false, reason: 'noAudio' };
+    a.volume = Math.max(0, Math.min(1, Number(v)));
+    this._syncAudioMirror();
     this.bus.emit('doc:changed', this.doc);
-    return { ok: true, volume: this.doc.audio.volume };
+    return { ok: true, volume: a.volume };
   }
 
   setFrameDuration(index, ms) {

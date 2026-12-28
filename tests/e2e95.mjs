@@ -61,7 +61,7 @@ const persisted = await page.evaluate(async () => {
   const { store } = window.__pixexls;
   const { modelDoc, validateDocument } = await import(new URL('js/engines/document-engine.js', location.href).href);
   const round = validateDocument(JSON.parse(JSON.stringify(modelDoc(store.doc))));
-  return { start: round.audio.trimStart, end: round.audio.trimEnd, input: document.getElementById('tl-audio-t0').value };
+  return { start: round.audio.trimStart, end: round.audio.trimEnd, input: document.querySelector('[data-track-t0]').value };
 });
 check('القص بالسحب بيتحفظ مع المشروع', persisted.start === clamped.start, JSON.stringify(persisted));
 check('الخانة الرقمية متزامنة مع السحب', Math.abs(Number(persisted.input) * 1000 - persisted.start) < 60, persisted.input);

@@ -20,11 +20,11 @@ const row = await page.evaluate(() => {
   return {
     pick: !!document.getElementById('tl-audio-pick'),
     name: document.getElementById('tl-audio-name')?.textContent.trim(),
-    clearDisabled: document.getElementById('tl-audio-clear')?.disabled
+    clearDisabled: document.querySelectorAll('[data-track-del]').length === 0
   };
 });
 check('الخط الزمني فيه صف صوت', row.pick === true, row.name || '');
-check('من غير صوت: زرار الشيل معطّل ومكتوب «مفيش صوت»', row.clearDisabled === true && /مفيش صوت/.test(row.name), row.name || '');
+check('من غير صوت: مفيش صف مسار ومكتوب «مفيش صوت»', row.clearDisabled === true && /مفيش صوت/.test(row.name), row.name || '');
 
 // 2. a generated WAV tone becomes the project's soundtrack
 const attached = await page.evaluate(async () => {
@@ -50,8 +50,8 @@ const attached = await page.evaluate(async () => {
     ok: r.ok,
     name: store.doc.audio?.name,
     stored: (store.doc.audio?.src || '').startsWith('data:audio/wav'),
-    uiName: document.getElementById('tl-audio-name')?.textContent.trim(),
-    clearEnabled: !document.getElementById('tl-audio-clear')?.disabled
+    uiName: document.querySelector('[data-track] .small-note')?.textContent.trim(),
+    clearEnabled: document.querySelectorAll('[data-track-del]').length > 0
   };
 });
 check('ملف الصوت بيتخزن في المشروع', attached.ok && attached.stored, attached.name || '');
@@ -114,7 +114,7 @@ if (mp4.ok) {
 // 6. removing the soundtrack really removes it
 const removed = await page.evaluate(() => {
   const { store } = window.__pixexls;
-  document.getElementById('tl-audio-clear').click();
+  document.querySelector('[data-track-del]').click();
   return { audio: store.doc.audio, name: document.getElementById('tl-audio-name')?.textContent.trim() };
 });
 check('«شيل» بيمسح الصوت من المشروع', removed.audio === null && /مفيش صوت/.test(removed.name), String(removed.audio));

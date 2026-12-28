@@ -37,11 +37,11 @@ check('الصوت المرفق عنده مدة معروفة (٣ ثواني)', se
 
 // 1. the trim/fade controls appear with the audio
 const controls = await page.evaluate(() => ({
-  t0: !!document.getElementById('tl-audio-t0'),
-  t1: !!document.getElementById('tl-audio-t1'),
-  fi: !!document.getElementById('tl-audio-fi'),
-  fo: !!document.getElementById('tl-audio-fo'),
-  t1value: document.getElementById('tl-audio-t1')?.value
+  t0: !!document.querySelector('[data-track-t0]'),
+  t1: !!document.querySelector('[data-track-t1]'),
+  fi: !!document.querySelector('[data-track-fi]'),
+  fo: !!document.querySelector('[data-track-fo]'),
+  t1value: document.querySelector('[data-track-t1]')?.value
 }));
 check('أدوات القص والتلاشي ظاهرة', controls.t0 && controls.t1 && controls.fi && controls.fo, JSON.stringify(controls));
 check('نهاية القص بتبدأ على مدة الملف', controls.t1value === '3.0', controls.t1value);
