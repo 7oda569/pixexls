@@ -1,0 +1,53 @@
+// Settings file panel — carry your shortcuts, plugins and AI setup to another device.
+import { getLang } from '../../core/i18n.js';
+import { exportSettings, importSettings, settingsFileName } from '../../engines/settings-io.js';
+
+export function settingsSheet(store, handlers = {}) {
+  const ar = getLang() === 'ar';
+  const L = (a, e) => (ar ? a : e);
+  const html = `
+    <div class="group">
+      <h3>${L('نسخة إعدادات', 'Settings file')}</h3>
+      <p class="small-note">${L('البرنامج محلي بالكامل ومفيش حساب، فالمزامنة بين الأجهزة معناها ملف بتنقله بنفسك: اختصاراتك، إضافاتك، وإعدادات مزوّد AI — بدون المفتاح (المفتاح بيفضل على الجهاز اللي اتكتب فيه).', 'The editor is local and has no account, so moving to another device means carrying a file: your shortcuts, plugins and AI provider settings — without the key, which stays on the device it was typed on.')}</p>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn primary" id="st-export">${L('نزّل ملف الإعدادات', 'Download the settings file')}</button>
+        <button class="btn" id="st-import">${L('استورد ملف إعدادات', 'Import a settings file')}</button>
+        <input type="file" id="st-file" accept="application/json,.json" hidden>
+      </div>
+      <p class="small-note" id="st-note"></p>
+    </div>`;
+
+  const bind = (root) => {
+    const note = root.querySelector('#st-note');
+    const file = root.querySelector('#st-file');
+    root.querySelector('#st-export')?.addEventListener('click', () => {
+      const data = exportSettings();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = settingsFileName();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (note) note.textContent = L(`اتنزّل: ${data.plugins.length} إضافة · ${Object.keys(data.bindings).length} اختصار.`, `Downloaded: ${data.plugins.length} plugins · ${Object.keys(data.bindings).length} shortcuts.`);
+    });
+    root.querySelector('#st-import')?.addEventListener('click', () => file?.click());
+    file?.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const r = importSettings(String(reader.result || ''));
+        if (!r.ok) {
+          if (note) note.textContent = L(`الملف مرفوض: ${r.reason}`, `File refused: ${r.reason}`);
+          return;
+        }
+        if (note) note.textContent = L(`اتطبّق: ${r.summary.bindings} اختصار · ${r.summary.plugins} إضافة${r.summary.ai ? ' · إعدادات AI' : ''}`, `Applied: ${r.summary.bindings} shortcuts · ${r.summary.plugins} plugins${r.summary.ai ? ' · AI settings' : ''}`);
+        handlers.refresh?.();
+      };
+      reader.readAsText(f);
+    });
+  };
+
+  return { title: L('نقل الإعدادات', 'Move your settings'), html, bind };
+}
