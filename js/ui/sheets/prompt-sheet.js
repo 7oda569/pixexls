@@ -1,10 +1,10 @@
 // Prompt builder panel — an Arabic idea in, a full image prompt out. Rules, no model.
 import { getLang } from '../../core/i18n.js';
-import { buildPrompt, promptBlock, STYLES, RATIOS, SHOTS } from '../../engines/prompt-engine.js';
+import { buildPrompt, promptBlock, STYLES, RATIOS, SHOTS, DESIGN_TYPES } from '../../engines/prompt-engine.js';
 import { status as aiStatus, enhancePrompt } from '../../engines/ai-engine.js';
 
 let lastIdea = '';
-let lastOpts = { style: 'photo', ratio: '1:1', shot: 'wide', background: 'clean', variant: 0 };
+let lastOpts = { design: 'post', style: 'photo', ratio: '4:5', shot: 'wide', background: 'clean', variant: 0 };
 
 export function promptSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -20,7 +20,10 @@ export function promptSheet(store, handlers = {}) {
       <p class="small-note">${L('اكتب بالعربي عادي. البرنامج بيلقط الموضوع والستايل واللون والوقت من كلامك، والباقي قواعد مكتوبة.', 'Write in plain Arabic. The builder reads the subject, style, colour and time of day from your words; the rest comes from written rules.')}</p>
     </div>
     <div class="group">
-      <h3>${L('الستايل', 'Style')}</h3>
+      <h3>${L('نوع التصميم', 'Design type')}</h3>
+      ${chipRow(DESIGN_TYPES, 'design', (d) => (ar ? d.ar : d.en))}
+      <p class="small-note">${L('النوع بيحدد مكان الموضوع والمقاس والمساحة اللي تتحط فيها الكتابة.', 'The type decides where the subject sits, the size, and where the text goes.')}</p>
+      <h3 style="margin-top:8px">${L('الستايل', 'Style')}</h3>
       ${chipRow(STYLES, 'style', (s) => (ar ? s.ar : s.en))}
       <h3 style="margin-top:8px">${L('اللقطة', 'Shot')}</h3>
       ${chipRow(SHOTS, 'shot', (s) => (ar ? s.ar : s.en))}
@@ -74,6 +77,15 @@ export function promptSheet(store, handlers = {}) {
       const key = btn.dataset.optKey;
       lastOpts[key] = btn.dataset.optVal;
       root.querySelectorAll(`[data-opt-key="${key}"]`).forEach((b) => b.classList.toggle('on', b === btn));
+      // A design type carries its own ratio: move the ratio chips with it so the panel
+      // never shows a 9:16 story under a 4:5 selection.
+      if (key === 'design') {
+        const d = DESIGN_TYPES.find((x) => x.id === btn.dataset.optVal);
+        if (d) {
+          lastOpts.ratio = d.ratio;
+          root.querySelectorAll('[data-opt-key="ratio"]').forEach((b) => b.classList.toggle('on', b.dataset.optVal === d.ratio));
+        }
+      }
       if (ideaEl.value.trim()) render();
     }));
 

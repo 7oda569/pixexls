@@ -62,7 +62,7 @@ const TIMES = [
 ];
 
 export const STYLES = [
-  { id: 'photo', ar: 'فوتوغرافي', en: 'Photographic', tags: 'photorealistic, 50mm lens, shallow depth of field, fine detail' },
+  { id: 'photo', ar: 'فوتوغرافي', en: 'Photographic', tags: '50mm lens, shallow depth of field, fine detail' },
   { id: '3d', ar: '3D', en: '3D render', tags: '3D render, soft global illumination, octane render, clean surfaces' },
   { id: 'flat', ar: 'مسطح', en: 'Flat vector', tags: 'flat vector illustration, solid shapes, minimal shading, crisp edges' },
   { id: 'cine', ar: 'سينمائي', en: 'Cinematic', tags: 'cinematic still, anamorphic flare, film grain, teal and orange grade' },
@@ -95,13 +95,72 @@ const COMPOSITIONS = [
   'tight framing, subject bleeding off the edges'
 ];
 
+// Design-type templates. Each one is the recipe a working designer would give: where the
+// subject sits, where the text goes, how it is lit, and the ratio the platform wants. The
+// realism clause is not decoration — the point is a photograph, not an "AI image".
+export const DESIGN_TYPES = [
+  {
+    id: 'post',
+    ar: 'بوست فيد',
+    en: 'Feed post',
+    ratio: '4:5',
+    framing: 'single clear subject, generous negative space in the upper third for a headline',
+    extra: ''
+  },
+  {
+    id: 'story',
+    ar: 'ستوري / ريلز',
+    en: 'Story / Reels',
+    ratio: '9:16',
+    framing: 'vertical frame, subject in the middle third, clean space at the bottom for a button',
+    extra: ''
+  },
+  {
+    id: 'banner',
+    ar: 'بانر / غلاف',
+    en: 'Banner / cover',
+    ratio: '16:9',
+    framing: 'wide frame, subject on one side, the other side kept empty for text',
+    extra: ''
+  },
+  {
+    id: 'product',
+    ar: 'صورة منتج',
+    en: 'Product shot',
+    ratio: '1:1',
+    framing: 'the product alone and complete in frame, seamless plain background, no props competing with it',
+    extra: 'commercial product photograph, true product colours'
+  },
+  {
+    id: 'thumb',
+    ar: 'صورة مصغّرة',
+    en: 'Thumbnail',
+    ratio: '16:9',
+    framing: 'one bold subject filling most of the frame, readable at small size',
+    extra: ''
+  }
+];
+
+// Natural colour and real materials — the opposite of the plastic, cartoonish look.
+const REALISM = 'photorealistic, natural colour grading, real materials, no plastic look';
+
 const NEGATIVE = 'text, watermark, logo watermark, extra limbs, deformed hands, blurry, low resolution, jpeg artifacts, oversaturated, cluttered background';
+const NEGATIVE_REAL = 'cartoon, illustration, 3d render, cgi, plastic skin, over-smoothed, airbrushed, fake bokeh, ai artifacts, distorted proportions';
 
 const normalize = (text) => String(text || '').toLowerCase().replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[ًٌٍَُِّْـ]/g, '');
 
 function find(list, text) {
   for (const [words, value] of list) {
     if (words.some((w) => text.includes(normalize(w)))) return value;
+  }
+  return null;
+}
+
+// Same match, but the whole entry comes back: [trigger words, english phrase, lighting key].
+// The pair-only version above is fine for colours; moods and times of day need the third slot.
+function findEntry(list, text) {
+  for (const entry of list) {
+    if (entry[0].some((w) => text.includes(normalize(w)))) return entry;
   }
   return null;
 }
@@ -125,17 +184,19 @@ export function buildPrompt(idea, opts = {}) {
   const raw = String(idea || '').trim();
   if (!raw) return { ok: false, reason: 'emptyIdea' };
   const text = normalize(raw);
+  const design = DESIGN_TYPES.find((d) => d.id === opts.design) || DESIGN_TYPES[0];
   const style = STYLES.find((s) => s.id === opts.style) || STYLES[0];
-  const ratio = RATIOS.find((r) => r.id === opts.ratio) || RATIOS[0];
+  // A design type brings its own ratio; an explicit choice still wins.
+  const ratio = RATIOS.find((r) => r.id === opts.ratio) || RATIOS.find((r) => r.id === design.ratio) || RATIOS[0];
   const shot = SHOTS.find((s) => s.id === opts.shot) || SHOTS[1];
 
   const subject = detectSubject(text, raw);
-  const mood = find(MOODS, text);
+  const mood = findEntry(MOODS, text);
   const colors = COLORS.filter(([words]) => words.some((w) => text.includes(normalize(w)))).map(([, en]) => en);
-  const time = find(TIMES, text);
+  const time = findEntry(TIMES, text);
   const seed = seedOf(text, opts.variant || 0);
 
-  const light = time ? time[1] : (mood ? mood[2] : 'soft');
+  const light = time ? time[2] : (mood ? mood[2] : 'soft');
   const lighting = {
     soft: 'soft diffused light, gentle shadows',
     dramatic: 'hard directional light, deep shadows, strong contrast',
@@ -150,30 +211,37 @@ export function buildPrompt(idea, opts = {}) {
 
   const palette = colors.length ? colors.slice(0, 3).join(' and ') : (mood ? `${mood[1]} tones` : 'balanced natural colours');
 
+  const realistic = style.id === 'photo';
   const parts = [
     subject.subject,
+    design.framing,
     `${shot.tags}`,
     `${style.tags}`,
+    realistic ? REALISM : null,
+    design.extra,
     lighting,
-    `colour palette: ${palette}`,
-    time ? `time of day: ${time[0]}` : null,
-    mood ? `mood: ${mood[0]}` : null,
-    opts.background === 'plain' ? 'plain seamless background' : opts.background === 'scene' ? 'natural environment background' : 'clean uncluttered background',
-    `composition: ${COMPOSITIONS[seed % COMPOSITIONS.length]}`,
-    'high detail, sharp focus',
+    `palette: ${palette}`,
+    time ? `time of day: ${time[1]}` : null,
+    mood ? `mood: ${mood[1]}` : null,
+    design.id === 'product' ? null : (opts.background === 'plain' ? 'plain seamless background' : opts.background === 'scene' ? 'natural environment background' : 'clean uncluttered background'),
+    COMPOSITIONS[seed % COMPOSITIONS.length],
+    realistic ? null : 'high detail, sharp focus',
     `--ar ${ratio.id}`
   ].filter(Boolean);
 
+  const negative = realistic ? `${NEGATIVE}, ${NEGATIVE_REAL}` : NEGATIVE;
   return {
     ok: true,
     prompt: parts.join(', '),
-    negative: NEGATIVE,
+    negative,
+    design: design.id,
     ratio: ratio.id,
     style: style.id,
     shot: shot.id,
     kind: subject.kind,
     seed,
     notes: [
+      `النوع: ${design.ar} (${ratio.ar})`,
       `الموضوع: ${subject.subject}`,
       `الستايل: ${style.ar} · اللقطة: ${shot.ar} · النسبة: ${ratio.ar} (${ratio.note})`,
       `الإضاءة: ${lighting}`,

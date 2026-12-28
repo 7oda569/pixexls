@@ -37,7 +37,8 @@ const built = await page.evaluate(() => {
 });
 check('البرومبت فيه الموضوع', /coffee/i.test(built.out), built.out.slice(0, 60));
 check('فيه إضاءة وكاميرا وستايل', /light/i.test(built.out) && /shot/i.test(built.out) && /photorealistic|50mm/i.test(built.out), '');
-check('فيه نيجاتيف برومبت ونسبة', /Negative prompt:/i.test(built.out) && /Aspect ratio: 1:1/.test(built.out), '');
+// The default design type is a feed post (4:5) since 0.57.0; the ratio still travels with the prompt.
+check('فيه نيجاتيف برومبت ونسبة', /Negative prompt:/i.test(built.out) && /Aspect ratio: 4:5/.test(built.out), '');
 check('اللون اتلقط من العربي', /brown/i.test(built.out), built.out.slice(0, 80));
 check('الشرح العربي بيوضّح الأجزاء', /الموضوع|الستايل/.test(built.parts), built.parts.slice(0, 40));
 
