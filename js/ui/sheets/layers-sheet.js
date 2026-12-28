@@ -110,6 +110,10 @@ export function layersSheet(store, { compact = false } = {}) {
           ${(store.doc.pages || []).map((p, i) => `<option value="${i}" ${i === (store.doc.activePage || 0) ? 'selected' : ''}>${t('pasteInto')} ${esc(p.name || `صفحة ${i + 1}`)}</option>`).join('')}
         </select>` : ''}
         <button class="chip ${store.multiSelectMode ? 'on' : ''}" id="layer-multi">${t('multiSelect')}</button>
+        <button class="chip" id="layers-lock-all">${t('lockAll')}</button>
+        <button class="chip" id="layers-unlock-all">${t('unlockAll')}</button>
+        <button class="chip" id="layers-hide-all">${t('hideAll')}</button>
+        <button class="chip" id="layers-show-all">${t('showAll')}</button>
       </div>
     </div>`}
     <div class="group">
@@ -210,6 +214,19 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : ''}`;
 
   function bind(root, rerender) {
+    const bulk = (id, flag, value, toastKey) => {
+      const btn = root.querySelector(id);
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        const res = store.setAllLayersFlag(flag, value);
+        store.bus.emit('toast', res.ok ? (res.changed ? toastKey : 'nothingChanged') : (res.reason || 'noDoc'), res.ok);
+        rerender();
+      });
+    };
+    bulk('#layers-lock-all', 'locked', true, 'allLocked');
+    bulk('#layers-unlock-all', 'locked', false, 'allUnlocked');
+    bulk('#layers-hide-all', 'visible', false, 'allHidden');
+    bulk('#layers-show-all', 'visible', true, 'allShown');
     const coverBtn = root.querySelector('#layer-cover');
     const containBtn = root.querySelector('#layer-contain');
     if (coverBtn) coverBtn.addEventListener('click', () => {

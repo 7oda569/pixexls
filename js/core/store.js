@@ -1665,6 +1665,21 @@ export class Store {
     return { ok: true, id: layer.id, w: clip.w, h: clip.h };
   }
 
+  // ---------- bulk flags: lock or hide every layer at once ----------
+  setAllLayersFlag(flag, value) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    if (!['locked', 'visible'].includes(flag)) return { ok: false, reason: 'badFlag' };
+    let changed = 0;
+    for (const layer of this.doc.layers) {
+      const next = value === true;
+      if (!!layer[flag] !== next) { layer[flag] = next; changed += 1; }
+    }
+    if (!changed) return { ok: true, changed: 0 };
+    this.commit(`all-${flag}`, { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, changed };
+  }
+
   // ---------- fit a layer to the canvas ----------
   // cover: fills the canvas (crops nothing, but the edges may run past it)
   // contain: the whole layer fits inside the canvas
