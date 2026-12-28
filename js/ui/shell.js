@@ -554,6 +554,18 @@ export class Shell {
     });
   }
 
+  // The video editor is the timeline itself, so the quick tool jumps straight to
+  // it instead of sitting there disabled with «قريبًا».
+  openTimeline() {
+    const tabs = document.getElementById('bottom-tabs');
+    const btn = tabs && tabs.querySelector('[data-btab="timeline"]');
+    if (!btn || btn.dataset.soon) return false;
+    tabs.querySelectorAll('.ptab').forEach((b) => b.classList.toggle('active', b === btn));
+    this.docked.bottom = 'timeline';
+    this.renderBottom();
+    return true;
+  }
+
   // ---------- bottom panel ----------
   bindBottomTabs() {
     const tabs = document.getElementById('bottom-tabs');
@@ -919,7 +931,7 @@ export class Shell {
       { icon: 'generate', label: 'تصميم جاهز', run: A.openTemplates },
       { icon: 'vector', label: 'إنشاء متجه', run: A.addPath },
       { icon: 'cube', label: '3D Model', soon: true },
-      { icon: 'video', label: 'Edit Video', soon: true },
+      { icon: 'video', label: 'Edit Video', run: () => { if (!this.openTimeline()) this.ui.toast('comingSoon'); } },
       { icon: 'text', label: 'إضافة نص', run: A.addText },
       { icon: 'more', label: 'كل الأدوات', run: A.openMenuSheet }
     ];
