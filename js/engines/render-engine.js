@@ -4,6 +4,7 @@ import { replayOps } from './paint-engine.js';
 import { adjustedCanvas, gradientTinted } from './color-engine.js';
 import { filteredCanvas } from './filter-engine.js';
 import { maskedCanvas } from './mask-engine.js';
+import { renderTextOnPath } from './text-path-engine.js';
 import { renderTextLayer } from './text-engine.js';
 import { renderShapeLayer } from './shape-engine.js';
 import { renderPathLayer } from './path-engine.js';
@@ -31,7 +32,9 @@ export function sanitizeLayerCaches(layer) {
 export function layerBitmap(layer) {
   sanitizeLayerCaches(layer);
   let base;
-  if (layer.type === 'text') base = renderTextLayer(layer);
+  // A text layer bound to a path follows the curve instead of a straight box.
+  if (layer.type === 'text' && layer.textPath && (layer.textPath.nodes || []).length > 1) base = renderTextOnPath(layer, { width: layer.w, height: layer.h });
+  else if (layer.type === 'text') base = renderTextLayer(layer);
   else if (layer.type === 'shape') base = renderShapeLayer(layer);
   else if (layer.type === 'path') base = renderPathLayer(layer);
   else {

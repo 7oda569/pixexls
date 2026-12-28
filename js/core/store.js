@@ -1078,6 +1078,54 @@ export class Store {
     return out;
   }
 
+  // Bind a text layer to a path layer: the text follows the curve. The nodes are copied into the
+  // text layer's own space, so the text keeps its shape even if the path is moved or deleted.
+  bindTextToPath(textLayerId, pathLayerId) {
+    const text = findLayer(this.doc, textLayerId);
+    const path = findLayer(this.doc, pathLayerId);
+    if (!text || text.type !== 'text') return { ok: false, reason: 'noTextLayer' };
+    if (!path || !Array.isArray(path.nodes) || path.nodes.length < 2) return { ok: false, reason: 'noPathLayer' };
+    // The text layer grows to the path's own box, so the curve is inside the layer that draws it.
+    const xs = path.nodes.map((n) => n.x);
+    const ys = path.nodes.map((n) => n.y);
+    const minX = Math.min(...xs), minY = Math.min(...ys);
+    const maxX = Math.max(...xs), maxY = Math.max(...ys);
+    const pad = Math.round(Math.max(20, (text.size || 48) * 0.6));
+    text.x = Math.round((path.x || 0) + minX - pad);
+    text.y = Math.round((path.y || 0) + minY - pad);
+    text.w = Math.max(1, Math.round(maxX - minX + pad * 2));
+    text.h = Math.max(1, Math.round(maxY - minY + pad * 2));
+    const dx = (path.x || 0) - text.x;
+    const dy = (path.y || 0) - text.y;
+    text.textPath = {
+      from: path.id,
+      closed: !!path.closed,
+      offset: 0,
+      nodes: path.nodes.map((n) => ({ ...n, x: n.x + dx, y: n.y + dy }))
+    };
+    text.rev = (text.rev || 0) + 1;
+    this.commit('text-path');
+    return { ok: true, nodes: text.textPath.nodes.length };
+  }
+
+  clearTextPath(textLayerId) {
+    const text = findLayer(this.doc, textLayerId);
+    if (!text || !text.textPath) return { ok: false, reason: 'noPath' };
+    delete text.textPath;
+    text.rev = (text.rev || 0) + 1;
+    this.commit('text-path-off');
+    return { ok: true };
+  }
+
+  setTextPathOffset(textLayerId, offset) {
+    const text = findLayer(this.doc, textLayerId);
+    if (!text || !text.textPath) return false;
+    text.textPath.offset = Math.max(0, Number(offset) || 0);
+    text.rev = (text.rev || 0) + 1;
+    this.commit('text-path-offset', { coalesce: true });
+    return true;
+  }
+
   // A reference image for comparison — saved with the project, never drawn on the canvas.
   setReference(ref) {
     if (!this.doc) return false;

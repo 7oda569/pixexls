@@ -24,6 +24,14 @@ export function textSheet(store, layerId = null) {
       </div>
       <div id="ar-out" class="small-note" style="white-space:pre-wrap"></div>
     </div>
+    <div class="group" id="tp-block">
+      <h3>${t('text') === 'نص' ? 'نص على مسار' : 'Text on a path'}</h3>
+      <p class="small-note" id="tp-note"></p>
+      <div class="row wrap" style="gap:6px">
+        <button class="btn" id="tp-bind">${t('text') === 'نص' ? 'حط النص على المسار' : 'Put the text on the path'}</button>
+        <button class="btn" id="tp-clear">${t('text') === 'نص' ? 'شيل المسار' : 'Take it off the path'}</button>
+      </div>
+    </div>
     <div class="field"><span class="lbl">${t('text')}</span>
       <textarea id="txt-value" rows="3" maxlength="2000">${esc(layer.text)}</textarea>
     </div>
@@ -99,6 +107,27 @@ export function textSheet(store, layerId = null) {
     bindSeg(root, 'txt-align', (v) => store.updateLayer(layer.id, { align: v }, { label: 'text-align', coalesce: false }));
     bindSeg(root, 'txt-dir', (v) => store.updateLayer(layer.id, { direction: v }, { label: 'text-dir', coalesce: false }));
     bindTextAi(root, store, { layerId: layer.id, ar: (t('text') === 'نص') });
+
+    // ---- text on a path ----
+    const tpNote = root.querySelector('#tp-note');
+    const paths = (store.doc.layers || []).filter((l) => l.type === 'path' && (l.nodes || []).length > 1);
+    const paintPath = () => {
+      if (!tpNote) return;
+      const bound = ((store.doc.layers || []).find((l) => l.id === layer.id) || {}).textPath;
+      tpNote.textContent = bound
+        ? (t('text') === 'نص' ? `النص ماشي على مسار (${bound.nodes.length} نقطة).` : `The text follows a path (${bound.nodes.length} nodes).`)
+        : paths.length
+          ? (t('text') === 'نص' ? `فيه ${paths.length} مسار في التصميم — اختار واحد.` : `${paths.length} path(s) in the design — pick one.`)
+          : (t('text') === 'نص' ? 'مفيش مسار في التصميم — ارسم واحد بأداة القلم الأول.' : 'No path in the design — draw one with the pen first.');
+    };
+    paintPath();
+    root.querySelector('#tp-bind')?.addEventListener('click', () => {
+      if (!paths.length) { if (tpNote) tpNote.textContent = t('text') === 'نص' ? 'مفيش مسار تربطه.' : 'No path to bind.'; return; }
+      const out = store.bindTextToPath(layer.id, paths[0].id);
+      paintPath();
+      if (tpNote && !out.ok) tpNote.textContent = t('text') === 'نص' ? 'مقدرتش أربط النص بالمسار.' : 'Could not bind the text.';
+    });
+    root.querySelector('#tp-clear')?.addEventListener('click', () => { store.clearTextPath(layer.id); paintPath(); });
 
     // ---- Arabic typography ----
     const arNote = root.querySelector('#ar-note');
