@@ -1665,6 +1665,58 @@ export class Store {
     return { ok: true, id: layer.id, w: clip.w, h: clip.h };
   }
 
+  // ---------- layer style clipboard: effects, blend, opacity, filters, adjustments ----------
+  // Designers reuse a look far more often than they reuse a layer. This copies only the style,
+  // never the content, the geometry or the text.
+  static STYLE_FIELDS = ['effects', 'blend', 'opacity', 'adjust', 'filters'];
+
+  layerStyleOf(id = null) {
+    const layer = id ? findLayer(this.doc, id) : this.active;
+    if (!layer) return null;
+    const style = {};
+    for (const key of Store.STYLE_FIELDS) {
+      if (layer[key] !== undefined) style[key] = JSON.parse(JSON.stringify(layer[key]));
+    }
+    return { ...style, from: layer.type };
+  }
+
+  copyLayerStyle(id = null) {
+    const style = this.layerStyleOf(id);
+    if (!style) return { ok: false, reason: 'noLayer' };
+    this.layerStyleClipboard = style;
+    try { localStorage.setItem('pixexls.layerStyle', JSON.stringify(style)); } catch (_) { /* memory only */ }
+    return { ok: true, fields: Object.keys(style).filter((k) => k !== 'from') };
+  }
+
+  readLayerStyle() {
+    if (this.layerStyleClipboard) return this.layerStyleClipboard;
+    try {
+      const raw = localStorage.getItem('pixexls.layerStyle');
+      if (raw) this.layerStyleClipboard = JSON.parse(raw);
+    } catch (_) { /* unreadable counts as empty */ }
+    return this.layerStyleClipboard || null;
+  }
+
+  pasteLayerStyle(ids = null) {
+    const style = this.readLayerStyle();
+    if (!style) return { ok: false, reason: 'emptyClipboard' };
+    const targets = ids && ids.length ? ids : (this.selectedLayerIds && this.selectedLayerIds.length ? this.selectedLayerIds : [this.doc.activeLayerId]);
+    let applied = 0;
+    for (const id of targets) {
+      const layer = findLayer(this.doc, id);
+      if (!layer) continue;
+      for (const key of Store.STYLE_FIELDS) {
+        if (style[key] === undefined) continue;
+        layer[key] = JSON.parse(JSON.stringify(style[key]));
+      }
+      applied += 1;
+    }
+    if (!applied) return { ok: false, reason: 'noLayer' };
+    this.commit('paste-layer-style', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, count: applied };
+  }
+
   // ---------- layer clipboard: move layers between pages and between projects ----------
   // The pixel clipboard above stays inside one page; this one carries whole layers, so a logo
   // drawn on page 1 can be pasted on page 4 or into another project. Kept in localStorage so

@@ -178,6 +178,8 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip ${active.effects?.stroke?.on ? 'on' : ''}" data-fx-toggle="stroke">${t('outline')}</button>
         <button class="chip ${active.effects?.glow?.on ? 'on' : ''}" data-fx-toggle="glow">${t('outerGlow')}</button>
         <button class="chip" id="fx-reset">${t('resetEffects')}</button>
+        <button class="chip" id="style-copy" title="${t('copyStyleHint')}">${t('copyStyle')}</button>
+        <button class="chip" id="style-paste" title="${t('pasteStyleHint')}">${t('pasteStyle')}${(store.readLayerStyle() ? ` (${store.readLayerStyle().from || '?'})` : '')}</button>
       </div>
       <div class="field"><span class="lbl">${t('dropShadow')}</span>
         <div class="row">
@@ -204,6 +206,18 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : ''}`;
 
   function bind(root, rerender) {
+    const styleCopy = root.querySelector('#style-copy');
+    const stylePaste = root.querySelector('#style-paste');
+    if (styleCopy) styleCopy.addEventListener('click', () => {
+      const res = store.copyLayerStyle();
+      store.bus.emit('toast', res.ok ? 'styleCopied' : (res.reason || 'noLayer'), res.ok);
+      rerender();
+    });
+    if (stylePaste) stylePaste.addEventListener('click', () => {
+      const res = store.pasteLayerStyle();
+      store.bus.emit('toast', res.ok ? 'stylePasted' : (res.reason || 'emptyClipboard'), res.ok);
+      rerender();
+    });
     const pasteBtn = root.querySelector('#layer-paste');
     const pastePage = root.querySelector('#layer-paste-page');
     if (pasteBtn) {
