@@ -52,7 +52,9 @@ export async function titleColorFor(src, area, imageBox) {
       sum += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
     }
     const mean = sum / (data.length / 4);
-    return mean > 0.55 ? '#141414' : '#ffffff';
+    // Dark text wins on anything that is not clearly dark: on a mid-tone wall white text has
+    // the worse contrast, and the wall behind a headline is usually mid or light.
+    return mean > 0.45 ? '#141414' : '#ffffff';
   } catch (err) {
     return '#ffffff';
   }

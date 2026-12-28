@@ -37,7 +37,7 @@ const colors = await page.evaluate(async () => {
 });
 check('صورة فاتحة → نص غامق', colors.light === '#141414', colors.light);
 check('صورة غامقة → نص أبيض', colors.dark === '#ffffff', colors.dark);
-check('رمادي متوسط → نص أبيض (الأسوأ للقراية)', colors.mid === '#ffffff', colors.mid);
+check('رمادي متوسط → نص غامق (أقرأ من الأبيض على الرمادي)', colors.mid === '#141414', colors.mid);
 check('منطقة بره الصورة → افتراضي أبيض من غير كسر', colors.outside === '#ffffff', colors.outside);
 
 // end to end: a dark generated image gets white text, a light one gets dark text
