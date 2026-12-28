@@ -410,6 +410,10 @@ export class Store {
   deleteLayer(id = null) {
     const target = id || this.doc?.activeLayerId;
     if (!target) return false;
+    // A locked layer is not deleted either — the lock covers every edit, and deleting
+    // it is the biggest edit there is.
+    const locked = findLayer(this.doc, target);
+    if (locked && locked.locked) { this.bus.emit('toast', 'lockedLayer'); return false; }
     const removed = removeLayer(this.doc, target);
     if (!removed) return false;
     this.commit('delete-layer');
