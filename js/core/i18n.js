@@ -315,3 +315,5 @@ Object.assign(dict.en, { exportSize: 'Export size', exportPixels: 'Output pixels
 
 Object.assign(dict.ar, { frameRenamed: 'اسم الإطار اتغيّر', emptyName: 'اكتب اسم للإطار' });
 Object.assign(dict.en, { frameRenamed: 'Frame renamed', emptyName: 'Type a frame name' });
+Object.assign(dict.ar, { saveQueued: 'مفيش اتصال — الحفظ في الطابور وهيتم لما النت يرجع', saveQueuedFlushed: 'اتحفظ اللي كان في الطابور ✓' });
+Object.assign(dict.en, { saveQueued: 'No connection — the save is queued and will go through when you are back online', saveQueuedFlushed: 'The queued save went through ✓' });

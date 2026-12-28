@@ -2,6 +2,7 @@
 // It never touches pixels: it calls the Store and lets the engines do the work.
 import { t, setLang, getLang, onLangChange } from '../core/i18n.js';
 import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from './ui-kit.js';
+import { queueSave, readQueue, clearQueue, requestBackgroundSync } from '../engines/push-engine.js';
 import { PRESETS } from '../engines/document-engine.js';
 import { ARABIC_FONTS } from '../engines/text-engine.js';
 import { layersSheet } from './sheets/layers-sheet.js';
@@ -79,6 +80,7 @@ export class AppUI {
     document.body.appendChild(this.fileInput);
     this.fileInput.addEventListener('change', () => this.handleImport());
     this.bindImageDropAndPaste();
+    window.addEventListener('pixexls:flush-queue', () => this.flushSaveQueue());
 
     this.buildToolbar();
     this.bindTop();
@@ -695,6 +697,21 @@ export class AppUI {
     img.src = dataUrl;
   }
 
+  // Called by the worker's sync event, or by the page's own online event on browsers
+  // without Background Sync. One attempt, then the queue is cleared only on success.
+  async flushSaveQueue() {
+    const pending = readQueue();
+    if (!pending.length) return { ok: true, flushed: 0 };
+    try {
+      await this.store.saveProject();
+      clearQueue();
+      this.toast('saveQueuedFlushed');
+      return { ok: true, flushed: pending.length };
+    } catch (err) {
+      return { ok: false, reason: 'stillOffline' };
+    }
+  }
+
   async exportAs(format, quality = 0.92, opts = null) {
     try {
       const options = opts || this.exportOpts || { scale: 1, transparent: false };
@@ -712,7 +729,11 @@ export class AppUI {
       this.toast('projectSaved');
     } catch (err) {
       console.error(err);
-      this.toast('saveFailed');
+      // Out of luck right now: keep the save in the queue and ask the browser to wake us
+      // when there is a connection again (Background Sync), or flush on the online event.
+      queueSave({ kind: 'save', name: this.store.doc?.name || '' });
+      const sync = await requestBackgroundSync();
+      this.toast(sync.ok ? 'saveQueued' : 'saveFailed');
     }
   }
 
