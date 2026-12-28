@@ -478,6 +478,25 @@ export class Store {
     return layer;
   }
 
+  // Fill the canvas with a picture: scale it up until it covers both sides and centre it, so a
+  // generated image can sit behind a headline instead of floating with empty margins.
+  coverLayer(id = null) {
+    const layer = findLayer(this.doc, id || this.doc.activeLayerId);
+    if (!layer || layer.type !== 'raster') return { ok: false, reason: 'noImage' };
+    const op = layer.ops.find((o) => o.type === 'image');
+    if (!op || !op.w || !op.h) return { ok: false, reason: 'noImage' };
+    const docW = this.doc.width, docH = this.doc.height;
+    const scale = Math.max(docW / op.w, docH / op.h);
+    const w = Math.round(op.w * scale), h = Math.round(op.h * scale);
+    op.w = w; op.h = h;
+    op.x = Math.round((docW - w) / 2);
+    op.y = Math.round((docH - h) / 2);
+    layer.x = 0; layer.y = 0; layer.w = docW; layer.h = docH;
+    replayOps(layer);
+    this.commit('cover-image');
+    return { ok: true, w, h, x: op.x, y: op.y };
+  }
+
   // ---------- smart objects ----------
   makeSmart(id = null) {
     const layer = findLayer(this.doc, id || this.doc.activeLayerId);
