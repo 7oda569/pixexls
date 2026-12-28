@@ -15,6 +15,9 @@ export const ACTIONS = [
   { id: 'brushSmaller', key: '[', meta: false, ar: 'تصغير الفرشاة', en: 'Smaller brush' },
   { id: 'brushBigger', key: ']', meta: false, ar: 'تكبير الفرشاة', en: 'Bigger brush' },
   { id: 'palette', key: 'k', meta: true, ar: 'كل الأوامر', en: 'All commands' },
+  { id: 'duplicateLayer', key: 'd', meta: true, ar: 'تكرار الطبقة', en: 'Duplicate the layer' },
+  { id: 'deleteLayer', key: 'Delete', ar: 'حذف الطبقة', en: 'Delete the layer' },
+  { id: 'deleteLayerBack', key: 'Backspace', ar: 'حذف الطبقة (Backspace)', en: 'Delete the layer (Backspace)' },
   // Arrow-key nudging is fixed on purpose: it is what every design tool does, and
   // Shift doubles it. The editor lists it but does not let you move it.
   { id: 'nudgeLeft', key: 'ArrowLeft', ar: 'تحريك الطبقة يسار (Shift = ١٠px)', en: 'Nudge layer left (Shift = 10px)', fixed: true },
@@ -84,6 +87,14 @@ export function isCustom(id) {
 }
 
 // Which action (if any) this keyboard event triggers.
+// True when the keystroke belongs to a text field, not to the app.
+export function isTypingTarget(e) {
+  const el = e && e.target;
+  if (!el || !el.tagName) return false;
+  const tag = el.tagName.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+}
+
 export function matchAction(e, bindings = loadBindings()) {
   if (!e || !e.key) return null;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;

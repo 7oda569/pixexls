@@ -12,7 +12,7 @@ import { docSheet } from './sheets/doc-sheet.js';
 import { projectsSheet } from './sheets/projects-sheet.js';
 import { aboutSheet } from './sheets/about-sheet.js';
 import { shortcutsSheet } from './sheets/shortcuts-sheet.js';
-import { matchAction } from '../core/shortcuts.js';
+import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
 import { filtersSheet } from './sheets/filters-sheet.js';
 import { maskSheet } from './sheets/mask-sheet.js';
@@ -299,7 +299,9 @@ export class AppUI {
       this.store.commit('doc-name', { coalesce: true });
     });
     window.addEventListener('keydown', (e) => {
-      // Bindings live in core/shortcuts.js so the user can change them.
+      // Bindings live in core/shortcuts.js so the user can change them. While the
+      // user is typing in a field, the keystroke belongs to that field.
+      if (isTypingTarget(e)) return;
       const action = matchAction(e);
       if (!action) return;
       if (action === 'palette') return;           // the shell owns the command palette
@@ -348,6 +350,19 @@ export class AppUI {
           const dx = action === 'nudgeLeft' ? -step : action === 'nudgeRight' ? step : 0;
           const dy = action === 'nudgeUp' ? -step : action === 'nudgeDown' ? step : 0;
           this.store.updateLayer(layer.id, { x: Math.round(layer.x + dx), y: Math.round(layer.y + dy) }, { label: 'nudge', coalesce: true });
+          break;
+        }
+        case 'duplicateLayer': {
+          const layer = this.store.active;
+          if (!layer) { this.toast('noLayer'); break; }
+          this.store.duplicateLayerById(layer.id);
+          break;
+        }
+        case 'deleteLayer':
+        case 'deleteLayerBack': {
+          const layer = this.store.active;
+          if (!layer) { this.toast('noLayer'); break; }
+          this.store.deleteLayer(layer.id);
           break;
         }
         case 'brushSmaller':

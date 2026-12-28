@@ -10,15 +10,37 @@ import { renderPathLayer } from './path-engine.js';
 import { applyEffects } from './effects-engine.js';
 import { gradientStyle } from './shape-engine.js';
 
+// Cached canvases do not survive JSON (copy/paste, duplicate, project load): a
+// cloned canvas is a plain {} that is still truthy. Drop anything that is not a
+// real canvas before rendering.
+const CACHE_KEYS = ['canvas', 'bitmap', '_shapeCanvas', '_textCanvas', '_pathCanvas', '_rasterCanvas'];
+
+export function sanitizeLayerCaches(layer) {
+  if (!layer) return layer;
+  for (const key of Object.keys(layer)) {
+    const value = layer[key];
+    const looksCached = CACHE_KEYS.includes(key) || /Canvas$/.test(key);
+    if (looksCached && value && typeof value.getContext !== 'function') {
+      delete layer[key];
+      if (key === '_shapeCanvas') delete layer._shapeKey;
+    }
+  }
+  return layer;
+}
+
 export function layerBitmap(layer) {
+  sanitizeLayerCaches(layer);
   let base;
   if (layer.type === 'text') base = renderTextLayer(layer);
   else if (layer.type === 'shape') base = renderShapeLayer(layer);
   else if (layer.type === 'path') base = renderPathLayer(layer);
   else {
-    if (!layer.canvas) replayOps(layer);
+    // A layer copied through JSON can hold a truthy non-canvas here — rebuild it.
+    if (!layer.canvas || typeof layer.canvas.getContext !== 'function') replayOps(layer);
     base = ensureCanvas(layer);
+    if (!base || typeof base.getContext !== 'function') return null;
   }
+  if (!base || typeof base.getContext !== 'function') return null;
   // Raster gradient tint paints over the layer's own pixels, then adjustments follow.
   const tinted = layer.type === 'raster' ? gradientTinted(layer, base) : base;
   // Colour adjustments and filters apply to every layer type, then the layer mask.

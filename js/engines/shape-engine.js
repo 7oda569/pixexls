@@ -65,7 +65,7 @@ export function drawShapeLayer(ctx, layer) {
 
 export function renderShapeLayer(layer) {
   const key = JSON.stringify([layer.shape, layer.fill, layer.stroke, layer.strokeWidth, layer.radius, layer.w, layer.h, layer.gradient || null]);
-  if (layer._shapeKey === key && layer._shapeCanvas) return layer._shapeCanvas;
+  if (layer._shapeKey === key && layer._shapeCanvas && typeof layer._shapeCanvas.getContext === 'function') return layer._shapeCanvas;
   const canvas = makeCanvas(layer.w, layer.h);
   drawShapeLayer(canvas.getContext('2d'), layer);
   layer._shapeKey = key;

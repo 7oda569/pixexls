@@ -134,6 +134,11 @@ export function duplicateLayer(doc, id) {
   const layer = findLayer(doc, id);
   if (!layer) return null;
   const copy = JSON.parse(JSON.stringify(layer));
+  // JSON cannot carry a canvas: drop every cached canvas so it is rebuilt.
+  for (const key of Object.keys(copy)) {
+    if (key === 'canvas' || key === 'bitmap' || /Canvas$/.test(key)) delete copy[key];
+  }
+  delete copy._shapeKey;
   copy.id = makeId('layer');
   copy.name = uniqueName(doc, layer.name);
   copy.x += 24;
