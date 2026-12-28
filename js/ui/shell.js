@@ -991,6 +991,24 @@ export class Shell {
     if (btn) btn.click();
   }
 
+  // Recently run commands, so the palette opens on what you actually use.
+  recentCommands() {
+    try {
+      const raw = window.localStorage.getItem('pixexls.recentCommands.v1');
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.filter((x) => typeof x === 'string').slice(0, 5) : [];
+    } catch (err) { return []; }
+  }
+
+  rememberCommand(label) {
+    if (!label) return;
+    try {
+      const list = this.recentCommands().filter((x) => x !== label);
+      list.unshift(label);
+      window.localStorage.setItem('pixexls.recentCommands.v1', JSON.stringify(list.slice(0, 5)));
+    } catch (err) { /* private mode: recents are a bonus */ }
+  }
+
   openPalette() {
     if (this.paletteEl) { this.closePalette(); return; }
     const ar = getLang() === 'ar';
@@ -1008,7 +1026,9 @@ export class Shell {
     this.paletteEl = el;
     const input = el.querySelector('#cp-input');
     const list = el.querySelector('#cp-list');
-    let shown = all.slice(0, 12);
+    const recent = this.recentCommands();
+    const recents = recent.map((label) => all.find((c) => c.label === label)).filter(Boolean);
+    let shown = (recents.length ? recents.concat(all.filter((c) => !recent.includes(c.label))) : all).slice(0, 12);
     let cursor = 0;
     const paint = () => {
       list.innerHTML = shown.length
@@ -1019,11 +1039,14 @@ export class Shell {
     const runAt = (idx) => {
       const cmd = all[idx];
       this.closePalette();
-      if (cmd) cmd.run();
+      if (!cmd) return;
+      this.rememberCommand(cmd.label);
+      cmd.run();
     };
     const filter = () => {
       const q = input.value.trim().toLowerCase();
-      shown = (q ? all.filter((c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)) : all).slice(0, 12);
+      const pool = q ? all : (recents.length ? recents.concat(all.filter((c) => !recent.includes(c.label))) : all);
+      shown = (q ? pool.filter((c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)) : pool).slice(0, 12);
       cursor = 0;
       paint();
     };
