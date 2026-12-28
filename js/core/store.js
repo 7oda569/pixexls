@@ -1665,6 +1665,27 @@ export class Store {
     return { ok: true, id: layer.id, w: clip.w, h: clip.h };
   }
 
+  // ---------- fit a layer to the canvas ----------
+  // cover: fills the canvas (crops nothing, but the edges may run past it)
+  // contain: the whole layer fits inside the canvas
+  fitLayerToCanvas(mode = 'cover', id = null) {
+    const layer = id ? findLayer(this.doc, id) : this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const docW = this.doc.width, docH = this.doc.height;
+    if (!layer.w || !layer.h) return { ok: false, reason: 'noPixels' };
+    const sx = docW / layer.w;
+    const sy = docH / layer.h;
+    const scale = mode === 'contain' ? Math.min(sx, sy) : Math.max(sx, sy);
+    const rounded = Math.round(scale * 1000) / 1000;
+    layer.scaleX = rounded;
+    layer.scaleY = rounded;
+    layer.x = Math.round((docW - layer.w) / 2);
+    layer.y = Math.round((docH - layer.h) / 2);
+    this.commit(`fit-${mode}`, { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, mode, scale: rounded, w: layer.w, h: layer.h, drawnW: Math.round(layer.w * rounded), drawnH: Math.round(layer.h * rounded) };
+  }
+
   // ---------- trim a raster layer to what is actually drawn ----------
   // Imported PNGs often carry a big transparent margin; this crops the layer to the ink and
   // moves it so the ink stays exactly where it was. Effects stay live (they are not baked).

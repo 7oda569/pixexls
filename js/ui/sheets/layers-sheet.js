@@ -180,6 +180,8 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="fx-reset">${t('resetEffects')}</button>
         ${active && !['raster', 'video'].includes(active.type) ? `<button class="chip" id="layer-rasterize" title="${t('rasterizeHint')}">${t('rasterize')}</button>` : ''}
         ${active && active.type === 'raster' ? `<button class="chip" id="layer-trim" title="${t('trimHint')}">${t('trimToContent')}</button>` : ''}
+        ${active ? `<button class="chip" id="layer-cover" title="${t('coverHint')}">${t('coverCanvas')}</button>
+        <button class="chip" id="layer-contain" title="${t('containHint')}">${t('containCanvas')}</button>` : ''}
         <button class="chip" id="style-copy" title="${t('copyStyleHint')}">${t('copyStyle')}</button>
         <button class="chip" id="style-paste" title="${t('pasteStyleHint')}">${t('pasteStyle')}${(store.readLayerStyle() ? ` (${store.readLayerStyle().from || '?'})` : '')}</button>
       </div>
@@ -208,6 +210,18 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : ''}`;
 
   function bind(root, rerender) {
+    const coverBtn = root.querySelector('#layer-cover');
+    const containBtn = root.querySelector('#layer-contain');
+    if (coverBtn) coverBtn.addEventListener('click', () => {
+      const res = store.fitLayerToCanvas('cover');
+      store.bus.emit('toast', res.ok ? 'fittedCover' : (res.reason || 'noLayer'), res.ok);
+      rerender();
+    });
+    if (containBtn) containBtn.addEventListener('click', () => {
+      const res = store.fitLayerToCanvas('contain');
+      store.bus.emit('toast', res.ok ? 'fittedContain' : (res.reason || 'noLayer'), res.ok);
+      rerender();
+    });
     const trimBtn = root.querySelector('#layer-trim');
     if (trimBtn) trimBtn.addEventListener('click', () => {
       const res = store.trimLayerToContent();
