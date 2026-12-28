@@ -3,11 +3,13 @@
 import { t, getLang } from '../../core/i18n.js';
 import {
   listPlugins, installPlugin, uninstallPlugin, runPlugin, applyPluginOps,
-  grantsFor, grantPlugin, revokeGrant, missingPermissions, permissionLabel, SAMPLE_PLUGIN
+  grantsFor, grantPlugin, revokeGrant, missingPermissions, permissionLabel, SAMPLE_PLUGIN, PLUGIN_GALLERY
 } from '../../engines/plugin-engine.js';
 
 // The panel rebuilds itself after every run, so the log lives outside the render.
 const LOG_LINES = [];
+
+const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
 export function pluginsSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -37,6 +39,20 @@ export function pluginsSheet(store, handlers = {}) {
       ${plugins.length
         ? `<ul class="list-plain">${plugins.map(rowHtml).join('')}</ul>`
         : `<p class="small-note">${L('مفيش إضافات لسه. جرّب المثال تحت.', 'No plugins yet. Try the example below.')}</p>`}
+    </div>
+    <div class="group">
+      <h3>${L('سوق محلي — إضافات جاهزة', 'Local gallery — ready plugins')}</h3>
+      <p class="small-note">${L('كودها هنا في البرنامج، مفيش تحميل من نت. كل واحدة بتطلب صلاحية صريحة منك قبل ما تشتغل.', 'Their code ships with the app — nothing is downloaded. Each one asks for a permission you grant.')}</p>
+      <ul class="list-plain" id="pl-gallery">
+        ${PLUGIN_GALLERY.map((g) => `<li style="display:block;padding:6px 0;border-bottom:1px solid var(--line)">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+            <b>${esc(g.name)}</b>
+            <button class="btn" data-gallery="${g.id}">${L('ثبّتها', 'Install')}</button>
+          </div>
+          <div class="small-note">${esc(g.description)}</div>
+          <div class="row wrap" style="gap:4px;margin-top:4px">${permChips(g)}</div>
+        </li>`).join('')}
+      </ul>
     </div>
     <div class="group">
       <h3>${L('تثبيت إضافة', 'Install a plugin')}</h3>
@@ -136,6 +152,16 @@ export function pluginsSheet(store, handlers = {}) {
       }
     });
 
+    root.querySelectorAll('[data-gallery]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = PLUGIN_GALLERY.find((g) => g.id === btn.dataset.gallery);
+        if (!item) return;
+        const res = installPlugin(item);
+        log(`${L('اتثبتت', 'Installed')}: ${item.name} v${item.version}`);
+        store.bus.emit('toast', res.ok ? 'اتثبتت: ' + item.name : (res.reason || 'installFailed'), res.ok);
+        handlers.refresh?.();
+      });
+    });
     root.querySelector('#pl-sample')?.addEventListener('click', () => {
       const clean = installPlugin(SAMPLE_PLUGIN);
       log(`${L('اتثبتت', 'Installed')}: ${clean.name} v${clean.version}`);

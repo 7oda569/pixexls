@@ -30,7 +30,9 @@ const PROOF = {
   'arabic-type': 'tests/e2e140.mjs',
   // The HTTP API itself was verified with real tokens and HTTP codes, not from a test file; the
   // panel that talks to it has e2e142, so that is what this id points at.
-  'api': 'tests/e2e142.mjs'
+  'api': 'tests/e2e142.mjs',
+  'audio': 'tests/e2e88.mjs',
+  'plugin-gallery': 'tests/e2e153.mjs'
 };
 
 // If a capability has a passing test, it may not be listed as missing. This is the check that
@@ -39,7 +41,8 @@ const MUST_BE_SHIPPED = [
   { id: '3d', forbidden: /^موديلات 3D/, label: '3D' },
   { id: 'mp4', forbidden: /^تصدير MP4/, label: 'MP4' },
   { id: 'gif', forbidden: /^تصدير GIF/, label: 'GIF' },
-  { id: 'push', forbidden: /^Push notifications/, label: 'Push' }
+  { id: 'push', forbidden: /^Push notifications/, label: 'Push' },
+  { id: 'audio', forbidden: /^محرّر صوت وموسيقى/, label: 'Audio' }
 ];
 const ids = PHASE1_FEATURES.map((f) => f.id);
 check('النسخة في status.js هي نفسها في sw.js', VERSION === /pixexls-([\d.]+)/.exec(fs.readFileSync('sw.js', 'utf8'))?.[1], VERSION);

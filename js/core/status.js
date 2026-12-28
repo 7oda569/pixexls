@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.89.0';
+export const VERSION = '0.90.0';
 
 export const PHASE1_FEATURES = [
   { id: 'doc-new', name: 'مستند جديد: مقاسات جاهزة + مخصص + خلفية (لون/تدرج)', state: 'verified' },
@@ -38,17 +38,18 @@ export const PHASE1_FEATURES = [
   { id: 'api', name: 'HTTP API للقياس (توكنات بصلاحيات وسقف يومي)', state: 'verified' },
   { id: 'mcp', name: 'سيرفر MCP بيعرّض الـAPI كأدوات للمساعدين', state: 'verified' },
   { id: 'tokens', name: 'إدارة توكنات من داخل التطبيق (دوال SQL آمنة)', state: 'verified' },
-  { id: '3d', name: 'مشهد ثلاثي الأبعاد حقيقي بـWebGL: مكعب/كرة/حلقة + استيراد GLB + خامات + تحويله لطبقة', state: 'verified' }
+  { id: '3d', name: 'مشهد ثلاثي الأبعاد حقيقي بـWebGL: مكعب/كرة/حلقة + استيراد GLB + خامات + تحويله لطبقة', state: 'verified' },
+  { id: 'audio', name: 'صوت متعدد المسارات (حتى ٤): ميكس في التصدير + قص + تلاشي + إزاحة + موجة', state: 'verified' },
+  { id: 'plugin-gallery', name: 'سوق إضافات محلي: ٦ إضافات جاهزة بكودها، تثبيت بضغطة، وصلاحيات صريحة', state: 'verified' }
 ];
 
 // What is genuinely not built. Anything that moves into PHASE1_FEATURES must leave
 // this list in the same change.
 export const NOT_YET = [
-  'محرّر صوت وموسيقى بمسارات (التصدير بيحط مسار صوت واحد)',
-  'محرّر فيديو بمسارات متعددة وقص كليب (تصدير WebM/MP4 من الإطارات بس)',
+  'استيراد كليب فيديو وقصّه (الموجود: إطارات + انتقالات + تصدير WebM/MP4)',
   'إزالة خلفية بموديل ذكاء اصطناعي (اللي موجود: إزالة بمفتاح لون وقياس هندسي)',
   'حسابات ومزامنة سحابية وتعاون لحظي',
-  'سوق إضافات عام (التثبيت من نص/مثال شغال، السوق نفسه لأ)',
+  'سوق إضافات عام بنشر ومشاركة من المستخدمين (الموجود: سوق محلي بـ٦ إضافات جاهزة + تثبيت من نص)',
   'تطبيقات سطح المكتب وأندرويد الأصلية',
   'مزامنة الاختصارات بين الأجهزة (التصدير/الاستيراد يدوي)',
   'نص عربي متجه جوه PDF (الـPDF بيحط النص كصورة — شوف docs/ARABIC-PDF.md)',

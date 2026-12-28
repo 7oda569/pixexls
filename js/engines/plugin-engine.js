@@ -239,6 +239,95 @@ export function permissionLabel(key, lang = 'ar') {
 }
 
 // A tiny example plugin the panel can offer, so the feature is usable immediately.
+
+// A local gallery — ready-made plugins with real code, installable in one click. It is not a public
+// marketplace: nothing is downloaded, and each plugin still needs the permissions you grant.
+export const PLUGIN_GALLERY = [
+  {
+    id: 'grid-snap-20',
+    name: 'محاذاة على شبكة ٢٠',
+    version: '1.0',
+    description: 'بيقرّب كل طبقة على أقرب مضاعف لـ٢٠px — تنضيف سريع قبل التسليم.',
+    permissions: ['doc:read', 'doc:write'],
+    code: `const step = 20;
+const snap = (v) => Math.round(v / step) * step;
+pixexls.doc.layers.forEach((l) => {
+  pixexls.setLayer(l.id, { x: snap(l.x), y: snap(l.y) });
+});
+pixexls.notify('اتحاذت ' + pixexls.doc.layers.length + ' طبقة على شبكة ' + step);`
+  },
+  {
+    id: 'even-spacing-v',
+    name: 'مسافات متساوية (رأسي)',
+    version: '1.0',
+    description: 'بيوزّع الطبقات من فوق لتحت بمسافات متساوية بنفس الترتيب.',
+    permissions: ['doc:read', 'doc:write'],
+    code: `const layers = pixexls.doc.layers.slice().sort((a, b) => a.y - b.y);
+if (layers.length < 3) { pixexls.notify('محتاج ٣ طبقات على الأقل'); }
+else {
+  const top = layers[0].y;
+  const bottom = layers[layers.length - 1].y + layers[layers.length - 1].h;
+  const used = layers.reduce((sum, l) => sum + l.h, 0);
+  const gap = Math.max(0, (bottom - top - used) / (layers.length - 1));
+  let y = top;
+  layers.forEach((l) => { pixexls.setLayer(l.id, { y: Math.round(y) }); y += l.h + gap; });
+  pixexls.notify('المسافة بين الطبقات ' + Math.round(gap) + 'px');
+}`
+  },
+  {
+    id: 'unify-fill',
+    name: 'لون واحد لكل الأشكال',
+    version: '1.0',
+    description: 'بيوحّد لون كل الأشكال على لون أول شكل — مفيد للـmockup السريع.',
+    permissions: ['doc:read', 'doc:write'],
+    code: `const shapes = pixexls.doc.layers.filter((l) => l.type === 'shape' && l.fill);
+if (!shapes.length) pixexls.notify('مفيش أشكال');
+else {
+  const color = shapes[0].fill;
+  shapes.forEach((l) => pixexls.setLayer(l.id, { fill: color }));
+  pixexls.notify('اتوحّد ' + shapes.length + ' شكل على ' + color);
+}`
+  },
+  {
+    id: 'margins-40',
+    name: 'هوامش ٤٠ من كل ناحية',
+    version: '1.0',
+    description: 'بيزقّ أي طبقة خارجة عن حدود المستند لجوه بهامش ٤٠px.',
+    permissions: ['doc:read', 'doc:write'],
+    code: `const m = 40;
+const W = pixexls.doc.width, H = pixexls.doc.height;
+let fixed = 0;
+pixexls.doc.layers.forEach((l) => {
+  const x = Math.max(m, Math.min(W - l.w - m, l.x));
+  const y = Math.max(m, Math.min(H - l.h - m, l.y));
+  if (x !== l.x || y !== l.y) { pixexls.setLayer(l.id, { x, y }); fixed += 1; }
+});
+pixexls.notify('اتظبطت ' + fixed + ' طبقة')`
+  },
+  {
+    id: 'hide-empty-text',
+    name: 'إخفاء النصوص الفاضية',
+    version: '1.0',
+    description: 'بيخفي أي طبقة نص مافيهاش حروف — تنضيف قبل التصدير.',
+    permissions: ['doc:read', 'doc:write'],
+    code: `let hidden = 0;
+pixexls.doc.layers.forEach((l) => {
+  if (l.type === 'text' && !String(l.text || '').trim()) { pixexls.setLayer(l.id, { visible: false }); hidden += 1; }
+});
+pixexls.notify('اتخبّى ' + hidden + ' نص فاضي')`
+  },
+  {
+    id: 'report-count',
+    name: 'تقرير عدد الطبقات',
+    version: '1.0',
+    description: 'بيقرا المستند بس (من غير أي تعديل) ويقول كام طبقة من كل نوع.',
+    permissions: ['doc:read'],
+    code: `const by = {};
+pixexls.doc.layers.forEach((l) => { by[l.type] = (by[l.type] || 0) + 1; });
+pixexls.notify(Object.keys(by).map((k) => k + ': ' + by[k]).join(' · ') || 'مفيش طبقات');`
+  }
+];
+
 export const SAMPLE_PLUGIN = {
   id: 'demo-scatter',
   name: 'بعترة الطبقات',
