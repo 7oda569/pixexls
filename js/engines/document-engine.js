@@ -153,7 +153,12 @@ export function validateDocument(raw) {
       bottom: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.bottom, 0))),
       left: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.left, 0)))
     },
-    activePage: 0,
+    // Reopening a project lands on the page the user was on, not always on page one.
+    activePage: (() => {
+      const list = sanitizePages(raw.pages);
+      if (!list) return 0;
+      return Math.max(0, Math.min(list.length - 1, num(raw.activePage, 0)));
+    })(),
     reference: raw.reference && typeof raw.reference.src === 'string' && /^data:image\//.test(raw.reference.src)
       ? {
         src: raw.reference.src,
@@ -442,13 +447,17 @@ export function modelDoc(doc) {
     gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
     bleed: doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 },
+    // The page being edited keeps its layers in doc.layers; the index says which page that is,
+    // so a snapshot taken while page 3 is open does not write page 3's artwork onto page 1.
+    activePage: Array.isArray(doc.pages) && doc.pages.length
+      ? Math.max(0, Math.min(doc.pages.length - 1, num(doc.activePage, 0)))
+      : 0,
     pages: Array.isArray(doc.pages) && doc.pages.length
       ? doc.pages.map((pg, i) => ({
         id: String(pg.id || `page-${i + 1}`),
         name: String(pg.name || `صفحة ${i + 1}`).slice(0, 40),
-        // page 0 is the one being edited right now, so its layers are the live ones
-        layers: i === 0 ? doc.layers : (pg.layers || []),
-        groups: i === 0 ? sanitizeGroups(doc.groups) : sanitizeGroups(pg.groups)
+        layers: i === Math.max(0, Math.min(doc.pages.length - 1, num(doc.activePage, 0))) ? doc.layers : (pg.layers || []),
+        groups: i === Math.max(0, Math.min(doc.pages.length - 1, num(doc.activePage, 0))) ? sanitizeGroups(doc.groups) : sanitizeGroups(pg.groups)
       }))
       : null,
     reference: doc.reference || null,
