@@ -150,6 +150,8 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : `<div class="group"><div class="row wrap">
       <button class="chip" id="layers-front">${t('bringToFront')}</button>
       <button class="chip" id="layers-back">${t('sendToBack')}</button>
+      <button class="chip" id="layer-flip-h">${t('flipLayerH')}</button>
+      <button class="chip" id="layer-flip-v">${t('flipLayerV')}</button>
       <button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button></div></div>`}
     ${!compact && active && active.ops?.some((o) => o.type === 'image') ? `<div class="group">
       <h3>${t('smartObject')}</h3>
@@ -228,6 +230,10 @@ export function layersSheet(store, { compact = false } = {}) {
         rerender();
       });
     };
+    const flipH = root.querySelector('#layer-flip-h');
+    const flipV = root.querySelector('#layer-flip-v');
+    if (flipH) flipH.addEventListener('click', () => { const r = store.flipLayer(null, 'h'); store.bus.emit('toast', r.ok ? 'layerFlipped' : (r.reason || 'noLayer'), r.ok); rerender(); });
+    if (flipV) flipV.addEventListener('click', () => { const r = store.flipLayer(null, 'v'); store.bus.emit('toast', r.ok ? 'layerFlipped' : (r.reason || 'noLayer'), r.ok); rerender(); });
     edgeBtn('#layers-front', 'front', 'movedToFront');
     edgeBtn('#layers-back', 'back', 'movedToBack');
     const bulk = (id, flag, value, toastKey) => {

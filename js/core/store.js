@@ -633,6 +633,17 @@ export class Store {
     return true;
   }
 
+  // Flip a layer in place: the artwork mirrors around its own centre.
+  flipLayer(id = null, axis = 'h') {
+    const layer = id ? findLayer(this.doc, id) : this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (axis === 'v') layer.scaleY = -(layer.scaleY || 1);
+    else layer.scaleX = -(layer.scaleX || 1);
+    this.commit('flip-layer', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, axis, scaleX: layer.scaleX, scaleY: layer.scaleY };
+  }
+
   // Send a layer (or the selected layers) all the way to the front or the back, keeping the
   // relative order of the layers being moved.
   moveLayersToEdge(ids = null, edge = 'front') {
