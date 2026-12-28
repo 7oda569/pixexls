@@ -78,7 +78,11 @@ check('PSD فيه أسماء الطبقات', out.psd.hasNames, String(out.psd.h
 check('PDF بتوقيع %PDF', out.pdf.header.startsWith('%PDF'), out.pdf.header.trim());
 check('PDF فيه صورة مضغوطة JPEG', out.pdf.hasImage && out.pdf.hasJpeg, `${out.pdf.hasImage}/${out.pdf.hasJpeg}`);
 const box = out.pdf.pageBox.trim().split(/\s+/).map(Number);
-check('PDF بمقاس المستند', box[2] === built.w && box[3] === built.h, out.pdf.pageBox);
+// A document pixel is a CSS pixel (96dpi) and the page is in points (72dpi), so the page is
+// 0.75 of the pixel size on purpose (v0.54.0) — a 1080px canvas is a sane paper size, not a
+// 15-inch page. The ratio has to survive too.
+const ratioDoc = built.w / built.h, ratioPage = box[2] / box[3];
+check('PDF بمقاس المستند (١ بكسل = ٠٫٧٥ نقطة زي ما هو مكتوب)', Math.abs(box[2] - built.w * 0.75) < 0.6 && Math.abs(box[3] - built.h * 0.75) < 0.6 && Math.abs(ratioDoc - ratioPage) < 0.01, `${out.pdf.pageBox} · doc ${built.w}×${built.h}`);
 check('PDF مش نص قابل للتحديد (صورة مسطّحة) — حد معلن', out.pdf.hasTextOperators === false, String(out.pdf.hasTextOperators));
 
 await page.screenshot({ path: '/workspace/pixexls/tests/shots/770-pdf-psd.png' });
