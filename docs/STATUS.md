@@ -822,3 +822,13 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | «استخدم النص» خطوة واحدة قابلة للـUndo | Verified | e2e138 |
 | من غير مفتاح: «مستني المفتاح» مش نتيجة وهمية | Verified | e2e138 |
 | توليد نص حقيقي من Gemini/Groq | Blocked | مستني المفاتيح |
+
+## 0.72.0 — PUBLIC API
+
+| الميزة | الحالة | الاختبار |
+|---|---|---|
+| `docs/PUBLIC-API.md` موثّقة بالكامل | Verified | e2e139 |
+| ٣٢ أمر `store` موجودين زي ما هو مكتوب | Verified | e2e139 |
+| أحداث `bus` | Verified | e2e139: `doc:changed` |
+| Plugin API بصلاحيات وحقول مسموحة | Verified | e2e139: `permission denied` + ترمي الحقول |
+| الـHTTP API (احتياطي) | Not Started | تصميم مكتوب، مش مبني |

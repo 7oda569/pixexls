@@ -6,6 +6,7 @@
 ![واجهة الكمبيوتر](tests/shots/310-desktop-shell.png)
 
 - الحدود الهندسية بالتفصيل: [`docs/LIMITS.md`](docs/LIMITS.md)
+- الـAPI اللي جوه الصفحة: [`docs/PUBLIC-API.md`](docs/PUBLIC-API.md)
 
 ## القاعدة الذهبية
 
@@ -85,7 +86,7 @@ python3 -m http.server 8123
 
 ## الاختبارات
 
-**١٣٨ مجموعة · ١٣٨٢ فحص End-to-End** في Chrome + **٦٣ فحص وحدة** في Node — كلهم ناجحين محليًا وعلى الموقع المنشور.
+**١٣٩ مجموعة · ١٣٩٢ فحص End-to-End** في Chrome + **٦٣ فحص وحدة** في Node — كلهم ناجحين محليًا وعلى الموقع المنشور.
 
 ```bash
 npm i puppeteer-core
