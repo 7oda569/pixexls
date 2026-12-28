@@ -94,15 +94,33 @@ async function rpc(config, fn, body) {
   }
 }
 
+// The browser keeps Notification.requestPermission() pending for as long as its prompt is
+// on screen, and in a few shells (in-app webviews, some kiosk modes) it never settles at all.
+// Without a ceiling the button would say "asking for permission…" for ever, so wait a bounded
+// time and then say plainly that the answer never came.
+const PERMISSION_WAIT_MS = 90_000;
+
+function waitOrGiveUp(promise, ms) {
+  return Promise.race([
+    Promise.resolve(promise).then((v) => ({ settled: true, value: v }), () => ({ settled: true })),
+    new Promise((res) => setTimeout(() => res({ settled: false }), ms))
+  ]);
+}
+
 // Ask the OS for permission, subscribe the service worker, and register this device.
-export async function enablePush({ requestPermission = true } = {}) {
+export async function enablePush({ requestPermission = true, permissionTimeoutMs = PERMISSION_WAIT_MS } = {}) {
   const sup = support();
   if (!sup.serviceWorker || !sup.push) return { ok: false, reason: 'unsupported' };
   const config = readConfig();
   if (!config.vapidPublicKey || !config.anonKey) return { ok: false, reason: 'notConfigured' };
+  let timedOut = false;
   if (requestPermission && permission() === 'default') {
-    try { await Notification.requestPermission(); } catch (err) { /* the state below says what happened */ }
+    try {
+      const r = await waitOrGiveUp(Notification.requestPermission(), permissionTimeoutMs);
+      timedOut = !r.settled;
+    } catch (err) { /* the state below says what happened */ }
   }
+  if (timedOut && permission() !== 'granted') return { ok: false, reason: 'permissionTimeout' };
   if (permission() !== 'granted') return { ok: false, reason: permission() === 'denied' ? 'denied' : 'notGranted' };
   const reg = await registration();
   if (!reg) return { ok: false, reason: 'noWorker' };

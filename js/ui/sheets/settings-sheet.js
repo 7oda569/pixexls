@@ -5,6 +5,27 @@ import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engi
 import { pushState, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync } from '../../engines/push-engine.js';
 import { supported as notifySupported, permission as notifyPermission, requestPermission, enabled as notifyEnabled, setEnabled as setNotifyEnabled } from '../../engines/notify-engine.js';
 
+// Codes come from push-engine; the panel says them in words a person can act on.
+const PUSH_REASONS = {
+  unsupported: ['المتصفح ده مش بيدعم Web Push', 'this browser has no Web Push'],
+  notConfigured: ['السيرفر مش متظبط', 'the server is not configured'],
+  denied: ['الإذن مرفوض من إعدادات المتصفح', 'blocked in the browser settings'],
+  notGranted: ['الإذن مااتمنحش', 'permission was not granted'],
+  permissionTimeout: ['نافذة الإذن مافتتحتش أو ماردّتش — افتح إعدادات الموقع واسمح بالإشعارات', 'the permission prompt never answered — allow notifications from the site settings'],
+  noWorker: ['الـService Worker مش جاهز لسه', 'the service worker is not ready yet'],
+  subscribeFailed: ['المتصفح رفض يعمل اشتراك', 'the browser refused the subscription'],
+  network: ['مشكلة شبكة', 'network problem'],
+  registerFailed: ['مقدرناش نسجّل الجهاز', 'the device could not be registered']
+};
+
+export function pushReasonText(reason, ar) {
+  const hit = PUSH_REASONS[String(reason || '')];
+  if (hit) return ar ? hit[0] : hit[1];
+  const http = /^http(\d{3})$/.exec(String(reason || ''));
+  if (http) return ar ? `السيرفر رد ${http[1]}` : `the server answered ${http[1]}`;
+  return ar ? `حصل خطأ (${reason})` : `something went wrong (${reason})`;
+}
+
 export function settingsSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
@@ -73,7 +94,7 @@ export function settingsSheet(store, handlers = {}) {
     root.querySelector('#st-push-on')?.addEventListener('click', async () => {
       pushNote && (pushNote.textContent = L('بيطلب الإذن…', 'asking for permission…'));
       const r = await enablePush();
-      paintPush(r.ok ? L('اتفعّل ✓', 'turned on ✓') : L(`مش هينفع: ${r.reason}`, `could not: ${r.reason}`));
+      paintPush(r.ok ? L('اتفعّل ✓', 'turned on ✓') : L(`مش هينفع: ${pushReasonText(r.reason, true)}`, `could not: ${pushReasonText(r.reason, false)}`));
     });
     root.querySelector('#st-push-off')?.addEventListener('click', async () => {
       await disablePush();
@@ -81,7 +102,7 @@ export function settingsSheet(store, handlers = {}) {
     });
     root.querySelector('#st-push-test')?.addEventListener('click', async () => {
       const r = await enqueueNotification({ title: L('اختبار من Pixexls', 'Test from Pixexls'), body: L('لو وصلتك دي والتطبيق مقفول، يبقى Push شغال.', 'If this reached you with the app closed, push works.'), tag: 'pixexls-test' });
-      paintPush(r.ok ? L('الإشعار في طابور السيرفر — بيوصل خلال دقيقة', 'queued on the server — arrives within a minute') : L(`الطابور رفض: ${r.reason}`, `the queue refused: ${r.reason}`));
+      paintPush(r.ok ? L('الإشعار في طابور السيرفر — بيوصل خلال دقيقة', 'queued on the server — arrives within a minute') : L(`الطابور رفض: ${pushReasonText(r.reason, true)}`, `the queue refused: ${pushReasonText(r.reason, false)}`));
     });
     const notifyNote = root.querySelector('#st-notify-note');
     const paintNotify = (extra = '') => {
