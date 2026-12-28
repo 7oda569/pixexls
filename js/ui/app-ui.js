@@ -78,6 +78,7 @@ export class AppUI {
     this.fileInput.style.display = 'none';
     document.body.appendChild(this.fileInput);
     this.fileInput.addEventListener('change', () => this.handleImport());
+    this.bindImageDropAndPaste();
 
     this.buildToolbar();
     this.bindTop();
@@ -334,6 +335,7 @@ export class AppUI {
           break;
         }
         case 'paste': {
+          if (this._imagePastedAt && Date.now() - this._imagePastedAt < 400) break;
           const r = this.store.pasteClipboard();
           this.toast(r.ok ? 'pasted' : (r.reason || 'emptyClipboard'));
           break;
@@ -608,6 +610,55 @@ export class AppUI {
     } else {
       this.toast(res.reason === 'notProject' ? 'notProjectFile' : (res.reason === 'notJson' ? 'notJsonFile' : 'loadFailed'));
     }
+  }
+
+  // One image from anywhere — the import button, a drag from the desktop, or the
+  // clipboard — ends up as the same layer with the same checks.
+  async importImageFile(file, { name = '' } = {}) {
+    if (!file) return { ok: false, reason: 'noFile' };
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { this.toast('loadFailed'); return { ok: false, reason: 'type' }; }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    }).catch(() => null);
+    if (!dataUrl) { this.toast('loadFailed'); return { ok: false, reason: 'read' }; }
+    const img = await new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = dataUrl;
+    });
+    if (!img) { this.toast('loadFailed'); return { ok: false, reason: 'decode' }; }
+    const label = name || String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 40) || 'Image';
+    const layer = this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, label);
+    this.toast('imported');
+    return { ok: true, layer };
+  }
+
+  // Dropping a photo on the window and pasting one from the clipboard are how most
+  // people move an image in; both used to do nothing at all.
+  bindImageDropAndPaste() {
+    const hasFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+    window.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    window.addEventListener('drop', async (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer.files || []);
+      const images = files.filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
+      if (!images.length) { this.toast('loadFailed'); return; }
+      for (const file of images.slice(0, 8)) await this.importImageFile(file);
+    });
+    window.addEventListener('paste', async (e) => {
+      const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+      const imageItem = items.find((i) => i.kind === 'file' && /^image\//.test(i.type));
+      if (!imageItem) return; // no image: the normal in-app paste keeps working
+      e.preventDefault();
+      this._imagePastedAt = Date.now();
+      const file = imageItem.getAsFile();
+      if (file) await this.importImageFile(file);
+    });
   }
 
   async handleImport() {
