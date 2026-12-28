@@ -141,6 +141,17 @@ export function validateDocument(raw) {
       : null,
     layers: raw.layers.filter((l) => l && typeof l === 'object').map(sanitizeLayer),
     groups: sanitizeGroups(raw.groups),
+    // A reference image the user attached for comparison. It travels with the project, and it is
+    // never drawn into the document — comparison only reads it.
+    reference: raw.reference && typeof raw.reference.src === 'string' && /^data:image\//.test(raw.reference.src)
+      ? {
+        src: raw.reference.src,
+        name: String(raw.reference.name || 'reference').slice(0, 80),
+        w: Math.max(1, Math.min(5000, num(raw.reference.w, 1))),
+        h: Math.max(1, Math.min(5000, num(raw.reference.h, 1))),
+        addedAt: String(raw.reference.addedAt || new Date().toISOString())
+      }
+      : null,
     smartObjects: sanitizeSmartRegistry(raw.smartObjects),
     activeLayerId: null,
     createdAt: raw.createdAt || new Date().toISOString(),
@@ -392,6 +403,7 @@ export function modelDoc(doc) {
     backgroundColor: doc.backgroundColor,
     gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
+    reference: doc.reference || null,
     activeLayerId: doc.activeLayerId,
     smartObjects: doc.smartObjects || {},
     // timeline frames travel with the project (each frame keeps its own snapshot)

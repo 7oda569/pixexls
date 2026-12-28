@@ -1078,6 +1078,14 @@ export class Store {
     return out;
   }
 
+  // A reference image for comparison — saved with the project, never drawn on the canvas.
+  setReference(ref) {
+    if (!this.doc) return false;
+    this.doc.reference = ref ? { ...ref, addedAt: new Date().toISOString() } : null;
+    this.commit('reference');
+    return true;
+  }
+
   setAdjust(patch, { coalesce = true } = {}) {
     const layer = this.active;
     if (!layer) return false;

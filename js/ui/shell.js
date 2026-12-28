@@ -334,6 +334,7 @@ export class Shell {
       { id: 'ai', label: L('AI', 'AI'), items: [
         { label: L('تحليل التصميم', 'Design analysis'), run: () => this.ui.openSheet('analysis') },
         { label: L('الطبقات الذكية', 'Smart layers'), run: () => this.ui.openSheet('extract') },
+        { label: L('المساعد (أوامر)', 'Assistant (commands)'), run: () => this.ui.openSheet('assistant') },
         { label: L('مساعد AI', 'AI assistant'), run: () => this.ui.openSheet('ai') },
         { label: L('المساعد (محادثة)', 'Assistant chat'), run: () => this.ui.openSheet('chat') },
         { label: L('باني البرومبت', 'Prompt builder'), run: () => this.ui.openSheet('prompt') }
