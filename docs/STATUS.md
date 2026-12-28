@@ -894,7 +894,7 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | إزاحة النص على المسار (`setTextPathOffset`) | Implemented | محتاج سلايدر في الواجهة |
 | صفحات متعددة | Verified | e2e144 |
 | bleed (هوامش الطباعة) | Verified | e2e145: 1080→1140 |
-| علامات القص (crop marks) | Not Started | محتاجة رسم في الـPDF |
+| علامات القص (crop marks) | Verified | e2e147: ٨ خطوط + TrimBox |
 | بوليان على المسارات (اتحاد/طرح/تقاطع) | Verified | e2e146: ١٦ فحص |
 
 ## 0.78.0 — صفحات متعددة
@@ -907,7 +907,7 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | الصفحات بتتحفظ مع المشروع | Verified | e2e144: round trip |
 | لوحة الصفحات | Verified | e2e144 |
 | bleed في التصدير (صورة + تكبير + خلفية) | Verified | e2e145 |
-| علامات القص | Not Started | لسه |
+| علامات القص | Verified | e2e147 |
 | بوليان على المسارات | Verified | e2e146 |
 
 ## 0.79.0 — bleed
@@ -919,7 +919,7 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | الهوامش بتتعبّى بلون الخلفية | Verified | e2e145 |
 | خانة الرقم في لوحة التصدير (والخيار بيتقفل على صفر) | Verified | e2e145 |
 | المقاس الناتج في اللوحة بيحسب الـbleed | Verified | e2e145: 1128×1128 (+bleed 24) |
-| علامات القص | Not Started | محتاجة رسم في الـPDF |
+| علامات القص (crop marks) | Verified | e2e147: ٨ خطوط + TrimBox |
 
 ## 0.80.0 — بوليان المسارات
 
@@ -941,3 +941,12 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | مسار شبكي حقيقي على الـAPI المنشور | Verified — 401 unknownToken | PIXEXLS_LIVE=1 |
 | تحقق كامل بتوكن حقيقي على المنشور | Verified — ٦ أدوات 200، وبعد المسح 401 | 2026-12-28 |
 | صلاحية `pixexls_api_docs` لـservice_role | Verified | `docs.list` 500 → 200 |
+
+## 0.82.0 — علامات القص
+
+| الميزة | الحالة | الاختبار |
+|---|---|---|
+| ٨ علامات قص في الـPDF (٣ مم بعد · ٥ مم طول · 0.25pt) | Verified | e2e147: مرسومة وفيه ٢٨ بكسل غامق |
+| الورق بيكبر قد العلامات (أو الـbleed لو أكبر) | Verified | e2e147: +٤٩.٣٥pt · 918pt مع bleed |
+| TrimBox + BleedBox | Verified | e2e147: `24.68 24.68 834.68 834.68` |
+| خيار في لوحة التصدير | Verified | e2e147 |

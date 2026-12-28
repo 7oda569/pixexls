@@ -215,7 +215,7 @@ VERIFIED = {
     106: ("Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش", "engines/filter-engine.js", "e2e3: filters change render"),
     32: ("تصدير PSD حقيقي بطبقاته (8-bit RGB + RLE + أسماء عربية unicode)", "engines/psd-writer.js", "e2e4 + فحص بنية Python: 3 طبقات، قنوات -1..2"),
     35: ("تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة", "engines/svg-writer.js", "e2e4: parse + render في Chrome"),
-    36: ("تصدير PDF صفحة واحدة للطباعة + هوامش طباعة (bleed) للصور: الصورة بتكبر بالهامش وبتتعبّى بلون الخلفية والمستند بيفضل بمقاسه", "engines/pdf-writer.js, engines/export-engine.js (flattenWithBleed), ui/sheets/export-sheet.js", "e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة · e2e145: 1080→1140 مع bleed ٣٠ وبكسل الرسم في نفس مكانه"),
+    36: ("تصدير PDF صفحة واحدة للطباعة + هوامش طباعة (bleed) للصور: الصورة بتكبر بالهامش وبتتعبّى بلون الخلفية والمستند بيفضل بمقاسه", "engines/pdf-writer.js, engines/export-engine.js (flattenWithBleed), ui/sheets/export-sheet.js", "e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة · e2e145: 1080→1140 مع bleed ٣٠ وبكسل الرسم في نفس مكانه · e2e147: علامات قص ٨ خطوط + TrimBox"),
     217: ("Export Validation: فحص بنية الملفات الناتجة في الاختبارات", "tests/e2e4.mjs", "e2e4: PSD/PDF بنية سليمة"),
     107: ("Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي", "engines/text-engine.js, ui/sheets/text-sheet.js", "e2e6: runs + بكسلات ملوّنة"),
     21: ("Smart Objects: مصدر محفوظ، نسخ مترابطة، استبدال يحدّث الكل، وإعادة ضبط التحويل", "engines/smart-object-engine.js, ui/sheets/layers-sheet.js", "e2e7: 7 فحوص"),

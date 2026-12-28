@@ -59,6 +59,10 @@ export function exportSheet(store, handlers) {
         <button class="btn" id="ex-svg">${t('exportSvg')}</button>
         <button class="btn" id="ex-pdf">${t('exportPdf')}</button>
       </div>
+      <label class="row" style="gap:6px;margin-top:8px">
+        <input type="checkbox" id="ex-marks" ${opts.marks ? 'checked' : ''}>
+        <span class="lbl">علامات قص في الـPDF (١٠ مم زيادة لو مفيش bleed)</span>
+      </label>
       <p class="small-note">${t('exportHint')}</p>
     </div>
     <div class="group">
@@ -70,7 +74,7 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
-    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed };
+    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks };
     const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
     root.querySelectorAll('[data-ex-scale]').forEach((b) => b.addEventListener('click', () => {
       state.scale = Number(b.dataset.exScale) || 1;
@@ -93,6 +97,8 @@ export function exportSheet(store, handlers) {
       if (sizeEl()) sizeEl().textContent = outSize(store.doc, state.scale, state.bleed);
       if (handlers.setExportOpts) handlers.setExportOpts({ ...state });
     });
+    const mk = root.querySelector('#ex-marks');
+    if (mk) mk.addEventListener('change', () => { state.marks = mk.checked; push(); });
     const tr = root.querySelector('#ex-transparent');
     if (tr) tr.addEventListener('change', () => { state.transparent = tr.checked; push(); });
     push();

@@ -1868,7 +1868,7 @@ export class Store {
     let result;
     if (format === 'psd') result = await exportPsd(this.doc);
     else if (format === 'svg') result = await exportSvg(this.doc);
-    else if (format === 'pdf') result = await exportPdf(this.doc, quality);
+    else if (format === 'pdf') result = await exportPdf(this.doc, quality, opts);
     else result = await exportImage(this.doc, format, quality, opts);
     downloadBlob(result.blob, result.fileName);
     return result.fileName;

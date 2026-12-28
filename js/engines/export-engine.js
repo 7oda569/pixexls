@@ -79,9 +79,9 @@ export async function exportSvg(doc) {
   return { blob, fileName: safeFileName(doc.name, 'svg') };
 }
 
-export async function exportPdf(doc, quality = 0.92) {
+export async function exportPdf(doc, quality = 0.92, { marks = false } = {}) {
   const { buildPdf } = await import('./pdf-writer.js');
-  const blob = await buildPdf(doc, quality);
+  const blob = await buildPdf(doc, quality, { marks });
   return { blob, fileName: safeFileName(doc.name, 'pdf') };
 }
 
