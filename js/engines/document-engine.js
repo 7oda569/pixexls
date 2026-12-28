@@ -292,6 +292,7 @@ function sanitizeLayer(l) {
     layer.h = clampDim(l.h) ?? 360;
     layer.assetId = typeof l.assetId === 'string' && l.assetId ? l.assetId : null;
     layer.poster = typeof l.poster === 'string' && l.poster.startsWith('data:image') ? l.poster : null;
+    layer.duration = Math.max(0, num(l.duration, 0));
     layer.trimStart = Math.max(0, num(l.trimStart, 0));
     layer.trimEnd = Math.max(0, num(l.trimEnd, 0));
     layer.loop = l.loop !== false;

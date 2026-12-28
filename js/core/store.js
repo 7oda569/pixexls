@@ -486,8 +486,9 @@ export class Store {
     layer.ops = [];
     layer.assetId = meta.assetId || null;
     layer.poster = meta.poster || null;
+    layer.duration = Math.max(0, Number(meta.duration) || 0);
     layer.trimStart = 0;
-    layer.trimEnd = Math.max(0, Number(meta.duration) || 0);
+    layer.trimEnd = layer.duration;
     layer.loop = true;
     layer.muted = true;
     // Centre it like an imported picture, so the clip does not land in the corner.
@@ -585,7 +586,8 @@ export class Store {
     if (locked && locked.locked) { this.bus.emit('toast', 'lockedLayer'); return false; }
     const removed = removeLayer(this.doc, target);
     if (!removed) return false;
-    this.releaseVideoAsset(locked);
+    // The clip is NOT deleted here: undo has to be able to bring the layer back with its video.
+    // `sweepOrphanVideoAssets` clears clips nothing points at, on project open.
     this.commit('delete-layer');
     this.bus.emit('layer:selected', this.doc.activeLayerId);
     return true;
@@ -2010,6 +2012,8 @@ export class Store {
     const doc = await storage.load(id);
     if (!doc) return false;
     this.setDocument(doc);
+    // Now that a different document is open, clips it does not use can go.
+    this.sweepOrphanVideoAssets();
     return true;
   }
 

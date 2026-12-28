@@ -26,7 +26,7 @@ export function videoLayerSheet(store, deps = {}) {
       <h3>${L('كليب فيديو في التصميم', 'A video clip in the design')}</h3>
       <p class="small-note">${L('الكليب بيتحفظ جوه البرنامج (IndexedDB) مش في ملف المشروع، فالمشروع بيفضل خفيف. بيتشاف ويتشغّل على الكانفس مباشرة.', 'The clip is stored inside the app (IndexedDB), not in the project file, so the project stays small. It shows and plays straight on the canvas.')}</p>
       <input type="file" id="vl-file" class="input" accept="video/*">
-      <p class="small-note" id="vl-note">${target ? L(`الكليب الحالي: ${fmt(target.trimEnd)} · ${target.w}×${target.h}`, `current clip: ${fmt(target.trimEnd)} · ${target.w}×${target.h}`) : ''}</p>
+      <p class="small-note" id="vl-note">${target ? L(`الكليب الحالي: ${fmt(target.duration || target.trimEnd)} · ${target.w}×${target.h}`, `current clip: ${fmt(target.duration || target.trimEnd)} · ${target.w}×${target.h}`) : ''}</p>
     </div>
     ${target ? `
     <div class="group">
@@ -41,15 +41,16 @@ export function videoLayerSheet(store, deps = {}) {
     <div class="group">
       <h3>${L('الجزء اللي بيتشغّل', 'The piece that plays')}</h3>
       <label class="small-note">${L('من', 'From')} <span id="vl-start-label">${fmt(target.trimStart)}</span></label>
-      <input type="range" id="vl-start" min="0" max="${Math.max(0.1, target.trimEnd || 1)}" step="0.1" value="${target.trimStart || 0}" style="width:100%">
+      <input type="range" id="vl-start" min="0" max="${Math.max(0.1, target.duration || target.trimEnd || 1)}" step="0.1" value="${target.trimStart || 0}" style="width:100%">
       <label class="small-note">${L('لـ', 'To')} <span id="vl-end-label">${fmt(target.trimEnd)}</span></label>
-      <input type="range" id="vl-end" min="0" max="${Math.max(0.1, target.trimEnd || 1)}" step="0.1" value="${target.trimEnd || 0}" style="width:100%">
+      <input type="range" id="vl-end" min="0" max="${Math.max(0.1, target.duration || target.trimEnd || 1)}" step="0.1" value="${target.trimEnd || 0}" style="width:100%">
       <div class="row wrap" style="margin-top:6px">
         <button class="btn" id="vl-poster">${L('استخدم الفريم الحالي كصورة', 'Use the current frame as an image')}</button>
       </div>
     </div>
     <div class="group">
       <h3>${L('تصدير الحركة', 'Export the motion')}</h3>
+      <p class="small-note">${L('التصدير بيطلع من غير صوت: الكانفس بيتسجّل لوحده، وصوت الكليب مش جواه.', 'The export carries no sound: the canvas is recorded on its own, without the clip audio.')}</p>
       <p class="small-note">${L('التصدير العادي (PNG/JPG/PDF) بياخد فريم واحد بس — البوستر أو الفريم الحالي. لو عايز الحركة، صدّرها من هنا: المتصفح بيسجّل الكانفس وهو شغّال، فالمدة قد طول الجزء.', 'The normal export (PNG/JPG/PDF) carries a single frame — the poster or the current one. For motion, export it here: the browser records the canvas while it plays, so it takes about the length of the piece.')}</p>
       <div class="row wrap">
         <button class="btn primary" id="vl-mp4">${L('صدّر حركة (فيديو)', 'Export motion (video)')}</button>

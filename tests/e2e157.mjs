@@ -85,6 +85,15 @@ check('والإيقاف بيوقّفه', controls.stopped, '');
 check('loop والكتم بيتغيروا من اللوحة', controls.afterFlags.loop === false && controls.afterFlags.muted === false, JSON.stringify(controls.afterFlags));
 check('القص من/لفين بيتحفظ على الطبقة', Math.abs(controls.trim.start - 0.4) < 0.01 && Math.abs(controls.trim.end - 1.6) < 0.01, JSON.stringify(controls.trim));
 
+// the trim sliders stay bound to the clip's length, so a shortened end can be extended again
+const sliderMax = await page.evaluate(async () => {
+  window.__pixexls.ui.openSheet('videoLayer');
+  await new Promise((r) => setTimeout(r, 500));
+  const end = document.querySelector('#vl-end');
+  return { max: Number(end?.max || 0), value: Number(end?.value || 0), duration: window.__pixexls.store.doc.layers.find((l) => l.type === 'video')?.duration };
+});
+check('مسطرة النهاية بتفضل على طول الكليب (تقدر ترجّعها)', Math.abs(sliderMax.max - 2) < 0.05 && Math.abs(sliderMax.value - 1.6) < 0.05, `max ${sliderMax.max} · value ${sliderMax.value}`);
+
 // ---- saved with the project ----
 const roundTrip = await page.evaluate(async () => {
   const s = window.__pixexls.store;
@@ -152,20 +161,23 @@ const cleanup = await page.evaluate(async () => {
   s.deleteLayer(twin.id);
   await new Promise((r) => setTimeout(r, 600));
   const afterSecondDelete = await idbMod.idb.video.get(assetId);
+  await s.sweepOrphanVideoAssets();
+  const assetAfterSweep = await idbMod.idb.video.get(assetId);
   await vl.saveVideoAsset('orphan-1', new Blob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' }), { name: 'orphan' });
   const beforeSweep = await idbMod.idb.video.get('orphan-1');
   const sweep = await s.sweepOrphanVideoAssets();
   const afterSweep = await idbMod.idb.video.get('orphan-1');
   return {
     keptWhileUsed: !!afterFirstDelete,
-    goneAfterLast: !afterSecondDelete,
+    keptAfterLast: !!afterSecondDelete,
+    assetAfterSweep: !!assetAfterSweep,
     orphanBefore: !!beforeSweep,
     orphanAfter: !!afterSweep,
     swept: sweep.removed
   };
 });
-check('الكليب بيفضل طالما فيه طبقة بتستخدمه', cleanup.keptWhileUsed, '');
-check('وبيتشال من التخزين لما آخر طبقة تتشال', cleanup.goneAfterLast, '');
+check('الكليب بيفضل بعد حذف الطبقة (عشان التراجع يرجّعها بكليبها)', cleanup.keptWhileUsed && cleanup.keptAfterLast, '');
+check('والكنس هو اللي بيشيله بعد كده', !cleanup.assetAfterSweep, '');
 check('الكنس بيشيل الكليبات اليتيمة', cleanup.orphanBefore && !cleanup.orphanAfter && cleanup.swept >= 1, `اتشال ${cleanup.swept}`);
 
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
