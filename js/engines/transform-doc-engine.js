@@ -79,6 +79,31 @@ export function transformDocument(doc, kind) {
   return { doc, droppedMasks };
 }
 
+// Crop the document to a rectangle: the canvas shrinks to the rectangle and every layer keeps
+// its artwork exactly where it was, moved by the rectangle's offset. Ops are layer-local, so only
+// the layer's position changes — no pixels are re-encoded.
+export function cropDocument(doc, rect) {
+  const x = Math.max(0, Math.round(Number(rect && rect.x) || 0));
+  const y = Math.max(0, Math.round(Number(rect && rect.y) || 0));
+  const w = Math.max(16, Math.round(Number(rect && rect.w) || 0));
+  const h = Math.max(16, Math.round(Number(rect && rect.h) || 0));
+  const cw = Math.min(w, doc.width - x);
+  const ch = Math.min(h, doc.height - y);
+  if (cw < 16 || ch < 16) return { doc, changed: false, reason: 'tooSmall' };
+  if (x === 0 && y === 0 && cw === doc.width && ch === doc.height) return { doc, changed: false, reason: 'sameRect' };
+  for (const layer of doc.layers) {
+    layer.x = Math.round(layer.x - x);
+    layer.y = Math.round(layer.y - y);
+  }
+  doc.width = cw;
+  doc.height = ch;
+  // Guides live in document space too.
+  if (Array.isArray(doc.guides)) {
+    doc.guides = doc.guides.map((g) => (g.axis === 'v' ? { ...g, at: g.at - x } : { ...g, at: g.at - y }));
+  }
+  return { doc, changed: true, width: cw, height: ch };
+}
+
 // Resize the canvas; optionally scale every layer's content with it.
 export function resizeDocument(doc, width, height, { scaleContent = false } = {}) {
   const nw = Math.max(16, Math.round(width));

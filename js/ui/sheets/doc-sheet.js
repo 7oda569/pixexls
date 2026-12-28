@@ -53,6 +53,7 @@ export function docSheet(store, handlers) {
         <button class="chip" id="doc-rot-ccw">${t('rotateCcw')}</button>
         <button class="chip" id="doc-flip-h">${t('flipH')}</button>
         <button class="chip" id="doc-flip-v">${t('flipV')}</button>
+        <button class="chip" id="doc-crop-sel" title="${t('cropToSelectionHint')}">${t('cropToSelection')}</button>
       </div>
       <p class="small-note">${t('canvasTransformHint')}</p>
     </div>
@@ -113,6 +114,13 @@ export function docSheet(store, handlers) {
     });
     root.querySelector('#doc-flip-h').addEventListener('click', () => { store.flipCanvas('h'); handlers.refresh(); });
     root.querySelector('#doc-flip-v').addEventListener('click', () => { store.flipCanvas('v'); handlers.refresh(); });
+    root.querySelector('#doc-crop-sel').addEventListener('click', () => {
+      const b = store.selection && store.selection.active ? store.selection.bounds : null;
+      if (!b) { store.bus.emit('toast', 'cropNeedsSelection'); return; }
+      const res = store.cropCanvasTo({ x: b.x, y: b.y, w: b.w, h: b.h });
+      store.bus.emit('toast', res.ok ? 'croppedToSelection' : (res.reason || 'cropNeedsSelection'), res.ok);
+      if (res.ok) handlers.refresh && handlers.refresh();
+    });
     root.querySelector('#doc-save-file').addEventListener('click', () => {
       const res = store.saveProjectFile();
       store.bus.emit('toast', res.ok ? 'projectFileSaved' : (res.reason || 'noDoc'));

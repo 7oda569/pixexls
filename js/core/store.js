@@ -24,7 +24,7 @@ import { idb } from './idb.js';
 import { playLayer as playVideoLayer, pauseLayer as pauseVideoLayer, isPlaying as isVideoPlaying, setLayerFlags, stillFromAsset, saveVideoAsset, removeVideoAsset, forgetElement as forgetVideoElement } from '../engines/video-layer-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
 import { makeNode } from '../engines/path-engine.js';
-import { transformDocument, resizeDocument } from '../engines/transform-doc-engine.js';
+import { transformDocument, resizeDocument, cropDocument } from '../engines/transform-doc-engine.js';
 import { findLook } from '../engines/looks.js';
 import { defaultEffects } from '../engines/effects-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
@@ -747,6 +747,17 @@ export class Store {
     if (!res.changed) return { ok: false, reason: 'sameSize' };
     this.deselect();
     this.commit('doc-resize', { coalesce: false });
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true, width: this.doc.width, height: this.doc.height };
+  }
+
+  // Crop the canvas to a rectangle (usually the current selection).
+  cropCanvasTo(rect) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const res = cropDocument(this.doc, rect);
+    if (!res.changed) return { ok: false, reason: res.reason || 'sameRect' };
+    this.deselect();
+    this.commit('doc-crop', { coalesce: false });
     this.bus.emit('doc:loaded', this.doc);
     return { ok: true, width: this.doc.width, height: this.doc.height };
   }
