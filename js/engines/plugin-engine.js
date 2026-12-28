@@ -1,0 +1,217 @@
+// Plugins — user JavaScript that runs in its own sandbox, never in the app (req. 37).
+// How the sandbox really works:
+//   * the plugin runs in a Worker: a separate thread with no DOM, no localStorage
+//     and no window, so it cannot read the editor or the user's storage;
+//   * the worker's network entry points (fetch, XHR, WebSocket, EventSource,
+//     importScripts, IndexedDB) are removed before the plugin code runs;
+//   * a plugin that loops forever is terminated by the timeout instead of freezing
+//     the editor, because it is not on the editor's thread;
+//   * the plugin never touches the store. It builds a list of operations from a
+//     frozen copy of the document, and the editor applies them afterwards with one
+//     undo step, validating every field.
+// Honest limit: the worker is same-origin and JavaScript cannot truly erase every
+// network API, so a determined plugin could rebuild one. The runner stops accidents
+// and casual abuse (no DOM, no storage, no fetch, hard timeout), and the panel asks
+// for permissions explicitly — it is not a defence against deliberately hostile code.
+
+const PERMISSIONS = {
+  'doc:write': { ar: 'تعديل المستند', en: 'Change the document' },
+  'doc:read': { ar: 'قراءة المستند', en: 'Read the document' }
+};
+
+export const ALLOWED_LAYER_FIELDS = ['x', 'y', 'w', 'h', 'rotation', 'opacity', 'fill', 'color', 'text', 'name', 'visible'];
+
+const RUNTIME = `
+self.fetch = undefined;
+self.XMLHttpRequest = undefined;
+self.WebSocket = undefined;
+self.EventSource = undefined;
+self.importScripts = undefined;
+self.indexedDB = undefined;
+(function () {
+  var ops = [];
+  var log = [];
+  var api = {
+    get doc() { return self.__doc; },
+    log: function () { log.push(Array.prototype.slice.call(arguments).join(' ')); },
+    notify: function (text) { ops.push({ type: 'notify', text: String(text) }); },
+    setLayer: function (id, patch) { ops.push({ type: 'setLayer', id: String(id), patch: patch || {} }); },
+    addLayer: function (layer) { ops.push({ type: 'addLayer', layer: layer || {} }); },
+    deleteLayer: function (id) { ops.push({ type: 'deleteLayer', id: String(id) }); }
+  };
+  self.onmessage = function (e) {
+    var data = e.data || {};
+    if (data.__pixexls !== 'run') return;
+    self.__doc = data.doc;
+    var perms = data.permissions || [];
+    if (perms.indexOf('doc:write') < 0) {
+      api.setLayer = api.addLayer = api.deleteLayer = function () { throw new Error('permission denied: doc:write'); };
+    }
+    try {
+      var fn = new Function('pixexls', data.code);
+      fn(api);
+      self.postMessage({ __pixexls: 'done', ops: ops, log: log });
+    } catch (err) {
+      self.postMessage({ __pixexls: 'error', message: String(err && err.message || err), ops: ops, log: log });
+    }
+  };
+  self.postMessage({ __pixexls: 'ready' });
+})();
+`;
+
+function sandboxDoc(doc) {
+  return JSON.parse(JSON.stringify({
+    width: doc.width,
+    height: doc.height,
+    background: doc.background,
+    backgroundColor: doc.backgroundColor,
+    name: doc.name,
+    layers: doc.layers.map((l) => ({
+      id: l.id, type: l.type, name: l.name, x: l.x, y: l.y, w: l.w, h: l.h,
+      rotation: l.rotation || 0, opacity: l.opacity ?? 1, visible: l.visible !== false,
+      fill: l.fill || null, color: l.color || null, text: l.text || null
+    }))
+  }));
+}
+
+// Run one plugin against the current document. Resolves with its operations.
+// A Worker is a separate thread, so a plugin that loops forever can be terminated
+// instead of freezing the editor.
+export function runPlugin(plugin, doc, { timeout = 3000 } = {}) {
+  return new Promise((resolve) => {
+    if (!plugin || typeof plugin.code !== 'string') { resolve({ ok: false, reason: 'noCode' }); return; }
+    if (typeof Worker !== 'function') { resolve({ ok: false, reason: 'noWorker' }); return; }
+    const url = URL.createObjectURL(new Blob([RUNTIME], { type: 'text/javascript' }));
+    let worker;
+    try {
+      worker = new Worker(url);
+    } catch (err) {
+      URL.revokeObjectURL(url);
+      resolve({ ok: false, reason: 'noWorker' });
+      return;
+    }
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { worker.terminate(); } catch { /* already gone */ }
+      URL.revokeObjectURL(url);
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish({ ok: false, reason: 'timeout' }), Math.max(200, timeout));
+    worker.onerror = (e) => finish({ ok: false, reason: 'threw', message: String(e.message || 'worker error') });
+    worker.onmessage = (e) => {
+      const data = e.data || {};
+      if (data.__pixexls === 'ready') {
+        worker.postMessage({ __pixexls: 'run', code: plugin.code, permissions: plugin.permissions || [], doc: sandboxDoc(doc) });
+      } else if (data.__pixexls === 'done') {
+        finish({ ok: true, ops: data.ops || [], log: data.log || [] });
+      } else if (data.__pixexls === 'error') {
+        finish({ ok: false, reason: 'threw', message: data.message, ops: data.ops || [], log: data.log || [] });
+      }
+    };
+  });
+}
+
+// Apply a plugin's operations through the store, in one undo step.
+export function applyPluginOps(store, ops, label = 'plugin') {
+  const applied = { changed: 0, notes: [], rejected: [] };
+  const layerIds = new Set(store.doc.layers.map((l) => l.id));
+  for (const op of ops || []) {
+    if (!op || typeof op !== 'object') continue;
+    if (op.type === 'notify') { applied.notes.push(String(op.text || '')); continue; }
+    if (op.type === 'setLayer') {
+      if (!layerIds.has(op.id)) { applied.rejected.push('setLayer: unknown layer'); continue; }
+      const patch = {};
+      for (const key of ALLOWED_LAYER_FIELDS) {
+        if (Object.prototype.hasOwnProperty.call(op.patch || {}, key)) patch[key] = op.patch[key];
+      }
+      if (!Object.keys(patch).length) { applied.rejected.push('setLayer: no allowed fields'); continue; }
+      store.updateLayer(op.id, patch, { label, coalesce: false, commit: false });
+      applied.changed += 1;
+      continue;
+    }
+    if (op.type === 'addLayer') {
+      const spec = op.layer || {};
+      const type = ['raster', 'shape', 'text', 'path'].includes(spec.type) ? spec.type : 'shape';
+      const created = store.addLayer(type, {
+        name: String(spec.name || 'Plugin layer').slice(0, 60),
+        x: Number(spec.x) || 0,
+        y: Number(spec.y) || 0,
+        w: Math.max(1, Number(spec.w) || 100),
+        h: Math.max(1, Number(spec.h) || 100),
+        fill: typeof spec.fill === 'string' ? spec.fill : '#888888',
+        text: typeof spec.text === 'string' ? spec.text.slice(0, 500) : ''
+      });
+      if (created) { layerIds.add(created.id); applied.changed += 1; }
+      continue;
+    }
+    if (op.type === 'deleteLayer') {
+      if (!layerIds.has(op.id) || store.doc.layers.length <= 1) { applied.rejected.push('deleteLayer: refused'); continue; }
+      store.deleteLayer(op.id);
+      layerIds.delete(op.id);
+      applied.changed += 1;
+      continue;
+    }
+    applied.rejected.push(`unknown op: ${String(op.type).slice(0, 20)}`);
+  }
+  // One undo step for the whole plugin run, not one per layer.
+  if (applied.changed) store.commit(label, { coalesce: false });
+  return applied;
+}
+
+// ---------- installed plugins (local to this browser, like the shortcuts) ----------
+const STORAGE_KEY = 'pixexls.plugins.v1';
+
+export function listPlugins() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((p) => p && typeof p.id === 'string') : [];
+  } catch { return []; }
+}
+
+function writePlugins(list) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch { /* storage off */ }
+  return list;
+}
+
+export function installPlugin(plugin) {
+  const list = listPlugins();
+  const clean = {
+    id: String(plugin.id || `plugin-${Date.now()}`).slice(0, 60),
+    name: String(plugin.name || 'إضافة').slice(0, 60),
+    version: String(plugin.version || '1.0').slice(0, 20),
+    description: String(plugin.description || '').slice(0, 300),
+    permissions: Array.isArray(plugin.permissions) ? plugin.permissions.filter((p) => PERMISSIONS[p]) : [],
+    code: String(plugin.code || '').slice(0, 20000)
+  };
+  const at = list.findIndex((p) => p.id === clean.id);
+  if (at >= 0) list[at] = clean; else list.push(clean);
+  writePlugins(list);
+  return clean;
+}
+
+export function uninstallPlugin(id) {
+  return writePlugins(listPlugins().filter((p) => p.id !== id));
+}
+
+export function permissionLabel(key, lang = 'ar') {
+  const p = PERMISSIONS[key];
+  return p ? p[lang] : key;
+}
+
+// A tiny example plugin the panel can offer, so the feature is usable immediately.
+export const SAMPLE_PLUGIN = {
+  id: 'demo-scatter',
+  name: 'بعترة الطبقات',
+  version: '1.0',
+  description: 'بيبعتر مواضع كل الطبقات شوية — مثال صغير يوضح شكل الإضافة.',
+  permissions: ['doc:read', 'doc:write'],
+  code: `const layers = pixexls.doc.layers;
+layers.forEach((l, i) => {
+  pixexls.setLayer(l.id, { x: Math.max(0, l.x + (i % 2 ? 20 : -20)) });
+});
+pixexls.notify('اتبعتت ' + layers.length + ' طبقة');`
+};
