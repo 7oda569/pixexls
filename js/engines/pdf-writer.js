@@ -1,4 +1,5 @@
-// PDF writer — a real, printable single-page PDF with the flattened artwork embedded as JPEG.
+// PDF writer — a real, printable PDF: one page per document page, the flattened artwork embedded as
+// JPEG, optional bleed and crop marks. Everything here is hand-built PDF, no library.
 import { flatten, flattenWithBleed } from './export-engine.js';
 
 function toBytes(str) {
@@ -41,7 +42,8 @@ function trimMarkOps(tx0, ty0, tx1, ty1) {
   return `${ops}S\n`;
 }
 
-export async function buildPdf(doc, quality = 0.92, { marks = false } = {}) {
+// One page of the PDF: the artwork JPEG plus the geometry it needs.
+async function renderPage(doc, quality, marks) {
   const b = doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 };
   const bleedPx = Math.max(0, Number(b.top) || 0, Number(b.right) || 0, Number(b.bottom) || 0, Number(b.left) || 0);
   const hasBleed = bleedPx > 0;
@@ -50,12 +52,8 @@ export async function buildPdf(doc, quality = 0.92, { marks = false } = {}) {
     : flatten(doc, { opaque: true, scale: RENDER_SCALE });
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
   const jpeg = base64ToBytes(dataUrl.split(',')[1]);
-  // Page geometry is in points; the embedded image is in its own pixels. Mixing the two
-  // up makes viewers stretch the image against a wrong /Width, so both are kept apart.
   const artW = Math.round((doc.width + (hasBleed ? 2 * bleedPx : 0)) * PX_TO_PT * 100) / 100;
   const artH = Math.round((doc.height + (hasBleed ? 2 * bleedPx : 0)) * PX_TO_PT * 100) / 100;
-  // Crop marks need paper outside the trim line: the bleed band if there is one, otherwise a
-  // fixed 10 mm margin so the marks never land on the artwork.
   const bleedPt = Math.round(bleedPx * PX_TO_PT * 100) / 100;
   const margin = marks ? Math.max(bleedPt, MARKS_MARGIN) : bleedPt;
   const w = Math.round((artW + 2 * margin) * 100) / 100;
@@ -64,6 +62,31 @@ export async function buildPdf(doc, quality = 0.92, { marks = false } = {}) {
   const pxW = Math.round((doc.width + (hasBleed ? 2 * bleedPx : 0)) * RENDER_SCALE);
   const pxH = Math.round((doc.height + (hasBleed ? 2 * bleedPx : 0)) * RENDER_SCALE);
   const content = `q\n${artW} 0 0 ${artH} ${margin.toFixed(2)} ${margin.toFixed(2)} cm\n/Im0 Do\nQ\n${marks ? trimMarkOps(trim[0], trim[1], trim[2], trim[3]) : ''}`;
+  return { jpeg, w, h, trim, pxW, pxH, content };
+}
+
+// Every page of the document, in order, each rendered on its own layers.
+export function docPages(doc, allPages) {
+  const pages = Array.isArray(doc.pages) && doc.pages.length ? doc.pages : null;
+  if (!allPages || !pages || pages.length < 2) return [doc];
+  return pages.map((page, i) => ({
+    ...doc,
+    layers: i === (doc.activePage || 0) ? doc.layers : (page.layers || []),
+    groups: i === (doc.activePage || 0) ? doc.groups : (page.groups || []),
+    pageName: page.name || `صفحة ${i + 1}`
+  }));
+}
+
+export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false } = {}) {
+  const pages = docPages(doc, allPages);
+  const rendered = [];
+  for (const pageDoc of pages) rendered.push(await renderPage(pageDoc, quality, marks));
+
+  // Object layout: 1 catalog, 2 pages tree, then three objects per page (page, image, content).
+  const pageObjId = (i) => 3 + i * 3;
+  const imageObjId = (i) => 4 + i * 3;
+  const contentObjId = (i) => 5 + i * 3;
+  const total = 2 + rendered.length * 3;
 
   const chunks = [];
   const offsets = [];
@@ -81,26 +104,28 @@ export async function buildPdf(doc, quality = 0.92, { marks = false } = {}) {
   push('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
   startObject(2);
-  push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  push(`<< /Type /Pages /Kids [${rendered.map((_, i) => `${pageObjId(i)} 0 R`).join(' ')}] /Count ${rendered.length} >>\nendobj\n`);
 
-  startObject(3);
-  push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /TrimBox [${trim.join(' ')}] /BleedBox [${trim.join(' ')}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+  rendered.forEach((page, i) => {
+    startObject(pageObjId(i));
+    push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.w} ${page.h}] /TrimBox [${page.trim.join(' ')}] /BleedBox [${page.trim.join(' ')}] /Resources << /XObject << /Im0 ${imageObjId(i)} 0 R >> >> /Contents ${contentObjId(i)} 0 R >>\nendobj\n`);
 
-  startObject(4);
-  push(`<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
-  push(jpeg);
-  push('\nendstream\nendobj\n');
+    startObject(imageObjId(i));
+    push(`<< /Type /XObject /Subtype /Image /Width ${page.pxW} /Height ${page.pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\nstream\n`);
+    push(page.jpeg);
+    push('\nendstream\nendobj\n');
 
-  startObject(5);
-  push(`<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+    startObject(contentObjId(i));
+    push(`<< /Length ${page.content.length} >>\nstream\n${page.content}endstream\nendobj\n`);
+  });
 
   const xrefStart = length;
-  let xref = 'xref\n0 6\n0000000000 65535 f \n';
-  for (let id = 1; id <= 5; id += 1) {
+  let xref = `xref\n0 ${total + 1}\n0000000000 65535 f \n`;
+  for (let id = 1; id <= total; id += 1) {
     xref += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
   }
   push(xref);
-  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+  push(`trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
 
   const out = new Uint8Array(length);
   let o = 0;

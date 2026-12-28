@@ -63,6 +63,10 @@ export function exportSheet(store, handlers) {
         <input type="checkbox" id="ex-marks" ${opts.marks ? 'checked' : ''}>
         <span class="lbl">علامات قص في الـPDF (١٠ مم زيادة لو مفيش bleed)</span>
       </label>
+      ${(store.pageCount ? store.pageCount() : 1) > 1 ? `<label class="row" style="gap:6px;margin-top:6px">
+        <input type="checkbox" id="ex-all-pages" ${opts.allPages ? 'checked' : ''}>
+        <span class="lbl">كل الصفحات في PDF واحد (${store.pageCount()} صفحة)</span>
+      </label>` : ''}
       <p class="small-note">${t('exportHint')}</p>
     </div>
     <div class="group">
@@ -74,7 +78,7 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
-    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks };
+    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages };
     const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
     root.querySelectorAll('[data-ex-scale]').forEach((b) => b.addEventListener('click', () => {
       state.scale = Number(b.dataset.exScale) || 1;
@@ -97,6 +101,8 @@ export function exportSheet(store, handlers) {
       if (sizeEl()) sizeEl().textContent = outSize(store.doc, state.scale, state.bleed);
       if (handlers.setExportOpts) handlers.setExportOpts({ ...state });
     });
+    const ap = root.querySelector('#ex-all-pages');
+    if (ap) ap.addEventListener('change', () => { state.allPages = ap.checked; push(); });
     const mk = root.querySelector('#ex-marks');
     if (mk) mk.addEventListener('change', () => { state.marks = mk.checked; push(); });
     const tr = root.querySelector('#ex-transparent');
