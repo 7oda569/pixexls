@@ -89,8 +89,12 @@ export function duplicateDocument(doc, name) {
 // Validation on import (req. 216/285): never trust a stored project blindly.
 export function validateDocument(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('not a document');
-  const w = clampDim(raw.width);
-  const h = clampDim(raw.height);
+  // A file that says its document is 0 or negative pixels is corrupt, not small:
+  // clamping it to the minimum would silently open a document nobody drew.
+  const rawW = Number(raw.width), rawH = Number(raw.height);
+  if (!Number.isFinite(rawW) || !Number.isFinite(rawH) || rawW < 1 || rawH < 1) throw new Error('bad size');
+  const w = clampDim(rawW);
+  const h = clampDim(rawH);
   if (!w || !h) throw new Error('bad size');
   if (!Array.isArray(raw.layers)) throw new Error('bad layers');
   const doc = {
