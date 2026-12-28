@@ -7,6 +7,7 @@ import { specLabel, specFromEvent, matchAction, defaultBindings } from '../js/co
 import { pathToSvgD, makeNode } from '../js/engines/path-engine.js';
 import { wrapLines, parseSegments } from '../js/engines/text-engine.js';
 import { interpolateFrames, lerpColor, EASINGS } from '../js/engines/animation-engine.js';
+import { rgbToHex, rgbToHsl, contrastRatio, colorStats, busyMap, negativeSpace, geometry, analyzeDesign } from '../js/engines/design-analysis.js';
 
 const results = [];
 const check = (name, pass, detail = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`); };
@@ -84,6 +85,60 @@ check('matchAction بيرفض Ctrl+Alt+Z الافتراضي', matchAction(ev('z'
 check('matchAction بيرفض مفتاح لوحده', matchAction(ev('Shift'), defaultBindings()) === null, String(matchAction(ev('Shift'), defaultBindings())));
 check('specFromEvent بيرفض المفاتيح المعدّلة لوحدها', specFromEvent(ev('Control')) === null && specFromEvent(ev('Shift')) === null, 'modifiers');
 check('specFromEvent بياخد الحرف مع Ctrl', specFromEvent(ev('K', { meta: true })).key === 'k', JSON.stringify(specFromEvent(ev('K', { meta: true }))));
+
+// ---------- design analysis ----------
+const makeImage = (w, h, paint) => {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const [r, g, b, a] = paint(x, y);
+      data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = a;
+    }
+  }
+  return { data, width: w, height: h };
+};
+check('rgbToHex بيرجّع hex كبير الحروف', rgbToHex(139, 92, 246) === '#8B5CF6', rgbToHex(139, 92, 246));
+const red = rgbToHsl(255, 0, 0);
+check('rgbToHsl بيحوّل الأحمر صح', red.h === 0 && red.s === 100 && red.l === 50, JSON.stringify(red));
+check('contrastRatio أبيض/أسود = ٢١', contrastRatio([0, 0, 0], [255, 255, 255]) === 21, String(contrastRatio([0, 0, 0], [255, 255, 255])));
+
+const split = makeImage(100, 100, (x) => (x < 60 ? [255, 255, 255, 255] : [200, 30, 30, 255]));
+const palette = colorStats(split);
+check('colorStats بيلاقي اللون الغالب بنسبته', palette.primary.hex === '#FFFFFF' && Math.abs(palette.primary.share - 0.6) < 0.05, `${palette.primary.hex} ${palette.primary.share}`);
+check('وبيرجّع تاني لون مع HSL وCMYK', palette.secondary.rgb[0] > 180 && typeof palette.secondary.hsl.h === 'number' && typeof palette.secondary.cmyk.c === 'number', JSON.stringify(palette.secondary.hsl));
+const clear = makeImage(40, 40, () => [0, 0, 0, 0]);
+check('صورة شفافة بالكامل: مفيش ألوان والنسبة ١', colorStats(clear).colors.length === 0 && colorStats(clear).transparentShare === 1, String(colorStats(clear).transparentShare));
+
+const band = makeImage(120, 120, (x, y) => (y >= 40 && y < 60 ? [20, 20, 20, 255] : [255, 255, 255, 255]));
+const map = busyMap(band, { cell: 4 });
+check('busyMap بيميّز الشريط الغامق عن الخلفية', map.empty > 0 && map.empty < map.cols * map.rows, `${map.empty}/${map.cols * map.rows}`);
+const gaps = negativeSpace(map, { minArea: 0.01 });
+check('negativeSpace بيلاقي فراغين فوق وتحت الشريط', gaps.regions.length === 2, JSON.stringify(gaps.regions.map((r) => `${r.x},${r.y},${r.w}×${r.h}`)));
+check('وكل فراغ ليه إحداثيات ومساحة وشكل وثقة', gaps.regions.every((r) => Number.isFinite(r.x) && Number.isFinite(r.y) && r.area > 0 && ['rect', 'blocky', 'irregular'].includes(r.shape) && r.confidence > 0), JSON.stringify(gaps.regions[0] && { shape: gaps.regions[0].shape, conf: gaps.regions[0].confidence }));
+check('الفراغات الصغيرة جدًا بتتجاهل', negativeSpace(map, { minArea: 0.9 }).regions.length === 0, String(negativeSpace(map, { minArea: 0.9 }).regions.length));
+
+const doc2 = {
+  width: 1000, height: 1000,
+  layers: [
+    { id: 'a', name: 'A', type: 'shape', x: 100, y: 100, w: 200, h: 100, visible: true },
+    { id: 'b', name: 'B', type: 'text', x: 100, y: 400, w: 200, h: 80, visible: true },
+    { id: 'c', name: 'C', type: 'raster', x: 700, y: 100, w: 200, h: 100, visible: true }
+  ]
+};
+const geo = geometry(doc2);
+check('geometry بيلاقي محاذاة يسار بين طبقتين', geo.alignments.left.some((g) => g.layers.length === 2 && g.at === 100), JSON.stringify(geo.alignments.left));
+check('وبيحسب الهوامش من حدود التصميم', geo.margins.left === 100 && geo.margins.top === 100 && geo.margins.right === 100, JSON.stringify(geo.margins));
+check('وبيعدّ الأنواع', geo.counts.layers === 3 && geo.counts.texts === 1 && geo.counts.shapes === 1 && geo.counts.images === 1, JSON.stringify(geo.counts));
+// two layers sit on the left, one on the right → the weight leans left (negative)
+check('وبيحسب التوازن الأفقي (الوزن مايل شمال هنا)', geo.balance.horizontal < -0.05, String(geo.balance.horizontal));
+check('وبيقيس نسبة التصميم واتجاهه', geo.size.ratio === 1 && geo.size.orientation === 'square', JSON.stringify(geo.size));
+const centered = geometry({ width: 100, height: 100, layers: [{ id: 'x', type: 'shape', x: 40, y: 40, w: 20, h: 20, visible: true }] });
+check('طبقة في النص = توازن صفر', Math.abs(centered.balance.horizontal) < 0.01 && Math.abs(centered.balance.vertical) < 0.01, JSON.stringify(centered.balance));
+
+const full = analyzeDesign({ doc: doc2, image: band });
+check('analyzeDesign بيرجّع الأقسام التلاتة مع بعض', !!full.colors && !!full.negative && !!full.geometry && full.partial === false, JSON.stringify({ v: full.version, ms: full.tookMs }));
+check('وبيقول إن النتيجة جزئية لو مفيش صورة', analyzeDesign({ doc: doc2 }).partial === true, '');
 
 const passed = results.filter((r) => r.pass).length;
 console.log(`\n${passed}/${results.length} unit checks passed`);
