@@ -12,6 +12,43 @@ const MIME_CANDIDATES = [
   'video/webm'
 ];
 
+const AUDIO_MIME_CANDIDATES = [
+  'video/webm;codecs=vp9,opus',
+  'video/webm;codecs=vp8,opus',
+  'video/webm;codecs=opus'
+];
+
+export function audioVideoMime() {
+  if (typeof window === 'undefined' || typeof window.MediaRecorder === 'undefined') return '';
+  return AUDIO_MIME_CANDIDATES.find((t) => window.MediaRecorder.isTypeSupported(t)) || '';
+}
+
+// The project's soundtrack, decoded and wired into a stream the recorder can hear.
+async function attachAudio(stream, audio, durationMs) {
+  if (!audio || !audio.src) return null;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const ctx = new AC();
+    const res = await fetch(audio.src);
+    const bytes = await res.arrayBuffer();
+    const buffer = await ctx.decodeAudioData(bytes);
+    const dest = ctx.createMediaStreamDestination();
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = buffer.duration * 1000 < durationMs;
+    const gain = ctx.createGain();
+    gain.gain.value = Math.max(0, Math.min(1, Number(audio.volume ?? 1)));
+    src.connect(gain).connect(dest);
+    dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    src.start();
+    return { ctx, src, stop: () => { try { src.stop(); } catch { /* already stopped */ } try { ctx.close(); } catch { /* closed */ } } };
+  } catch (err) {
+    console.warn('[video] audio attach failed', err);
+    return null;
+  }
+}
+
 export function videoMime() {
   if (typeof window === 'undefined' || typeof window.MediaRecorder === 'undefined') return '';
   return MIME_CANDIDATES.find((t) => window.MediaRecorder.isTypeSupported(t)) || '';
@@ -32,7 +69,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function exportFramesVideo(store, { fps = 6, scale = 1, transition = 'none', steps = 3, perFrame = false, onProgress } = {}) {
   const frames = store.frames();
   if (frames.length < 2) return { ok: false, reason: 'needTwoFrames' };
-  const mime = videoMime();
+  const wantsAudio = !!(store.doc.audio && store.doc.audio.src);
+  const mime = wantsAudio ? (audioVideoMime() || videoMime()) : videoMime();
   if (!mime) return { ok: false, reason: 'noVideoSupport' };
   const base = store.doc;
   const width = Math.max(2, Math.round(base.width * scale));
@@ -80,6 +118,7 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
   const tick = Math.max(16, Math.round(1000 / fps));
   const kind = TRANSITIONS.includes(transition) ? transition : 'none';
   const nSteps = kind === 'none' ? 0 : Math.max(1, Math.min(8, Number(steps) || 3));
+  const audioHandle = wantsAudio ? await attachAudio(stream, store.doc.audio, 1e9) : null;
   rec.start();
   drawFrame(frames[0].snap);
   forceFrame();
@@ -112,6 +151,7 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
     }
   }
   await sleep(tick * 2);
+  audioHandle?.stop();
   rec.stop();
   await stopped;
   const blob = new Blob(chunks, { type: mime });

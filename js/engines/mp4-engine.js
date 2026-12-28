@@ -99,20 +99,33 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
     // frames in the input list at a fixed fps.
     const avgDelay = painted.frames.reduce((s, f) => s + f.delay, 0) / painted.frames.length;
     const rate = Math.max(1, Math.round(1000 / Math.max(20, avgDelay))) || fps;
-    await ffmpeg.exec([
-      '-framerate', String(rate),
-      '-i', 'f%04d.png',
-      '-c:v', 'libx264',
-      '-pix_fmt', 'yuv420p',
-      '-preset', 'ultrafast',
-      '-movflags', '+faststart',
-      'out.mp4'
-    ]);
+    // Optional soundtrack: the same audio the WebM export mixes in.
+    let audioName = null;
+    if (store.doc.audio && store.doc.audio.src) {
+      try {
+        const m = /^data:(audio\/[^;]+);base64,(.*)$/.exec(store.doc.audio.src);
+        if (m) {
+          const ext = m[1].includes('wav') ? 'wav' : m[1].includes('ogg') ? 'ogg' : m[1].includes('mp4') || m[1].includes('aac') ? 'm4a' : 'mp3';
+          audioName = `audio.${ext}`;
+          const raw = atob(m[2]);
+          const bytes = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+          await ffmpeg.writeFile(audioName, bytes);
+        }
+      } catch { audioName = null; }
+    }
+    const args = ['-framerate', String(rate), '-i', 'f%04d.png'];
+    if (audioName) args.push('-i', audioName);
+    args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast');
+    if (audioName) args.push('-c:a', 'aac', '-b:a', '128k', '-shortest');
+    args.push('-movflags', '+faststart', 'out.mp4');
+    await ffmpeg.exec(args);
     const data = await ffmpeg.readFile('out.mp4');
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
     for (let i = 0; i < painted.frames.length; i++) {
       try { await ffmpeg.deleteFile(`f${String(i).padStart(4, '0')}.png`); } catch { /* ignore */ }
     }
+    if (audioName) { try { await ffmpeg.deleteFile(audioName); } catch { /* ignore */ } }
     return {
       ok: true,
       blob: new Blob([bytes], { type: 'video/mp4' }),

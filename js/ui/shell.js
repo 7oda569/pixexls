@@ -726,6 +726,14 @@ export class Shell {
               title="${L('GIF متحرك بكل الإطارات — ٢٥٦ لون', 'Animated GIF of every frame — 256 colours')}">${L('GIF متحرك', 'Animated GIF')}</button>
             <span class="small-note" id="tl-video-note"></span>
           </div>
+          <div class="tl-group">
+            <span class="tl-glabel">${L('الصوت', 'Audio')}</span>
+            <button class="chip" id="tl-audio-pick">${L('اختار ملف صوت', 'Pick an audio file')}</button>
+            <span class="small-note" id="tl-audio-name">${store.doc.audio ? esc(store.doc.audio.name) : L('مفيش صوت', 'No audio')}</span>
+            <input type="range" id="tl-audio-vol" min="0" max="100" value="${Math.round((store.doc.audio?.volume ?? 1) * 100)}" ${store.doc.audio ? '' : 'disabled'} title="${L('مستوى الصوت', 'Volume')}">
+            <button class="chip" id="tl-audio-clear" ${store.doc.audio ? '' : 'disabled'}>${L('شيل', 'Remove')}</button>
+            <input type="file" id="tl-audio-file" accept="audio/*" hidden>
+          </div>
         </div>
         <div class="tl-strip">${strip}</div>
       </div>`;
@@ -834,6 +842,28 @@ export class Shell {
         if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
       }
       gifBtn.disabled = false;
+    });
+    const audioPick = host.querySelector('#tl-audio-pick');
+    const audioFile = host.querySelector('#tl-audio-file');
+    audioPick?.addEventListener('click', () => audioFile?.click());
+    audioFile?.addEventListener('change', () => {
+      const file = audioFile.files && audioFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const r = store.setAudio({ src: String(reader.result || ''), name: file.name, type: file.type });
+        if (!r.ok) { this.ui.toast(r.reason || 'notAudio'); return; }
+        this.ui.toast('audioSet');
+        this.renderBottom();
+      };
+      reader.readAsDataURL(file);
+    });
+    host.querySelector('#tl-audio-vol')?.addEventListener('input', (e) => {
+      store.setAudioVolume(Number(e.target.value) / 100);
+    });
+    host.querySelector('#tl-audio-clear')?.addEventListener('click', () => {
+      store.clearAudio();
+      this.renderBottom();
     });
     const mp4Btn = host.querySelector('#tl-mp4');
     if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {

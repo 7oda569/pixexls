@@ -1251,6 +1251,38 @@ export class Store {
   }
 
   // How long this frame stays on screen in the exported video.
+  // ---------- soundtrack ----------
+  setAudio(audio) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    if (!audio || typeof audio.src !== 'string' || !audio.src.startsWith('data:audio/')) {
+      return { ok: false, reason: 'notAudio' };
+    }
+    this.doc.audio = {
+      src: audio.src,
+      name: String(audio.name || 'audio').slice(0, 80),
+      type: String(audio.type || 'audio/mpeg'),
+      volume: Math.max(0, Math.min(1, Number(audio.volume ?? 1)))
+    };
+    this.commit('audio-set', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true };
+  }
+
+  clearAudio() {
+    if (!this.doc || !this.doc.audio) return { ok: false, reason: 'noAudio' };
+    this.doc.audio = null;
+    this.commit('audio-clear', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true };
+  }
+
+  setAudioVolume(v) {
+    if (!this.doc || !this.doc.audio) return { ok: false, reason: 'noAudio' };
+    this.doc.audio.volume = Math.max(0, Math.min(1, Number(v)));
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, volume: this.doc.audio.volume };
+  }
+
   setFrameDuration(index, ms) {
     const frame = this.frames()[Number(index)];
     if (!frame) return { ok: false, reason: 'noFrame' };
