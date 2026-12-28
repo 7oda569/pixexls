@@ -1026,6 +1026,8 @@ export class Store {
   fillSelection({ color = null, feather = 0, opacity = 1 } = {}) {
     const layer = this.active;
     if (!layer || layer.type !== 'raster') return { ok: false, reason: 'rasterOnly' };
+    // A locked layer refuses every edit — brush strokes already did, filling did not.
+    if (layer.locked) return { ok: false, reason: 'lockedLayer' };
     const pts = this.selectionPoints();
     if (!pts) return { ok: false, reason: 'noSelection' };
     const paint = color || this.toolSettings.brush.color || '#8b5cf6';
