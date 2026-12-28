@@ -1,0 +1,98 @@
+// 3D panel — orbit a WebGL mesh and bake it into the design as an image layer.
+import { getLang } from '../../core/i18n.js';
+import { createRenderer, renderToDataUrl, MESH_NAMES } from '../../engines/webgl3d-engine.js';
+
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true };
+
+export function scene3dSheet(store, handlers = {}) {
+  const ar = getLang() === 'ar';
+  const L = (a, e) => (ar ? a : e);
+  const html = `
+    <div class="group">
+      <h3>${L('شكل ثلاثي الأبعاد', '3D shape')}</h3>
+      <div class="row wrap" style="gap:4px">
+        ${MESH_NAMES.map((m) => `<button class="chip ${state.mesh === m.id ? 'on' : ''}" data-mesh="${m.id}">${ar ? m.ar : m.en}</button>`).join('')}
+      </div>
+      <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
+        <label class="lbl">${L('اللون', 'Colour')}</label>
+        <input type="color" id="sd-color" value="${state.color}">
+        <label class="row" style="gap:6px;align-items:center">
+          <input type="checkbox" id="sd-transparent" ${state.transparent ? 'checked' : ''}>
+          <span class="small-note">${L('خلفية شفافة', 'Transparent background')}</span>
+        </label>
+      </div>
+    </div>
+    <div class="group">
+      <canvas id="sd-view" width="520" height="360" style="width:100%;max-width:520px;border-radius:10px;background:
+        repeating-conic-gradient(#1b1b22 0% 25%, #23232c 0% 50%) 50% / 18px 18px;cursor:grab;touch-action:none"></canvas>
+      <p class="small-note">${L('اسحب بالماوس أو بإصبعك بتلف المجسم. ده WebGL حقيقي جوه البرنامج — من غير مكتبات ولا إنترنت.', 'Drag with the mouse or a finger to orbit. This is real WebGL inside the editor — no library, no network.')}</p>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn primary" id="sd-add">${L('أضف للتصميم', 'Add to the design')}</button>
+        <button class="btn" id="sd-reset">${L('رجّع الزاوية', 'Reset the angle')}</button>
+      </div>
+      <p class="small-note" id="sd-note"></p>
+    </div>`;
+
+  const bind = (root) => {
+    const canvas = root.querySelector('#sd-view');
+    const note = root.querySelector('#sd-note');
+    const renderer = createRenderer(canvas);
+    if (!renderer) {
+      if (note) note.textContent = L('المتصفح ده مش بيدعم WebGL، فمفيش معاينة 3D.', 'This browser has no WebGL, so there is no 3D preview.');
+      return;
+    }
+    renderer.setMesh(state.mesh);
+    const draw = () => renderer.render({
+      rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color,
+      background: state.transparent ? null : [0.08, 0.08, 0.1]
+    });
+    draw();
+
+    let dragging = null;
+    const onDown = (e) => {
+      dragging = { x: e.clientX, y: e.clientY };
+      canvas.style.cursor = 'grabbing';
+      canvas.setPointerCapture?.(e.pointerId);
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      state.rotY += (e.clientX - dragging.x) * 0.01;
+      state.rotX = Math.max(-1.4, Math.min(1.4, state.rotX + (e.clientY - dragging.y) * 0.01));
+      dragging = { x: e.clientX, y: e.clientY };
+      draw();
+    };
+    const onUp = () => { dragging = null; canvas.style.cursor = 'grab'; };
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointerleave', onUp);
+
+    root.querySelectorAll('[data-mesh]').forEach((btn) => btn.addEventListener('click', () => {
+      state.mesh = btn.dataset.mesh;
+      root.querySelectorAll('[data-mesh]').forEach((b) => b.classList.toggle('on', b === btn));
+      renderer.setMesh(state.mesh);
+      draw();
+    }));
+
+    root.querySelector('#sd-color')?.addEventListener('input', (e) => { state.color = e.target.value; draw(); });
+    root.querySelector('#sd-transparent')?.addEventListener('change', (e) => { state.transparent = e.target.checked; draw(); });
+    root.querySelector('#sd-reset')?.addEventListener('click', () => {
+      state.rotX = 0.35; state.rotY = 0.6; state.zoom = 3.1; draw();
+    });
+
+    root.querySelector('#sd-add')?.addEventListener('click', () => {
+      const doc = store.doc;
+      if (!doc) return;
+      const size = Math.min(doc.width, doc.height);
+      const url = renderToDataUrl(state, size, size);
+      if (!url) { if (note) note.textContent = L('الرسم فشل — جرّب شكل تاني.', 'The render failed — try another shape.'); return; }
+      const layer = store.addImageLayer(url, size, size, L('مجسم 3D', '3D object'));
+      if (note) note.textContent = L('اتضاف كطبقة صورة في التصميم ✓', 'Added as an image layer ✓');
+      // The layer list refreshes itself off the store events; rebuilding this panel
+      // would wipe the note the user just got.
+      if (layer) store.bus.emit('layer:selected', layer.id);
+    });
+  };
+
+  return { title: L('3D', '3D'), html, bind };
+}

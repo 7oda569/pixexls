@@ -976,7 +976,7 @@ export class Shell {
       { icon: 'enhance', label: 'تحسين الصورة', run: A.enhance },
       { icon: 'generate', label: 'تصميم جاهز', run: A.openTemplates },
       { icon: 'vector', label: 'إنشاء متجه', run: A.addPath },
-      { icon: 'cube', label: '3D Model', soon: true },
+      { icon: 'cube', label: '3D Model', run: () => this.ui.openSheet('scene3d') },
       { icon: 'video', label: 'Edit Video', run: () => { if (!this.openTimeline()) this.ui.toast('comingSoon'); } },
       { icon: 'text', label: 'إضافة نص', run: A.addText },
       { icon: 'more', label: 'كل الأدوات', run: A.openMenuSheet }

@@ -1,0 +1,250 @@
+// Real 3D in WebGL — no library, no CDN, no shader files to fetch.
+// The panel renders a shaded mesh you can orbit, and "add to the design" bakes the
+// current view into a normal image layer, so 3D output lives in the same document
+// as everything else. Honest limits: simple Lambert/specular shading, three built-in
+// meshes, and it is a preview renderer, not a modelling suite.
+
+const VERT = `
+attribute vec3 aPos;
+attribute vec3 aNormal;
+uniform mat4 uProj;
+uniform mat4 uModel;
+uniform mat4 uView;
+varying vec3 vNormal;
+varying vec3 vWorld;
+void main() {
+  vec4 world = uModel * vec4(aPos, 1.0);
+  vWorld = world.xyz;
+  vNormal = mat3(uModel) * aNormal;
+  gl_Position = uProj * uView * world;
+}`;
+
+const FRAG = `
+precision mediump float;
+varying vec3 vNormal;
+varying vec3 vWorld;
+uniform vec3 uColor;
+uniform vec3 uLight;
+uniform vec3 uEye;
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 l = normalize(uLight);
+  float diff = max(dot(n, l), 0.0);
+  vec3 v = normalize(uEye - vWorld);
+  vec3 h = normalize(l + v);
+  float spec = pow(max(dot(n, h), 0.0), 48.0) * 0.6;
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.35;
+  vec3 base = uColor * (0.18 + 0.82 * diff);
+  gl_FragColor = vec4(base + vec3(spec) + uColor * rim, 1.0);
+}`;
+
+// ---------- small matrix helpers (column-major, like WebGL wants) ----------
+const mat4 = () => new Float32Array(16);
+function identity(m) { m.fill(0); m[0] = m[5] = m[10] = m[15] = 1; return m; }
+function multiply(out, a, b) {
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      out[c * 4 + r] = a[0 * 4 + r] * b[c * 4 + 0] + a[1 * 4 + r] * b[c * 4 + 1] + a[2 * 4 + r] * b[c * 4 + 2] + a[3 * 4 + r] * b[c * 4 + 3];
+    }
+  }
+  return out;
+}
+function perspective(out, fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2);
+  out.fill(0);
+  out[0] = f / aspect; out[5] = f;
+  out[10] = (far + near) / (near - far);
+  out[11] = -1;
+  out[14] = (2 * far * near) / (near - far);
+  return out;
+}
+function lookAt(out, eye, center, up) {
+  const z = norm(sub(eye, center));
+  const x = norm(cross(up, z));
+  const y = cross(z, x);
+  out[0] = x[0]; out[1] = y[0]; out[2] = z[0]; out[3] = 0;
+  out[4] = x[1]; out[5] = y[1]; out[6] = z[1]; out[7] = 0;
+  out[8] = x[2]; out[9] = y[2]; out[10] = z[2]; out[11] = 0;
+  out[12] = -dot(x, eye); out[13] = -dot(y, eye); out[14] = -dot(z, eye); out[15] = 1;
+  return out;
+}
+function rotateY(out, a) {
+  identity(out);
+  const c = Math.cos(a), s = Math.sin(a);
+  out[0] = c; out[2] = -s; out[8] = s; out[10] = c;
+  return out;
+}
+function rotateX(out, a) {
+  identity(out);
+  const c = Math.cos(a), s = Math.sin(a);
+  out[5] = c; out[6] = s; out[9] = -s; out[10] = c;
+  return out;
+}
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+// ---------- meshes ----------
+function cube() {
+  const positions = [];
+  const normals = [];
+  const faces = [
+    { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] }, { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
+    { n: [1, 0, 0], u: [0, 0, -1], v: [0, 1, 0] }, { n: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] },
+    { n: [0, 1, 0], u: [1, 0, 0], v: [0, 0, -1] }, { n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1] }
+  ];
+  for (const f of faces) {
+    const c = [f.n[0] * 0.5, f.n[1] * 0.5, f.n[2] * 0.5];
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+    for (const [a, b] of corners) {
+      positions.push(c[0] + (f.u[0] * a + f.v[0] * b) * 0.5, c[1] + (f.u[1] * a + f.v[1] * b) * 0.5, c[2] + (f.u[2] * a + f.v[2] * b) * 0.5);
+      normals.push(...f.n);
+    }
+  }
+  return { positions, normals };
+}
+
+function sphere(seg = 40, rings = 26) {
+  const positions = [];
+  const normals = [];
+  const p = (i, j) => {
+    const theta = (i / seg) * Math.PI * 2;
+    const phi = (j / rings) * Math.PI;
+    return [Math.sin(phi) * Math.cos(theta) * 0.5, Math.cos(phi) * 0.5, Math.sin(phi) * Math.sin(theta) * 0.5];
+  };
+  for (let j = 0; j < rings; j++) {
+    for (let i = 0; i < seg; i++) {
+      const a = p(i, j), b = p(i + 1, j), c = p(i + 1, j + 1), d = p(i, j + 1);
+      for (const v of [a, b, c, a, c, d]) { positions.push(...v); normals.push(...norm(v)); }
+    }
+  }
+  return { positions, normals };
+}
+
+function torus(seg = 48, tubeSeg = 20, R = 0.38, r = 0.16) {
+  const positions = [];
+  const normals = [];
+  const point = (i, j) => {
+    const u = (i / seg) * Math.PI * 2;
+    const v = (j / tubeSeg) * Math.PI * 2;
+    return {
+      p: [(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v), (R + r * Math.cos(v)) * Math.sin(u)],
+      n: [Math.cos(v) * Math.cos(u), Math.sin(v), Math.cos(v) * Math.sin(u)]
+    };
+  };
+  for (let i = 0; i < seg; i++) {
+    for (let j = 0; j < tubeSeg; j++) {
+      const a = point(i, j), b = point(i + 1, j), c = point(i + 1, j + 1), d = point(i, j + 1);
+      for (const v of [a, b, c, a, c, d]) { positions.push(...v.p); normals.push(...norm(v.n)); }
+    }
+  }
+  return { positions, normals };
+}
+
+export const MESHES = { cube, sphere, torus };
+export const MESH_NAMES = [
+  { id: 'cube', ar: 'مكعب', en: 'Cube' },
+  { id: 'sphere', ar: 'كرة', en: 'Sphere' },
+  { id: 'torus', ar: 'حلقة', en: 'Torus' }
+];
+
+// ---------- renderer ----------
+export function createRenderer(canvas) {
+  const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true })
+    || canvas.getContext('experimental-webgl', { preserveDrawingBuffer: true, antialias: true });
+  if (!gl) return null;
+
+  const compile = (type, src) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || 'shader');
+    return sh;
+  };
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+
+  const loc = {
+    pos: gl.getAttribLocation(program, 'aPos'),
+    normal: gl.getAttribLocation(program, 'aNormal'),
+    proj: gl.getUniformLocation(program, 'uProj'),
+    model: gl.getUniformLocation(program, 'uModel'),
+    view: gl.getUniformLocation(program, 'uView'),
+    color: gl.getUniformLocation(program, 'uColor'),
+    light: gl.getUniformLocation(program, 'uLight'),
+    eye: gl.getUniformLocation(program, 'uEye')
+  };
+  const posBuf = gl.createBuffer();
+  const normBuf = gl.createBuffer();
+  let count = 0;
+
+  const setMesh = (name) => {
+    const build = MESHES[name] || cube;
+    const { positions, normals } = build();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+    count = positions.length / 3;
+  };
+
+  const proj = mat4(), view = mat4(), model = mat4(), ry = mat4(), rx = mat4(), tmp = mat4();
+
+  const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null } = {}) => {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (background) {
+      gl.clearColor(background[0], background[1], background[2], 1);
+    } else {
+      gl.clearColor(0, 0, 0, 0);
+    }
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    perspective(proj, Math.PI / 4, canvas.width / canvas.height, 0.1, 100);
+    lookAt(view, [0, 0, zoom], [0, 0, 0], [0, 1, 0]);
+    rotateY(ry, rotY);
+    rotateX(rx, rotX);
+    multiply(tmp, ry, rx);
+    identity(model);
+    multiply(model, tmp, identity(mat4()));
+    gl.uniformMatrix4fv(loc.proj, false, proj);
+    gl.uniformMatrix4fv(loc.view, false, view);
+    gl.uniformMatrix4fv(loc.model, false, model);
+    gl.uniform3f(loc.light, 0.6, 0.9, 0.8);
+    gl.uniform3f(loc.eye, 0, 0, zoom);
+    const rgb = hexToRgb(color);
+    gl.uniform3f(loc.color, rgb[0], rgb[1], rgb[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.enableVertexAttribArray(loc.pos);
+    gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.enableVertexAttribArray(loc.normal);
+    gl.vertexAttribPointer(loc.normal, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+  };
+
+  return { gl, canvas, setMesh, render };
+}
+
+export function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return [0.49, 0.36, 1];
+  const n = parseInt(m[1], 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+// Bake the current view at document size and hand back a PNG data URL.
+export function renderToDataUrl(state, width, height) {
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(2, Math.round(width));
+  cv.height = Math.max(2, Math.round(height));
+  const r = createRenderer(cv);
+  if (!r) return null;
+  r.setMesh(state.mesh);
+  r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background });
+  return cv.toDataURL('image/png');
+}
