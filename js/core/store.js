@@ -2104,6 +2104,13 @@ export class Store {
   }
 
   // ---------- export ----------
+  async exportPagesZip(quality = 0.92, opts = {}) {
+    const { exportPagesZip } = await import('../engines/export-engine.js');
+    const result = await exportPagesZip(this.doc, quality, opts);
+    downloadBlob(result.blob, result.fileName);
+    return result;
+  }
+
   async exportTo(format, quality = 0.92, opts = {}) {
     let result;
     if (format === 'psd') result = await exportPsd(this.doc);

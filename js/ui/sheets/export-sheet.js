@@ -72,6 +72,9 @@ export function exportSheet(store, handlers) {
         <input type="text" id="ex-page-range" value="${opts.pageRange || ''}" placeholder="كل الصفحات" style="width:120px">
         <span class="lbl">مدى الصفحات في الـPDF — مثال: 2-3 أو 1,4 (فاضي = الكل)</span>
       </label>` : ''}
+      ${(store.pageCount ? store.pageCount() : 1) > 1 ? `<div class="row wrap" style="margin-top:8px">
+        <button class="btn" id="ex-pages-zip">${getLang() === 'ar' ? `تصدير كل الصفحات ZIP (${store.pageCount()} صور)` : `Export every page as ZIP (${store.pageCount()} images)`}</button>
+      </div>` : ''}
       <p class="small-note">${t('exportHint')}</p>
       ${(store.doc?.layers || []).some((l) => l.type === 'video') ? `<p class="small-note" style="color:#d9b48a">${getLang() === 'ar'
         ? 'في التصميم طبقة فيديو: التصدير هنا (PNG/JPG/PDF) بياخد فريم واحد — البوستر أو الفريم الحالي. الحركة بتتصدّر من لوحة «كليب فيديو في التصميم» (فيديو أو GIF).'
@@ -362,6 +365,10 @@ export function exportSheet(store, handlers) {
     root.querySelector('#ex-psd').addEventListener('click', () => handlers.exportAs('psd'));
     root.querySelector('#ex-svg').addEventListener('click', () => handlers.exportAs('svg'));
     root.querySelector('#ex-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
+    const zipBtn = root.querySelector('#ex-pages-zip');
+    if (zipBtn) zipBtn.addEventListener('click', () => {
+      if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed });
+    });
     root.querySelector('#ex-project').addEventListener('click', () => {
       const res = store.saveProjectFile();
       store.bus.emit('toast', res.ok ? 'projectFileSaved' : (res.reason || 'noDoc'));

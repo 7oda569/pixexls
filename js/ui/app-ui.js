@@ -470,6 +470,7 @@ export class AppUI {
     const handlers = {
       importImage: () => this.fileInput.click(),
       exportAs: (format, quality, opts) => this.exportAs(format, quality, opts),
+      exportPagesZip: (quality, opts) => this.exportPagesZip(quality, opts),
       exportOpts: () => this.exportOpts || { scale: 1, transparent: false },
       setExportOpts: (opts) => { this.exportOpts = opts; },
       saveNow: () => this.saveNow(),
@@ -757,6 +758,19 @@ export class AppUI {
     } catch (err) {
       console.error(err);
       this.toast('saveFailed');
+    }
+  }
+
+  async exportPagesZip(quality = 0.92, opts = null) {
+    try {
+      const options = opts || this.exportOpts || { scale: 1, transparent: false };
+      const res = await this.store.exportPagesZip(quality, options);
+      this.toast(`${t('exported')}: ${res.fileName} (${res.count})`, true);
+      return res;
+    } catch (err) {
+      console.error(err);
+      this.toast('saveFailed');
+      return { ok: false };
     }
   }
 

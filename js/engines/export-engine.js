@@ -67,6 +67,23 @@ export async function exportImage(doc, format = 'png', quality = 0.92, { scale =
   return { blob, fileName: safeFileName(doc.name, isJpg ? 'jpg' : 'png'), canvas };
 }
 
+// Every page as its own image, packed in one ZIP — the "give me all the pages as files" export.
+export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scale = 1, transparent = false, bleed = false } = {}) {
+  const { createZip } = await import('./zip-writer.js');
+  const { docPages } = await import('./pdf-writer.js');
+  const pages = docPages(doc, true);
+  const ext = format === 'jpg' || format === 'jpeg' ? 'jpg' : 'png';
+  const files = [];
+  for (let i = 0; i < pages.length; i += 1) {
+    const one = await exportImage(pages[i], format, quality, { scale, transparent, bleed });
+    const bytes = new Uint8Array(await one.blob.arrayBuffer());
+    const label = String(pages[i].pageName || `page-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 40) || `page-${i + 1}`;
+    files.push({ name: `${String(i + 1).padStart(2, '0')}-${label}.${ext}`, bytes });
+  }
+  const blob = createZip(files);
+  return { blob, fileName: safeFileName(doc.name, 'zip'), count: files.length, names: files.map((f) => f.name) };
+}
+
 export async function exportPsd(doc) {
   const { buildPsd } = await import('./psd-writer.js');
   const blob = await buildPsd(doc);
