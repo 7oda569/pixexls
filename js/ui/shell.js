@@ -806,6 +806,7 @@ export class Shell {
             ${audioTracks.length ? audioTracks.map((t, i) => `
               <span class="tl-track" data-track="${t.id}">
                 <span class="small-note">${esc(t.name)}</span>
+                <canvas class="tl-track-wave" data-track-wave="${t.id}" width="180" height="20" style="width:180px;height:20px;border-radius:5px;background:rgba(0,0,0,.25)"></canvas>
                 <input type="range" class="tl-track-vol" data-track-vol="${t.id}" min="0" max="100" value="${Math.round((t.volume ?? 1) * 100)}" title="${L('مستوى المسار', 'Track volume')}">
                 <label class="small-note">${L('من', 'from')}
                   <input type="number" class="tl-track-num" data-track-t0="${t.id}" style="width:64px" min="0" step="0.1" value="${((t.trimStart || 0) / 1000).toFixed(1)}">s
@@ -1039,6 +1040,10 @@ export class Shell {
       reader.readAsDataURL(file);
     });
 
+    host.querySelectorAll('[data-track-wave]').forEach((cv) => {
+      const track = store.audioTracks().find((t) => t.id === cv.getAttribute('data-track-wave'));
+      if (track) drawWaveform(cv, track);
+    });
     host.querySelectorAll('[data-track-vol]').forEach((el) => el.addEventListener('input', () => {
       store.setAudioVolume(Number(el.value) / 100, el.dataset.trackVol);
     }));
