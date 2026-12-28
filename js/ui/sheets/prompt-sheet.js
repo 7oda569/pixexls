@@ -100,9 +100,15 @@ export function promptSheet(store, handlers = {}) {
 
     root.querySelector('#pb-ai')?.addEventListener('click', async () => {
       if (!current) { note.textContent = L('ابنِ البرومبت الأول.', 'Build the prompt first.'); return; }
+      note.textContent = L('بنبعت للموديل…', 'asking the model…');
       const r = await enhancePrompt(current.prompt, 'image');
-      if (r.ok) { out.value = r.text; note.textContent = L('الموديل حسّنه.', 'The model improved it.'); }
-      else note.textContent = L('الموديل مش متوصل — البرومبت القواعدي زي ما هو.', 'No model connected — the rule-based prompt stays.');
+      if (r.ok) { out.value = r.text; note.textContent = L('الموديل حسّنه.', 'The model improved it.'); return; }
+      const why = r.reason === 'noModel' ? L('الموديل مش متوصل — البرومبت القواعدي زي ما هو.', 'No model connected — the rule-based prompt stays.')
+        : r.reason === 'serverNotConfigured' ? L('سيرفر Pixexls شغال بس مفيش مفتاح متظبط — البرومبت القواعدي زي ما هو.', 'The Pixexls server is up but has no key set — the rule-based prompt stays.')
+        : r.reason === 'quota' ? L('عدّيت الحد بالساعة على السيرفر — جرّب بعد شوية.', 'Over the hourly limit on the server — try later.')
+        : r.reason === 'network' ? L('مشكلة شبكة — جرّب تاني.', 'Network problem — try again.')
+        : L('الموديل مردّش — البرومبت القواعدي زي ما هو.', 'The model did not answer — the rule-based prompt stays.');
+      note.textContent = why;
     });
 
     if (lastIdea) render();

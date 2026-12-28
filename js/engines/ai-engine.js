@@ -18,27 +18,49 @@ export function setModelAdapter(next) {
 }
 
 export function status() {
+  const settings = readSettings();
+  const mode = adapter ? 'adapter' : settings.mode === 'proxy' ? 'proxy' : (settings.mode === 'openai' && settings.endpoint) ? 'openai' : 'none';
   return {
-    connected: !!adapter,
-    provider: adapter ? String(adapter.name || 'model') : null,
+    connected: mode !== 'none',
+    provider: adapter ? String(adapter.name || 'model') : mode === 'proxy' ? 'pixexls-server' : mode === 'openai' ? 'openai-compatible' : null,
+    mode,
     // Said plainly in the UI so nobody waits for a feature that is not there yet.
-    note: adapter
-      ? 'الموديل متوصل — التحسين بالذكاء الاصطناعي شغال.'
+    note: mode === 'adapter' ? 'الموديل متوصل — التحسين بالذكاء الاصطناعي شغال.'
+      : mode === 'proxy' ? 'التحسين بيمشي على سيرفر Pixexls — المفتاح على السوبابيز.'
+      : mode === 'openai' ? 'التحسين بيمشي على الـendpoint اللي ظبطته.'
       : 'موديل الذكاء الاصطناعي مش متوصل. باني البرومبت بيشتغل بقواعد مكتوبة، بدون مفتاح وبدون إنترنت.'
   };
 }
 
-// Ask the model to improve a prompt. With no adapter this returns ok:false so the
-// caller can fall back to the rule-based result instead of pretending.
+const ENHANCE_SYSTEM = 'أنت مساعد تصميم. خُد البرومبت اللي هيتبعت لموديل صور، وحسّنه: خليك محدد في الموضوع، الإضاءة، الكاميرا، '
+  + 'الستايل، والنسبة، وضيف نيجاتيف لو ينفع. رجّع البرومبت المحسّن بس، بدون شرح وبدون مقدمات.';
+
+// Ask a model to improve a prompt. The adapter wins when one is registered; otherwise the
+// configured chat mode (our server or a direct endpoint) does the work. With nothing
+// configured this returns ok:false so the caller keeps the rule-based result instead of
+// pretending — and says which of the two happened.
 export async function enhancePrompt(text, kind = 'image') {
-  if (!adapter) return { ok: false, reason: 'noModel', text: String(text || '') };
-  try {
-    const improved = await adapter.enhance(String(text || ''), kind);
-    if (!improved || typeof improved !== 'string') return { ok: false, reason: 'emptyAnswer', text: String(text || '') };
-    return { ok: true, text: improved, provider: adapter.name || 'model' };
-  } catch (err) {
-    return { ok: false, reason: 'failed', message: String(err && err.message || err), text: String(text || '') };
+  const source = String(text || '');
+  if (adapter) {
+    try {
+      const improved = await adapter.enhance(source, kind);
+      if (!improved || typeof improved !== 'string') return { ok: false, reason: 'emptyAnswer', text: source };
+      return { ok: true, text: improved, provider: adapter.name || 'model' };
+    } catch (err) {
+      return { ok: false, reason: 'failed', message: String(err && err.message || err), text: source };
+    }
   }
+  const settings = readSettings();
+  const usable = settings.mode === 'proxy' || (settings.mode === 'openai' && !!settings.endpoint);
+  if (!usable) return { ok: false, reason: 'noModel', text: source };
+  const r = await chatComplete([
+    { role: 'system', content: ENHANCE_SYSTEM },
+    { role: 'user', content: `${kind === 'image' ? 'برومبت صورة' : 'برومبت'}: ${source}` }
+  ], { model: settings.model });
+  if (!r.ok) return { ok: false, reason: r.reason || 'failed', text: source, message: r.message || '' };
+  const improved = String(r.text || '').trim();
+  if (!improved) return { ok: false, reason: 'emptyAnswer', text: source };
+  return { ok: true, text: improved, provider: settings.mode };
 }
 
 // ---------- settings (this browser only — the site is public, so no key in the code) ----------
