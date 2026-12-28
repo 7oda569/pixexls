@@ -1,0 +1,146 @@
+// Video layer E2E: a clip imported into the design shows and plays on the canvas, its trim and
+// flags are saved with the project, the still exports carry one frame, and the motion export
+// produces a real video and a real GIF.
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const BASE = process.env.BASE || 'http://127.0.0.1:8123';
+const CLIP = process.env.CLIP || '/tmp/e2e156-clip.mp4';
+const results = []; const errors = [];
+const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile157-')) });
+const page = await browser.newPage();
+await page.setCacheEnabled(false);
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
+await page.waitForFunction(() => window.__pixexls?.store?.doc, { timeout: 15000 });
+await wait(500);
+
+// ---- import through the panel, with a real file on disk ----
+await page.evaluate(async () => {
+  window.__pixexls.ui.openSheet('videoLayer');
+  await new Promise((r) => setTimeout(r, 600));
+});
+const [fileInput] = await page.$$('#vl-file');
+await fileInput.uploadFile(CLIP);
+await page.waitForFunction(() => (window.__pixexls.store.doc.layers || []).some((l) => l.type === 'video'), { timeout: 20000 });
+await wait(1500);
+
+const imported = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const layer = s.doc.layers.find((l) => l.type === 'video');
+  const vl = await import(new URL('js/engines/video-layer-engine.js', document.baseURI).href);
+  await vl.videoElementFor(layer);
+  const canvas = vl.videoFrameCanvas(layer);
+  const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  let ink = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i] > 12 || px[i + 1] > 12 || px[i + 2] > 12) ink += 1;
+  return {
+    type: layer.type, assetId: layer.assetId, trimEnd: layer.trimEnd, poster: !!layer.poster,
+    w: layer.w, h: layer.h, ink, total: canvas.width * canvas.height,
+    note: document.querySelector('#vl-note')?.textContent || ''
+  };
+});
+check('الكليب اترفع واتعمل طبقة فيديو', imported.type === 'video' && !!imported.assetId && imported.trimEnd > 1, `${imported.trimEnd} ثا · ${imported.w}×${imported.h}`);
+check('الفريم بيترسم فعلًا على الكانفس', imported.ink > imported.total * 0.2, `${imported.ink}/${imported.total} بكسل`);
+check('البوستر اتعمل من الكليب', imported.poster === true, '');
+check('اللوحة قالت مدة الكليب', /0:0\d/.test(imported.note), imported.note);
+
+// ---- playback, flags, trim ----
+const controls = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const layer = s.doc.layers.find((l) => l.type === 'video');
+  const vl = await import(new URL('js/engines/video-layer-engine.js', document.baseURI).href);
+  document.querySelector('#vl-play').click();
+  await new Promise((r) => setTimeout(r, 500));
+  const playing = vl.isPlaying(layer.id);
+  const stateText = document.querySelector('#vl-state')?.textContent || '';
+  const t = vl.videoFrameSource(layer)?.currentTime ?? -1;
+  document.querySelector('#vl-play').click();
+  await new Promise((r) => setTimeout(r, 200));
+  const stopped = !vl.isPlaying(layer.id);
+  // loop + mute through the panel
+  const loopEl = document.querySelector('#vl-loop');
+  loopEl.checked = false;
+  loopEl.dispatchEvent(new Event('change'));
+  const muteEl = document.querySelector('#vl-mute');
+  muteEl.checked = false;
+  muteEl.dispatchEvent(new Event('change'));
+  const afterFlags = { loop: layer.loop, muted: layer.muted };
+  // trim through the panel
+  const startEl = document.querySelector('#vl-start');
+  const endEl = document.querySelector('#vl-end');
+  startEl.value = '0.4';
+  endEl.value = '1.6';
+  startEl.dispatchEvent(new Event('input'));
+  endEl.dispatchEvent(new Event('input'));
+  return { playing, stopped, t, stateText, afterFlags, trim: { start: layer.trimStart, end: layer.trimEnd } };
+});
+check('زر التشغيل بيشغّل الكليب فعلًا', controls.playing && controls.t > 0.1, `currentTime ${controls.t}`);
+check('والإيقاف بيوقّفه', controls.stopped, '');
+check('loop والكتم بيتغيروا من اللوحة', controls.afterFlags.loop === false && controls.afterFlags.muted === false, JSON.stringify(controls.afterFlags));
+check('القص من/لفين بيتحفظ على الطبقة', Math.abs(controls.trim.start - 0.4) < 0.01 && Math.abs(controls.trim.end - 1.6) < 0.01, JSON.stringify(controls.trim));
+
+// ---- saved with the project ----
+const roundTrip = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const { modelDoc, validateDocument } = await import(new URL('js/engines/document-engine.js', document.baseURI).href);
+  const snap = modelDoc(s.doc);
+  const back = validateDocument(JSON.parse(JSON.stringify(snap)));
+  const layer = back.layers.find((l) => l.type === 'video');
+  return layer ? { type: layer.type, assetId: layer.assetId, trimStart: layer.trimStart, trimEnd: layer.trimEnd, loop: layer.loop, muted: layer.muted, poster: !!layer.poster } : null;
+});
+check('الطبقة بتتحفظ وتترجع مع المشروع', roundTrip && roundTrip.type === 'video' && roundTrip.assetId && roundTrip.trimEnd === 1.6 && roundTrip.loop === false, JSON.stringify(roundTrip));
+
+// ---- still export carries one frame, motion export carries the movement ----
+const exports = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const layer = s.doc.layers.find((l) => l.type === 'video');
+  const { flatten } = await import(new URL('js/engines/export-engine.js', document.baseURI).href);
+  const canvas = flatten(s.doc, { opaque: true, scale: 0.5 });
+  const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  let ink = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i] > 12 || px[i + 1] > 12 || px[i + 2] > 12) ink += 1;
+  const vl = await import(new URL('js/engines/video-layer-engine.js', document.baseURI).href);
+  const gif = await import(new URL('js/engines/gif-engine.js', document.baseURI).href);
+  const motion = await vl.recordVideoClip(s, layer, {});
+  const gifOut = await gif.exportVideoClipGif(s, { fps: 4 });
+  const gifBytes = gifOut.ok ? new Uint8Array(await gifOut.blob.slice(0, 6).arrayBuffer()) : null;
+  const gifHead = gifBytes ? String.fromCharCode(...gifBytes) : '';
+  const trim = await import(new URL('js/engines/video-trim-engine.js', document.baseURI).href);
+  const motionMeta = motion.ok ? await trim.readVideoMeta(motion.blob) : null;
+  return {
+    still: { ink, total: canvas.width * canvas.height },
+    motion: motion.ok ? { bytes: motion.bytes, seconds: motion.seconds, mime: motion.mime, duration: motionMeta?.duration } : { reason: motion.reason },
+    gif: gifOut.ok ? { bytes: gifOut.bytes, frames: gifOut.frames, head: gifHead } : { reason: gifOut.reason }
+  };
+});
+check('التصدير العادي بياخد فريم واحد (الصورة فيها الكليب)', exports.still.ink > exports.still.total * 0.15, `${exports.still.ink}/${exports.still.total} بكسل`);
+check('تصدير الحركة بيرجّع فيديو حقيقي بطول الجزء', exports.motion.bytes > 1000 && Math.abs(exports.motion.duration - 1.2) < 0.6, `${exports.motion.duration} ثا · ${exports.motion.bytes} بايت · ${exports.motion.mime}`);
+check('تصدير الحركة GIF بيطلع GIF سليم بأكتر من فريم', exports.gif.head === 'GIF89a' && exports.gif.frames > 2, `${exports.gif.head} · ${exports.gif.frames} فريم · ${exports.gif.bytes} بايت`);
+
+// ---- the panel says the still export has no motion ----
+const honesty = await page.evaluate(async () => {
+  window.__pixexls.ui.openSheet('videoLayer');
+  await new Promise((r) => setTimeout(r, 600));
+  const text = document.querySelector('.sheet')?.textContent || '';
+  const st = await import(new URL('js/core/status.js', document.baseURI).href);
+  return {
+    says: text.includes('فريم واحد') && text.includes('GIF'),
+    shipped: st.PHASE1_FEATURES.some((f) => f.id === 'video-layer'),
+    notYet: st.NOT_YET.filter((x) => x.includes('كليب فيديو كطبقة'))
+  };
+});
+check('اللوحة بتقول إن التصدير العادي فريم واحد والحركة من هنا', honesty.says, '');
+check('البند في «الشغّال» مش في «لسه»', honesty.shipped && honesty.notYet.length === 0, `${honesty.shipped} · ${honesty.notYet.length}`);
+
+check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+await browser.close();
+const passed = results.filter((r) => r.pass).length;
+console.log(`\n${passed}/${results.length} passed`);
+process.exit(passed === results.length ? 0 : 1);

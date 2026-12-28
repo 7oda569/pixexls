@@ -221,3 +221,28 @@ export async function exportFramesGif(store, { scale = 1, loop = true, onProgres
     colors: palette.length
   };
 }
+
+// ---------- public: a video layer's moving part -> GIF blob ----------
+// The clip is sampled at a fixed rate (each sample is a real seek), the composition is rendered per
+// sample, and the existing encoder writes the GIF. No server, no extra package.
+export async function exportVideoClipGif(store, { fps = 6, loop = true, onProgress } = {}) {
+  const { sampleClipFrames } = await import('./video-layer-engine.js');
+  const sampled = await sampleClipFrames(store, null, { fps, onProgress });
+  if (!sampled.ok) return sampled;
+  const { frames, width, height, delayCs } = sampled;
+  const palette = buildPalette(histogram(frames));
+  const nearest = nearestCache(palette);
+  const encoded = frames.map((data) => {
+    const indices = new Uint8Array(width * height);
+    for (let p = 0, q = 0; q < indices.length; p += 4, q++) {
+      const a = data[p + 3] / 255;
+      const r = Math.round(data[p] * a);
+      const g = Math.round(data[p + 1] * a);
+      const b = Math.round(data[p + 2] * a);
+      indices[q] = nearest(r, g, b);
+    }
+    return { indices, delay: delayCs };
+  });
+  const bytes = encodeGif({ width, height, palette, frames: encoded, delayCs, loop });
+  return { ok: true, blob: new Blob([bytes], { type: 'image/gif' }), bytes: bytes.length, width, height, frames: frames.length, colors: palette.length };
+}

@@ -219,3 +219,106 @@ export function videoLayerMeta(el) {
     height: el?.videoHeight || 0
   };
 }
+
+// ---------- exporting the moving part ----------
+// The still export cannot carry motion, so the moving part gets its own export: the composition is
+// drawn onto a canvas in real time while the clip plays, and the canvas is recorded. No server, no
+// extra package — just the browser's own recorder.
+export function pickRecordMime() {
+  if (typeof window === 'undefined' || typeof window.MediaRecorder === 'undefined') return '';
+  const candidates = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  return candidates.find((t) => window.MediaRecorder.isTypeSupported(t)) || '';
+}
+
+export async function recordVideoClip(store, layer = null, { onProgress } = {}) {
+  const target = layer || (store.doc.layers || []).find((l) => l.type === 'video');
+  if (!target) return { ok: false, reason: 'noVideoLayer' };
+  const mime = pickRecordMime();
+  if (!mime) return { ok: false, reason: 'noRecorder' };
+  const el = await videoElementFor(target);
+  if (!el) return { ok: false, reason: 'notLoaded' };
+  const { renderDocument } = await import('./render-engine.js');
+  const w = Math.max(2, Math.round(store.doc.width));
+  const h = Math.max(2, Math.round(store.doc.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const stream = canvas.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: mime });
+  const chunks = [];
+  rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  const stopped = new Promise((resolve) => { rec.onstop = resolve; });
+  const start = Math.max(0, Number(target.trimStart) || 0);
+  const end = Number(target.trimEnd) || el.duration || 0;
+  const length = Math.max(0.2, end - start);
+  const startedAt = Date.now();
+  el.pause();
+  await new Promise((resolve) => {
+    el.addEventListener('seeked', resolve, { once: true });
+    el.currentTime = start;
+    setTimeout(resolve, 800);
+  });
+  el.loop = false;
+  el.muted = true;
+  rec.start(120);
+  try { await el.play(); } catch { /* keep recording the composition as it stands */ }
+  await new Promise((resolve) => {
+    const draw = () => {
+      const elapsed = (Date.now() - startedAt) / 1000;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (store.doc.background === 'color') { ctx.fillStyle = store.doc.backgroundColor; ctx.fillRect(0, 0, w, h); }
+      renderDocument(store.doc, ctx, { scale: 1 });
+      if (onProgress) onProgress({ progress: Math.min(1, elapsed / length), elapsed });
+      if (elapsed >= length || el.ended) { resolve(); return; }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  });
+  el.pause();
+  rec.stop();
+  await stopped;
+  stream.getTracks().forEach((t) => t.stop());
+  const blob = new Blob(chunks, { type: mime });
+  return { ok: true, blob, mime, seconds: Math.round((Date.now() - startedAt) / 100) / 10, bytes: blob.size };
+}
+
+// Sample the clip at a fixed rate and hand the frames back as ImageData — the GIF encoder in
+// gif-engine turns these into a real animated GIF.
+export async function sampleClipFrames(store, layer = null, { fps = 6, onProgress } = {}) {
+  const target = layer || (store.doc.layers || []).find((l) => l.type === 'video');
+  if (!target) return { ok: false, reason: 'noVideoLayer' };
+  const el = await videoElementFor(target);
+  if (!el) return { ok: false, reason: 'notLoaded' };
+  const { renderDocument } = await import('./render-engine.js');
+  const w = Math.max(2, Math.round(store.doc.width));
+  const h = Math.max(2, Math.round(store.doc.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const start = Math.max(0, Number(target.trimStart) || 0);
+  const end = Number(target.trimEnd) || el.duration || 0;
+  const length = Math.max(0.2, end - start);
+  const count = Math.max(2, Math.min(120, Math.round(length * fps)));
+  const frames = [];
+  const wasPlaying = !el.paused;
+  el.pause();
+  for (let i = 0; i < count; i += 1) {
+    const at = start + (length * i) / (count - 1);
+    await new Promise((resolve) => {
+      el.addEventListener('seeked', resolve, { once: true });
+      el.currentTime = Math.min(at, Math.max(0, (el.duration || at) - 0.01));
+      setTimeout(resolve, 600);
+    });
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (store.doc.background === 'color') { ctx.fillStyle = store.doc.backgroundColor; ctx.fillRect(0, 0, w, h); }
+    renderDocument(store.doc, ctx, { scale: 1 });
+    frames.push(ctx.getImageData(0, 0, w, h).data);
+    if (onProgress) onProgress({ progress: (i + 1) / count, frame: i + 1, count });
+  }
+  if (wasPlaying) { try { await el.play(); } catch { /* leave it paused */ } }
+  return { ok: true, frames, width: w, height: h, delayCs: Math.max(2, Math.round(100 / fps)), seconds: length };
+}

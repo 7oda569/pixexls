@@ -458,6 +458,9 @@ export class Store {
     layer.trimEnd = Math.max(0, Number(meta.duration) || 0);
     layer.loop = true;
     layer.muted = true;
+    // Centre it like an imported picture, so the clip does not land in the corner.
+    layer.x = Math.round((this.doc.width - w) / 2);
+    layer.y = Math.round((this.doc.height - h) / 2);
     layer.name = uniqueName(this.doc, layer.name);
     addLayer(this.doc, layer);
     this.commit('add-video');
