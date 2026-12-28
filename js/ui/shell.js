@@ -682,6 +682,14 @@ export class Shell {
           </span>
           <button class="chip" id="tl-tween" ${store.frames().length >= 2 ? '' : 'disabled'}>${L('انتقال بين إطارين', 'Tween two frames')}</button>
           <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
+          <label class="tl-loop" title="${L('تشغيل متكرر', 'Loop playback')}">
+            <input type="checkbox" id="tl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}
+          </label>
+          <select class="tl-ease" id="tl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
+            <option value="0.5">${L('نص الدقة', 'Half size')}</option>
+            <option value="0.75">75%</option>
+            <option value="1" selected>${L('كامل', 'Full size')}</option>
+          </select>
           <button class="chip" id="tl-video" ${store.frames().length >= 2 && videoSupported() ? '' : 'disabled'}
             title="${videoSupported() ? L('بيسجّل الإطارات كفيديو WebM من غير صوت', 'Records the frames as a WebM video, no audio') : L('المتصفح ده مش بيدعم تسجيل الفيديو', 'This browser cannot record video')}">${L('تصدير فيديو (WebM)', 'Export video (WebM)')}</button>
           <span class="small-note" id="tl-video-note">${videoSupported() ? L('فيديو WebM · من غير صوت', 'WebM video · no audio') : L('تسجيل الفيديو مش مدعوم في المتصفح ده', 'Video recording is not supported in this browser')}</span>
@@ -756,7 +764,7 @@ export class Shell {
       if (note) note.textContent = (getLang() === 'ar') ? 'بيسجّل…' : 'Recording…';
       const r = await exportFramesVideo(store, {
         fps: 6,
-        scale: 1,
+        scale: Number(host.querySelector('#tl-vres')?.value) || 1,
         transition: host.querySelector('#tl-transition')?.value || 'none',
         steps: 3,
         perFrame: true,
@@ -772,6 +780,8 @@ export class Shell {
       }
       videoBtn.disabled = false;
     });
+    const loopBox = host.querySelector('#tl-loop');
+    if (loopBox) loopBox.addEventListener('change', () => { this.loopPlayback = loopBox.checked; });
     const playBtn = host.querySelector('#tl-play');
     playBtn.addEventListener('click', () => {
       if (this.playing) {
@@ -787,7 +797,8 @@ export class Shell {
         store.applyFrame(i % total);
         i += 1;
         this.renderBottom();
-        if (i >= total * 3) {
+        // Loop keeps going until the user stops it; otherwise play three cycles.
+        if (!this.loopPlayback && i >= total * 3) {
           clearInterval(this.playing);
           this.playing = null;
           this.renderBottom();

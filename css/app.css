@@ -756,3 +756,5 @@ body{background:var(--bg);color:var(--txt)}
 
 .tl-dur{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
 .tl-dur input{width:62px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-family:inherit;font-size:11px;padding:4px 6px}
+
+.tl-loop{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
