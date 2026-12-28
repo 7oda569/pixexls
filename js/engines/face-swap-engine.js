@@ -131,6 +131,28 @@ export async function awaitResult(space, eventId, { timeoutMs = 180000, onProgre
   }
 }
 
+// Phone photos are 12+ megapixels and a free Space does not want them: shrink the long side to
+// 1600 px before upload. Anything already small, or any browser without canvas, goes as it is.
+export async function shrinkImage(blob, maxSide = 1600) {
+  try {
+    if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return { blob, shrunk: false };
+    const bmp = await createImageBitmap(blob);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    if (!(scale < 1)) return { blob, shrunk: false, width: bmp.width, height: bmp.height };
+    const w = Math.max(1, Math.round(bmp.width * scale));
+    const h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const out = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92));
+    if (!out) return { blob, shrunk: false };
+    return { blob: out, shrunk: true, width: w, height: h, from: blob.size, to: out.size };
+  } catch {
+    return { blob, shrunk: false };
+  }
+}
+
 export async function downloadResult(url) {
   const res = await fetch(url);
   if (!res.ok) return { ok: false, reason: `download${res.status}` };
@@ -143,6 +165,12 @@ export async function downloadResult(url) {
 export async function runFaceSwap({ sourceBlob, targetBlob, model = 'quality', targetIndex = 0, restore = 0.7, onProgress, onStage, spaces = FACE_SPACES, timeoutMs = 180000 } = {}) {
   const chosen = SWAP_MODELS.find((m) => m.id === model) || SWAP_MODELS[0];
   const started = Date.now();
+  // Shrink before the first upload so the free Space is not handed a 12-megapixel phone photo.
+  const prepSource = await shrinkImage(sourceBlob);
+  const prepTarget = await shrinkImage(targetBlob);
+  sourceBlob = prepSource.blob;
+  targetBlob = prepTarget.blob;
+  const shrunk = { source: prepSource.shrunk, target: prepTarget.shrunk, sourceFrom: prepSource.from || null, sourceTo: prepSource.to || null };
   const attempts = [];
   const order = [spaces.primary, spaces.backup].filter(Boolean);
   for (const space of order) {
@@ -169,10 +197,10 @@ export async function runFaceSwap({ sourceBlob, targetBlob, model = 'quality', t
       }
       const file = await downloadResult(done.url);
       if (!file.ok) { attempts.push({ space: space.id, attempt, reason: file.reason }); continue; }
-      return { ok: true, blob: file.blob, url: done.url, ms: Date.now() - started, attempts, space: space.id, model: chosen.id, spaceNote: space.note || '' };
+      return { ok: true, blob: file.blob, url: done.url, ms: Date.now() - started, attempts, space: space.id, model: chosen.id, spaceNote: space.note || '', shrunk };
     }
   }
-  return { ok: false, reason: attempts.length ? attempts[attempts.length - 1].reason : 'noSpace', attempts, ms: Date.now() - started };
+  return { ok: false, reason: attempts.length ? attempts[attempts.length - 1].reason : 'noSpace', attempts, ms: Date.now() - started, shrunk };
 }
 
 // What the user reads when it fails. The Space sleeping is the common case, so it says so.

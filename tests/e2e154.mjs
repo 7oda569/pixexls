@@ -95,6 +95,27 @@ const engine = await page.evaluate(async () => {
   const deadMsg = m.failureMessage(deadOut.reason, true);
   dead = false;
 
+  // a 2400 px phone photo is shrunk before upload; the upload must carry the small bytes
+  const big = await new Promise((resolve) => {
+    const c = document.createElement('canvas');
+    c.width = 2400; c.height = 1200;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 400; i += 1) { g.fillStyle = `hsl(${i % 360} 70% 50%)`; g.fillRect((i * 37) % 2400, (i * 53) % 1200, 60, 60); }
+    c.toBlob((b) => resolve(b), 'image/jpeg', 0.95);
+  });
+  const prep = await m.shrinkImage(big, 1600);
+  const dims = await createImageBitmap(prep.blob);
+  let uploaded = 0;
+  window.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes('/gradio_api/upload') && opts.body && opts.body.get) {
+      const f = opts.body.get('files');
+      if (f && !uploaded) uploaded = f.size;
+    }
+    return stub(url, opts);
+  };
+  const small = await m.runFaceSwap({ sourceBlob: big, targetBlob: big, model: 'fast' });
+
   // a stream that ends without a result is a failure, never a blank success
   window.fetch = async (url, opts = {}) => {
     const u = String(url);
@@ -112,6 +133,8 @@ const engine = await page.evaluate(async () => {
     retried: { ok: retried.ok, attempts: retried.attempts.length },
     fell: { ok: fell.ok, space: fell.space, primaryHits },
     refused: { ok: refused.ok, space: refused.space, body: backupBody },
+    prep: { shrunk: prep.shrunk, w: dims.width, h: dims.height, from: big.size, to: prep.blob.size },
+    small: { ok: small.ok, shrunk: small.shrunk, uploaded },
     dead: { ok: deadOut.ok, reason: deadOut.reason, attempts: deadOut.attempts.length, msg: deadMsg },
     ended: { ok: ended.ok, reason: ended.reason },
     models: m.SWAP_MODELS.map((x) => x.swap + '|' + x.enhancer),
@@ -131,6 +154,8 @@ check('الأساسي رفض العملية → الاحتياطي بياخده�
 check('الأساسي نايم مرتين → الاحتياطي بيشتغل', engine.fell.ok && engine.fell.space === 'backup' && engine.fell.primaryHits === 2, `${engine.fell.space} · ${engine.fell.primaryHits} محاولة`);
 check('نايم في الاتنين: فشل صريح مش نجاح وهمي', engine.dead.ok === false && engine.dead.reason === 'call503' && engine.dead.attempts === 4, `${engine.dead.reason} · ${engine.dead.attempts}`);
 check('ورسالة الفشل بتقول السيرفر نايم', /نايم/.test(engine.dead.msg), engine.dead.msg.slice(0, 50));
+check('صورة ٢٤٠٠ بكسل بتتصغّر لـ١٦٠٠ قبل الرفع', engine.prep.shrunk && engine.prep.w === 1600 && engine.prep.h === 800 && engine.prep.to < engine.prep.from, `${engine.prep.w}×${engine.prep.h} · ${engine.prep.from} → ${engine.prep.to} بايت`);
+check('والرفع بياخد النسخة الصغيرة', engine.small.ok && engine.small.shrunk && engine.small.uploaded > 0 && engine.small.uploaded < engine.prep.from, `${engine.small.uploaded} بايت مرفوعة`);
 check('ستريم بيقفل بدون نتيجة = فشل', engine.ended.ok === false && engine.ended.reason === 'streamEnded', engine.ended.reason);
 check('الوش رقم متبعت كنص زي ما الـSpace بيعرّفه', engine.indexType === 'string', engine.indexType);
 check('كل Space له نقطة نهايته', engine.endpoints.join(',') === 'generate_image,swap_faces', engine.endpoints.join(','));
