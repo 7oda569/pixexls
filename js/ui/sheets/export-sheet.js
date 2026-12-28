@@ -71,7 +71,8 @@ export function exportSheet(store, handlers) {
       <label class="row" style="gap:6px;margin-top:6px">
         <input type="text" id="ex-page-range" value="${opts.pageRange || ''}" placeholder="كل الصفحات" style="width:120px">
         <span class="lbl">مدى الصفحات في الـPDF — مثال: 2-3 أو 1,4 (فاضي = الكل)</span>
-      </label>` : ''}
+      </label>
+      <p class="small-note" id="ex-range-info"></p>` : ''}
       ${(store.pageCount ? store.pageCount() : 1) > 1 ? `<div class="row wrap" style="margin-top:8px">
         <button class="btn" id="ex-pages-zip">${getLang() === 'ar' ? `تصدير الصفحات ZIP (${store.pageCount()} صور — بيحترم المدى)` : `Export pages as ZIP (${store.pageCount()} images — follows the range)`}</button>
         <label class="row" style="gap:6px"><input type="checkbox" id="ex-zip-pdf" ${opts.zipPdf ? 'checked' : ''}><span class="lbl">${getLang() === 'ar' ? 'ضيف PDF بنفس الصفحات جوّا الأرشيف' : 'Add a PDF of the same pages inside the archive'}</span></label>
@@ -386,7 +387,20 @@ export function exportSheet(store, handlers) {
     const zipPdf = root.querySelector('#ex-zip-pdf');
     if (zipPdf) zipPdf.addEventListener('change', () => { state.zipPdf = zipPdf.checked; push(); });
     const pr = root.querySelector('#ex-page-range');
-    if (pr) pr.addEventListener('input', () => { state.pageRange = pr.value; push(); });
+    const rangeInfo = root.querySelector('#ex-range-info');
+    const sayRange = async () => {
+      if (!rangeInfo) return;
+      const total = store.pageCount ? store.pageCount() : 1;
+      const raw = String(state.pageRange || '').trim();
+      if (!raw) { rangeInfo.textContent = getLang() === 'ar' ? `هيتصدّر: كل الصفحات (${total})` : `Will export: every page (${total})`; return; }
+      const { parsePageRange } = await import('../../engines/pdf-writer.js');
+      const picked = parsePageRange(raw, total);
+      rangeInfo.textContent = picked
+        ? (getLang() === 'ar' ? `هيتصدّر: ${picked.length} من ${total} صفحات (${picked.map((i) => i + 1).join('، ')})` : `Will export: ${picked.length} of ${total} (${picked.map((i) => i + 1).join(', ')})`)
+        : (getLang() === 'ar' ? `المدى ده مش مفهوم — هيتصدّر كل الصفحات (${total})` : `That range is not readable — every page (${total}) will export`);
+    };
+    if (pr) pr.addEventListener('input', () => { state.pageRange = pr.value; push(); sayRange(); });
+    sayRange();
     const mk = root.querySelector('#ex-marks');
     if (mk) mk.addEventListener('change', () => { state.marks = mk.checked; push(); });
     const tr = root.querySelector('#ex-transparent');
