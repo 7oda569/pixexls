@@ -7,7 +7,10 @@ import path from 'node:path';
 
 const files = process.argv.slice(2);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const CONCURRENCY = Number(process.env.CONC || 4);
+const CONCURRENCY = Number(process.env.CONC || 3);
+// Suites that drive the mouse (drag selections, brush strokes, masks) lose events
+// when several browsers compete for CPU, so they always run on their own.
+const SERIAL = new Set(['e2e.mjs', 'e2e3.mjs', 'e2e4.mjs', 'e2e7.mjs', 'e2e18.mjs', 'e2e30.mjs', 'e2e31.mjs', 'e2e38.mjs']);
 
 const serve = (port) => new Promise((resolve) => {
   const server = http.createServer((req, res) => {
@@ -48,8 +51,11 @@ const runOne = async (file, i) => {
   });
 };
 
-const queue = files.map((f, i) => ({ f, i }));
+const serial = files.filter((f) => SERIAL.has(f));
+const parallel = files.filter((f) => !SERIAL.has(f));
 const results = [];
+for (const f of serial) results.push(await runOne(f, files.indexOf(f)));
+const queue = parallel.map((f) => ({ f, i: files.indexOf(f) }));
 const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
   while (queue.length) {
     const job = queue.shift();
