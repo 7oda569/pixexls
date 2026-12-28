@@ -30,7 +30,7 @@ const made = await page.evaluate(async () => {
   const before = store.doc.layers.length;
   store.addLayer('shape', { shape: 'rect', x: 120, y: 140, w: 300, h: 200, fill: '#22d3ee' });
   store.addLayer('text', { text: 'مشاركة حقيقية' });
-  const { buildShareLink } = await import('/js/engines/share-link.js');
+  const { buildShareLink } = await import(new URL('js/engines/share-link.js', location.href).href);
   const r = await buildShareLink(store.doc);
   return { url: r.url, length: r.length, tooLong: r.tooLong, layers: store.doc.layers.length, before };
 });
@@ -75,7 +75,7 @@ check('مفيش أخطاء صفحة عند المستلم', errs2.length === 0, 
 // 5. the shared copy is a new project, not an overwrite
 const saved = await p2.evaluate(async () => {
   const { store } = window.__pixexls;
-  const { storage } = await import('/js/engines/storage-engine.js');
+  const { storage } = await import(new URL('js/engines/storage-engine.js', location.href).href);
   const list = await storage.list();
   return { id: store.doc.id, count: list.length, names: list.map((r) => r.name) };
 });
@@ -98,7 +98,7 @@ check('مفيش أخطاء صفحة مع اللينك التالف', errs3.lengt
 // 7. the size warning is honest about very long links
 const longOne = await page.evaluate(async () => {
   const { store } = window.__pixexls;
-  const { buildShareLink } = await import('/js/engines/share-link.js');
+  const { buildShareLink } = await import(new URL('js/engines/share-link.js', location.href).href);
   const rnd = () => Array.from({ length: 60 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
   const base = JSON.parse(JSON.stringify(store.doc.layers[0]));
   for (let i = 0; i < 220; i++) {
