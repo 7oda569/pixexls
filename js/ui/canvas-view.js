@@ -112,7 +112,7 @@ export class CanvasView {
     // Buttons and fields inside the stage keep their own clicks: capturing the
     // pointer here would retarget their click event to the stage.
     if (e.target.closest?.('button, input, select, textarea, a, label, .zoom-bar, .doc-badge')) return;
-    this.stage.setPointerCapture?.(e.pointerId);
+    try { this.stage.setPointerCapture?.(e.pointerId); } catch { /* synthetic or already-released pointer */ }
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pointers.size === 2) {
       this.abortSinglePointer();
@@ -276,6 +276,14 @@ export class CanvasView {
     }
 
     if (tool === 'move') {
+      // Clicking picks what is actually under the cursor, the way every editor does. The active
+      // layer is only dragged when the click landed on it (or on nothing).
+      const hit = store.layerAtPoint(pt);
+      if (hit && hit.id !== store.doc.activeLayerId) {
+        store.setActiveLayer(hit.id);
+        this.bus.emit('layer:selected', hit.id);
+        this.requestRender();
+      }
       const layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }

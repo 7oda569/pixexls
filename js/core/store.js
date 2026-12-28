@@ -1890,6 +1890,36 @@ export class Store {
     return { ok: true, id: next.id, w, h, from: layer.type };
   }
 
+  // Which layer is actually under this document point? Top of the stack first, and the answer
+  // has to have pixels there — a bounding box alone picks a transparent corner.
+  layerAtPoint(pt) {
+    if (!this.doc || !pt) return null;
+    for (let i = this.doc.layers.length - 1; i >= 0; i -= 1) {
+      const layer = this.doc.layers[i];
+      if (layer.visible === false || layer.groupHidden) continue;
+      const b = layerBounds(layer);
+      const corners = (b && b.corners) || [];
+      if (corners.length >= 4) {
+        const xs = corners.map((p) => p.x), ys = corners.map((p) => p.y);
+        if (pt.x < Math.min(...xs) || pt.x > Math.max(...xs) || pt.y < Math.min(...ys) || pt.y > Math.max(...ys)) continue;
+      }
+      const bmp = layerBitmap(layer);
+      if (!bmp || typeof bmp.getContext !== 'function') continue;
+      const pad = bmp._effectsPad || 0;
+      // The bitmap is the layer box (plus effect padding); map the point into it.
+      const sx = bmp.width / (layer.w + pad * 2 || 1);
+      const sy = bmp.height / (layer.h + pad * 2 || 1);
+      const lx = Math.round((pt.x - layer.x + pad) * sx);
+      const ly = Math.round((pt.y - layer.y + pad) * sy);
+      if (lx < 0 || ly < 0 || lx >= bmp.width || ly >= bmp.height) continue;
+      try {
+        const alpha = bmp.getContext('2d').getImageData(lx, ly, 1, 1).data[3];
+        if (alpha > 8) return layer;
+      } catch { /* unreadable pixels: fall through to the next layer */ }
+    }
+    return null;
+  }
+
   // ---------- layer style clipboard: effects, blend, opacity, filters, adjustments ----------
   // Designers reuse a look far more often than they reuse a layer. This copies only the style,
   // never the content, the geometry or the text.
