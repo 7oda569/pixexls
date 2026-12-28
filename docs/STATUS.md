@@ -832,3 +832,17 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | أحداث `bus` | Verified | e2e139: `doc:changed` |
 | Plugin API بصلاحيات وحقول مسموحة | Verified | e2e139: `permission denied` + ترمي الحقول |
 | الـHTTP API (احتياطي) | Not Started | تصميم مكتوب، مش مبني |
+
+## 0.73.0 — HTTP API (احتياطي)
+
+| الميزة | الحالة | الاختبار |
+|---|---|---|
+| دالة `pixexls-api` منشورة | Verified | نداءات حقيقية على الدالة |
+| توكن لكل وكيل مخزّن كـhash | Verified | ٤٠١ بتوكن غلط · ٢٠٠ بالصح |
+| scopes (read/analyse/write) | Verified | ٤٠٣ على صلاحية ناقصة |
+| سقف يومي لكل توكن | Verified | ٢٠٠ ثم ٤٢٩ |
+| أكشنات geometry/layout/diagnose/report | Verified | ٢٠٠ بأرقام حقيقية |
+| RLS بدون سياسات (service role بس) | Verified | الميجريشن + نداءات |
+| MCP | Not Started | لسه |
+| واجهة إدارة المفاتيح في التطبيق | Not Started | لسه — دلوقتي من SQL |
+| تحليل بكسلات على السيرفر | Not Started | محتاج رفع صورة |

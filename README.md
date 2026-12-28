@@ -6,7 +6,7 @@
 ![واجهة الكمبيوتر](tests/shots/310-desktop-shell.png)
 
 - الحدود الهندسية بالتفصيل: [`docs/LIMITS.md`](docs/LIMITS.md)
-- الـAPI اللي جوه الصفحة: [`docs/PUBLIC-API.md`](docs/PUBLIC-API.md)
+- الـAPI: جوه الصفحة + HTTP احتياطي — [`docs/PUBLIC-API.md`](docs/PUBLIC-API.md)
 
 ## القاعدة الذهبية
 

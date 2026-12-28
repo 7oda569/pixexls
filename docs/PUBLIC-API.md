@@ -139,24 +139,66 @@ window.__pixexls.ui.openSheet('settingsIO'); // الإعدادات
 
 ---
 
-## ٧) الـHTTP API (احتياطي — تصميم، مش مبني)
+## ٧) الـHTTP API (احتياطي) — **مبني ومتحقَّق**
 
-**الغرض:** وكيل برّه المتصفح يقدر يحلّل تصميم محفوظ ويقرا نتايجه. **مش بيقدر يتحكم في تاب مفتوح عند المستخدم** — المتصفح بيمنع ده.
+**الغرض:** وكيل برّه المتصفح يحلّل تصميمًا محفوظًا ويقرا نتايجه. **مش بيقدر يتحكم في تاب مفتوح عند المستخدم** — المتصفح بيمنع ده، ومفيش ادّعاء غير كده.
 
-**الشكل المقترح** (نفس أسماء الأوامر):
+**العنوان:** `https://teomcmttjgnibngkgpin.supabase.co/functions/v1/pixexls-api`
+**الدالة:** `supabase/functions/pixexls-api/` (`handler.ts` + `index.ts` المولّد) · **الميجريشن:** `supabase/migrations/0005_pixexls_api.sql`
+
+### المصادقة
 ```
-POST /functions/v1/pixexls-api
 Authorization: Bearer <token>
-{ "action": "analyse", "projectId": "..." }
+Content-Type: application/json
+{ "action": "ping" }
 ```
-| action | بيرجّع |
+- التوكن بيتخزن **hash SHA-256 بس** في `pixexls_api_tokens` — مش النص الأصلي.
+- `revoked` بيقفل التوكن فورًا · `daily_limit` سقف يومي بيتصفّر مع اليوم.
+- RLS مفعّل على الجدولين **بدون سياسات**: الخدمة الوحيدة اللي بتلمسهم هي الدالة بمفتاح service role.
+
+### الصلاحيات (scopes)
+| scope | الأكشنات |
 |---|---|
-| `analyse` | نفس مخرجات `analyzeDesign` |
-| `layout` | تقرير ذكاء التخطيط |
-| `diagnose` | التشخيص |
-| `extract` | كشف طبقات لصورة محفوظة |
-| `report` | التقرير `.md` |
+| `read` | `ping` · `docs.list` · `docs.get` |
+| `analyse` | `geometry` · `layout` · `diagnose` · `report` |
+| `write` | `docs.save` |
 
-**الأمان المطلوب قبل البناء:** توكن لكل وكيل (متخزّن **hashed**) · scopes (`read` · `analyse` · `write`) · حدود معدّل · RLS على الجداول · **مفيش Service Role في الواجهة** · كل المفاتيح في Supabase Secrets.
+### الأكشنات
+| action | المدخل | المخرج |
+|---|---|---|
+| `ping` | — | `{ok, agent, scopes, remaining, version}` |
+| `geometry` | `doc` | الهندسة الكاملة (هوامش · توازن · محاذاة · شبكة) |
+| `layout` | `doc`, `type?`, `goal?` | تقرير ذكاء التخطيط (١٣ بُعد + الدرجة) |
+| `diagnose` | `doc` | التشخيص + الاقتراحات |
+| `report` | `doc` | تقرير `.md` |
+| `docs.list` | — | قائمة التصاميم المحفوظة |
+| `docs.save` | `doc`, `name?` | `{id}` |
 
-**الترتيب:** بعد الأجزاء ١٠–١٦ (خلصوا) — الخطوة الجاية في المشروع.
+> **صريح:** `geometry` و`layout` و`diagnose` و`report` بيشتغلوا على **هندسة الطبقات** — الألوان والفراغات محتاجة بكسلات، فبيرجّعوا `partial: true` مع ملاحظة. مفيش نتايج مخترعة.
+
+### إنشاء توكن (من SQL Editor في سوبابيز)
+```sql
+insert into public.pixexls_api_tokens (agent_name, token_hash, scopes, daily_limit)
+values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشوائي'), array['read','analyse'], 200);
+```
+احفظ التوكن الأصلي عندك — قاعدة البيانات مابتشوفهوش تاني.
+
+### نتائج الاختبار الفعلي (٢٨ ديسمبر ٢٠٢٦، على الدالة المنشورة)
+| الحالة | الطلب | النتيجة |
+|---|---|---|
+| بدون توكن | `{action:'ping'}` | **401** `missingToken` |
+| توكن غلط | `{action:'ping'}` | **401** `unknownToken` |
+| توكن `read` على `diagnose` | `{action:'diagnose',doc}` | **403** `scopeRequired: analyse` |
+| توكن كامل `ping` | — | **200** `{agent, scopes, remaining:199}` |
+| توكن بحد يومي ١ — أول نداء | `{action:'ping'}` | **200** `remaining:0` |
+| نفس التوكن — تاني نداء | `{action:'ping'}` | **429** `rateLimited` |
+| `diagnose` على مستند حقيقي | ٣ طبقات | **200** تشخيص + ٣ اقتراحات |
+| `layout` على نفس المستند | `poster` | **200** درجة **٥٩/١٠٠** و«هierarchy/whitespace» معلّمين كـ`unmeasured` |
+| أكشن غير معروف | `{action:'nope'}` | **400** `unknownAction` |
+
+**التحقق الأمني:** `Verify JWT with legacy secret` = **OFF** (الدالة بتعمل مصادقتها بنفسها) · التوكنز التجريبية اتمسحت بعد الاختبار (`tokens_left = 0`) · مفيش Service Role ولا مفتاح في الواجهة.
+
+### اللي لسه
+- **MCP**: أدوات MCP بتغلّف نفس الأكشنات — لسه.
+- **واجهة إدارة المفاتيح في التطبيق**: إنشاء/إلغاء توكن من داخل بيكسلز — لسه (دلوقتي من SQL Editor).
+- **تحليل بكسلات على السيرفر** (الألوان والفراغات): محتاج تحميل صورة أو رفعها — لسه.
