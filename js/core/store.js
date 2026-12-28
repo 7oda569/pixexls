@@ -1261,7 +1261,12 @@ export class Store {
       src: audio.src,
       name: String(audio.name || 'audio').slice(0, 80),
       type: String(audio.type || 'audio/mpeg'),
-      volume: Math.max(0, Math.min(1, Number(audio.volume ?? 1)))
+      volume: Math.max(0, Math.min(1, Number(audio.volume ?? 1))),
+      duration: Math.max(0, Number(audio.duration) || 0),
+      trimStart: Math.max(0, Number(audio.trimStart) || 0),
+      trimEnd: audio.trimEnd == null ? null : Math.max(0, Number(audio.trimEnd) || 0),
+      fadeIn: Math.max(0, Number(audio.fadeIn) || 0),
+      fadeOut: Math.max(0, Number(audio.fadeOut) || 0)
     };
     this.commit('audio-set', { coalesce: false });
     this.bus.emit('doc:changed', this.doc);
@@ -1274,6 +1279,29 @@ export class Store {
     this.commit('audio-clear', { coalesce: false });
     this.bus.emit('doc:changed', this.doc);
     return { ok: true };
+  }
+
+  // Non-destructive audio edits: the file stays as it is, the export honours these.
+  setAudioEdits(edits = {}) {
+    if (!this.doc || !this.doc.audio) return { ok: false, reason: 'noAudio' };
+    const a = this.doc.audio;
+    const total = Number(a.duration) || 0;
+    const next = { ...a };
+    if ('trimStart' in edits) next.trimStart = Math.max(0, Math.min(total || Infinity, Number(edits.trimStart) || 0));
+    if ('trimEnd' in edits) next.trimEnd = edits.trimEnd == null ? null : Math.max(0, Math.min(total || Infinity, Number(edits.trimEnd) || 0));
+    if ('fadeIn' in edits) next.fadeIn = Math.max(0, Number(edits.fadeIn) || 0);
+    if ('fadeOut' in edits) next.fadeOut = Math.max(0, Number(edits.fadeOut) || 0);
+    const end = next.trimEnd == null ? (total || Infinity) : next.trimEnd;
+    if (end <= next.trimStart) return { ok: false, reason: 'emptyRange' };
+    if (total && end - next.trimStart < 50) return { ok: false, reason: 'tooShort' };
+    const span = total ? end - next.trimStart : 0;
+    if (span) {
+      next.fadeIn = Math.min(next.fadeIn, span);
+      next.fadeOut = Math.min(next.fadeOut, span);
+    }
+    this.doc.audio = next;
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, audio: next };
   }
 
   setAudioVolume(v) {

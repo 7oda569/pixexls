@@ -261,7 +261,7 @@ Object.assign(dict.en, { selectionInverted: 'Selection inverted', selectionResto
 Object.assign(dict.ar, { sharedOk: 'اتفتحت قائمة المشاركة', shareDownloaded: 'المتصفح مش بيدعم المشاركة — نزّلنا الصورة', shareUnavailable: 'المشاركة مش متاحة في المتصفح ده' });
 Object.assign(dict.en, { sharedOk: 'Share sheet opened', shareDownloaded: 'Sharing is not supported here — the PNG was downloaded', shareUnavailable: 'Sharing is not available in this browser' });
 Object.assign(dict.ar, {
-  gifExported: 'GIF اتصدّر', mp4Exported: 'MP4 اتصدّر', audioSet: 'الصوت اتضاف للخط الزمني', mp4NeedsNetwork: 'محرّك MP4 محتاج إنترنت أول مرة (٣٣MB)',
+  gifExported: 'GIF اتصدّر', mp4Exported: 'MP4 اتصدّر', audioSet: 'الصوت اتضاف للخط الزمني', audioEmptyRange: 'القص فاضي — نهاية القص لازم تبقى بعد بدايته', mp4NeedsNetwork: 'محرّك MP4 محتاج إنترنت أول مرة (٣٣MB)',
   share: 'مشاركة', shareLink: 'لينك المشاركة', shareMakeLink: 'إنشاء لينك', shareCopyLink: 'نسخ اللينك',
   shareWorking: 'بيتجهّز…', shareCopied: 'اتنسخ ✓', shareCopyManual: 'حدّد وانسخ يدوي',
   shareLinkHint: 'اللينك بيشيل التصميم كله جوّاه — اللي يفتحه بيلاقي نسخة كاملة من تصميمك، من غير حساب ولا سيرفر.',
@@ -275,7 +275,7 @@ Object.assign(dict.ar, {
   shareLinkBad: 'لينك المشاركة تالف أو ناقص — مفتحتش أي حاجة'
 });
 Object.assign(dict.en, {
-  gifExported: 'GIF exported', mp4Exported: 'MP4 exported', audioSet: 'Audio added to the timeline', mp4NeedsNetwork: 'The MP4 engine needs internet once (33 MB)',
+  gifExported: 'GIF exported', mp4Exported: 'MP4 exported', audioSet: 'Audio added to the timeline', audioEmptyRange: 'That trim is empty — the end must come after the start', mp4NeedsNetwork: 'The MP4 engine needs internet once (33 MB)',
   share: 'Share', shareLink: 'Share link', shareMakeLink: 'Create link', shareCopyLink: 'Copy link',
   shareWorking: 'Preparing…', shareCopied: 'Copied ✓', shareCopyManual: 'Select and copy',
   shareLinkHint: 'The link carries the whole design inside it — whoever opens it gets a full copy, with no account and no server.',

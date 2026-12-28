@@ -36,12 +36,26 @@ async function attachAudio(stream, audio, durationMs) {
     const dest = ctx.createMediaStreamDestination();
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.loop = buffer.duration * 1000 < durationMs;
+    const totalMs = buffer.duration * 1000;
+    const trimStart = Math.max(0, Math.min(totalMs, Number(audio.trimStart) || 0));
+    const trimEnd = audio.trimEnd == null ? totalMs : Math.max(trimStart, Math.min(totalMs, Number(audio.trimEnd)));
+    const span = Math.max(0.05, (trimEnd - trimStart) / 1000);
+    src.loop = span * 1000 < durationMs;
     const gain = ctx.createGain();
-    gain.gain.value = Math.max(0, Math.min(1, Number(audio.volume ?? 1)));
+    const vol = Math.max(0, Math.min(1, Number(audio.volume ?? 1)));
+    // Fades are gain automation, not silence: the exported file really ramps.
+    const fadeIn = Math.max(0, Math.min(span, (Number(audio.fadeIn) || 0) / 1000));
+    const fadeOut = Math.max(0, Math.min(span, (Number(audio.fadeOut) || 0) / 1000));
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(fadeIn > 0 ? 0.0001 : vol, now);
+    if (fadeIn > 0) gain.gain.linearRampToValueAtTime(vol, now + fadeIn);
+    if (fadeOut > 0) {
+      gain.gain.setValueAtTime(vol, now + Math.max(fadeIn, span - fadeOut));
+      gain.gain.linearRampToValueAtTime(0.0001, now + span);
+    }
     src.connect(gain).connect(dest);
     dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-    src.start();
+    src.start(now, trimStart / 1000, span);
     return { ctx, src, stop: () => { try { src.stop(); } catch { /* already stopped */ } try { ctx.close(); } catch { /* closed */ } } };
   } catch (err) {
     console.warn('[video] audio attach failed', err);

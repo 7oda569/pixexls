@@ -115,9 +115,26 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
       } catch { audioName = null; }
     }
     const args = ['-framerate', String(rate), '-i', 'f%04d.png'];
-    if (audioName) args.push('-i', audioName);
+    const a = store.doc.audio || {};
+    const trimStartS = Math.max(0, (Number(a.trimStart) || 0) / 1000);
+    const trimEndS = a.trimEnd == null ? null : Math.max(0, Number(a.trimEnd) / 1000);
+    const spanS = trimEndS == null ? null : Math.max(0.05, trimEndS - trimStartS);
+    if (audioName) {
+      if (trimStartS > 0) args.push('-ss', trimStartS.toFixed(3));
+      args.push('-i', audioName);
+    }
     args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast');
-    if (audioName) args.push('-c:a', 'aac', '-b:a', '128k', '-shortest');
+    if (audioName) {
+      args.push('-c:a', 'aac', '-b:a', '128k');
+      if (spanS != null) args.push('-t', spanS.toFixed(3));
+      const fades = [];
+      const fadeIn = Math.max(0, (Number(a.fadeIn) || 0) / 1000);
+      const fadeOut = Math.max(0, (Number(a.fadeOut) || 0) / 1000);
+      if (fadeIn > 0) fades.push(`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`);
+      if (fadeOut > 0 && spanS != null) fades.push(`afade=t=out:st=${Math.max(0, spanS - fadeOut).toFixed(3)}:d=${fadeOut.toFixed(3)}`);
+      if (fades.length) args.push('-af', fades.join(','));
+      args.push('-shortest');
+    }
     args.push('-movflags', '+faststart', 'out.mp4');
     await ffmpeg.exec(args);
     const data = await ffmpeg.readFile('out.mp4');

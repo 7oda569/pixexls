@@ -105,7 +105,12 @@ export function validateDocument(raw) {
       src: raw.audio.src,
       name: String(raw.audio.name || 'audio').slice(0, 80),
       type: String(raw.audio.type || 'audio/mpeg'),
-      volume: Math.max(0, Math.min(1, Number(raw.audio.volume ?? 1)))
+      volume: Math.max(0, Math.min(1, Number(raw.audio.volume ?? 1))),
+      trimStart: Math.max(0, Number(raw.audio.trimStart) || 0),
+      trimEnd: raw.audio.trimEnd == null ? null : Math.max(0, Number(raw.audio.trimEnd) || 0),
+      fadeIn: Math.max(0, Number(raw.audio.fadeIn) || 0),
+      fadeOut: Math.max(0, Number(raw.audio.fadeOut) || 0),
+      duration: Math.max(0, Number(raw.audio.duration) || 0)
     } : null,
     frames: Array.isArray(raw.frames)
       ? raw.frames.filter((f) => f && f.snap).map((f) => ({ id: String(f.id || ''), name: String(f.name || ''), duration: Math.max(50, Math.min(5000, Number(f.duration) || 200)), snap: f.snap }))
@@ -376,7 +381,12 @@ export function modelDoc(doc) {
       src: doc.audio.src,
       name: String(doc.audio.name || 'audio').slice(0, 80),
       type: String(doc.audio.type || 'audio/mpeg'),
-      volume: Math.max(0, Math.min(1, Number(doc.audio.volume ?? 1)))
+      volume: Math.max(0, Math.min(1, Number(doc.audio.volume ?? 1))),
+      trimStart: Math.max(0, Number(doc.audio.trimStart) || 0),
+      trimEnd: doc.audio.trimEnd == null ? null : Math.max(0, Number(doc.audio.trimEnd) || 0),
+      fadeIn: Math.max(0, Number(doc.audio.fadeIn) || 0),
+      fadeOut: Math.max(0, Number(doc.audio.fadeOut) || 0),
+      duration: Math.max(0, Number(doc.audio.duration) || 0)
     } : null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,

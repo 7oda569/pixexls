@@ -732,6 +732,21 @@ export class Shell {
             <span class="small-note" id="tl-audio-name">${store.doc.audio ? esc(store.doc.audio.name) : L('مفيش صوت', 'No audio')}</span>
             <input type="range" id="tl-audio-vol" min="0" max="100" value="${Math.round((store.doc.audio?.volume ?? 1) * 100)}" ${store.doc.audio ? '' : 'disabled'} title="${L('مستوى الصوت', 'Volume')}">
             <button class="chip" id="tl-audio-clear" ${store.doc.audio ? '' : 'disabled'}>${L('شيل', 'Remove')}</button>
+            ${store.doc.audio ? `
+            <span class="tl-glabel" style="margin-inline-start:8px">${L('قص', 'Trim')}</span>
+            <label class="small-note">${L('من', 'from')}
+              <input type="number" id="tl-audio-t0" style="width:70px" min="0" step="0.1" value="${((store.doc.audio.trimStart || 0) / 1000).toFixed(1)}">s
+            </label>
+            <label class="small-note">${L('لـ', 'to')}
+              <input type="number" id="tl-audio-t1" style="width:70px" min="0" step="0.1" value="${store.doc.audio.trimEnd == null ? ((store.doc.audio.duration || 0) / 1000).toFixed(1) : (store.doc.audio.trimEnd / 1000).toFixed(1)}">s
+            </label>
+            <span class="tl-glabel" style="margin-inline-start:8px">${L('تلاشي', 'Fade')}</span>
+            <label class="small-note">${L('دخول', 'in')}
+              <input type="number" id="tl-audio-fi" style="width:64px" min="0" step="0.1" value="${((store.doc.audio.fadeIn || 0) / 1000).toFixed(1)}">s
+            </label>
+            <label class="small-note">${L('خروج', 'out')}
+              <input type="number" id="tl-audio-fo" style="width:64px" min="0" step="0.1" value="${((store.doc.audio.fadeOut || 0) / 1000).toFixed(1)}">s
+            </label>` : ''}
             <input type="file" id="tl-audio-file" accept="audio/*" hidden>
           </div>
         </div>
@@ -850,14 +865,38 @@ export class Shell {
       const file = audioFile.files && audioFile.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
-        const r = store.setAudio({ src: String(reader.result || ''), name: file.name, type: file.type });
+      reader.onload = async () => {
+        const src = String(reader.result || '');
+        // The duration is needed for trimming, so decode it once on attach.
+        let duration = 0;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AC();
+          const buf = await ctx.decodeAudioData(await (await fetch(src)).arrayBuffer());
+          duration = Math.round(buf.duration * 1000);
+          ctx.close();
+        } catch { duration = 0; }
+        const r = store.setAudio({ src, name: file.name, type: file.type, duration });
         if (!r.ok) { this.ui.toast(r.reason || 'notAudio'); return; }
         this.ui.toast('audioSet');
         this.renderBottom();
       };
       reader.readAsDataURL(file);
     });
+    const bindAudioEdit = (id, key, scale = 1000) => {
+      host.querySelector(id)?.addEventListener('change', (e) => {
+        const value = Number(e.target.value);
+        const patch = {};
+        patch[key] = key === 'trimEnd' && !Number.isFinite(value) ? null : Math.max(0, value * scale);
+        const r = store.setAudioEdits(patch);
+        if (!r.ok) { this.ui.toast(r.reason === 'emptyRange' ? 'audioEmptyRange' : (r.reason || 'noAudio')); this.renderBottom(); return; }
+        this.renderBottom();
+      });
+    };
+    bindAudioEdit('#tl-audio-t0', 'trimStart');
+    bindAudioEdit('#tl-audio-t1', 'trimEnd');
+    bindAudioEdit('#tl-audio-fi', 'fadeIn');
+    bindAudioEdit('#tl-audio-fo', 'fadeOut');
     host.querySelector('#tl-audio-vol')?.addEventListener('input', (e) => {
       store.setAudioVolume(Number(e.target.value) / 100);
     });
