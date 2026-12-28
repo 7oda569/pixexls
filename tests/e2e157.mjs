@@ -138,6 +138,36 @@ const honesty = await page.evaluate(async () => {
 check('اللوحة بتقول إن التصدير العادي فريم واحد والحركة من هنا', honesty.says, '');
 check('البند في «الشغّال» مش في «لسه»', honesty.shipped && honesty.notYet.length === 0, `${honesty.shipped} · ${honesty.notYet.length}`);
 
+// ---- deleting the layer frees its clip, and orphans get swept ----
+const cleanup = await page.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const vl = await import(new URL('js/engines/video-layer-engine.js', document.baseURI).href);
+  const idbMod = await import(new URL('js/core/idb.js', document.baseURI).href);
+  const layer = s.doc.layers.find((l) => l.type === 'video');
+  const assetId = layer.assetId;
+  const twin = s.addVideoLayer({ assetId, w: 320, h: 180, duration: 2, name: 'نسخة' });
+  s.deleteLayer(layer.id);
+  await new Promise((r) => setTimeout(r, 600));
+  const afterFirstDelete = await idbMod.idb.video.get(assetId);
+  s.deleteLayer(twin.id);
+  await new Promise((r) => setTimeout(r, 600));
+  const afterSecondDelete = await idbMod.idb.video.get(assetId);
+  await vl.saveVideoAsset('orphan-1', new Blob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' }), { name: 'orphan' });
+  const beforeSweep = await idbMod.idb.video.get('orphan-1');
+  const sweep = await s.sweepOrphanVideoAssets();
+  const afterSweep = await idbMod.idb.video.get('orphan-1');
+  return {
+    keptWhileUsed: !!afterFirstDelete,
+    goneAfterLast: !afterSecondDelete,
+    orphanBefore: !!beforeSweep,
+    orphanAfter: !!afterSweep,
+    swept: sweep.removed
+  };
+});
+check('الكليب بيفضل طالما فيه طبقة بتستخدمه', cleanup.keptWhileUsed, '');
+check('وبيتشال من التخزين لما آخر طبقة تتشال', cleanup.goneAfterLast, '');
+check('الكنس بيشيل الكليبات اليتيمة', cleanup.orphanBefore && !cleanup.orphanAfter && cleanup.swept >= 1, `اتشال ${cleanup.swept}`);
+
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
 
 await browser.close();

@@ -39,7 +39,13 @@ async function tx(mode, fn, storeName = STORE) {
     const store = t.objectStore(storeName);
     let out;
     try { out = fn(store); } catch (err) { reject(err); return; }
-    t.oncomplete = () => resolve(out?.result !== undefined ? out.result : out);
+    // An IDBRequest must be read for its .result once the transaction is complete. The old
+    // `out?.result !== undefined ? … : out` handed back the request object itself whenever the
+    // result was undefined — so a get() for a missing key came back truthy.
+    t.oncomplete = () => {
+      if (out && typeof out === 'object' && 'result' in out) { resolve(out.result); return; }
+      resolve(out);
+    };
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error || new Error('aborted'));
   });

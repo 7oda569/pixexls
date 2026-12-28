@@ -20,7 +20,8 @@ import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
 import { buildRemovalMask } from '../engines/bg-remove-engine.js';
 import { layerBitmap, drawLayer } from '../engines/render-engine.js';
-import { playLayer as playVideoLayer, pauseLayer as pauseVideoLayer, isPlaying as isVideoPlaying, setLayerFlags, stillFromAsset, saveVideoAsset } from '../engines/video-layer-engine.js';
+import { idb } from './idb.js';
+import { playLayer as playVideoLayer, pauseLayer as pauseVideoLayer, isPlaying as isVideoPlaying, setLayerFlags, stillFromAsset, saveVideoAsset, removeVideoAsset, forgetElement as forgetVideoElement } from '../engines/video-layer-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
 import { makeNode } from '../engines/path-engine.js';
 import { transformDocument, resizeDocument } from '../engines/transform-doc-engine.js';
@@ -445,6 +446,37 @@ export class Store {
 
   // ---------- video layers ----------
   // The clip itself lives in IndexedDB; the layer keeps the id, the trim and the playback flags.
+  // Deleting a video layer must not leave its megabytes behind: drop the clip from IndexedDB once
+  // no layer in the document points at it any more.
+  async releaseVideoAsset(layer) {
+    if (!layer || layer.type !== 'video' || !layer.assetId) return { ok: false, reason: 'notVideo' };
+    const stillUsed = (this.doc?.layers || []).some((l) => l.assetId === layer.assetId);
+    if (stillUsed) return { ok: false, reason: 'inUse' };
+    forgetVideoElement(layer.id);
+    const removed = await removeVideoAsset(layer.assetId);
+    return { ok: removed, assetId: layer.assetId };
+  }
+
+  // Clips nobody points at (a crashed import, a project that was replaced) get cleared out, so the
+  // store does not grow without limit.
+  async sweepOrphanVideoAssets() {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const used = new Set((this.doc.layers || []).filter((l) => l.type === 'video').map((l) => l.assetId));
+    let removed = 0;
+    try {
+      const all = await idb.video.all();
+      for (const record of all || []) {
+        if (!used.has(record.id)) {
+          await removeVideoAsset(record.id);
+          removed += 1;
+        }
+      }
+    } catch {
+      return { ok: false, reason: 'idbRead' };
+    }
+    return { ok: true, removed };
+  }
+
   addVideoLayer(meta = {}) {
     if (!this.doc) return null;
     const w = Math.max(1, Math.round(meta.w || 640));
@@ -553,6 +585,7 @@ export class Store {
     if (locked && locked.locked) { this.bus.emit('toast', 'lockedLayer'); return false; }
     const removed = removeLayer(this.doc, target);
     if (!removed) return false;
+    this.releaseVideoAsset(locked);
     this.commit('delete-layer');
     this.bus.emit('layer:selected', this.doc.activeLayerId);
     return true;
