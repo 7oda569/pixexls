@@ -42,14 +42,24 @@ function trimMarkOps(tx0, ty0, tx1, ty1) {
   return `${ops}S\n`;
 }
 
-// One page of the PDF: the artwork JPEG plus the geometry it needs.
-async function renderPage(doc, quality, marks) {
+// One page of the PDF: the artwork JPEG plus the geometry it needs. An optional signature is drawn
+// onto the page canvas before the JPEG is taken, so it prints as part of the page.
+async function renderPage(doc, quality, marks, signature = null) {
   const b = doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 };
   const bleedPx = Math.max(0, Number(b.top) || 0, Number(b.right) || 0, Number(b.bottom) || 0, Number(b.left) || 0);
   const hasBleed = bleedPx > 0;
   const canvas = hasBleed
     ? flattenWithBleed(doc, { scale: RENDER_SCALE, opaque: true })
     : flatten(doc, { opaque: true, scale: RENDER_SCALE });
+  if (signature && signature.dataUrl) {
+    const { stampSignature } = await import('./signature-engine.js');
+    await stampSignature(canvas, signature, {
+      corner: signature.corner,
+      ratio: signature.ratio,
+      name: signature.name,
+      date: signature.date
+    });
+  }
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
   const jpeg = base64ToBytes(dataUrl.split(',')[1]);
   const artW = Math.round((doc.width + (hasBleed ? 2 * bleedPx : 0)) * PX_TO_PT * 100) / 100;
@@ -77,10 +87,10 @@ export function docPages(doc, allPages) {
   }));
 }
 
-export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false } = {}) {
+export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null } = {}) {
   const pages = docPages(doc, allPages);
   const rendered = [];
-  for (const pageDoc of pages) rendered.push(await renderPage(pageDoc, quality, marks));
+  for (const pageDoc of pages) rendered.push(await renderPage(pageDoc, quality, marks, signature));
 
   // Object layout: 1 catalog, 2 pages tree, then three objects per page (page, image, content).
   const pageObjId = (i) => 3 + i * 3;

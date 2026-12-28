@@ -1,9 +1,10 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.93.0';
+export const VERSION = '0.94.0';
 
 export const PHASE1_FEATURES = [
+  { id: 'pdf-sign', name: 'توقيع مرئي على الـPDF: ترسمه مرة، بيتحط على الصفحة وقت التصدير', state: 'verified' },
   { id: 'face-swap', name: 'تبديل وش: صورتين → صورة واحدة، شريط تقدّم، اقتراح بتراجع واحد', state: 'verified' },
   { id: 'doc-new', name: 'مستند جديد: مقاسات جاهزة + مخصص + خلفية (لون/تدرج)', state: 'verified' },
   { id: 'layers', name: 'طبقات: إضافة/حذف/ترتيب بالسحب/إخفاء/قفل/مجموعات', state: 'verified' },
@@ -55,6 +56,6 @@ export const NOT_YET = [
   'مزامنة الاختصارات بين الأجهزة (التصدير/الاستيراد يدوي)',
   'نص عربي متجه جوه PDF (الـPDF بيحط النص كصورة — شوف docs/ARABIC-PDF.md)',
   'OCR لقراءة الحروف من صورة (محتاج موديل ومفتاح)',
-  'علامات تسجيل/توقيع رقمي في الـPDF',
+  'توقيع رقمي مشفّر بشهادة (PAdES) في الـPDF — محتاج شهادة توقيع من جهة تصديق؛ الموجود: توقيع مرئي بيتحط على الصفحة',
   'الجودة العالية (hyperSwap + GPEN، ٨٠-١٠٠ ثانية) متوقفة على سيرفر خارجي معطّل عندهم؛ الشغّال دلوقتي الاحتياطي (٧ ثواني، جودة أقل)'
 ];

@@ -1,5 +1,6 @@
 // Export panel — every format the editor can really write, in one place.
-import { t } from '../../core/i18n.js';
+import { t, getLang } from '../../core/i18n.js';
+import { readSignature, saveSignature, clearSignature, trimToInk, strokesToCanvas, CORNERS } from '../../engines/signature-engine.js';
 
 function outSize(doc, scale, withBleed) {
   const b = withBleed ? bleedVal(doc) : 0;
@@ -70,6 +71,31 @@ export function exportSheet(store, handlers) {
       <p class="small-note">${t('exportHint')}</p>
     </div>
     <div class="group">
+      <h3>${getLang() === 'ar' ? 'توقيع على الـPDF' : 'Signature on the PDF'}</h3>
+      <p class="small-note">${getLang() === 'ar'
+        ? 'توقيع مرئي بيتحط على الصفحة وقت التصدير — مش توقيع رقمي مشفّر بشهادة (ده حاجة تانية ومحتاجة شهادة). ارسم توقيعك هنا مرة واحدة، وكل PDF بعد كده بيتحط لوحده.'
+        : 'A visible signature drawn onto the page at export time — not a cryptographic signature with a certificate. Draw it once here and every PDF carries it.'}</p>
+      <canvas id="ex-sign-pad" width="520" height="200" style="width:100%;max-width:520px;height:auto;background:#141110;border:1px solid var(--line);border-radius:10px;touch-action:none"></canvas>
+      <div class="row wrap" style="margin-top:6px">
+        <button class="btn" id="ex-sign-clear">${getLang() === 'ar' ? 'امسح الرسم' : 'Clear the drawing'}</button>
+        <button class="btn" id="ex-sign-save">${getLang() === 'ar' ? 'احفظ التوقيع' : 'Save the signature'}</button>
+      </div>
+      <label class="small-note">${getLang() === 'ar' ? 'الاسم اللي بيتكتب تحت التوقيع' : 'Name under the signature'}</label>
+      <input class="input" id="ex-sign-name" type="text" maxlength="60">
+      <label class="small-note">${getLang() === 'ar' ? 'مكان التوقيع' : 'Where it goes'}</label>
+      <select id="ex-sign-corner" class="input">
+        <option value="bottom-right">${getLang() === 'ar' ? 'تحت يمين' : 'bottom right'}</option>
+        <option value="bottom-left">${getLang() === 'ar' ? 'تحت شمال' : 'bottom left'}</option>
+        <option value="top-right">${getLang() === 'ar' ? 'فوق يمين' : 'top right'}</option>
+        <option value="top-left">${getLang() === 'ar' ? 'فوق شمال' : 'top left'}</option>
+      </select>
+      <label class="row" style="gap:6px;margin-top:6px">
+        <input type="checkbox" id="ex-sign-use">
+        <span class="lbl">${getLang() === 'ar' ? 'حط التوقيع في الـPDF' : 'Stamp it on the PDF'}</span>
+      </label>
+      <p class="small-note" id="ex-sign-note"></p>
+    </div>
+    <div class="group">
       <h3>${t('saveProjectFile')}</h3>
       <div class="row wrap">
         <button class="btn" id="ex-project">${t('saveProjectFile')}</button>
@@ -78,8 +104,117 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
-    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages };
+    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages, signature: opts.signature || null };
     const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
+    // ---- signature pad: draw once, saved on the device, stamped onto every exported PDF ----
+    const pad = root.querySelector('#ex-sign-pad');
+    const signName = root.querySelector('#ex-sign-name');
+    const signCorner = root.querySelector('#ex-sign-corner');
+    const signUse = root.querySelector('#ex-sign-use');
+    const signNote = root.querySelector('#ex-sign-note');
+    const arSign = getLang() === 'ar';
+    if (pad) {
+      const ctx = pad.getContext('2d');
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#f2ece4';
+      let strokes = [];
+      let current = null;
+      let dirty = false;
+      const paintSaved = () => {
+        const saved = readSignature();
+        ctx.clearRect(0, 0, pad.width, pad.height);
+        strokes = [];
+        dirty = false;
+        if (!saved) { signNote.textContent = arSign ? 'مفيش توقيع محفوظ لسه' : 'no saved signature yet'; return; }
+        signName.value = saved.name || '';
+        // Show the saved signature on a sheet of paper, the way it will print — dark ink on white.
+        ctx.fillStyle = '#f7f4ef';
+        ctx.fillRect(0, 0, pad.width, pad.height);
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min((pad.width - 16) / img.width, (pad.height - 16) / img.height, 1);
+          ctx.drawImage(img, 8, 8, img.width * scale, img.height * scale);
+        };
+        img.src = saved.dataUrl;
+        signNote.textContent = arSign ? 'توقيع محفوظ — تقدر ترسم غيره وتحفظ' : 'saved signature — draw a new one to replace it';
+      };
+      const point = (ev) => {
+        const box = pad.getBoundingClientRect();
+        return { x: ((ev.clientX - box.left) / box.width) * pad.width, y: ((ev.clientY - box.top) / box.height) * pad.height };
+      };
+      pad.addEventListener('pointerdown', (ev) => {
+        if (pad.setPointerCapture) pad.setPointerCapture(ev.pointerId);
+        current = [point(ev)];
+        strokes.push(current);
+        dirty = true;
+      });
+      pad.addEventListener('pointermove', (ev) => {
+        if (!current) return;
+        const pt = point(ev);
+        const last = current[current.length - 1];
+        current.push(pt);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+      });
+      const stopDraw = () => { current = null; };
+      pad.addEventListener('pointerup', stopDraw);
+      pad.addEventListener('pointercancel', stopDraw);
+      root.querySelector('#ex-sign-clear').addEventListener('click', () => {
+        ctx.clearRect(0, 0, pad.width, pad.height);
+        strokes = [];
+        dirty = true;
+        clearSignature();
+        state.signature = null;
+        if (signUse) signUse.checked = false;
+        push();
+        signNote.textContent = arSign ? 'اتمسح' : 'cleared';
+      });
+      root.querySelector('#ex-sign-save').addEventListener('click', () => {
+        let dataUrl = null;
+        if (dirty && strokes.length) {
+          const drawn = strokesToCanvas(strokes, pad.width, pad.height);
+          const tight = trimToInk(drawn);
+          dataUrl = (tight.ok ? tight.canvas : drawn).toDataURL('image/png');
+        } else {
+          const saved = readSignature();
+          dataUrl = saved ? saved.dataUrl : null;
+        }
+        if (!dataUrl) { signNote.textContent = arSign ? 'ارسم توقيعك الأول' : 'draw the signature first'; return; }
+        const out = saveSignature({ dataUrl, name: signName.value });
+        signNote.textContent = out.ok ? (arSign ? 'اتحفظ على الجهاز' : 'saved on this device') : (arSign ? 'مقدرتش أحفظ' : 'could not save');
+        if (out.ok && signUse && signUse.checked) {
+          state.signature = { dataUrl, name: signName.value, corner: signCorner.value, ratio: 0.22, date: new Date().toLocaleDateString('en-CA') };
+          push();
+        }
+      });
+      const syncUse = () => {
+        const saved = readSignature();
+        if (signUse.checked) {
+          if (!saved) {
+            signUse.checked = false;
+            signNote.textContent = arSign ? 'مفيش توقيع محفوظ — ارسم واحفظ' : 'no saved signature — draw and save one';
+            state.signature = null;
+            push();
+            return;
+          }
+          state.signature = { dataUrl: saved.dataUrl, name: signName.value || saved.name, corner: signCorner.value, ratio: 0.22, date: new Date().toLocaleDateString('en-CA') };
+          signNote.textContent = arSign ? 'التوقيع هيتحط على كل صفحة في الـPDF' : 'the signature goes on every PDF page';
+        } else {
+          state.signature = null;
+        }
+        push();
+      };
+      if (signUse) signUse.addEventListener('change', syncUse);
+      if (signCorner) signCorner.addEventListener('change', () => { if (state.signature) { state.signature = { ...state.signature, corner: signCorner.value }; push(); } });
+      if (signName) signName.addEventListener('input', () => { if (state.signature) { state.signature = { ...state.signature, name: signName.value }; push(); } });
+      paintSaved();
+      if (opts.signature && signUse) { signUse.checked = true; syncUse(); }
+    }
+
     root.querySelectorAll('[data-ex-scale]').forEach((b) => b.addEventListener('click', () => {
       state.scale = Number(b.dataset.exScale) || 1;
       root.querySelectorAll('[data-ex-scale]').forEach((x) => x.classList.toggle('on', x === b));
