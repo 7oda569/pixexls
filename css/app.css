@@ -803,4 +803,10 @@ h3, .sheet h3 { text-wrap: balance }
   .chip, .btn, .seg button, .strip-btn, .icon-btn { min-height: 40px }
   .chip { padding-block: 9px }
   .sheet .btn { padding-block: 11px }
+  /* The little icon buttons in a layer row are 28px on a desktop; a thumb needs more. */
+  .sheet .mini-btn, .layer-btns .mini-btn { width: 36px; height: 36px }
+  .sheet .mini-btn svg { width: 18px; height: 18px }
+  /* A 13px native checkbox is not a target; keep it visually the same size but easy to hit. */
+  .sheet input[type=checkbox], .sheet input[type=radio] { width: 20px; height: 20px }
+  .layer-btns { gap: 3px }
 }
