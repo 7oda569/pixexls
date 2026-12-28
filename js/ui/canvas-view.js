@@ -25,6 +25,7 @@ export class CanvasView {
     this.liveLayer = null;
     this.shapeDraft = null;
     this.moveDraft = null;
+    this.collapseOnUp = false;
     this.gesture = null;
     this.frame = 0;
     this.antsPhase = 0;
@@ -278,7 +279,19 @@ export class CanvasView {
     if (tool === 'move') {
       // Clicking picks what is actually under the cursor, the way every editor does. The active
       // layer is only dragged when the click landed on it (or on nothing).
-      const hit = store.layerAtPoint(pt);
+      // Alt picks the layer underneath the active one (deep select); shift adds or removes
+      // a layer from the multi-selection instead of replacing it.
+      const hit = store.layerAtPoint(pt, e.altKey ? { belowId: store.doc.activeLayerId } : {});
+      if (hit && e.shiftKey) {
+        store.setMultiSelectMode(true);
+        store.toggleLayerSelection(hit.id);
+        this.bus.emit('layer:selected', hit.id);
+        this.requestRender();
+        return;
+      }
+      // A plain press collapses a multi-selection, but only on release: pressing inside the
+      // selection and dragging has to move the whole thing.
+      this.collapseOnUp = store.multiSelectMode && !e.shiftKey && !e.altKey;
       if (hit && hit.id !== store.doc.activeLayerId) {
         store.setActiveLayer(hit.id);
         this.bus.emit('layer:selected', hit.id);
@@ -441,6 +454,7 @@ export class CanvasView {
     if (this.moveDraft) {
       const dx = pt.x - this.moveDraft.start.x;
       const dy = pt.y - this.moveDraft.start.y;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this.collapseOnUp = false;
       const group = this.moveDraft.startPositions || [];
       if (group.length > 1) {
         for (const start of group) {
@@ -576,6 +590,8 @@ export class CanvasView {
       this.moveDraft = null;
       this.guides = [];
       store.commit('move-layer');
+      if (this.collapseOnUp) store.setMultiSelectMode(false);
+      this.collapseOnUp = false;
       this.requestRender();
       return;
     }
@@ -711,6 +727,28 @@ export class CanvasView {
         ctx.fill();
         ctx.stroke();
         ctx.strokeStyle = '#e8b464';
+      }
+      ctx.restore();
+    }
+    // The rest of a multi-selection: thin dashed boxes, no handles, so you can see what a
+    // drag is about to move without confusing them with the active layer.
+    const others = (this.store.selectedLayerIds || [])
+      .map((id) => this.store.doc?.layers?.find((l) => l.id === id))
+      .filter((l) => l && l.id !== (layer && layer.id));
+    if (others.length) {
+      ctx.save();
+      ctx.strokeStyle = '#e8b464';
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 1 / zoom;
+      ctx.setLineDash([5 / zoom, 4 / zoom]);
+      for (const other of others) {
+        const { corners } = layerBounds(other);
+        if (!corners || corners.length < 4) continue;
+        ctx.beginPath();
+        ctx.moveTo(corners[0].x, corners[0].y);
+        for (let i = 1; i < corners.length; i += 1) ctx.lineTo(corners[i].x, corners[i].y);
+        ctx.closePath();
+        ctx.stroke();
       }
       ctx.restore();
     }

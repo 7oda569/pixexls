@@ -1892,9 +1892,16 @@ export class Store {
 
   // Which layer is actually under this document point? Top of the stack first, and the answer
   // has to have pixels there — a bounding box alone picks a transparent corner.
-  layerAtPoint(pt) {
+  layerAtPoint(pt, opts = {}) {
     if (!this.doc || !pt) return null;
-    for (let i = this.doc.layers.length - 1; i >= 0; i -= 1) {
+    let start = this.doc.layers.length - 1;
+    if (opts.belowId) {
+      // Deep select: ignore this layer and everything above it.
+      const at = this.doc.layers.findIndex((l) => l.id === opts.belowId);
+      if (at < 0) return null;
+      start = at - 1;
+    }
+    for (let i = start; i >= 0; i -= 1) {
       const layer = this.doc.layers[i];
       if (layer.visible === false || layer.groupHidden) continue;
       const b = layerBounds(layer);

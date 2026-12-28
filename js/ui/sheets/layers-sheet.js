@@ -115,6 +115,9 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="layers-hide-all">${t('hideAll')}</button>
         <button class="chip" id="layers-show-all">${t('showAll')}</button>
       </div>
+      <p class="small-note">${document.documentElement.lang === 'en'
+        ? 'Shift+click on the canvas adds or removes a layer from the selection · Alt+click picks the layer underneath the active one.'
+        : 'Shift+ضغط على الكانفس بيضيف أو يشيل طبقة من التحديد · Alt+ضغط بيختار الطبقة اللي تحت النشطة.'}</p>
     </div>`}
     <div class="group">
       <input type="text" id="layer-search" class="grow" placeholder="${t('searchLayers')}" value="${esc(filter.query || '')}">
