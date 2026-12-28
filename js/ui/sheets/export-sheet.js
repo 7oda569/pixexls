@@ -2,7 +2,24 @@
 import { t } from '../../core/i18n.js';
 
 export function exportSheet(store, handlers) {
+  const opts = (handlers.exportOpts && handlers.exportOpts()) || { scale: 1, transparent: false };
+  const W = store.doc?.width || 0;
+  const H = store.doc?.height || 0;
   const html = `
+    <div class="group">
+      <h3>${t('exportSize')}</h3>
+      <div class="seg" id="ex-scale-row">
+        ${[1, 2, 3].map((k) => `<button class="${opts.scale === k ? 'on' : ''}" data-ex-scale="${k}">${k}×</button>`).join('')}
+      </div>
+      <div class="row"><span class="lbl">${t('exportPixels')}</span><span class="grow"></span>
+        <b id="ex-size">${Math.round(W * opts.scale)}×${Math.round(H * opts.scale)}</b>
+      </div>
+      <label class="row" style="gap:8px;align-items:center">
+        <input type="checkbox" id="ex-transparent" ${opts.transparent ? 'checked' : ''}>
+        <span class="lbl">${t('exportTransparent')}</span>
+      </label>
+      <p class="small-note">${t('exportTransparentHint')}</p>
+    </div>
     <div class="group">
       <h3>${t('exportPng')} · ${t('exportJpg')}</h3>
       <div class="row wrap">
@@ -31,6 +48,18 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
+    const state = { scale: opts.scale, transparent: opts.transparent };
+    const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
+    root.querySelectorAll('[data-ex-scale]').forEach((b) => b.addEventListener('click', () => {
+      state.scale = Number(b.dataset.exScale) || 1;
+      root.querySelectorAll('[data-ex-scale]').forEach((x) => x.classList.toggle('on', x === b));
+      const size = root.querySelector('#ex-size');
+      if (size) size.textContent = `${Math.round(W * state.scale)}×${Math.round(H * state.scale)}`;
+      push();
+    }));
+    const tr = root.querySelector('#ex-transparent');
+    if (tr) tr.addEventListener('change', () => { state.transparent = tr.checked; push(); });
+    push();
     root.querySelector('#ex-png').addEventListener('click', () => handlers.exportAs('png'));
     root.querySelector('#ex-jpg').addEventListener('click', () => {
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q').value) || 92)) / 100;

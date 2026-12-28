@@ -1362,12 +1362,12 @@ export class Store {
   }
 
   // ---------- export ----------
-  async exportTo(format, quality = 0.92) {
+  async exportTo(format, quality = 0.92, opts = {}) {
     let result;
     if (format === 'psd') result = await exportPsd(this.doc);
     else if (format === 'svg') result = await exportSvg(this.doc);
     else if (format === 'pdf') result = await exportPdf(this.doc, quality);
-    else result = await exportImage(this.doc, format, quality);
+    else result = await exportImage(this.doc, format, quality, opts);
     downloadBlob(result.blob, result.fileName);
     return result.fileName;
   }

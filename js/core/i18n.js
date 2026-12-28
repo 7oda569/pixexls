@@ -281,3 +281,6 @@ Object.assign(dict.en, { videoExported: 'Video exported (WebM)', noVideoSupport:
 
 Object.assign(dict.ar, { videoHint: 'الزرار جوه شريط الخط الزمني — تحت', allCommands: 'كل الأوامر' });
 Object.assign(dict.en, { videoHint: 'The button lives in the timeline bar, below', allCommands: 'All commands' });
+
+Object.assign(dict.ar, { exportSize: 'مقاس التصدير', exportPixels: 'البكسلات الناتجة', exportTransparent: 'خلفية شفافة (PNG)', exportTransparentHint: 'بيتطبّق على PNG بس — JPEG ملهوش شفافية، وPDF دايمًا بخلفية.' });
+Object.assign(dict.en, { exportSize: 'Export size', exportPixels: 'Output pixels', exportTransparent: 'Transparent background (PNG)', exportTransparentHint: 'PNG only — JPEG has no transparency, and PDF always keeps a background.' });

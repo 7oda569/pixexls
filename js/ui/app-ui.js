@@ -407,7 +407,9 @@ export class AppUI {
   sheetFor(kind, opts = {}) {
     const handlers = {
       importImage: () => this.fileInput.click(),
-      exportAs: (format, quality) => this.exportAs(format, quality),
+      exportAs: (format, quality, opts) => this.exportAs(format, quality, opts),
+      exportOpts: () => this.exportOpts || { scale: 1, transparent: false },
+      setExportOpts: (opts) => { this.exportOpts = opts; },
       saveNow: () => this.saveNow(),
       newDocument: () => this.openNewDocModal(),
       duplicateDocument: () => { this.store.duplicateCurrent(); this.toast('projectSaved'); },
@@ -594,9 +596,10 @@ export class AppUI {
     img.src = dataUrl;
   }
 
-  async exportAs(format, quality = 0.92) {
+  async exportAs(format, quality = 0.92, opts = null) {
     try {
-      const name = await this.store.exportTo(format, quality);
+      const options = opts || this.exportOpts || { scale: 1, transparent: false };
+      const name = await this.store.exportTo(format, quality, options);
       this.toast(`${t('exported')}: ${name}`, true);
     } catch (err) {
       console.error(err);

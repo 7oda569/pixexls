@@ -3,24 +3,22 @@ import { makeCanvas } from './canvas-factory.js';
 import { renderDocument } from './render-engine.js';
 import { modelDoc, validateDocument } from './document-engine.js';
 
-export function flatten(doc, { opaque = false } = {}) {
-  const canvas = makeCanvas(doc.width, doc.height);
+export function flatten(doc, { opaque = false, scale = 1 } = {}) {
+  const k = Math.max(0.1, Math.min(4, Number(scale) || 1));
+  const canvas = makeCanvas(Math.round(doc.width * k), Math.round(doc.height * k));
   const ctx = canvas.getContext('2d');
-  if (opaque) {
-    if (doc.background === 'gradient' || doc.background === 'color') {
-      // the document's own background is the opaque base (colour or real gradient)
-      renderDocument({ ...doc, layers: [] }, ctx, { scale: 1 });
-      const copy = { ...doc, background: 'transparent' };
-      renderDocument(copy, ctx, { scale: 1 });
-    } else {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, doc.width, doc.height);
-      const copy = { ...doc, background: 'transparent' };
-      renderDocument(copy, ctx, { scale: 1 });
-    }
-  } else {
-    renderDocument(doc, ctx, { scale: 1 });
+  // renderDocument resets the transform and clears the canvas, so the scale goes
+  // in as an option and any background fill happens after the layers render.
+  if (!opaque || doc.background === 'gradient' || doc.background === 'color') {
+    renderDocument(doc, ctx, { scale: k });
+    return canvas;
   }
+  const scratch = makeCanvas(canvas.width, canvas.height);
+  renderDocument({ ...doc, background: 'transparent' }, scratch.getContext('2d'), { scale: k });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(scratch, 0, 0);
   return canvas;
 }
 
@@ -45,9 +43,10 @@ export function safeFileName(name, ext) {
   return `${base}.${ext}`;
 }
 
-export async function exportImage(doc, format = 'png', quality = 0.92) {
+export async function exportImage(doc, format = 'png', quality = 0.92, { scale = 1, transparent = false } = {}) {
   const isJpg = format === 'jpg' || format === 'jpeg';
-  const canvas = flatten(doc, { opaque: isJpg });
+  // JPEG has no alpha channel, so it is always flattened onto a background.
+  const canvas = flatten(doc, { opaque: isJpg || !transparent, scale });
   const type = isJpg ? 'image/jpeg' : 'image/png';
   const blob = await canvasToBlob(canvas, type, isJpg ? quality : undefined);
   return { blob, fileName: safeFileName(doc.name, isJpg ? 'jpg' : 'png'), canvas };
