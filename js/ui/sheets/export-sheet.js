@@ -75,6 +75,16 @@ export function exportSheet(store, handlers) {
       ${(store.pageCount ? store.pageCount() : 1) > 1 ? `<div class="row wrap" style="margin-top:8px">
         <button class="btn" id="ex-pages-zip">${getLang() === 'ar' ? `تصدير الصفحات ZIP (${store.pageCount()} صور — بيحترم المدى)` : `Export pages as ZIP (${store.pageCount()} images — follows the range)`}</button>
       </div>` : ''}
+      <div class="field" style="margin-top:10px"><span class="lbl">${getLang() === 'ar' ? 'علامة مائية على الصادر (اختياري)' : 'Watermark on the export (optional)'}</span>
+        <input type="text" id="ex-wm-text" maxlength="40" placeholder="${getLang() === 'ar' ? 'مثال: مسودة — مش للنشر' : 'e.g. Draft — do not publish'}" value="${(opts.watermark && opts.watermark.text) || ''}">
+      </div>
+      <div class="row wrap" style="gap:8px">
+        <label class="small-note">${getLang() === 'ar' ? 'الشفافية' : 'Opacity'} <span id="ex-wm-opacity-label">${Math.round(((opts.watermark && opts.watermark.opacity) || 0.14) * 100)}%</span></label>
+        <input type="range" id="ex-wm-opacity" min="5" max="60" step="1" value="${Math.round(((opts.watermark && opts.watermark.opacity) || 0.14) * 100)}" style="max-width:180px">
+      </div>
+      <p class="small-note">${getLang() === 'ar'
+        ? 'بتتحرق في الملفات الصادرة (PNG/JPG/PDF/ZIP) — التصميم المحفوظ ما بيتغيّرش. سيبها فاضية لو مش عايزها.'
+        : 'Burned into the exported files (PNG/JPG/PDF/ZIP); the saved design stays clean. Leave it empty for none.'}</p>
       <p class="small-note">${t('exportHint')}</p>
       ${(store.doc?.layers || []).some((l) => l.type === 'video') ? `<p class="small-note" style="color:#d9b48a">${getLang() === 'ar'
         ? 'في التصميم طبقة فيديو: التصدير هنا (PNG/JPG/PDF) بياخد فريم واحد — البوستر أو الفريم الحالي. الحركة بتتصدّر من لوحة «كليب فيديو في التصميم» (فيديو أو GIF).'
@@ -125,7 +135,7 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
-    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages, pageRange: opts.pageRange || '', signature: opts.signature || null };
+    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages, pageRange: opts.pageRange || '', watermark: opts.watermark ? { ...opts.watermark } : { text: '', opacity: 0.14, size: 0.05 }, signature: opts.signature || null };
     const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
     // ---- signature pad: draw once, saved on the device, stamped onto every exported PDF ----
     const pad = root.querySelector('#ex-sign-pad');
@@ -350,6 +360,17 @@ export function exportSheet(store, handlers) {
     });
     const ap = root.querySelector('#ex-all-pages');
     if (ap) ap.addEventListener('change', () => { state.allPages = ap.checked; push(); });
+    const wmText = root.querySelector('#ex-wm-text');
+    const wmOpacity = root.querySelector('#ex-wm-opacity');
+    const wmLabel = root.querySelector('#ex-wm-opacity-label');
+    const pushWatermark = () => {
+      const text = (wmText?.value || '').trim();
+      state.watermark = { ...(state.watermark || {}), text, opacity: (Number(wmOpacity?.value) || 18) / 100 };
+      if (wmLabel && wmOpacity) wmLabel.textContent = `${wmOpacity.value}%`;
+      push();
+    };
+    if (wmText) wmText.addEventListener('input', pushWatermark);
+    if (wmOpacity) wmOpacity.addEventListener('input', pushWatermark);
     const pr = root.querySelector('#ex-page-range');
     if (pr) pr.addEventListener('input', () => { state.pageRange = pr.value; push(); });
     const mk = root.querySelector('#ex-marks');
@@ -367,7 +388,7 @@ export function exportSheet(store, handlers) {
     root.querySelector('#ex-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
     const zipBtn = root.querySelector('#ex-pages-zip');
     if (zipBtn) zipBtn.addEventListener('click', () => {
-      if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed, pageRange: state.pageRange });
+      if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed, pageRange: state.pageRange, watermark: state.watermark });
     });
     root.querySelector('#ex-project').addEventListener('click', () => {
       const res = store.saveProjectFile();

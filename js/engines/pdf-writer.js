@@ -44,7 +44,7 @@ function trimMarkOps(tx0, ty0, tx1, ty1) {
 
 // One page of the PDF: the artwork JPEG plus the geometry it needs. An optional signature is drawn
 // onto the page canvas before the JPEG is taken, so it prints as part of the page.
-async function renderPage(doc, quality, marks, signature = null) {
+async function renderPage(doc, quality, marks, signature = null, watermark = null) {
   const b = doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 };
   const bleedPx = Math.max(0, Number(b.top) || 0, Number(b.right) || 0, Number(b.bottom) || 0, Number(b.left) || 0);
   const hasBleed = bleedPx > 0;
@@ -61,6 +61,10 @@ async function renderPage(doc, quality, marks, signature = null) {
       x: signature.x,
       y: signature.y
     });
+  }
+  if (watermark) {
+    const { drawWatermark } = await import('./watermark-engine.js');
+    drawWatermark(canvas, watermark);
   }
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
   const jpeg = base64ToBytes(dataUrl.split(',')[1]);
@@ -123,7 +127,7 @@ export function docPages(doc, allPages) {
   }));
 }
 
-export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null, pageRange = '' } = {}) {
+export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null, pageRange = '', watermark = null } = {}) {
   const everyPage = docPages(doc, true);
   const wanted = parsePageRange(pageRange, everyPage.length);
   const pages = wanted ? wanted.map((i) => everyPage[i]) : docPages(doc, allPages);
@@ -137,7 +141,7 @@ export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = 
     if (where === 'last') return index === pages.length - 1 ? signature : null;
     return signature;
   };
-  for (let i = 0; i < pages.length; i += 1) rendered.push(await renderPage(pages[i], quality, marks, onPage(i)));
+  for (let i = 0; i < pages.length; i += 1) rendered.push(await renderPage(pages[i], quality, marks, onPage(i), watermark));
 
   // Object layout: 1 catalog, 2 pages tree, then three objects per page (page, image, content).
   const pageObjId = (i) => 3 + i * 3;

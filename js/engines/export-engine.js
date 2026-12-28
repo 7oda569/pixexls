@@ -58,17 +58,21 @@ export function flattenWithBleed(doc, { scale = 1, opaque = false } = {}) {
   return canvas;
 }
 
-export async function exportImage(doc, format = 'png', quality = 0.92, { scale = 1, transparent = false, bleed = false } = {}) {
+export async function exportImage(doc, format = 'png', quality = 0.92, { scale = 1, transparent = false, bleed = false, watermark = null } = {}) {
   const isJpg = format === 'jpg' || format === 'jpeg';
   // JPEG has no alpha channel, so it is always flattened onto a background.
   const canvas = bleed ? flattenWithBleed(doc, { scale, opaque: isJpg || !transparent }) : flatten(doc, { opaque: isJpg || !transparent, scale });
+  if (watermark) {
+    const { drawWatermark } = await import('./watermark-engine.js');
+    drawWatermark(canvas, watermark);
+  }
   const type = isJpg ? 'image/jpeg' : 'image/png';
   const blob = await canvasToBlob(canvas, type, isJpg ? quality : undefined);
   return { blob, fileName: safeFileName(doc.name, isJpg ? 'jpg' : 'png'), canvas };
 }
 
 // Every page as its own image, packed in one ZIP — the "give me all the pages as files" export.
-export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scale = 1, transparent = false, bleed = false, pageRange = '' } = {}) {
+export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scale = 1, transparent = false, bleed = false, pageRange = '', watermark = null } = {}) {
   const { createZip } = await import('./zip-writer.js');
   const { docPages, parsePageRange } = await import('./pdf-writer.js');
   const all = docPages(doc, true);
@@ -79,7 +83,7 @@ export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scal
   const ext = format === 'jpg' || format === 'jpeg' ? 'jpg' : 'png';
   const files = [];
   for (const { page, index } of picked) {
-    const one = await exportImage(page, format, quality, { scale, transparent, bleed });
+    const one = await exportImage(page, format, quality, { scale, transparent, bleed, watermark });
     const bytes = new Uint8Array(await one.blob.arrayBuffer());
     const label = String(page.pageName || `page-${index + 1}`).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 40) || `page-${index + 1}`;
     files.push({ name: `${String(index + 1).padStart(2, '0')}-${label}.${ext}`, bytes });
@@ -100,9 +104,9 @@ export async function exportSvg(doc) {
   return { blob, fileName: safeFileName(doc.name, 'svg') };
 }
 
-export async function exportPdf(doc, quality = 0.92, { marks = false, allPages = false, pageRange = '' } = {}) {
+export async function exportPdf(doc, quality = 0.92, { marks = false, allPages = false, pageRange = '', watermark = null } = {}) {
   const { buildPdf } = await import('./pdf-writer.js');
-  const blob = await buildPdf(doc, quality, { marks, allPages, pageRange });
+  const blob = await buildPdf(doc, quality, { marks, allPages, pageRange, watermark });
   return { blob, fileName: safeFileName(doc.name, 'pdf') };
 }
 
