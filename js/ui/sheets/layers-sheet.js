@@ -179,6 +179,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip ${active.effects?.glow?.on ? 'on' : ''}" data-fx-toggle="glow">${t('outerGlow')}</button>
         <button class="chip" id="fx-reset">${t('resetEffects')}</button>
         ${active && !['raster', 'video'].includes(active.type) ? `<button class="chip" id="layer-rasterize" title="${t('rasterizeHint')}">${t('rasterize')}</button>` : ''}
+        ${active && active.type === 'raster' ? `<button class="chip" id="layer-trim" title="${t('trimHint')}">${t('trimToContent')}</button>` : ''}
         <button class="chip" id="style-copy" title="${t('copyStyleHint')}">${t('copyStyle')}</button>
         <button class="chip" id="style-paste" title="${t('pasteStyleHint')}">${t('pasteStyle')}${(store.readLayerStyle() ? ` (${store.readLayerStyle().from || '?'})` : '')}</button>
       </div>
@@ -207,6 +208,12 @@ export function layersSheet(store, { compact = false } = {}) {
     </div>` : ''}`;
 
   function bind(root, rerender) {
+    const trimBtn = root.querySelector('#layer-trim');
+    if (trimBtn) trimBtn.addEventListener('click', () => {
+      const res = store.trimLayerToContent();
+      store.bus.emit('toast', res.ok ? (res.changed ? 'trimmed' : 'trimNothing') : (res.reason || 'noLayer'), res.ok);
+      rerender();
+    });
     const rasterBtn = root.querySelector('#layer-rasterize');
     if (rasterBtn) rasterBtn.addEventListener('click', () => {
       const res = store.rasterizeLayer();

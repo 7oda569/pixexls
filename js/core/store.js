@@ -1665,6 +1665,55 @@ export class Store {
     return { ok: true, id: layer.id, w: clip.w, h: clip.h };
   }
 
+  // ---------- trim a raster layer to what is actually drawn ----------
+  // Imported PNGs often carry a big transparent margin; this crops the layer to the ink and
+  // moves it so the ink stays exactly where it was. Effects stay live (they are not baked).
+  trimLayerToContent(id = null) {
+    const layer = id ? findLayer(this.doc, id) : this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (layer.type !== 'raster') return { ok: false, reason: 'rasterOnly' };
+    if (!layer.canvas || typeof layer.canvas.getContext !== 'function') replayOps(layer);
+    const src = layer.canvas;
+    if (!src || typeof src.getContext !== 'function') return { ok: false, reason: 'noPixels' };
+    const w = src.width, h = src.height;
+    const ctx = src.getContext('2d');
+    let data;
+    try { data = ctx.getImageData(0, 0, w, h).data; } catch { return { ok: false, reason: 'noPixels' }; }
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        if (data[(y * w + x) * 4 + 3] > 2) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0 || maxY < 0) return { ok: false, reason: 'noPixels' };
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+    if (bw === w && bh === h) return { ok: true, changed: false, w, h };
+    const out = makeCanvas(bw, bh);
+    out.getContext('2d').drawImage(src, minX, minY, bw, bh, 0, 0, bw, bh);
+    const croppedSrc = out.toDataURL('image/png');
+    layer.ops = [{ type: 'image', src: croppedSrc, x: 0, y: 0, w: bw, h: bh }];
+    layer.x = Math.round(layer.x + minX);
+    layer.y = Math.round(layer.y + minY);
+    layer.w = bw;
+    layer.h = bh;
+    replayOps(layer);
+    // The cropped PNG decodes asynchronously; repaint when it is ready.
+    const probe = new Image();
+    probe.onload = () => {
+      if (this.doc && this.doc.layers.includes(layer)) { replayOps(layer); this.bus.emit('doc:changed', this.doc); }
+    };
+    probe.src = croppedSrc;
+    this.commit('trim-to-content', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, changed: true, w: bw, h: bh, from: { w, h } };
+  }
+
   // ---------- rasterize: bake a text/shape/path layer into pixels ----------
   // What you see is what stays: the layer keeps its position, size, effects, blend and opacity,
   // but it becomes a raster layer with an image op instead of live text or live geometry.
