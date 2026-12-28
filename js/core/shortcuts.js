@@ -14,7 +14,13 @@ export const ACTIONS = [
   { id: 'fill', key: 'f', meta: false, shift: true, ar: 'تعبئة التحديد', en: 'Fill the selection' },
   { id: 'brushSmaller', key: '[', meta: false, ar: 'تصغير الفرشاة', en: 'Smaller brush' },
   { id: 'brushBigger', key: ']', meta: false, ar: 'تكبير الفرشاة', en: 'Bigger brush' },
-  { id: 'palette', key: 'k', meta: true, ar: 'كل الأوامر', en: 'All commands' }
+  { id: 'palette', key: 'k', meta: true, ar: 'كل الأوامر', en: 'All commands' },
+  // Arrow-key nudging is fixed on purpose: it is what every design tool does, and
+  // Shift doubles it. The editor lists it but does not let you move it.
+  { id: 'nudgeLeft', key: 'ArrowLeft', ar: 'تحريك الطبقة يسار (Shift = ١٠px)', en: 'Nudge layer left (Shift = 10px)', fixed: true },
+  { id: 'nudgeRight', key: 'ArrowRight', ar: 'تحريك الطبقة يمين (Shift = ١٠px)', en: 'Nudge layer right (Shift = 10px)', fixed: true },
+  { id: 'nudgeUp', key: 'ArrowUp', ar: 'تحريك الطبقة فوق (Shift = ١٠px)', en: 'Nudge layer up (Shift = 10px)', fixed: true },
+  { id: 'nudgeDown', key: 'ArrowDown', ar: 'تحريك الطبقة تحت (Shift = ١٠px)', en: 'Nudge layer down (Shift = 10px)', fixed: true }
 ];
 
 const STORAGE_KEY = 'pixexls.bindings.v1';
@@ -88,7 +94,8 @@ export function matchAction(e, bindings = loadBindings()) {
     const specKey = spec.key.length === 1 ? spec.key.toLowerCase() : spec.key;
     if (specKey !== key) continue;
     if (!!spec.meta !== meta) continue;
-    if (!!spec.shift !== !!e.shiftKey) continue;
+    // Arrow nudging ignores Shift in matching — Shift only changes the step size.
+    if (!a.fixed && !!spec.shift !== !!e.shiftKey) continue;
     if (!!spec.alt !== !!e.altKey) continue;
     return a.id;
   }

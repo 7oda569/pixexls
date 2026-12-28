@@ -11,7 +11,8 @@ export function shortcutsSheet() {
     { title: L('الملف', 'File'), ids: ['save', 'palette'] },
     { title: L('التراجع والتعديل', 'Undo and editing'), ids: ['undo', 'redo', 'copy', 'cut', 'paste'] },
     { title: L('التحديد والطبقات', 'Selection and layers'), ids: ['invert', 'selectionToLayer', 'fill'] },
-    { title: L('الفرشاة', 'Brush'), ids: ['brushSmaller', 'brushBigger'] }
+    { title: L('الفرشاة', 'Brush'), ids: ['brushSmaller', 'brushBigger'] },
+    { title: L('تحريك الطبقة', 'Nudging the layer'), ids: ['nudgeLeft', 'nudgeRight', 'nudgeUp', 'nudgeDown'] }
   ];
   const nameOf = (a) => (ar ? a.ar : a.en);
   const rowHtml = (a, bindings) => `
@@ -19,7 +20,7 @@ export function shortcutsSheet() {
       <span>${nameOf(a)}</span>
       <span class="kb-cell">
         <span class="kbd" data-kbd="${a.id}">${specLabel(bindings[a.id])}</span>
-        <button class="kb-btn" data-edit="${a.id}">${L('عدّل', 'Change')}</button>
+        ${a.fixed ? `<span class="kb-fixed">${L('ثابت', 'Fixed')}</span>` : `<button class="kb-btn" data-edit="${a.id}">${L('عدّل', 'Change')}</button>`}
         <button class="kb-btn kb-reset" data-reset="${a.id}" ${isCustom(a.id) ? '' : 'hidden'}>${L('افتراضي', 'Default')}</button>
       </span>
     </li>`;

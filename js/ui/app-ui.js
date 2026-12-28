@@ -338,6 +338,18 @@ export class AppUI {
           this.toast(r.ok ? 'filledSelection' : (r.reason || 'noSelection'));
           break;
         }
+        case 'nudgeLeft':
+        case 'nudgeRight':
+        case 'nudgeUp':
+        case 'nudgeDown': {
+          const layer = this.store.active;
+          if (!layer) break;
+          const step = e.shiftKey ? 10 : 1;
+          const dx = action === 'nudgeLeft' ? -step : action === 'nudgeRight' ? step : 0;
+          const dy = action === 'nudgeUp' ? -step : action === 'nudgeDown' ? step : 0;
+          this.store.updateLayer(layer.id, { x: Math.round(layer.x + dx), y: Math.round(layer.y + dy) }, { label: 'nudge', coalesce: true });
+          break;
+        }
         case 'brushSmaller':
           this.store.toolSettings.brush.size = Math.max(1, this.store.toolSettings.brush.size - 4);
           this.renderOptions();
