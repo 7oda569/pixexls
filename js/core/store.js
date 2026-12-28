@@ -12,7 +12,8 @@ import {
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave, versions } from '../engines/storage-engine.js';
-import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf, exportProject, parseProjectFile } from '../engines/export-engine.js';
+import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf, exportProject, parseProjectFile, flatten } from '../engines/export-engine.js';
+import { segmentImage, elementToDataUrl, backgroundToDataUrl } from '../engines/layer-extraction.js';
 import { replayOps } from '../engines/paint-engine.js';
 import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
@@ -970,6 +971,80 @@ export class Store {
     layer.mask.rev = (layer.mask.rev || 0) + 1;
     this.commit('bg-remove');
     return { ok: true, removed };
+  }
+
+  // Smart layer detection: read the flattened design (or one raster layer), find its elements,
+  // and turn them into layers that keep their original coordinates. An extracted layer is an
+  // approximation and carries that flag; the source is hidden, never deleted.
+  async detectSmartLayers({ scope = 'auto', tolerance, minAreaRatio, maxElements } = {}) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const sel = this.active;
+    const useSelection = scope === 'selection' || (scope === 'auto' && sel && sel.type === 'raster' && !sel.locked);
+    let image = null;
+    let source = null;
+    if (useSelection && sel) {
+      const bitmap = layerBitmap(sel);
+      if (bitmap && bitmap.width && bitmap.height) {
+        image = bitmap.getContext('2d').getImageData(0, 0, bitmap.width, bitmap.height);
+        source = { layerId: sel.id, x: sel.x, y: sel.y, scale: 1, from: 'layer' };
+      }
+    }
+    if (!image) {
+      const scale = Math.min(1, 1024 / Math.max(this.doc.width, this.doc.height));
+      const canvas = flatten(this.doc, { scale, opaque: false });
+      image = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      source = { layerId: null, x: 0, y: 0, scale, from: 'document' };
+    }
+    const seg = segmentImage(image, { tolerance, minAreaRatio, maxElements });
+    seg.image = image;
+    return { ok: true, seg, source };
+  }
+
+  // Turn a detection into real layers. include = element indexes to keep; null means all.
+  applySmartLayers(detection, { include = null, includeBackground = true, hideSource = true, names = {} } = {}) {
+    if (!detection || !detection.seg) return { ok: false, reason: 'noDetection' };
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const { seg, source } = detection;
+    const image = seg.image;
+    const scale = source.scale || 1;
+    const picked = seg.elements.filter((el) => !include || include.includes(el.index));
+    const created = [];
+    const put = (name, dataUrl, x, y, w, h) => {
+      const layer = createRasterLayer(this.doc, { name, w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) });
+      layer.ops.push({ type: 'image', src: dataUrl, x: 0, y: 0, w: layer.w, h: layer.h });
+      layer.x = Math.round(x);
+      layer.y = Math.round(y);
+      layer.name = uniqueName(this.doc, name);
+      layer.approx = true;
+      addLayer(this.doc, layer);
+      replayOps(layer);
+      // The cut-out PNG decodes asynchronously: repaint the layer when it lands, or the new
+      // layer would show up empty until something else happens to redraw it.
+      const probe = new Image();
+      probe.onload = () => {
+        if (this.doc && this.doc.layers.includes(layer)) {
+          replayOps(layer);
+          this.bus.emit('doc:changed', this.doc);
+        }
+      };
+      probe.src = dataUrl;
+      created.push(layer);
+      return layer;
+    };
+    if (includeBackground) {
+      put(names.background || t('smartLayerBg'), backgroundToDataUrl(image, seg), source.x, source.y, image.width / scale, image.height / scale);
+    }
+    for (const el of picked) {
+      put(names[el.kind] || t('smartLayerElement'), elementToDataUrl(image, seg, el),
+        source.x + el.x / scale, source.y + el.y / scale, el.w / scale, el.h / scale);
+    }
+    if (hideSource && source.layerId) {
+      const src = findLayer(this.doc, source.layerId);
+      if (src) src.visible = false;
+    }
+    delete seg.image;
+    this.commit('smart-layers');
+    return { ok: true, count: created.length, ids: created.map((l) => l.id), approx: true };
   }
 
   setAdjust(patch, { coalesce = true } = {}) {

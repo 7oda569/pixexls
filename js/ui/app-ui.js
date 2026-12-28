@@ -29,6 +29,7 @@ import { scene3dSheet } from './sheets/scene3d-sheet.js';
 import { aiSheet } from './sheets/ai-sheet.js';
 import { settingsSheet } from './sheets/settings-sheet.js';
 import { analysisSheet } from './sheets/analysis-sheet.js';
+import { extractSheet } from './sheets/extract-sheet.js';
 import { chatSheet } from './sheets/chat-sheet.js';
 
 const TOOLS = [
@@ -487,6 +488,7 @@ export class AppUI {
       case 'scene3d': return scene3dSheet(this.store, { refresh: handlers.refresh });
       case 'ai': return aiSheet(this.store, { openPrompt: () => this.openSheet('prompt') });
       case 'analysis': return analysisSheet(this.store, {});
+      case 'extract': return extractSheet(this.store, { toast: (key) => this.toast(key) });
       case 'settingsIO': return settingsSheet(this.store, { refresh: handlers.refresh });
       case 'chat': return chatSheet(this.store, { openAI: () => this.openSheet('ai') });
       case 'about': return aboutSheet();

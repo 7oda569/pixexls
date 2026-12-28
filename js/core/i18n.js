@@ -317,3 +317,6 @@ Object.assign(dict.ar, { frameRenamed: 'اسم الإطار اتغيّر', empty
 Object.assign(dict.en, { frameRenamed: 'Frame renamed', emptyName: 'Type a frame name' });
 Object.assign(dict.ar, { saveQueued: 'مفيش اتصال — الحفظ في الطابور وهيتم لما النت يرجع', saveQueuedFlushed: 'اتحفظ اللي كان في الطابور ✓' });
 Object.assign(dict.en, { saveQueued: 'No connection — the save is queued and will go through when you are back online', saveQueuedFlushed: 'The queued save went through ✓' });
+
+Object.assign(dict.ar, { smartLayerBg: 'الخلفية', smartLayerElement: 'عنصر', smartLayersDone: 'الطبقات اتكشفت واتحوّلت — تقريبية ومعلّمة' });
+Object.assign(dict.en, { smartLayerBg: 'Background', smartLayerElement: 'Element', smartLayersDone: 'Layers detected and converted — approximate, and marked' });
