@@ -687,10 +687,17 @@ body{background:var(--bg);color:var(--txt)}
 
 /* timeline frames */
 .tl-wrap{display:flex;flex-direction:column;gap:8px}
+/* The frame strip is sticky at the bottom of the dock, so the groups above it need
+   room to scroll past it instead of hiding underneath. */
+.tl-wrap .tl-group:last-of-type{margin-bottom:44px}
+.tl-track{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;flex:1 1 100%;
+  padding:3px 6px;border-radius:8px;background:rgba(124,92,255,.10);border:1px solid var(--line);height:auto}
+.tl-track .small-note{font-size:11px}
+.tl-track input[type=range]{width:90px;flex:0 0 90px}
 .tl-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tl-bar .small-note{font-size:10px;line-height:1.25;flex:1 1 140px;min-width:0}
 .tl-bar .chip.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);border:0;color:#fff}
-.tl-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;position:sticky;bottom:0;background:var(--panel);z-index:2}
+.tl-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0;position:sticky;bottom:0;background:var(--panel);z-index:2;box-shadow:0 -8px 14px rgba(0,0,0,.45)}
 .tl-frame{
   flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;
   padding:8px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
