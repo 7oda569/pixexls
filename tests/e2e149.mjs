@@ -71,6 +71,9 @@ const created = await page.evaluate(async () => {
 check('الإنشاء بينادي RPC الفانكشن الصح بمفتاح publishable', created.fn === 'pixexls_admin_create_token' && /^sb_publishable_/.test(created.keySent || ''), `${created.fn} · ${(created.keySent || '').slice(0, 18)}…`);
 check('وبيبعت الاسم والصلاحيات والسقف', created.body?.p_name === 'verify-agent' && created.body?.p_scopes?.join(',') === 'read,analyse' && created.body?.p_limit === 77, JSON.stringify(created.body));
 check('والسر بيتبعت في نداء الـRPC نفسه (بيتحقق منه جوه الداتابيز)', created.body?.p_secret === 'super-secret-xyz', `p_secret=${created.body?.p_secret ? 'موجود' : 'ناقص'}`);
+const listAfterCreate = await page.evaluate(() => document.querySelector('#api-token-list')?.textContent || '');
+check('القايمة بتتحدّث بعد الإنشاء (قبل ما السر يتفضّى)', /verify-agent/.test(listAfterCreate), listAfterCreate.slice(0, 40).replace(/\s+/g, ' '));
+
 check('والتوكن بيظهر مرة واحدة في اللوحة', /pxa_created_once_123/.test(created.result), created.result.slice(0, 60));
 check('وحقل السر بيتفضّى ومابيتخزنش في المتصفح', created.secretAfter === '' && created.stored === false, `secretAfter="${created.secretAfter}" · localStorage=${created.stored}`);
 

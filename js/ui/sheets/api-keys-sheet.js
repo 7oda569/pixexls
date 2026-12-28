@@ -214,9 +214,11 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
       if (!res.ok) { adminResult.textContent = explain(res); return; }
       // Shown once: the database keeps only the hash, so this is the only time it can be copied.
       adminResult.textContent = L('التوكن (هيبان مرة واحدة بس): ', 'Token (shown once): ') + res.token;
-      root.querySelector('#api-admin-secret').value = '';
+      // Refresh the list while the secret is still in the field, then clear it: clearing first made
+      // the refresh send no secret, so the new token never showed up in the list.
       const again = await callAdmin({ action: 'tokens.list' }).catch(() => null);
       if (again?.ok) renderTokens(again.tokens);
+      root.querySelector('#api-admin-secret').value = '';
     });
 
     root.querySelector('#api-provider-test')?.addEventListener('click', async () => {
