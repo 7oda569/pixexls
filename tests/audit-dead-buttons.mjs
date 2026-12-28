@@ -47,16 +47,20 @@ await page.evaluate(async () => {
   const { store } = window.__pixexls;
   store.addImageLayer('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 40, 40, 'demo');
   store.addFrame?.();
+  try {
+    const tl = store.addLayer('text', { text: 'نص تجريبي' });
+    if (tl) store.bus.emit('layer:selected', tl.id);
+  } catch (err) { /* the text panel will simply show its empty state */ }
   await new Promise((r) => setTimeout(r, 300));
 });
 
 const snap = () => page.evaluate(() => ({
-  body: (document.getElementById('sheet-body') || {}).innerHTML?.length || 0,
+  body: (document.getElementById('sheet-body') || {}).innerHTML || '',
   sheetTitle: (document.getElementById('sheet-title') || {}).textContent || '',
-  doc: JSON.stringify(window.__pixexls.store.doc || {}).length,
+  doc: JSON.stringify(window.__pixexls.store.doc || {}),
   ls: Object.keys(localStorage).map((k) => `${k}:${(localStorage.getItem(k) || '').length}`).join('|'),
-  toast: (document.querySelector('.toast, .ui-toast') || {}).textContent || '',
-  layers: (window.__pixexls.store.doc?.layers || []).length,
+  toast: `${(document.getElementById('toast') || {}).textContent || ''}|${(document.getElementById('toast') || {}).hidden}`,
+  layers: JSON.stringify(window.__pixexls.store.doc?.layers || []),
   acts: JSON.stringify(window.__audit || {})
 }));
 
@@ -68,6 +72,8 @@ for (const sheet of SHEETS) {
     await new Promise((r) => setTimeout(r, 450));
     return [...document.querySelectorAll('#sheet-body button')]
       .filter((b) => !b.disabled && b.offsetParent !== null)
+      // An option chip that is already selected has nothing to do when clicked again.
+      .filter((b) => !(b.dataset.optKey && b.classList.contains('on')))
       .map((b, i) => ({ i, text: (b.textContent || '').trim().slice(0, 30), id: b.id || '' }));
   }, sheet);
   for (const btn of labels) {
@@ -75,7 +81,9 @@ for (const sheet of SHEETS) {
     await wait(200);
     const before = await snap();
     const clickedOk = await page.evaluate((idx) => {
-      const list = [...document.querySelectorAll('#sheet-body button')].filter((b) => !b.disabled && b.offsetParent !== null);
+      const list = [...document.querySelectorAll('#sheet-body button')]
+      .filter((b) => !b.disabled && b.offsetParent !== null)
+      .filter((b) => !(b.dataset.optKey && b.classList.contains('on')));
       const b = list[idx];
       if (!b) return false;
       b.click();
@@ -83,7 +91,7 @@ for (const sheet of SHEETS) {
     }, btn.i);
     if (!clickedOk) continue;
     clicked += 1;
-    await wait(240);
+    await wait(700);
     const after = await snap();
     const changed = before.body !== after.body || before.sheetTitle !== after.sheetTitle || before.doc !== after.doc
       || before.ls !== after.ls || before.toast !== after.toast || before.layers !== after.layers
