@@ -4,6 +4,7 @@
 // labelled «قريبًا». The AI panel never invents answers: it says plainly
 // that no model is connected yet.
 import { t, getLang, onLangChange } from '../core/i18n.js';
+import { suggestionsFor } from './suggestions.js';
 import { TEMPLATES, buildFromTemplate } from '../engines/templates.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
@@ -30,6 +31,12 @@ export class MobileShell {
     this.screen = 'editor';
     this.templateThumbs = new Map();
     this.mount();
+    // Keep the phone chips in step with the document and the selection.
+    const refresh = () => this.renderSuggestions();
+    this.bus.on('selection:changed', refresh);
+    this.bus.on('doc:changed', refresh);
+    this.bus.on('tool:changed', refresh);
+    this.bus.on('layer:selected', refresh);
   }
 
   isMobile() {
@@ -279,6 +286,23 @@ export class MobileShell {
     wire('#me-ai', () => this.go('ai'));
   }
 
+  // Contextual chips on the phone too — same rules as the desktop strip.
+  renderSuggestions() {
+    const host = document.getElementById('m-suggest');
+    if (!host || !this.store.doc) return;
+    const items = suggestionsFor(this.store).slice(0, 3);
+    if (!items.length) { host.innerHTML = ''; host.hidden = true; return; }
+    host.hidden = false;
+    host.innerHTML = items.map((it, i) => `<button class="m-sg" data-msg="${i}">${it.label}</button>`).join('');
+    host.querySelectorAll('[data-msg]').forEach((b) => b.addEventListener('click', () => {
+      const it = items[Number(b.dataset.msg)];
+      if (!it) return;
+      it.run();
+      this.renderSuggestions();
+      this.renderEditorTab();
+    }));
+  }
+
   buildEditorTabs() {
     const host = document.getElementById('mobile-editor-panel');
     if (!host) return;
@@ -288,6 +312,7 @@ export class MobileShell {
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
     host.innerHTML = `
+      <div class="m-suggest" id="m-suggest"></div>
       <div class="mep-tabs">
         <button class="mep-tab active" data-mtab="adjust">${L('تعديل', 'Adjust')}</button>
         <button class="mep-tab" data-mtab="filters">${L('فلاتر', 'Filters')}</button>
@@ -304,6 +329,7 @@ export class MobileShell {
         <button class="mep-act" id="mea-more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${L('المزيد', 'More')}</span></button>
       </div>`;
     if (optionsBar) host.insertBefore(optionsBar, host.firstChild);
+    this.renderSuggestions();
     host.querySelectorAll('[data-mtab]').forEach((b) => {
       b.addEventListener('click', () => {
         host.querySelectorAll('.mep-tab').forEach((x) => x.classList.toggle('active', x === b));

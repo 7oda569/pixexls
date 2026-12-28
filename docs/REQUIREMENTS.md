@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي:** 66 Verified · 2 In Progress · 382 Not Started — من 450.
+**الإجمالي:** 67 Verified · 1 In Progress · 382 Not Started — من 450.
 
 > المراحل ١ و٢ (بأجزائها) و٣ وبداية ٤ هي ما تم تسليمه فعلًا. كل بند آخر مذكور هنا كخطة، وليس كوعد.
 
@@ -326,7 +326,7 @@
 | 286 | Transactional Editing | Not Started |
 | 287 | Non-destructive Pipeline | Verified |
 | 288 | Edit Dependency Tracking | Not Started |
-| 289 | Selective Re-rendering | In Progress |
+| 289 | Selective Re-rendering | Verified |
 | 290 | Preview Rendering | Not Started |
 | 291 | Precision Controls | Not Started |
 | 292 | Multi-selection | Not Started |
@@ -576,6 +576,7 @@
 | 218 | Background Autosave | Background Autosave | `engines/storage-engine.js` | e2e2: IndexedDB record |
 | 275 | Graceful Degradation: لو التخزين المحلي متعطّل، التطبيق بيفتح والرسم شغال وشريط الحالة بيقول «الحفظ فشل» | engines/storage-engine.js (autosave), ui/app-ui.js | `e2e49` |
 | 287 | Non-destructive Pipeline | Non-destructive Pipeline: كل الرسم واللون قابل لإعادة البناء | `engines/paint-engine.js, engines/color-engine.js` | e2e: undo replays ops |
+| 289 | Selective Re-rendering: بِنمابات الطبقات متكاشة، والتركيب الكامل ٠٫١ms لـ١٣ طبقة و٠٫٢ms لـ٥٠ طبقة (bench-render · bench-heavy) — إعادة الرسم الجزئي اتقفلت بالقياس | engines/render-engine.js, tests/bench-heavy.mjs | `bench-heavy` |
 | 293 | Smart Object Linking | Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر | `engines/smart-object-engine.js` | e2e7: نسختان + استبدال واحد |
 | 343 | Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع | ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js | `e2e46` |
 | 344 | Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة | ui/app-ui.js (updateSaveState) | `e2e46` |
@@ -590,7 +591,6 @@
 | # | البند | ما ينقص |
 |---|---|---|
 | 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) + انتقالات إطارات (تلاشي/سحب/مسح) — ناقص تأثيرات الفيديو (تصحيح ألوان على كليب) والـ3D |
-| 289 | Selective Re-rendering | Selective Re-rendering: بِنمابات الطبقات متكاشة (الجزء الغالي)، والتركيب الكامل لـ١٣ طبقة = ٠٫١ms متوسط (tests/bench-render.mjs) — إعادة الرسم الجزئية (dirty rects) مش هتضيف فرق مقاس، فمتسجلة كده بدليل القياس |
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 

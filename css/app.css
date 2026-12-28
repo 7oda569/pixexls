@@ -746,3 +746,8 @@ body{background:var(--bg);color:var(--txt)}
 .sg-chip{background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.4);border-radius:999px;color:var(--txt);font-family:inherit;font-size:11px;padding:4px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .sg-chip:hover{background:rgba(139,92,246,.28)}
 .sg-hint{font-size:9.5px;color:var(--muted)}
+
+/* mobile contextual suggestions */
+.m-suggest{display:flex;gap:6px;overflow-x:auto;padding:6px 8px 2px;scrollbar-width:none}
+.m-suggest::-webkit-scrollbar{display:none}
+.m-sg{flex:0 0 auto;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.4);border-radius:999px;color:var(--txt);font-family:inherit;font-size:11px;padding:5px 10px;white-space:nowrap}
