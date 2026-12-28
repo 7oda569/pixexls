@@ -59,7 +59,7 @@ export function extractSheet(store, handlers = {}) {
           <input type="checkbox" data-el="${el.index}" checked>
           <span style="flex:1">
             <b>${el.index}. ${KIND[el.kind] || el.kind}</b>
-            <span class="small-note"> — ${el.w}×${el.h} ${L('عند', 'at')} (${el.x}, ${el.y}) · ${L('ثقة', 'confidence')} ${el.confidence}${el.kind === 'text-region' ? ` · ${el.glyphs} ${L('قطعة', 'pieces')}` : ''}</span>
+            <span class="small-note"> — ${el.w}×${el.h} ${L('عند', 'at')} <span dir="ltr">${el.x}, ${el.y}</span> · ${L('ثقة', 'confidence')} ${el.confidence}${el.kind === 'text-region' ? ` · ${el.glyphs} ${L('قطعة', 'pieces')}` : ''}</span>
           </span>
         </label>`).join('');
       result.hidden = false;
