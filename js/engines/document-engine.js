@@ -143,6 +143,10 @@ export function validateDocument(raw) {
     groups: sanitizeGroups(raw.groups),
     // A reference image the user attached for comparison. It travels with the project, and it is
     // never drawn into the document — comparison only reads it.
+    // Pages: each page keeps its own layers and groups. The active page's layers are doc.layers,
+    // so everything that already works on doc.layers keeps working unchanged.
+    pages: sanitizePages(raw.pages),
+    activePage: 0,
     reference: raw.reference && typeof raw.reference.src === 'string' && /^data:image\//.test(raw.reference.src)
       ? {
         src: raw.reference.src,
@@ -174,6 +178,18 @@ const BLENDS = new Set(['normal', 'multiply', 'screen', 'overlay', 'darken', 'li
 function num(v, fallback) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
+}
+
+// A page is a saved set of layers + groups. Page one is always the page being edited.
+export function sanitizePages(raw) {
+  if (!Array.isArray(raw) || !raw.length) return null;
+  const pages = raw.slice(0, 40).map((p, i) => ({
+    id: String(p && p.id || `page-${i + 1}`),
+    name: String(p && p.name || `صفحة ${i + 1}`).slice(0, 40),
+    layers: Array.isArray(p && p.layers) ? p.layers.filter((l) => l && typeof l === 'object').map(sanitizeLayer) : [],
+    groups: sanitizeGroups(p && p.groups)
+  }));
+  return pages;
 }
 
 export function sanitizeSmartRegistry(raw) {
@@ -403,6 +419,15 @@ export function modelDoc(doc) {
     backgroundColor: doc.backgroundColor,
     gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
+    pages: Array.isArray(doc.pages) && doc.pages.length
+      ? doc.pages.map((pg, i) => ({
+        id: String(pg.id || `page-${i + 1}`),
+        name: String(pg.name || `صفحة ${i + 1}`).slice(0, 40),
+        // page 0 is the one being edited right now, so its layers are the live ones
+        layers: i === 0 ? doc.layers : (pg.layers || []),
+        groups: i === 0 ? sanitizeGroups(doc.groups) : sanitizeGroups(pg.groups)
+      }))
+      : null,
     reference: doc.reference || null,
     activeLayerId: doc.activeLayerId,
     smartObjects: doc.smartObjects || {},

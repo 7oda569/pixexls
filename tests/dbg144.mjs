@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'dbg144-')) });
+const p = await b.newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', String(e).slice(0,150)));
+await p.goto('http://127.0.0.1:8123/index.html', { waitUntil: 'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.store?.doc, { timeout: 15000 });
+await new Promise(r=>setTimeout(r,600));
+const out = await p.evaluate(async () => {
+  const s = window.__pixexls.store;
+  window.__pixexls.ui.openSheet('pages');
+  await new Promise(r=>setTimeout(r,700));
+  const adds = document.querySelectorAll('#pg-add').length;
+  const before = s.pageCount();
+  document.querySelector('#pg-add').click();
+  await new Promise(r=>setTimeout(r,600));
+  return { adds, before, after: s.pageCount(), pages: (s.doc.pages||[]).map(x=>x.name) };
+});
+console.log(JSON.stringify(out));
+await b.close();

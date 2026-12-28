@@ -1126,6 +1126,81 @@ export class Store {
     return true;
   }
 
+  // ---- pages -------------------------------------------------------------------------------
+  // A page is a saved set of layers and groups. The page being edited always keeps its layers in
+  // doc.layers, so every existing feature keeps working without knowing pages exist.
+  ensurePages() {
+    if (!this.doc) return [];
+    if (!Array.isArray(this.doc.pages) || !this.doc.pages.length) {
+      this.doc.pages = [{ id: makeId('page'), name: 'صفحة ١', layers: this.doc.layers, groups: this.doc.groups }];
+      this.doc.activePage = 0;
+    }
+    return this.doc.pages;
+  }
+
+  pageCount() {
+    return this.ensurePages().length;
+  }
+
+  snapshotActivePage() {
+    const pages = this.ensurePages();
+    const i = this.doc.activePage || 0;
+    if (pages[i]) { pages[i].layers = this.doc.layers; pages[i].groups = this.doc.groups; }
+  }
+
+  addPage({ name = '' } = {}) {
+    if (!this.doc) return null;
+    const pages = this.ensurePages();
+    this.snapshotActivePage();
+    const page = { id: makeId('page'), name: name || `صفحة ${pages.length + 1}`, layers: [], groups: [] };
+    pages.push(page);
+    this.doc.activePage = pages.length - 1;
+    this.doc.layers = page.layers;
+    this.doc.groups = page.groups;
+    this.doc.activeLayerId = null;
+    this.commit('page-add');
+    return page;
+  }
+
+  switchPage(index) {
+    const pages = this.ensurePages();
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= pages.length) return false;
+    if (i === (this.doc.activePage || 0)) return true;
+    this.snapshotActivePage();
+    this.doc.activePage = i;
+    const page = pages[i];
+    this.doc.layers = page.layers || [];
+    this.doc.groups = page.groups || [];
+    this.doc.activeLayerId = this.doc.layers.length ? this.doc.layers[this.doc.layers.length - 1].id : null;
+    this.commit('page-switch');
+    return true;
+  }
+
+  deletePage(index) {
+    const pages = this.ensurePages();
+    if (pages.length <= 1) return { ok: false, reason: 'lastPage' };
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= pages.length) return { ok: false, reason: 'noPage' };
+    pages.splice(i, 1);
+    const next = Math.max(0, Math.min(pages.length - 1, i === 0 ? 0 : i - 1));
+    this.doc.activePage = next;
+    this.doc.layers = pages[next].layers || [];
+    this.doc.groups = pages[next].groups || [];
+    this.doc.activeLayerId = this.doc.layers.length ? this.doc.layers[this.doc.layers.length - 1].id : null;
+    this.commit('page-delete');
+    return { ok: true, count: pages.length };
+  }
+
+  renamePage(index, name) {
+    const pages = this.ensurePages();
+    const page = pages[Number(index)];
+    if (!page) return false;
+    page.name = String(name || page.name).slice(0, 40);
+    this.commit('page-rename');
+    return true;
+  }
+
   // A reference image for comparison — saved with the project, never drawn on the canvas.
   setReference(ref) {
     if (!this.doc) return false;

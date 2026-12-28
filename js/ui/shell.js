@@ -325,6 +325,8 @@ export class Shell {
         { label: L('تكبير', 'Zoom in'), run: A.zoomIn },
         { label: L('تصغير', 'Zoom out'), run: A.zoomOut },
         { sep: true },
+        { label: L('الصفحات', 'Pages'), run: () => this.ui.openSheet('pages') },
+        { sep: true },
         { label: L('سجل الإصدارات', 'Version history'), run: A.openVersions }
       ] },
       { id: 'plugins', label: L('إضافات', 'Plugins'), items: [
