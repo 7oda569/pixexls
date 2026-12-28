@@ -67,6 +67,10 @@ export function exportSheet(store, handlers) {
       ${(store.pageCount ? store.pageCount() : 1) > 1 ? `<label class="row" style="gap:6px;margin-top:6px">
         <input type="checkbox" id="ex-all-pages" ${opts.allPages ? 'checked' : ''}>
         <span class="lbl">كل الصفحات في PDF واحد (${store.pageCount()} صفحة)</span>
+      </label>
+      <label class="row" style="gap:6px;margin-top:6px">
+        <input type="text" id="ex-page-range" value="${opts.pageRange || ''}" placeholder="كل الصفحات" style="width:120px">
+        <span class="lbl">مدى الصفحات في الـPDF — مثال: 2-3 أو 1,4 (فاضي = الكل)</span>
       </label>` : ''}
       <p class="small-note">${t('exportHint')}</p>
       ${(store.doc?.layers || []).some((l) => l.type === 'video') ? `<p class="small-note" style="color:#d9b48a">${getLang() === 'ar'
@@ -118,7 +122,7 @@ export function exportSheet(store, handlers) {
     </div>`;
 
   function bind(root) {
-    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages, signature: opts.signature || null };
+    const state = { scale: opts.scale, transparent: opts.transparent, bleed: !!opts.bleed, marks: !!opts.marks, allPages: !!opts.allPages, pageRange: opts.pageRange || '', signature: opts.signature || null };
     const push = () => { if (handlers.setExportOpts) handlers.setExportOpts({ ...state }); };
     // ---- signature pad: draw once, saved on the device, stamped onto every exported PDF ----
     const pad = root.querySelector('#ex-sign-pad');
@@ -343,6 +347,8 @@ export function exportSheet(store, handlers) {
     });
     const ap = root.querySelector('#ex-all-pages');
     if (ap) ap.addEventListener('change', () => { state.allPages = ap.checked; push(); });
+    const pr = root.querySelector('#ex-page-range');
+    if (pr) pr.addEventListener('input', () => { state.pageRange = pr.value; push(); });
     const mk = root.querySelector('#ex-marks');
     if (mk) mk.addEventListener('change', () => { state.marks = mk.checked; push(); });
     const tr = root.querySelector('#ex-transparent');

@@ -77,6 +77,40 @@ async function renderPage(doc, quality, marks, signature = null) {
   return { jpeg, w, h, trim, pxW, pxH, content };
 }
 
+// A printed range like "2-3", "1,4" or "2-" — people print a few pages, not always the whole book.
+// Anything unreadable returns null so the caller keeps its normal behaviour instead of guessing.
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+// Arabic-Indic digits are what an Arabic keyboard produces, so they read as numbers here too.
+export function normalDigits(value) {
+  return String(value == null ? '' : value).replace(/[٠-٩۰-۹]/g, (d) => {
+    const i = ARABIC_DIGITS.indexOf(d);
+    return i >= 0 ? String(i) : String(Number(d) % 10);
+  });
+}
+
+export function parsePageRange(spec, count) {
+  const text = normalDigits(spec).trim();
+  if (!text || !Number.isFinite(count) || count < 1) return null;
+  const picked = new Set();
+  for (const part of text.split(/[,،\s]+/).filter(Boolean)) {
+    const m = /^(\d+)?\s*(?:-|–|to|لـ|الى|إلى)\s*(\d+)?$/.exec(part);
+    if (!m) {
+      const single = /^(\d+)$/.exec(part);
+      if (!single) return null;
+      const n = Number(single[1]);
+      if (n >= 1 && n <= count) picked.add(n - 1);
+      continue;
+    }
+    const from = m[1] ? Number(m[1]) : 1;
+    const to = m[2] ? Number(m[2]) : count;
+    if (!(from >= 1) || from > to) return null;
+    for (let n = from; n <= Math.min(to, count); n += 1) picked.add(n - 1);
+  }
+  const out = [...picked].sort((a, b) => a - b);
+  return out.length ? out : null;
+}
+
 // Every page of the document, in order, each rendered on its own layers.
 export function docPages(doc, allPages) {
   const pages = Array.isArray(doc.pages) && doc.pages.length ? doc.pages : null;
@@ -89,8 +123,10 @@ export function docPages(doc, allPages) {
   }));
 }
 
-export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null } = {}) {
-  const pages = docPages(doc, allPages);
+export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null, pageRange = '' } = {}) {
+  const everyPage = docPages(doc, true);
+  const wanted = parsePageRange(pageRange, everyPage.length);
+  const pages = wanted ? wanted.map((i) => everyPage[i]) : docPages(doc, allPages);
   const rendered = [];
   // A signature can go on every page, or only on the first or the last — the three cases people
   // actually sign. The page index decides, so the artwork itself stays untouched.
