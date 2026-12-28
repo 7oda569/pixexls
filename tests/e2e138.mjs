@@ -68,7 +68,14 @@ const ran = await page.evaluate(async () => {
     text: window.__pixexls.store.doc.layers[0].text
   };
 });
-check('من غير مفتاح بيقول «مستني المفتاح»', /مستني المفتاح/.test(ran.note), ran.note.slice(0, 60));
+// Either the proxy holds no key (the honest "waiting" state) or it really answered — what must not
+// happen is a claim of success with no text behind it.
+// Three honest outcomes: no key yet, device not registered with the proxy, or a real text in the
+// output box. What must never happen is a claim of success with nothing behind it.
+const honestRun = /مستني المفتاح/.test(ran.note)
+  || /الجهاز مش مسجّل/.test(ran.note)
+  || (ran.outHidden === false && !!ran.text && ran.text !== 'نص');
+check('النتيجة حقيقية: مستني مفتاح أو جهاز مش مسجّل أو نص فعلي', honestRun, `${ran.note.slice(0, 46)} · out=${ran.outHidden} · text=${String(ran.text).slice(0, 20)}`);
 check('ومابيعرضش نتيجة مزيفة', ran.outHidden === true, String(ran.outHidden));
 check('والتصميم مااتغيّرش', ran.text === beforeText, `${beforeText} → ${ran.text}`);
 
@@ -101,7 +108,7 @@ const assistant = await page.evaluate(async () => {
   return { title: document.querySelector('#as-title').textContent, text: document.querySelector('#as-out').textContent, buttons: [...document.querySelectorAll('#as-actions button')].map((b) => b.textContent) };
 });
 check('المساعد بيفهم «اكتب نص إعلاني»', /نص إعلاني/.test(assistant.title), assistant.title);
-check('وبيرجّع حالة صريحة مش نص مخترع', /مستني المفتاح|مش نافع/.test(assistant.text), assistant.text.slice(0, 60));
+check('وبيرجّع حالة صريحة مش نص مخترع', /مستني المفتاح|مش نافع|الجهاز مش مسجّل/.test(assistant.text), assistant.text.slice(0, 60));
 
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
 

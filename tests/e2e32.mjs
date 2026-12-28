@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Phase 5i: SVG export must carry real gradients (defs + url(#id) fills).
 import puppeteer from 'puppeteer-core';
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
@@ -6,7 +9,7 @@ const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.lo
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- SVG output, built inside the page (the writer needs a DOM for text layout) ----
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile32' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile32-')) });
 const page = await browser.newPage();
 // GitHub Pages caches assets for ~10 minutes; a live run must see this release.
 await page.setCacheEnabled(false);

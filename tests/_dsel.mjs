@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const b = await puppeteer.launch({ executablePath:'/opt/google/chrome/chrome', headless:'new', args:['--no-sandbox'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(),'pxdsel-')) });
+const p = await b.newPage();
+const errs = [];
+p.on('pageerror', e => errs.push(String(e).slice(0,200)));
+p.on('console', m => { if (m.type()==='error') errs.push('console:'+m.text().slice(0,160)); });
+await p.setViewport({ width: 1440, height: 900 });
+await p.goto('http://127.0.0.1:8123/index.html', { waitUntil:'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.store?.doc);
+await new Promise(r=>setTimeout(r,900));
+const info = await p.evaluate(() => {
+  const v = window.__pixexls.view; const r = v.wrap.getBoundingClientRect();
+  return { wrap: [r.left, r.top, r.width, r.height], zoom: window.__pixexls.store.view.zoom, tool: window.__pixexls.store.tool };
+});
+console.log('before', JSON.stringify(info));
+await p.click('[data-tool="select-rect"]');
+const toClient = (dx, dy) => [info.wrap[0] + dx*info.zoom, info.wrap[1] + dy*info.zoom];
+const a = toClient(40,40), c = toClient(240,240);
+await p.mouse.move(a[0], a[1]);
+await p.mouse.down();
+await p.mouse.move(c[0], c[1], { steps: 8 });
+await p.mouse.up();
+await new Promise(r=>setTimeout(r,300));
+console.log('after', JSON.stringify(await p.evaluate(() => ({ active: window.__pixexls.store.selection.active, tool: window.__pixexls.store.tool, pts: window.__pixexls.store.selection.points.length, rect: window.__pixexls.store.selection.rect || null }))));
+console.log('errors', JSON.stringify(errs.slice(0,3)));
+await b.close();

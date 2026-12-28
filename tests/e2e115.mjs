@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Phase 10a E2E: real Web Push wiring — the panel, the subscription handshake and the
 // queue call, with the browser APIs stubbed so the test can see exactly what is sent.
 import puppeteer from 'puppeteer-core';
@@ -6,7 +9,7 @@ const results = []; const errors = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile115' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile115-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 140)));

@@ -1,6 +1,9 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'], userDataDir: '/tmp/pxprobe8' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprobe8-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 await page.goto('https://7oda569.github.io/pixexls/index.html', { waitUntil: 'networkidle2' });

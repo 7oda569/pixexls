@@ -227,7 +227,7 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
       providerNote.textContent = L('بيفحص…', 'checking…');
       const out = await testConnection(prefs.defaultProvider);
       providerNote.textContent = out.state === 'ready'
-        ? L(`المزوّد شغال ✓ (${out.model || ''} · ${out.ms}ms)`, `Provider works ✓ (${out.model || ''} · ${out.ms}ms)`)
+        ? L(`المزوّد شغال ✓ (${out.model || ''} · ${out.ms}ms)${out.via ? ` — عبر ${out.via}` : ''}${out.sharedProxy ? ' · الوسيط بيشتغل بمزوّد واحد دلوقتي' : ''}`, `Provider works ✓ (${out.model || ''} · ${out.ms}ms)${out.via ? ` via ${out.via}` : ''}${out.sharedProxy ? ' · the proxy runs one provider for now' : ''}`)
         : out.state === 'waitingKey'
           ? L('مستني المفتاح — الدالة شغالة ومفيش مفتاح محفوظ لسه.', 'Waiting for the key — the function runs, no key stored yet.')
           : L(`مش شغال: ${out.reason || out.state}`, `Not working: ${out.reason || out.state}`);

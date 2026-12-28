@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Phase 6u E2E: frame-to-frame transitions (cut / crossfade / slide / wipe) —
 // they must actually blend, slide and wipe, and the video must contain them.
 import puppeteer from 'puppeteer-core';
@@ -6,7 +9,7 @@ const results = []; const errors = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile63' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile63-')) });
 const page = await browser.newPage();
 // GitHub Pages caches assets for ~10 minutes; a live run must see this release.
 await page.setCacheEnabled(false);

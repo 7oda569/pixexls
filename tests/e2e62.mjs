@@ -2,6 +2,8 @@
 // listed, nothing is claimed that does not exist, and the version matches.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
 const results = []; const errors = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
@@ -10,7 +12,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const changelog = fs.readFileSync(new URL('../docs/CHANGELOG.md', import.meta.url), 'utf8');
 const latestVersion = (/##\s*([0-9]+\.[0-9]+\.[0-9]+)/.exec(changelog) || [])[1] || '';
 
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile62' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile62-')) });
 const page = await browser.newPage();
 // GitHub Pages caches assets for ~10 minutes; a live run must see this release.
 await page.setCacheEnabled(false);
@@ -41,8 +43,9 @@ const wrong = ['PSD / SVG / PDF export', 'Video, animation, 3D engines', 'Masks,
 const stillClaimed = wrong.filter((w) => about.text.includes(w));
 check('مفيش حاجة اتبنت ولسه مكتوبة «مش موجودة»', stillClaimed.length === 0, stillClaimed.join(' | '));
 
-// and the honest limits are still stated
-const limits = ['3D', 'موديل', 'سحابية'];
+// and the honest limits are still stated. 3D used to be one of them; it ships now (e2e92/e2e100), so
+// the limits that must stay visible are the ones that are really missing: a model, and the cloud.
+const limits = ['موديل', 'سحابية'];
 const missingLimits = limits.filter((l) => !about.text.includes(l));
 check('الحدود الحقيقية لسه مكتوبة', missingLimits.length === 0, missingLimits.join(' | '));
 

@@ -1,8 +1,11 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Journey 2: save → reload → restore, edit existing text, export PDF/PSD, keyboard reach.
 import puppeteer from 'puppeteer-core';
 const BASE = process.env.BASE || 'https://7oda569.github.io/pixexls';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxj2' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxj2-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 const errors = [];

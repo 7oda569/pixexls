@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Phase 10b E2E: background sync — a save that cannot reach storage waits in a queue and
 // goes out when the worker (or the online event) says the connection is back.
 import puppeteer from 'puppeteer-core';
@@ -6,7 +9,7 @@ const results = []; const errors = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile116' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile116-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 140)));

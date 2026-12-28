@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Real user journey, measured: open → draw → add text → export. Prints timings and
 // saves a screenshot so the result can be inspected, not just asserted.
 import puppeteer from 'puppeteer-core';
@@ -5,7 +8,7 @@ const BASE = process.env.BASE || 'https://7oda569.github.io/pixexls';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const t0 = Date.now();
 const marks = {};
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxjourney' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxjourney-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 const errors = [];

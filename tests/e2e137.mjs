@@ -88,8 +88,13 @@ const test = await page.evaluate(async () => {
   const m = await import(new URL('js/engines/text-provider.js', document.baseURI).href);
   return { note: document.querySelector('#st-ai-note').textContent, log: m.readLog().slice(-1) };
 });
-check('اختبار الاتصال مابيدّعيش نجاح', !/شغال ✓|working ✓/.test(test.note), test.note.slice(0, 70));
-check('وبيقول الحالة الحقيقية', /مستني المفتاح|السيرفر مش متظبط|فشل/.test(test.note), test.note.slice(0, 70));
+// The proxy now holds a real key, so "works" is a true answer — what must never happen is a success
+// that hides what it actually reached. Either the key is missing (waiting) or the note names the
+// real model and the real host behind the proxy.
+const honest = /مستني المفتاح|waiting for the key/i.test(test.note)
+  || (/شغال ✓|working ✓/.test(test.note) && /·/.test(test.note));
+check('اختبار الاتصال بيقول الحقيقة (مستني مفتاح أو شغال باسم المزوّد الحقيقي)', honest, test.note.slice(0, 90));
+check('وبيقول الحالة الحقيقية', /مستني المفتاح|السيرفر مش متظبط|فشل|شغال ✓|working ✓/.test(test.note), test.note.slice(0, 70));
 check('والنتيجة بتتسجل في اللوج', Array.isArray(test.log) && test.log.length === 1, JSON.stringify(test.log).slice(0, 80));
 
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));

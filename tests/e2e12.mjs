@@ -1,12 +1,14 @@
 // Phase 3b E2E: starter templates open real, editable documents.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
 const SHOTS = '/workspace/pixexls/tests/shots';
 const results = []; const errors = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p, detail: d }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
 
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile12' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile12-')) });
 const page = await browser.newPage();
 // GitHub Pages caches assets for ~10 minutes; a live run must see this release.
 await page.setCacheEnabled(false);

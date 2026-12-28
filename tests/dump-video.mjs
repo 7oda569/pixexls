@@ -1,6 +1,8 @@
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'], userDataDir: '/tmp/pxprofile58' });
+import os from 'node:os';
+import path from 'node:path';
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile58-')) });
 const page = await browser.newPage();
 await page.goto('http://127.0.0.1:8453/index.html', { waitUntil: 'networkidle2' });
 await new Promise(r => setTimeout(r, 1600));

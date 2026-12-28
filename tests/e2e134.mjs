@@ -48,8 +48,13 @@ const ask = async (text) => page.evaluate(async (t) => {
   };
 }, text);
 
-const sheetOpen = await page.evaluate(() => !!document.querySelector('#as-input') && document.querySelectorAll('[data-cmd]').length);
-check('لوحة المساعد بتفتح وفيها أوامر سريعة', sheetOpen === 6, `${sheetOpen} أمر`);
+// The panel must show every quick command the engine knows — counting against the engine keeps this
+// test honest when a command is added, instead of pinning a number that drifts.
+const sheetOpen = await page.evaluate(async () => {
+  const ae = await import(new URL('js/engines/assistant-engine.js', document.baseURI).href);
+  return { buttons: document.querySelectorAll('[data-cmd]').length, engine: ae.QUICK_COMMANDS.length, hasInput: !!document.querySelector('#as-input') };
+});
+check('لوحة المساعد بتفتح وفيها أوامر سريعة', sheetOpen.hasInput && sheetOpen.buttons === sheetOpen.engine, `${sheetOpen.buttons}/${sheetOpen.engine} أمر`);
 
 const analyse = await ask('حلل التصميم');
 check('«حلل التصميم» بيجاوب بأرقام', /المقاس/.test(analyse.text) && /1080/.test(analyse.text), analyse.text.slice(0, 60));

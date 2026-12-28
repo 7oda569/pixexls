@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Phase 8d E2E: frame names (desktop) and duplicate/delete on the phone.
 import puppeteer from 'puppeteer-core';
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
@@ -6,7 +9,7 @@ const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.lo
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- desktop: rename a frame
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile77' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile77-')) });
 const page = await browser.newPage();
 // GitHub Pages caches assets for ~10 minutes; a live run must see this release.
 await page.setCacheEnabled(false);
@@ -59,7 +62,7 @@ check('اسم الإطار بيتحفظ مع المشروع', round.includes('م
 await browser.close();
 
 // --- phone: duplicate and delete frames
-const phone = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile77m' });
+const phone = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile77m-')) });
 const mp = await phone.newPage();
 mp.on('pageerror', (e) => errors.push(String(e).slice(0, 140)));
 await mp.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

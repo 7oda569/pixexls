@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Phase 9n E2E: exported files are real files — correct magic bytes, and the PDF is a
 // printable page at a sane physical size with a sharp embedded image.
 import puppeteer from 'puppeteer-core';
@@ -6,7 +9,7 @@ const results = []; const errors = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxprofile109' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxprofile109-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 140)));

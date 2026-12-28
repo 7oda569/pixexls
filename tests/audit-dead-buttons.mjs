@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Dev audit (not a suite, not in run-batch): open every panel and click every enabled button once.
 // Run it in chunks — SHEETS_LIST=export,layers OUT_FILE=/tmp/dead.jsonl node tests/audit-dead-buttons.mjs
 // Known false positives when reading the output: a button that opens a modal (the modal lives
@@ -13,7 +16,7 @@ const ALL_SHEETS = ['about', 'adjust', 'ai', 'chat', 'doc', 'export', 'filters',
 const SHEETS = (process.env.SHEETS_LIST || '').split(',').map((s) => s.trim()).filter(Boolean);
 if (!SHEETS.length) SHEETS.push(...ALL_SHEETS);
 
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'], userDataDir: '/tmp/pxaudit' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxaudit-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 const errors = [];

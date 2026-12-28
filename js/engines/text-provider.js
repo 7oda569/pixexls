@@ -122,7 +122,12 @@ async function callFunction(body, { timeoutMs = 12000 } = {}) {
     const text = await res.text();
     let data = null;
     try { data = JSON.parse(text); } catch (err) { data = null; }
-    if (!res.ok) return { ok: false, reason: `http${res.status}`, detail: text.slice(0, 160) };
+    if (!res.ok) {
+      // The proxy only answers registered devices: say that plainly instead of "http400".
+      const code = (() => { try { return JSON.parse(text).error || ''; } catch { return ''; } })();
+      if (code === 'no-device') return { ok: false, reason: 'deviceNotRegistered', detail: text.slice(0, 160) };
+      return { ok: false, reason: `http${res.status}`, detail: text.slice(0, 160) };
+    }
     return { ok: true, data };
   } catch (err) {
     return { ok: false, reason: err && err.name === 'AbortError' ? 'timeout' : 'network' };
@@ -162,7 +167,9 @@ export async function testConnection(providerId, { timeoutMs = 12000 } = {}) {
   } else if (res.data && res.data.configured === false) {
     out = { ok: false, state: 'waitingKey', reason: 'noKey', ms, note: 'الدالة شغالة ومفيش مفتاح محفوظ لسه' };
   } else if (res.data && (res.data.ok === true || res.data.configured === true)) {
-    out = { ok: true, state: 'ready', ms, model: res.data.model || modelFor(p.id) };
+    // The proxy is one endpoint with one key: report what it really is (its own provider host and
+    // model), not the label the user picked. Otherwise "Gemini" would look like it runs Gemini.
+    out = { ok: true, state: 'ready', ms, model: res.data.model || modelFor(p.id), via: res.data.provider || '', sharedProxy: !!res.data.provider && !String(res.data.provider).includes(p.id) };
   } else {
     out = { ok: false, state: 'error', reason: 'unexpected', ms, detail: JSON.stringify(res.data).slice(0, 120) };
   }

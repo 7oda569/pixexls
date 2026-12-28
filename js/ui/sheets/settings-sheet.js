@@ -105,6 +105,10 @@ export function settingsSheet(store, handlers = {}) {
       const st = await pushStatus();
       const bits = [];
       bits.push(st.subscribed ? L('الجهاز ده مشترك', 'this device is subscribed') : L('الجهاز ده مش مشترك', 'this device is not subscribed'));
+      // The browser's own permission is the thing the user has to fix first, so say it plainly.
+      if (typeof Notification !== 'undefined' && Notification.permission) {
+        bits.push(L(`الإذن: ${Notification.permission === 'granted' ? 'مسموح' : Notification.permission === 'denied' ? 'مرفوض من المتصفح' : 'لسه مطلوب'}`, `permission: ${Notification.permission}`));
+      }
       if (!st.configured) bits.push(L('السيرفر مش متظبط', 'server not configured'));
       const text = bits.join(' · ');
       pushNote.textContent = extra ? `${extra} · ${text}` : text;

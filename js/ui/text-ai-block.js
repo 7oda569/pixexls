@@ -50,7 +50,9 @@ export function bindTextAi(root, store, { layerId = null, ar = true } = {}) {
     if (!res.ok) {
       note.textContent = res.reason === 'waitingKey'
         ? L('مستني المفتاح — سجّل مفتاح Gemini أو Groq في الإعدادات وبعدها الزرار ده هيشتغل.', 'Waiting for the key — save a Gemini or Groq key in Settings and this button works.')
-        : L(`مش نافع: ${res.reason}`, `could not: ${res.reason}`);
+        : res.reason === 'deviceNotRegistered'
+          ? L('الجهاز مش مسجّل عند الوسيط — فعّل الإشعارات من الإعدادات (زرار «تشغيل») وبعدها جرّب تاني.', 'This device is not registered with the proxy — enable notifications in Settings, then try again.')
+          : L(`مش نافع: ${res.reason}`, `could not: ${res.reason}`);
       out.hidden = true;
       return;
     }

@@ -1,9 +1,12 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 // Mobile journey: open on a phone-sized viewport, draw with touch-like pointer input,
 // and check the canvas is actually usable (not covered by chrome).
 import puppeteer from 'puppeteer-core';
 const BASE = process.env.BASE || 'https://7oda569.github.io/pixexls';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: '/tmp/pxmob' });
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pxmob-')) });
 const page = await browser.newPage();
 await page.setCacheEnabled(false);
 const errors = [];

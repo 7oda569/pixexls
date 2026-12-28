@@ -170,7 +170,9 @@ export function assistantSheet(store, handlers = {}) {
           say(L('اكتب نص إعلاني', 'Write ad copy'), [
             res.reason === 'waitingKey'
               ? L('مستني المفتاح — سجّل مفتاح Gemini أو Groq في الإعدادات وأرجع للأمر ده.', 'Waiting for the key — save a Gemini or Groq key in Settings, then come back.')
-              : L(`مش نافع: ${res.reason}`, `could not: ${res.reason}`)
+              : res.reason === 'deviceNotRegistered'
+                ? L('الجهاز مش مسجّل عند الوسيط — فعّل الإشعارات من الإعدادات الأول.', 'This device is not registered with the proxy — enable notifications in Settings first.')
+                : L(`مش نافع: ${res.reason}`, `could not: ${res.reason}`)
           ], [{ label: L('افتح الإعدادات', 'Open settings'), run: () => handlers.openSheet && handlers.openSheet('settingsIO') }]);
           return;
         }
