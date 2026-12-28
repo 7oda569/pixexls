@@ -68,17 +68,21 @@ export async function exportImage(doc, format = 'png', quality = 0.92, { scale =
 }
 
 // Every page as its own image, packed in one ZIP — the "give me all the pages as files" export.
-export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scale = 1, transparent = false, bleed = false } = {}) {
+export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scale = 1, transparent = false, bleed = false, pageRange = '' } = {}) {
   const { createZip } = await import('./zip-writer.js');
-  const { docPages } = await import('./pdf-writer.js');
-  const pages = docPages(doc, true);
+  const { docPages, parsePageRange } = await import('./pdf-writer.js');
+  const all = docPages(doc, true);
+  // The page range means the same thing here as in the PDF export: the numbers in the file
+  // names stay the real page numbers, so "02-…" is always page 2.
+  const wanted = parsePageRange(pageRange, all.length);
+  const picked = (wanted || all.map((_, i) => i)).map((i) => ({ page: all[i], index: i }));
   const ext = format === 'jpg' || format === 'jpeg' ? 'jpg' : 'png';
   const files = [];
-  for (let i = 0; i < pages.length; i += 1) {
-    const one = await exportImage(pages[i], format, quality, { scale, transparent, bleed });
+  for (const { page, index } of picked) {
+    const one = await exportImage(page, format, quality, { scale, transparent, bleed });
     const bytes = new Uint8Array(await one.blob.arrayBuffer());
-    const label = String(pages[i].pageName || `page-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 40) || `page-${i + 1}`;
-    files.push({ name: `${String(i + 1).padStart(2, '0')}-${label}.${ext}`, bytes });
+    const label = String(page.pageName || `page-${index + 1}`).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 40) || `page-${index + 1}`;
+    files.push({ name: `${String(index + 1).padStart(2, '0')}-${label}.${ext}`, bytes });
   }
   const blob = createZip(files);
   return { blob, fileName: safeFileName(doc.name, 'zip'), count: files.length, names: files.map((f) => f.name) };

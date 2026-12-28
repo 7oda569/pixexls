@@ -73,7 +73,7 @@ export function exportSheet(store, handlers) {
         <span class="lbl">مدى الصفحات في الـPDF — مثال: 2-3 أو 1,4 (فاضي = الكل)</span>
       </label>` : ''}
       ${(store.pageCount ? store.pageCount() : 1) > 1 ? `<div class="row wrap" style="margin-top:8px">
-        <button class="btn" id="ex-pages-zip">${getLang() === 'ar' ? `تصدير كل الصفحات ZIP (${store.pageCount()} صور)` : `Export every page as ZIP (${store.pageCount()} images)`}</button>
+        <button class="btn" id="ex-pages-zip">${getLang() === 'ar' ? `تصدير الصفحات ZIP (${store.pageCount()} صور — بيحترم المدى)` : `Export pages as ZIP (${store.pageCount()} images — follows the range)`}</button>
       </div>` : ''}
       <p class="small-note">${t('exportHint')}</p>
       ${(store.doc?.layers || []).some((l) => l.type === 'video') ? `<p class="small-note" style="color:#d9b48a">${getLang() === 'ar'
@@ -367,7 +367,7 @@ export function exportSheet(store, handlers) {
     root.querySelector('#ex-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
     const zipBtn = root.querySelector('#ex-pages-zip');
     if (zipBtn) zipBtn.addEventListener('click', () => {
-      if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed });
+      if (handlers.exportPagesZip) handlers.exportPagesZip(0.92, { scale: state.scale, transparent: state.transparent, bleed: state.bleed, pageRange: state.pageRange });
     });
     root.querySelector('#ex-project').addEventListener('click', () => {
       const res = store.saveProjectFile();
