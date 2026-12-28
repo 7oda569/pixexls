@@ -104,6 +104,24 @@ export function cropDocument(doc, rect) {
   return { doc, changed: true, width: cw, height: ch };
 }
 
+// Grow the canvas by a margin on every side, keeping the artwork where it is on screen.
+export function expandDocument(doc, margin) {
+  const m = Math.round(Number(margin) || 0);
+  if (!m) return { doc, changed: false, reason: 'noMargin' };
+  if (Math.abs(m) > 2000) return { doc, changed: false, reason: 'tooBig' };
+  const nw = doc.width + m * 2;
+  const nh = doc.height + m * 2;
+  if (nw < 16 || nh < 16 || nw > 6000 || nh > 6000) return { doc, changed: false, reason: 'tooBig' };
+  for (const layer of doc.layers) {
+    layer.x = Math.round(layer.x + m);
+    layer.y = Math.round(layer.y + m);
+  }
+  if (Array.isArray(doc.guides)) doc.guides = doc.guides.map((g) => (g.axis === 'v' ? { ...g, at: g.at + m } : { ...g, at: g.at + m }));
+  doc.width = nw;
+  doc.height = nh;
+  return { doc, changed: true, width: nw, height: nh };
+}
+
 // Resize the canvas; optionally scale every layer's content with it.
 export function resizeDocument(doc, width, height, { scaleContent = false } = {}) {
   const nw = Math.max(16, Math.round(width));

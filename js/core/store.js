@@ -24,7 +24,7 @@ import { idb } from './idb.js';
 import { playLayer as playVideoLayer, pauseLayer as pauseVideoLayer, isPlaying as isVideoPlaying, setLayerFlags, stillFromAsset, saveVideoAsset, removeVideoAsset, forgetElement as forgetVideoElement } from '../engines/video-layer-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
 import { makeNode } from '../engines/path-engine.js';
-import { transformDocument, resizeDocument, cropDocument } from '../engines/transform-doc-engine.js';
+import { transformDocument, resizeDocument, cropDocument, expandDocument } from '../engines/transform-doc-engine.js';
 import { findLook } from '../engines/looks.js';
 import { defaultEffects } from '../engines/effects-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
@@ -749,6 +749,17 @@ export class Store {
     this.commit('doc-resize', { coalesce: false });
     this.bus.emit('doc:loaded', this.doc);
     return { ok: true, width: this.doc.width, height: this.doc.height };
+  }
+
+  // Add a margin around the whole design (before printing, for example).
+  expandCanvas(margin = 40) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const res = expandDocument(this.doc, margin);
+    if (!res.changed) return { ok: false, reason: res.reason || 'noMargin' };
+    this.deselect();
+    this.commit('doc-expand', { coalesce: false });
+    this.bus.emit('doc:loaded', this.doc);
+    return { ok: true, width: this.doc.width, height: this.doc.height, margin: Math.round(Number(margin) || 0) };
   }
 
   // Crop the canvas to a rectangle (usually the current selection).
