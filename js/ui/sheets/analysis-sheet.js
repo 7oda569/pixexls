@@ -2,6 +2,7 @@
 // document, and every section says where its numbers came from.
 import { getLang } from '../../core/i18n.js';
 import { runAnalysis, gapMapDataUrl, reportText } from '../../engines/analysis-runner.js';
+import { diagnose, suggestFixes, previewSuggestion, applySuggestion } from '../../engines/design-diagnosis.js';
 
 export function analysisSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -31,6 +32,16 @@ export function analysisSheet(store, handlers = {}) {
       <p class="small-note">${L('الفراغ جزء من التكوين مش خطأ — الأرقام دي وصف، والقرار لمحمود.', 'Empty space is part of a composition, not a fault — these numbers describe, they do not judge.')}</p>
       <div id="an-gaps"></div>
       <div id="an-map" style="margin-top:8px"></div>
+    </div>
+    <div class="group" id="an-diag-group" hidden>
+      <h3>${L('التشخيص', 'Diagnosis')}</h3>
+      <p class="small-note">${L('كل بند قياس برقم وثقة — مش حكم على ذوقك. التصميم المختلف مش غلط.', 'Every line is a measurement with a confidence, not a verdict on taste. A different design is not a wrong one.')}</p>
+      <div id="an-diag"></div>
+    </div>
+    <div class="group" id="an-fix-group" hidden>
+      <h3>${L('اقتراحات', 'Suggestions')}</h3>
+      <p class="small-note">${L('كل اقتراح بيعرض قبل/بعد، ومفيش حاجة بتتغيّر غير لما تدوس «طبّق» — وبعدها تقدر تعمل Undo.', 'Each suggestion shows before/after; nothing changes until you press Apply — and it stays undoable.')}</p>
+      <div id="an-fixes"></div>
     </div>`;
 
   const bind = (root) => {
@@ -77,6 +88,50 @@ export function analysisSheet(store, handlers = {}) {
           `${L('نقاط على التثليث', 'Anchors on the thirds')}: ${g.grid.thirdsHits} · ${L('على النسبة الذهبية', 'on the golden ratio')}: ${g.grid.goldenHits}`,
           g.gaps.length ? `${L('مسافات أفقية', 'Horizontal gaps')}: ${g.gaps.map((x) => `${x.gap}px`).join(' · ')}` : L('مفيش مسافات أفقية متداخلة', 'No horizontal gaps to report')
         ].join('\n');
+      }
+
+      const diag = diagnose({ doc: store.doc, analysis: r });
+      const fixes = suggestFixes({ doc: store.doc, analysis: r, diagnosis: diag }).suggestions;
+      show('#an-diag-group', true);
+      show('#an-fix-group', fixes.length > 0);
+      const diagEl = root.querySelector('#an-diag');
+      if (diagEl) {
+        diagEl.innerHTML = diag.issues.length
+          ? diag.issues.map((i) => `
+            <div class="row wrap" style="gap:6px;align-items:flex-start;margin:6px 0">
+              <span class="chip ${i.severity >= 2 ? 'on' : ''}">${i.severity >= 2 ? L('مهم', 'important') : L('ملاحظة', 'note')}</span>
+              <div style="flex:1;min-width:140px">
+                <div>${i.title}</div>
+                <div class="small-note">${i.why}</div>
+                <div class="small-note">${L('الحل', 'Fix')}: ${i.fix} · ${L('ثقة', 'confidence')} ${i.confidence}</div>
+              </div>
+            </div>`).join('')
+          : `<p class="small-note">${L('مفيش مشاكل قابلة للقياس في التصميم ده.', 'No measurable issues in this design.')}</p>`;
+      }
+      const fixEl = root.querySelector('#an-fixes');
+      if (fixEl) {
+        fixEl.innerHTML = fixes.map((f) => `
+          <div style="margin:8px 0;border:1px solid #332c26;border-radius:10px;padding:8px">
+            <div class="row wrap" style="gap:6px;align-items:center">
+              <strong style="flex:1;min-width:120px">${f.title}</strong>
+              <button class="btn" data-preview="${f.id}">${L('معاينة', 'Preview')}</button>
+              <button class="btn primary" data-apply="${f.id}">${L('طبّق', 'Apply')}</button>
+            </div>
+            <div class="small-note">${f.why}</div>
+            <div id="fix-preview-${f.id}" class="small-note" style="white-space:pre-wrap"></div>
+          </div>`).join('');
+        fixEl.querySelectorAll('[data-preview]').forEach((btn) => btn.addEventListener('click', () => {
+          const f = fixes.find((x) => x.id === btn.dataset.preview);
+          const rows = previewSuggestion(store.doc, f) || [];
+          const holder = root.querySelector(`#fix-preview-${f.id}`);
+          if (holder) holder.textContent = rows.map((r) => `${r.name}: ${JSON.stringify(r.before)} → ${JSON.stringify(r.after)}`).join('\n');
+        }));
+        fixEl.querySelectorAll('[data-apply]').forEach((btn) => btn.addEventListener('click', async () => {
+          const f = fixes.find((x) => x.id === btn.dataset.apply);
+          const res = applySuggestion(store, f);
+          await run(true);
+          if (status) status.textContent = res.ok ? L(`اتطبّق على ${res.applied} طبقة — تقدر تعمل Undo.`, `Applied to ${res.applied} layer(s) — undoable.`) : L('مفيش حاجة اتطبّقت.', 'Nothing was applied.');
+        }));
       }
 
       const gaps = root.querySelector('#an-gaps');

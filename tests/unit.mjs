@@ -8,6 +8,7 @@ import { pathToSvgD, makeNode } from '../js/engines/path-engine.js';
 import { wrapLines, parseSegments } from '../js/engines/text-engine.js';
 import { interpolateFrames, lerpColor, EASINGS } from '../js/engines/animation-engine.js';
 import { rgbToHex, rgbToHsl, contrastRatio, colorStats, busyMap, negativeSpace, geometry, analyzeDesign } from '../js/engines/design-analysis.js';
+import { diagnose, suggestFixes, previewSuggestion } from '../js/engines/design-diagnosis.js';
 
 const results = [];
 const check = (name, pass, detail = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`); };
@@ -146,6 +147,36 @@ check('طبقة في النص = توازن صفر', Math.abs(centered.balance.ho
 const full = analyzeDesign({ doc: doc2, image: band });
 check('analyzeDesign بيرجّع الأقسام التلاتة مع بعض', !!full.colors && !!full.negative && !!full.geometry && full.partial === false, JSON.stringify({ v: full.version, ms: full.tookMs }));
 check('وبيقول إن النتيجة جزئية لو مفيش صورة', analyzeDesign({ doc: doc2 }).partial === true, '');
+
+// ---------- diagnosis + suggestions ----------
+const mkDoc = (layers, w = 1000, h = 1000) => ({ width: w, height: h, background: 'transparent', layers });
+const crowded = mkDoc([
+  { id: 't1', type: 'text', x: 10, y: 10, w: 300, h: 40, size: 10, color: '#000000', visible: true },
+  { id: 's1', type: 'shape', x: 320, y: 10, w: 200, h: 200, visible: true },
+  { id: 's2', type: 'shape', x: 322, y: 300, w: 200, h: 200, visible: true }
+]);
+const crowdAnalysis = {
+  geometry: geometry(crowded),
+  colors: { background: { rgb: [20, 20, 20], hex: '#141414' }, contrast: { min: 1.2, max: 3 }, lowContrast: true },
+  negative: { regions: [{ id: 'gap-1', x: 0, y: 600, w: 1000, h: 400, area: 400000, share: 0.4, shape: 'rect', confidence: 0.9 }], coverage: 0.4 }
+};
+const dx = diagnose({ doc: crowded, analysis: crowdAnalysis });
+const kinds = dx.issues.map((i) => i.id);
+check('التشخيص بيلاقي الهامش الملزوق', kinds.includes('margin'), kinds.join(','));
+check('وبيلاقي التباين الضعيف', kinds.includes('contrast'), kinds.join(','));
+check('وبيلاقي المحاذاة شبه المتطابقة (٢px فرق)', kinds.includes('nearAlign'), kinds.join(','));
+check('وبيلاقي النص الصغير (١٠px من ١٠٠٠)', kinds.includes('textSize:t1'), kinds.join(','));
+check('وكل مشكلة ليها سبب ورقم وثقة', dx.issues.every((i) => i.why.length > 20 && i.confidence > 0 && i.severity >= 1), String(dx.issues.length));
+check('والمشاكل مرتبة بالأهمية', dx.issues.every((x, i) => i === 0 || dx.issues[i - 1].severity >= x.severity), dx.issues.map((i) => i.severity).join(','));
+const fixes = suggestFixes({ doc: crowded, analysis: crowdAnalysis, diagnosis: dx }).suggestions;
+check('الاقتراحات فيها ترتيب الهوامش وتباين النص', fixes.some((x) => x.id === 'fix-margin') && fixes.some((x) => x.id === 'fix-contrast'), fixes.map((x) => x.id).join(','));
+const marginFix = fixes.find((x) => x.id === 'fix-margin');
+check('وكل اقتراح فيه قبل/بعد لكل طبقة', marginFix.changes.every((c) => c.before && c.after && Number.isFinite(c.after.x)), String(marginFix.changes.length));
+check('والمعاينة بترجّع التغيير بدون ما تلمس المستند', previewSuggestion(crowded, marginFix).length === marginFix.changes.length && crowded.layers[0].x === 10, String(crowded.layers[0].x));
+const balanced = mkDoc([{ id: 'c', type: 'shape', x: 400, y: 400, w: 200, h: 200, visible: true }]);
+const cleanAnalysis = { geometry: geometry(balanced), colors: { background: { rgb: [255, 255, 255], hex: '#FFFFFF' }, contrast: { min: 12, max: 21 }, lowContrast: false }, negative: { regions: [], coverage: 0.3 } };
+const clean = diagnose({ doc: balanced, analysis: cleanAnalysis });
+check('التصميم المتوازن النضيف مابيتشخصش كغلط', !clean.issues.some((i) => i.kind === 'composition'), clean.issues.map((i) => i.id).join(','));
 
 const passed = results.filter((r) => r.pass).length;
 console.log(`\n${passed}/${results.length} unit checks passed`);
