@@ -860,3 +860,15 @@ opencode CLI (مابيشتغلش في تاب)، استيراد GLB، AV1/HEVC، 
 | عزل المقاطع اللاتينية (bidi isolates) | Verified | e2e140 |
 | تشكيل OpenType معقّد عبر HarfBuzz WASM | Not Started | مش محتاجينه دلوقتي — المتصفح بيشكّل صح، والحجم كبير على الموبايل |
 | نص عربي متجه في PDF | Not Started | لسه — PDF صورة مسطّحة |
+
+## 0.75.0 — تلميع الواجهة + عقد الحالات
+
+| الميزة | الحالة | الاختبار |
+|---|---|---|
+| أرقام بعرض ثابت (`tabular-nums`) | Verified | e2e141 |
+| مساحات لمس ≥٤٠px على الموبايل | Verified | e2e141: ٤٨px أزرار · ٤٠px شرائح |
+| مفيش `transition: all` | Verified | e2e141: فحص كل الـCSS |
+| احترام `prefers-reduced-motion` | Verified | e2e141 |
+| `text-wrap: balance` للعناوين | Verified | e2e141 |
+| radius متحدّ المركز | Implemented | بصريًا |
+| عقد الحالات لكل الشاشات | Verified | `docs/UI-STATES.md` |

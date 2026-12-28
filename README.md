@@ -7,6 +7,7 @@
 
 - الحدود الهندسية بالتفصيل: [`docs/LIMITS.md`](docs/LIMITS.md)
 - الـAPI: جوه الصفحة + HTTP احتياطي — [`docs/PUBLIC-API.md`](docs/PUBLIC-API.md)
+- عقد الحالات (تحميل/فاضي/خطأ/جزئي/نجاح/صلاحية) — [`docs/UI-STATES.md`](docs/UI-STATES.md)
 
 ## القاعدة الذهبية
 
@@ -86,7 +87,7 @@ python3 -m http.server 8123
 
 ## الاختبارات
 
-**١٤٠ مجموعة · ١٤١٢ فحص End-to-End** في Chrome + **٦٣ فحص وحدة** في Node — كلهم ناجحين محليًا وعلى الموقع المنشور.
+**١٤١ مجموعة · ١٤٢٠ فحص End-to-End** في Chrome + **٦٣ فحص وحدة** في Node — كلهم ناجحين محليًا وعلى الموقع المنشور.
 
 ```bash
 npm i puppeteer-core
