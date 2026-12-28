@@ -6,7 +6,10 @@ import { getLang } from '../../core/i18n.js';
 import { PROVIDERS, readPrefs, modelFor, testConnection, readLog as readAiLog } from '../../engines/text-provider.js';
 
 const ENDPOINT = 'https://teomcmttjgnibngkgpin.supabase.co/functions/v1/pixexls-api';
-const ADMIN_ENDPOINT = 'https://teomcmttjgnibngkgpin.supabase.co/functions/v1/pixexls-admin';
+// Token admin runs as Postgres functions (security definer) called through PostgREST with the
+// publishable key — the service role never leaves the database, and there is nothing to deploy.
+const REST = 'https://teomcmttjgnibngkgpin.supabase.co/rest/v1';
+const PUBLISHABLE = 'sb_publishable_LxXOxgkqiw_zRK3tNRdKXw_jPVmyrBs';
 
 export function apiKeysSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -35,10 +38,11 @@ export function apiKeysSheet(store, handlers = {}) {
 
     <div class="group">
       <h3>${L('إدارة التوكنات (سر الإدارة)', 'Manage tokens (admin secret)')}</h3>
-      <p class="small-note">${L('سر الإدارة بيتحفظ في سوبابيز (Secrets) وبيتبعت مرة واحدة لكل عملية — مابيتحفظش في المتصفح ولا في المشروع.', 'The admin secret lives in Supabase secrets and is sent once per action — it is never stored in the browser or the project.')}</p>
+      <p class="small-note">${L('السر بيتحفظ في الداتابيز كـhash (مرة واحدة، أول استخدام)، وبيتبعت مع كل عملية ومابيتحفظش في المتصفح ولا في المشروع. ٢٤ حرف على الأقل.', 'The secret is stored as a hash (once, on first use) and sent with each action — never kept in the browser or the project. 24 characters minimum.')}</p>
       <div class="row" style="gap:6px">
         <input class="input" id="api-admin-secret" type="password" placeholder="${L('سر الإدارة', 'admin secret')}" style="flex:1;direction:ltr" autocomplete="off">
         <button class="btn" id="api-list">${L('اعرض التوكنات', 'List tokens')}</button>
+        <button class="btn" id="api-set-secret">${L('احفظ السر (أول مرة)', 'Save secret (first time)')}</button>
       </div>
       <div class="row" style="gap:6px;margin-top:6px">
         <input class="input" id="api-new-name" placeholder="${L('اسم الوكيل', 'agent name')}" style="flex:1">
@@ -138,25 +142,34 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
     const adminResult = root.querySelector('#api-admin-result');
     const tokenList = root.querySelector('#api-token-list');
     const secret = () => String(root.querySelector('#api-admin-secret')?.value || '').trim();
-    const callAdmin = async (body) => {
-      const key = secret();
-      if (!key) return { ok: false, error: 'secretRequired' };
+    const callRpc = async (fn, args) => {
       try {
-        const res = await fetch(ADMIN_ENDPOINT, {
+        const res = await fetch(`${REST}/rpc/${fn}`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-admin-secret': key },
-          body: JSON.stringify(body)
+          headers: { apikey: PUBLISHABLE, authorization: `Bearer ${PUBLISHABLE}`, 'content-type': 'application/json' },
+          body: JSON.stringify(args)
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data || data.ok === false) return { ok: false, error: data?.error || `http${res.status}`, detail: data?.detail };
+        if (!res.ok) return { ok: false, error: data?.message || `http${res.status}`, detail: data?.hint };
+        if (!data || data.ok === false) return { ok: false, error: data?.error || 'failed' };
         return data;
       } catch (err) {
         return { ok: false, error: 'network', detail: String(err?.message || err) };
       }
     };
+    // Every admin action carries the secret; the RPC compares its hash inside Postgres.
+    const callAdmin = async (body) => {
+      const key = secret();
+      if (!key) return { ok: false, error: 'secretRequired' };
+      if (body.action === 'tokens.create') return callRpc('pixexls_admin_create_token', { p_secret: key, p_name: body.name, p_scopes: body.scopes, p_limit: body.dailyLimit });
+      if (body.action === 'tokens.list') return callRpc('pixexls_admin_list_tokens', { p_secret: key });
+      if (body.action === 'tokens.revoke') return callRpc('pixexls_admin_revoke_token', { p_secret: key, p_id: body.id });
+      return { ok: false, error: 'unknownAction' };
+    };
     const explain = (res) => (res.error === 'secretRequired' ? L('اكتب سر الإدارة الأول.', 'Type the admin secret first.')
       : res.error === 'unauthorized' ? L('السر غلط.', 'Wrong secret.')
-      : res.error === 'adminSecretNotSet' ? L('السر مش متظبط على السيرفر — ضيفه في Secrets باسم PIXEXLS_ADMIN_SECRET.', 'The secret is not set on the server — add PIXEXLS_ADMIN_SECRET in Secrets.')
+      : res.error === 'secretAlreadySet' ? L('السر متظبط قبل كده — اكتب السر القديم نفسه.', 'A secret is already set — type that same secret.')
+      : res.error === 'weakSecret' ? L('السر قصير: ٢٤ حرف على الأقل.', 'Secret too short: 24 characters minimum.')
       : res.error === 'nameRequired' ? L('اكتب اسم للوكيل.', 'Give the agent a name.')
       : res.error === 'network' ? L('مشكلة شبكة.', 'Network problem.')
       : res.error ? `${res.error}${res.detail ? ': ' + res.detail : ''}` : '');
@@ -176,6 +189,16 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
         }
       }));
     };
+    root.querySelector('#api-set-secret')?.addEventListener('click', async () => {
+      const key = secret();
+      if (!key) { adminResult.textContent = L('اكتب السر اللي عايزه الأول.', 'Type the secret you want first.'); return; }
+      adminResult.textContent = L('بيحفظ…', 'Saving…');
+      const res = await callRpc('pixexls_admin_set_secret', { p_secret: key });
+      adminResult.textContent = res.ok
+        ? L('السر اتحفظ — احفظه عندك، مفيش طريقة تطلّعه تاني.', 'Secret saved — keep it, it cannot be shown again.')
+        : explain(res);
+      if (res.ok) root.querySelector('#api-admin-secret').value = '';
+    });
     root.querySelector('#api-list')?.addEventListener('click', async () => {
       adminResult.textContent = L('بيسأل…', 'Asking…');
       const res = await callAdmin({ action: 'tokens.list' });

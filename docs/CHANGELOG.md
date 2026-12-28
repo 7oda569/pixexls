@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 0.85.0 — 2026-12-28 (إدارة التوكنات شغالة فعلًا — من غير أي نشر فانكشن)
+### أُضيف
+- **٥ دوال في Postgres** (`security definer`) على المشروع: `pixexls_admin_set_secret` · `pixexls_admin_check` · `pixexls_admin_create_token` · `pixexls_admin_list_tokens` · `pixexls_admin_revoke_token`. الـservice role **مابيخرجش من الداتابيز**، والتطبيق بينادي عبر PostgREST بالمفتاح publishable — فمفيش فانكشن محتاجة نشر ومفيش سر في المتصفح.
+- **السر بيتحفظ كـhash مرة واحدة** (أول استخدام)، وشرطه ٢٤ حرف على الأقل، ومحدش يقدر يغيّره بعد كده غير من SQL.
+- **التوكن بيتولد جوه الداتابيز** من `gen_random_uuid()` (اتنين متتاليين = ٢٥٦ بت) وبيترجع **مرة واحدة**، والمخزّن الـhash بس.
+- **اللوحة** بقت بتكلّم الـRPC: «احفظ السر (أول مرة)» · «اعرض التوكنات» · «اعمل توكن» · «إلغاء»، ورسائل خطأ برقم (`weakSecret` · `secretAlreadySet` · `unauthorized`).
+### متحقّق — حقيقي على المشروع
+- **set_secret** أول مرة → `{ok:true}` · تاني مرة → `secretAlreadySet` · سر ٥ حروف → `weakSecret` · سر غلط في الإنشاء → `unauthorized`.
+- **create_token** → توكن `pxa_f63a1e51…` بصلاحيات `read, analyse` وسقف ٢٥ · **استخدمته على الـAPI الحقيقي → 200** (`remaining: 24`) · `list` عرضه · **`revoke` → الـAPI رجّع `403 revoked`**.
+- **e2e149 (١٤ فحص)**: اللوحة بتنادي `pixexls_admin_*` الصح بمفتاح publishable · بتبعت الاسم/الصلاحيات/السقف · التوكن بيظهر مرة · **السر مابيتخزنش** · أخطاء `unauthorized`/`secretAlreadySet`/`weakSecret` برسائلها · من غير سر **٠ طلب**.
+- بعد الاختبار: **اتمسح التوكن والسر** (`tokens = 0` · `secret_rows = 0`) — المستخدم بيبدأ نضيف ويحط سره بنفسه.
+### اتصلح في الطريق
+- `gen_random_bytes` مش موجود (pgcrypto مش متسطّب) → التوكن بقى من `gen_random_uuid()`.
+- PostgREST كان لسه بالـschema القديم → `notify pgrst, 'reload schema'` (متسجل في DEPLOYMENT.md).
 ## 0.84.0 — 2026-12-28 (إدارة التوكنات من داخل التطبيق — الكود جاهز، النشر مستني)
 ### أُضيف
 - **`supabase/functions/pixexls-admin/index.ts`**: فانكشن إدارية بتعمل/تعرض/تلغي التوكنات. مفتاح service role **يفضل على السيرفر**، والنداء لازم يجيب هيدر `x-admin-secret` مطابق لسر في Supabase Secrets (`PIXEXLS_ADMIN_SECRET`). التوكن البلاين بيتولد على السيرفر (`crypto.getRandomValues`) وبيترجع **مرة واحدة**، والداتابيز بتخزّن الـhash بس.

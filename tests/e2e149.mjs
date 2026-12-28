@@ -23,15 +23,18 @@ await page.evaluate(() => {
   window.__adminMode = 'ok';
   const realFetch = window.fetch.bind(window);
   window.fetch = async (url, opts = {}) => {
-    if (!String(url).includes('pixexls-admin')) return realFetch(url, opts);
+    if (!String(url).includes('/rpc/pixexls_admin_')) return realFetch(url, opts);
     const body = JSON.parse(opts.body || '{}');
-    window.__adminCalls.push({ url: String(url), headers: opts.headers || {}, body });
+    const fn = String(url).split('/rpc/')[1];
+    window.__adminCalls.push({ url: String(url), fn, headers: opts.headers || {}, body });
     const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
-    if (window.__adminMode === 'unauthorized') return reply({ ok: false, error: 'unauthorized' }, 401);
-    if (window.__adminMode === 'noSecret') return reply({ ok: false, error: 'adminSecretNotSet' }, 503);
-    if (body.action === 'tokens.create') return reply({ ok: true, token: 'pxa_created_once_123', row: { id: 'tok-1', agent_name: body.name, scopes: body.scopes, daily_limit: body.dailyLimit } });
-    if (body.action === 'tokens.list') return reply({ ok: true, tokens: [{ id: 'tok-1', agent_name: 'verify-agent', scopes: ['read', 'analyse'], daily_limit: 200, used_today: 3 }] });
-    if (body.action === 'tokens.revoke') return reply({ ok: true, revoked: body.id });
+    if (window.__adminMode === 'unauthorized') return reply({ ok: false, error: 'unauthorized' });
+    if (window.__adminMode === 'weak') return reply({ ok: false, error: 'weakSecret' });
+    if (window.__adminMode === 'alreadySet') return reply({ ok: false, error: 'secretAlreadySet' });
+    if (fn === 'pixexls_admin_set_secret') return reply({ ok: true });
+    if (fn === 'pixexls_admin_create_token') return reply({ ok: true, token: 'pxa_created_once_123', id: 'tok-1', scopes: body.p_scopes });
+    if (fn === 'pixexls_admin_list_tokens') return reply({ ok: true, tokens: [{ id: 'tok-1', agent_name: 'verify-agent', scopes: ['read', 'analyse'], daily_limit: 200, used_today: 3 }] });
+    if (fn === 'pixexls_admin_revoke_token') return reply({ ok: true, revoked: body.p_id });
     return reply({ ok: false, error: 'unknownAction' }, 400);
   };
 });
@@ -54,18 +57,20 @@ const created = await page.evaluate(async () => {
   document.querySelector('#api-new-limit').value = '77';
   document.querySelector('#api-create').click();
   await new Promise((r) => setTimeout(r, 600));
-  const call = window.__adminCalls.find((c) => c.body.action === 'tokens.create');
+  const call = window.__adminCalls.find((c) => c.fn === 'pixexls_admin_create_token');
   return {
     result: document.querySelector('#api-admin-result')?.textContent || '',
     secretAfter: document.querySelector('#api-admin-secret')?.value || '',
-    headerSent: call?.headers?.['x-admin-secret'] || null,
+    fn: call?.fn || null,
+    keySent: call?.headers?.apikey || null,
     bodyHasSecret: JSON.stringify(call?.body || {}).includes('super-secret-xyz'),
     body: call?.body || null,
     stored: JSON.stringify(Object.fromEntries(Object.entries(localStorage))).includes('super-secret-xyz')
   };
 });
-check('الإنشاء بيبعت السر في الهيدر مش في الجسم', created.headerSent === 'super-secret-xyz' && created.bodyHasSecret === false, `header=${created.headerSent ? 'موجود' : 'ناقص'} · في الجسم=${created.bodyHasSecret}`);
-check('وبيبعت الاسم والصلاحيات والسقف', created.body?.name === 'verify-agent' && created.body?.scopes?.join(',') === 'read,analyse' && created.body?.dailyLimit === 77, JSON.stringify(created.body));
+check('الإنشاء بينادي RPC الفانكشن الصح بمفتاح publishable', created.fn === 'pixexls_admin_create_token' && /^sb_publishable_/.test(created.keySent || ''), `${created.fn} · ${(created.keySent || '').slice(0, 18)}…`);
+check('وبيبعت الاسم والصلاحيات والسقف', created.body?.p_name === 'verify-agent' && created.body?.p_scopes?.join(',') === 'read,analyse' && created.body?.p_limit === 77, JSON.stringify(created.body));
+check('والسر بيتبعت في نداء الـRPC نفسه (بيتحقق منه جوه الداتابيز)', created.body?.p_secret === 'super-secret-xyz', `p_secret=${created.body?.p_secret ? 'موجود' : 'ناقص'}`);
 check('والتوكن بيظهر مرة واحدة في اللوحة', /pxa_created_once_123/.test(created.result), created.result.slice(0, 60));
 check('وحقل السر بيتفضّى ومابيتخزنش في المتصفح', created.secretAfter === '' && created.stored === false, `secretAfter="${created.secretAfter}" · localStorage=${created.stored}`);
 
@@ -81,10 +86,10 @@ check('قايمة التوكنات بتتعرض بأسمائها', listed.rows.l
 const revoked = await page.evaluate(async () => {
   document.querySelector('[data-api-revoke]').click();
   await new Promise((r) => setTimeout(r, 600));
-  const call = window.__adminCalls.filter((c) => c.body.action === 'tokens.revoke').pop();
+  const call = window.__adminCalls.filter((c) => c.fn === 'pixexls_admin_revoke_token').pop();
   return { sent: call?.body || null, text: document.querySelector('#api-admin-result')?.textContent || '' };
 });
-check('الإلغاء بيبعت id التوكن الصح', revoked.sent?.id === 'tok-1', JSON.stringify(revoked.sent));
+check('الإلغاء بيبعت id التوكن الصح', revoked.sent?.p_id === 'tok-1', JSON.stringify(revoked.sent));
 
 const unauthorized = await page.evaluate(async () => {
   window.__adminMode = 'unauthorized';
@@ -96,13 +101,32 @@ const unauthorized = await page.evaluate(async () => {
 check('سر غلط = رسالة واضحة مش نجاح', /السر غلط/.test(unauthorized), unauthorized.slice(0, 40));
 
 const notSet = await page.evaluate(async () => {
-  window.__adminMode = 'noSecret';
+  window.__adminMode = 'alreadySet';
   document.querySelector('#api-admin-secret').value = 'whatever';
   document.querySelector('#api-list').click();
   await new Promise((r) => setTimeout(r, 500));
   return document.querySelector('#api-admin-result')?.textContent || '';
 });
-check('سر مش متظبط على السيرفر = بيقول اسم المتغير', /PIXEXLS_ADMIN_SECRET/.test(notSet), notSet.slice(0, 60));
+check('سر متظبط قبل كده = بيقول يستخدم القديم', /متظبط قبل كده/.test(notSet), notSet.slice(0, 60));
+
+const weak = await page.evaluate(async () => {
+  window.__adminMode = 'weak';
+  document.querySelector('#api-admin-secret').value = 'short';
+  document.querySelector('#api-set-secret').click();
+  await new Promise((r) => setTimeout(r, 400));
+  return document.querySelector('#api-admin-result')?.textContent || '';
+});
+check('سر قصير = رفض برقم (٢٤ حرف)', /٢٤/.test(weak), weak.slice(0, 40));
+
+const firstSet = await page.evaluate(async () => {
+  window.__adminMode = 'ok';
+  document.querySelector('#api-admin-secret').value = 'a-very-long-admin-secret-1234';
+  document.querySelector('#api-set-secret').click();
+  await new Promise((r) => setTimeout(r, 500));
+  const call = window.__adminCalls.filter((c) => c.fn === 'pixexls_admin_set_secret').pop();
+  return { sent: call?.body || null, text: document.querySelector('#api-admin-result')?.textContent || '', field: document.querySelector('#api-admin-secret')?.value };
+});
+check('«احفظ السر» بينادي set_secret وبيفضّي الحقل', firstSet.sent?.p_secret === 'a-very-long-admin-secret-1234' && firstSet.field === '' && /اتحفظ/.test(firstSet.text), firstSet.text.slice(0, 40));
 
 const noSecret = await page.evaluate(async () => {
   window.__adminMode = 'ok';
