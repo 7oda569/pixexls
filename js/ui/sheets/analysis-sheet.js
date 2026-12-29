@@ -25,6 +25,10 @@ export function analysisSheet(store, handlers = {}) {
       <h3>${L('الألوان', 'Colours')}</h3>
       <div id="an-colors"></div>
     </div>
+    <div class="group" id="an-light-group" hidden>
+      <h3>${L('الإضاءة والمزاج', 'Light and mood')}</h3>
+      <div id="an-light"></div>
+    </div>
     <div class="group" id="an-geo-group" hidden>
       <h3>${L('الهندسة', 'Geometry')}</h3>
       <div id="an-geo" class="small-note" style="white-space:pre-wrap"></div>
@@ -101,6 +105,27 @@ export function analysisSheet(store, handlers = {}) {
           `${L('نقاط على التثليث', 'Anchors on the thirds')}: ${g.grid.thirdsHits} · ${L('على النسبة الذهبية', 'on the golden ratio')}: ${g.grid.goldenHits}`,
           g.gaps.length ? `${L('مسافات أفقية', 'Horizontal gaps')}: ${g.gaps.map((x) => `${x.gap}px`).join(' · ')}` : L('مفيش مسافات أفقية متداخلة', 'No horizontal gaps to report')
         ].join('\n');
+      }
+
+      // Lighting (req. 3): numbers first — mean luminance, range, shadow/highlight share, warm vs cool.
+      const light = r.lighting;
+      if (light) {
+        const group = root.querySelector('#an-light-group');
+        if (group) group.hidden = false;
+        const verdictText = {
+          dark: L('التصميم غامق — التفاصيل في الظل ممكن تضيع على شاشة في نور الشمس.', 'The design is dark — shadow detail can disappear in daylight.'),
+          bright: L('التصميم فاتح جدًا — النص الفاتح فوقاه ممكن يبان باهت.', 'The design is very bright — light text on top can look washed out.'),
+          harsh: L('فرق الإضاءة واسع — أفتح وأغمق حاجة بعيدين جدًا عن بعض.', 'The range is wide — the lightest and darkest parts are far apart.'),
+          flat: L('الإضاءة مسطّحة — مفيش تباين بين الفاتح والغامق، الشكل ممكن يبان باهت.', 'The lighting is flat — little contrast between light and dark, so shapes can look dull.'),
+          balanced: L('الإضاءة متوازنة — فيه فاتح وغامق ووسط.', 'The light is balanced — there are light, dark and mid tones.')
+        }[light.verdict] || '';
+        root.querySelector('#an-light').innerHTML = `
+          <div class="small-note" style="white-space:pre-wrap">${[
+            `${L('متوسط الإضاءة', 'Mean luminance')}: ${light.mean}/255 · ${L('المدى', 'range')}: ${light.spread}`,
+            `${L('ظل', 'shadow')}: ${light.shadow}٪ · ${L('نص فاتح', 'highlight')}: ${light.highlight}٪ · ${L('وسط', 'mid')}: ${light.mid}٪`,
+            `${L('التشبّع', 'Saturation')}: ${light.saturation}٪ · ${L('دافي', 'warm')}: ${light.warm}٪ · ${L('بارد', 'cool')}: ${light.cool}٪`,
+            verdictText
+          ].join('\n')}</div>`;
       }
 
       const paintLayout = () => {

@@ -297,13 +297,83 @@ export function analyzeDesign({ doc, image, cell = 8, minArea = 0.004 } = {}) {
   const map = image ? busyMap(image, { cell }) : null;
   const gaps = map ? negativeSpace(map, { minArea }) : null;
   const geo = doc ? geometry(doc) : null;
+  const lighting = image ? lightingAnalysis(image) : null;
   return {
     version: ANALYSIS_VERSION,
     tookMs: Date.now() - started,
     colors,
+    lighting,
     negative: gaps,
     geometry: geo,
     // Stated in the result so a caller can never present a partial reading as a full one.
     partial: !image || !doc
+  };
+}
+
+// Lighting and mood (req. 3): what the picture actually does with light, measured — mean luminance,
+// how wide the range is, how much sits in shadow or highlight, and whether the palette leans warm or
+// cool. Numbers first, verdict second, so a "mood" line is never an opinion with nothing behind it.
+export function lightingAnalysis(image, { step = 4 } = {}) {
+  if (!image || !image.data || !image.width) return null;
+  const { data, width, height } = image;
+  let n = 0;
+  let sum = 0;
+  let sumSq = 0;
+  let shadow = 0;
+  let highlight = 0;
+  let satSum = 0;
+  let warm = 0;
+  let cool = 0;
+  for (let y = 0; y < height; y += step) {
+    for (let x = 0; x < width; x += step) {
+      const i = (y * width + x) * 4;
+      const a = data[i + 3];
+      if (a < 16) continue; // transparent pixels are not part of the picture
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      n += 1;
+      sum += l;
+      sumSq += l * l;
+      if (l < 64) shadow += 1;
+      if (l > 192) highlight += 1;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      satSum += max === 0 ? 0 : (max - min) / max;
+      // Warm vs cool by hue family, weighted by how saturated the pixel is: a grey pixel says nothing.
+      if (max - min > 12) {
+        let h;
+        if (max === r) h = ((g - b) / (max - min)) * 60;
+        else if (max === g) h = (2 + (b - r) / (max - min)) * 60;
+        else h = (4 + (r - g) / (max - min)) * 60;
+        if (h < 0) h += 360;
+        if (h < 70 || h >= 320) warm += 1;
+        else if (h >= 160 && h < 280) cool += 1;
+      }
+    }
+  }
+  if (!n) return null;
+  const mean = sum / n;
+  const variance = Math.max(0, sumSq / n - mean * mean);
+  const spread = Math.sqrt(variance);
+  const share = (v) => Math.round((v / n) * 1000) / 10;
+  const colored = warm + cool;
+  const verdict = mean < 60 ? 'dark'
+    : mean > 205 ? 'bright'
+      : spread > 70 ? 'harsh'
+        : spread < 18 ? 'flat'
+          : 'balanced';
+  return {
+    mean: Math.round(mean),
+    spread: Math.round(spread),
+    shadow: share(shadow),
+    highlight: share(highlight),
+    mid: Math.round((100 - share(shadow) - share(highlight)) * 10) / 10,
+    saturation: Math.round((satSum / n) * 100),
+    warm: colored ? Math.round((warm / colored) * 100) : 0,
+    cool: colored ? Math.round((cool / colored) * 100) : 0,
+    verdict,
+    sampled: n
   };
 }
