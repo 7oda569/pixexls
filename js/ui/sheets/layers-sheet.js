@@ -387,6 +387,7 @@ export function layersSheet(store, { compact = false } = {}) {
         const up = () => {
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', cancel);
           row.classList.remove('dragging');
           const list = root.querySelector('.layer-list');
           const newIds = [];
@@ -399,13 +400,24 @@ export function layersSheet(store, { compact = false } = {}) {
               }
             }
           }
-          newIds.reverse();
+          // setLayerOrder takes the list top-first and reverses it into document order itself.
+          // Reversing here too inverted the whole stack on every drag (e2e197 caught it).
           dragRow = null;
           store.setLayerOrder(newIds);
           rerender();
         };
+        // A finger that turns into a scroll fires pointercancel; without this the row stayed
+        // stuck in the dragging state and the next drag started from a stale row.
+        const cancel = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', cancel);
+          row.classList.remove('dragging');
+          dragRow = null;
+        };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', cancel);
       });
     });
 

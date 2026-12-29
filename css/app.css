@@ -166,7 +166,7 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 .mini-btn{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
 .mini-btn.on{color:var(--accent)}
 .mini-btn svg{width:16px;height:16px}
-.drag-handle{cursor:grab;color:var(--muted);display:grid;place-items:center;width:22px;height:28px}
+.drag-handle{cursor:grab;color:var(--muted);display:grid;place-items:center;width:22px;height:28px;touch-action:none;-webkit-user-select:none;user-select:none}
 .layer-item.dragging{opacity:.5}
 
 /* curves editor */

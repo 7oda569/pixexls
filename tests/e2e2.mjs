@@ -130,12 +130,16 @@ const before = await page.evaluate(() => window.__pixexls.store.doc.layers.map((
 const handles = await page.evaluate(() => {
   // scoped to the open sheet: the desktop dock renders its own copy of the same list
   const rows = [...document.querySelectorAll('#sheet-body .layer-item')];
-  return rows.slice(0, 2).map((r) => {
-    const h = r.querySelector('[data-drag]').getBoundingClientRect();
-    return { x: h.x + h.width / 2, y: h.y + h.height / 2, id: r.dataset.id };
-  });
+  // a row hidden under the sheet header is not a drop target, so bring the second row into view
+  rows[1].scrollIntoView({ block: 'center' });
+  const first = rows[0].querySelector('[data-drag]').getBoundingClientRect();
+  const second = rows[1].getBoundingClientRect();
+  return [
+    { x: first.x + first.width / 2, y: first.y + first.height / 2, id: rows[0].dataset.id },
+    { x: second.x + second.width / 2, y: second.y + second.height - 8, id: rows[1].dataset.id }
+  ];
 });
-await drag(handles[0].x, handles[0].y, handles[1].x, handles[1].y + 30, 14);
+await drag(handles[0].x, handles[0].y, handles[1].x, handles[1].y, 14);
 await new Promise((r) => setTimeout(r, 500));
 const after = await page.evaluate(() => window.__pixexls.store.doc.layers.map((l) => l.type).join(','));
 const dupIds = await page.evaluate(() => {
