@@ -24,6 +24,7 @@ import { versionsSheet } from './sheets/versions-sheet.js';
 import { exportSheet } from './sheets/export-sheet.js';
 import { shareSheet } from './sheets/share-sheet.js';
 import { pluginsSheet } from './sheets/plugins-sheet.js';
+import { ocrSheet } from './sheets/ocr-sheet.js';
 import { promptSheet } from './sheets/prompt-sheet.js';
 import { scene3dSheet } from './sheets/scene3d-sheet.js';
 import { faceSwapSheet } from './sheets/face-swap-sheet.js';
@@ -70,6 +71,7 @@ const MENU_ITEMS = [
   { kind: 'doc', label: 'document' },
   { kind: 'projects', label: 'projects' },
   { kind: 'plugins', label: 'plugins' },
+  { kind: 'ocr', label: 'ocrPanel' },
   { kind: 'prompt', label: 'promptBuilder' },
   { kind: 'scene3d', label: 'scene3d' },
   { kind: 'ai', label: 'aiAssistant' },
@@ -555,6 +557,7 @@ export class AppUI {
       case 'export': return exportSheet(this.store, handlers);
       case 'share': return shareSheet(this.store, { sharePng: handlers.sharePng });
       case 'plugins': return pluginsSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) });
+      case 'ocr': return ocrSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) });
       case 'prompt': return promptSheet(this.store, { toast: (key) => this.toast(key), openSheet: (id) => this.openSheet(id) });
       case 'scene3d': return scene3dSheet(this.store, { refresh: handlers.refresh });
       case 'ai': return aiSheet(this.store, { openPrompt: () => this.openSheet('prompt') });

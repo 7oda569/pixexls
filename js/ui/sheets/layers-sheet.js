@@ -114,6 +114,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="layers-unlock-all">${t('unlockAll')}</button>
         <button class="chip" id="layers-hide-all">${t('hideAll')}</button>
         <button class="chip" id="layers-show-all">${t('showAll')}</button>
+        <button class="chip" id="layers-ocr" title="${t('ocrHonest')}">${t('ocrPanel')}</button>
       </div>
     </div>`}
     <div class="group">
@@ -392,6 +393,10 @@ export function layersSheet(store, { compact = false } = {}) {
           rerender();
         });
       });
+    });
+
+    root.querySelector('#layers-ocr')?.addEventListener('click', () => {
+      window.__pixexls?.ui?.openSheet('ocr');
     });
 
     const search = root.querySelector('#layer-search');

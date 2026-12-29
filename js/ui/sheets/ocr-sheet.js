@@ -1,0 +1,105 @@
+// OCR panel — extract the Arabic text sitting in the open layer and drop it back as a real
+// text layer. Everything runs on the device (vendor/tesseract), so nothing leaves the browser.
+import { t, getLang } from '../../core/i18n.js';
+import { recognizeImage, ocrSupported } from '../../engines/ocr-engine.js';
+import { layerBitmap } from '../../engines/render-engine.js';
+
+const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+
+// The panel rebuilds after every run, so the last result lives outside the render.
+const LAST = { text: '', confidence: 0, ms: 0, layerId: '' };
+
+export function ocrSheet(store, handlers = {}) {
+  const ar = getLang() === 'ar';
+  const L = (a, e) => (ar ? a : e);
+  const layer = store.active;
+  const ready = ocrSupported();
+  const hasLayer = !!layer;
+  const supported = hasLayer && layer.type !== 'group';
+
+  const html = `
+    <div class="group">
+      <h3>${t('ocrPanel')}</h3>
+      <p class="small-note">${t('ocrHonest')}</p>
+      <p class="small-note">${L('بيشتغل على الجهاز — مفيش مفتاح ولا سيرفر ولا صورة بتطلع من المتصفح.',
+        'Runs on the device - no key, no server, and no image leaves the browser.')}</p>
+      ${!ready ? `<p class="small-note">${L('المتصفح ده مش بيدعم WebAssembly.', 'This browser does not support WebAssembly.')}</p>` : ''}
+      ${hasLayer ? `<p class="small-note">${L('الطبقة المفتوحة', 'Open layer')}: <b>${esc(layer.name)}</b> · ${layer.w}×${layer.h}</p>`
+        : `<p class="small-note">${L('افتح طبقة الأول (صورة أو نص أو شكل) وبعدين اضغط استخرج.', 'Open a layer first (image, text or shape), then extract.')}</p>`}
+      <div class="row wrap" style="margin-top:8px">
+        <button class="dock-btn primary" id="ocr-run" ${ready && supported ? '' : 'disabled'}>${t('ocrRun')}</button>
+        <button class="dock-btn" id="ocr-copy" ${LAST.text ? '' : 'disabled'}>${t('ocrCopy')}</button>
+        <button class="dock-btn" id="ocr-layer" ${LAST.text ? '' : 'disabled'}>${t('ocrAsLayer')}</button>
+      </div>
+      <p class="small-note" id="ocr-status">${LAST.ms ? `${L('آخر مرة', 'Last run')}: ${LAST.ms}ms · ${L('ثقة', 'confidence')} ${LAST.confidence}%` : ''}</p>
+    </div>
+    <div class="group">
+      <textarea id="ocr-text" class="text" rows="9" style="width:100%;font-size:13px;line-height:1.9" spellcheck="false"
+        placeholder="${L('النص المستخرج هيظهر هنا…', 'The extracted text appears here…')}">${esc(LAST.text)}</textarea>
+    </div>`;
+
+  const bind = (root) => {
+    const host = root || document;
+    const status = host.querySelector('#ocr-status');
+    const textEl = host.querySelector('#ocr-text');
+    const copyBtn = host.querySelector('#ocr-copy');
+    const layerBtn = host.querySelector('#ocr-layer');
+
+    host.querySelector('#ocr-run')?.addEventListener('click', async () => {
+      const target = store.active;
+      if (!target) return;
+      const bmp = layerBitmap(target);
+      if (!bmp || typeof bmp.toDataURL !== 'function') {
+        status.textContent = L('مقدرتش أقرا الطبقة دي.', 'Could not read this layer.');
+        return;
+      }
+      const btn = host.querySelector('#ocr-run');
+      btn.disabled = true;
+      status.textContent = L('بيشتغل…', 'Working…');
+      try {
+        const res = await recognizeImage(bmp.toDataURL('image/png'), {
+          lang: 'ara',
+          onProgress: (p) => { status.textContent = `${p.status}${p.progress != null ? ' · ' + Math.round(p.progress * 100) + '%' : ''}`; }
+        });
+        if (!res.ok) { status.textContent = L('فشل: ', 'Failed: ') + res.reason; return; }
+        LAST.text = res.text;
+        LAST.confidence = res.confidence;
+        LAST.ms = res.ms;
+        LAST.layerId = target.id;
+        textEl.value = res.text;
+        copyBtn.disabled = !res.text;
+        layerBtn.disabled = !res.text;
+        const words = res.text.split(/\s+/).filter(Boolean).length;
+        status.textContent = `${res.ms}ms · ${L('ثقة', 'confidence')} ${res.confidence}% · ${words} ${L('كلمة', 'words')}`;
+      } catch (err) {
+        status.textContent = L('فشل: ', 'Failed: ') + String(err && err.message || err).slice(0, 100);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      const value = textEl.value;
+      try { await navigator.clipboard.writeText(value); status.textContent = L('اتنسخ ✓', 'Copied ✓'); }
+      catch (err) { textEl.select(); document.execCommand?.('copy'); status.textContent = L('اتنسخ (بالطريقة القديمة)', 'Copied (fallback)'); }
+    });
+
+    layerBtn?.addEventListener('click', () => {
+      const text = textEl.value.trim();
+      if (!text) return;
+      const doc = store.doc;
+      const w = Math.max(120, Math.min((doc?.width || 1080) - 80, 900));
+      const added = store.addLayer('text', {
+        text,
+        w,
+        x: Math.round(((doc?.width || 1080) - w) / 2),
+        y: Math.round((doc?.height || 1080) * 0.12)
+      });
+      if (!added) { status.textContent = L('مقدرتش أضيف الطبقة.', 'Could not add the layer.'); return; }
+      store.bus.emit('toast', 'ocrLayerAdded');
+      handlers.refresh?.();
+    });
+  };
+
+  return { html, bind };
+}
