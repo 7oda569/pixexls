@@ -213,8 +213,12 @@ export function exportProject(doc) {
 export function parseProjectFile(text) {
   let raw;
   try { raw = JSON.parse(text); } catch { throw new Error('notJson'); }
-  if (!raw || typeof raw !== 'object' || raw.app !== 'pixexls' || !raw.document) throw new Error('notProject');
-  return validateDocument(raw.document);
+  if (!raw || typeof raw !== 'object') throw new Error('notProject');
+  // Two shapes are a project: the wrapped export ({app, document}) and a bare document (what a hand
+  // edit or an older tool produces). A bare one still goes through the migrations on the way in.
+  if (raw.app === 'pixexls' && raw.document) return validateDocument(raw.document);
+  if (Array.isArray(raw.layers) && Number(raw.width) > 0 && Number(raw.height) > 0) return validateDocument(raw);
+  throw new Error('notProject');
 }
 
 export function downloadBlob(blob, fileName) {

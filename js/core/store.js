@@ -243,7 +243,10 @@ export class Store {
     this.setDocument(doc);
     await this.saveProject();
     this.bus.emit('doc:loaded', this.doc);
-    return { ok: true, name: doc.name, layers: doc.layers.length };
+    // Opening a file that came from an older build says so (req. 142/271) — the same message the
+    // project list shows when an old project is opened.
+    if (doc.migration) this.bus.emit('toast', 'fileUpgraded');
+    return { ok: true, name: doc.name, layers: doc.layers.length, migrated: doc.migration || null };
   }
 
   // ---------- looks (one-tap colour grades) ----------

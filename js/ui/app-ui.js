@@ -719,7 +719,9 @@ export class AppUI {
     const text = await file.text();
     const res = await this.store.importProjectFile(text);
     if (res.ok) {
-      this.toast('projectOpened');
+      // An upgraded file says so instead of the generic "opened": the user should know why a very old
+      // project may look slightly different (req. 142/271).
+      this.toast(res.migrated ? 'fileUpgraded' : 'projectOpened');
       this.els.docName.value = this.store.doc.name;
       this.view.setDocument(this.store.doc);
       this.refreshAll();
@@ -762,6 +764,10 @@ export class AppUI {
       if (!hasFiles(e)) return;
       e.preventDefault();
       const files = Array.from(e.dataTransfer.files || []);
+      // A dropped project file opens as a project, not as an image: this is the only way to open a
+      // project without the system file dialog, and the only way to test file migration by hand.
+      const project = files.find((f) => /\.json$/i.test(f.name) || f.type === 'application/json');
+      if (project) { await this.handleProjectImport(project); return; }
       const images = files.filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
       if (!images.length) { this.toast('loadFailed'); return; }
       for (const file of images.slice(0, 8)) await this.importImageFile(file);
