@@ -151,6 +151,18 @@ export function assistantSheet(store, handlers = {}) {
           return;
         }
         store.stageSuggestion(sug);
+        // The review level the person set decides: "risky only" lets a plain move through and still
+        // stops anything that replaces an image or hides a layer.
+        const { needsReview } = await import('../../engines/approvals.js');
+        const gate = needsReview(sug);
+        if (!gate.review) {
+          const done = store.applyStagedEdits();
+          say(L('اتطبّق على طول', 'Applied straight away'), [
+            sug.why,
+            done.ok ? L(`${done.applied} طبقة اتظبطت — خطوة واحدة والـUndo شغال. (المستوى عندك: راجع الخطير بس.)`, `${done.applied} layer(s) aligned — one step, undoable. (Your level: risky only.)`) : L('مفيش حاجة اتطبّقت.', 'Nothing was applied.')
+          ]);
+          return;
+        }
         // Straight to the review panel: a proposal the person never sees is the same as no gate.
         store.bus.emit('sheet:open', 'review');
         say(L('تعديل محاذاة جاهز — محتاج موافقتك', 'Alignment change staged — needs your approval'), [

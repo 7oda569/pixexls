@@ -172,6 +172,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'approvals', section: 'ai', ar: 'الموافقات: مين بيوافق على تعديلات المساعد', en: 'Approvals: who signs off on the assistant',
+    arSteps: [
+      'القائمة → «الموافقات وسجل القرارات»: أربع فئات (تحريك ومحاذاة، نصوص، صور، حذف أو إخفاء طبقات) ولكل واحدة اختيارين.',
+      '«راجعني دايمًا» = كل اقتراح بيستنى موافقتك في لوحة «مراجعة الاقتراحات».',
+      '«راجع الخطير بس» = التعديلات البسيطة بتتطبّق على طول، واللي بيغيّر صورة أو يخفي/يحذف طبقة بيفضل بيستنى — في الحالتين.',
+      'كل «طبّق المحدد» أو «ارفض الكل» بيتكتب في السجل بالوقت وعدد الصفوف، وتقدر تمسح السجل من غير ما تغيّر المستويات.'
+    ],
+    enSteps: [
+      'Menu → "Approvals and decisions": four categories (move and align, text, images, deleting or hiding layers), each with two choices.',
+      '"Always review" means every proposal waits for you in the review panel.',
+      '"Risky only" lets simple edits through and still stops anything that replaces an image or hides/deletes a layer.',
+      'Every "Apply selected" or "Decline all" is written to the log with the time and row count; clearing the log leaves your levels alone.'
+    ]
+  },
+  {
     id: 'bg-model', section: 'ai', ar: 'شيل الخلفية بموديل على جهازك', en: 'Remove the background with an on-device model',
     arSteps: [
       'افتح الطبقة اللي فيها الصورة، وبعدين القائمة → «الماسك» → «شيل الخلفية بالموديل».',

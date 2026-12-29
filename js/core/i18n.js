@@ -425,3 +425,5 @@ Object.assign(dict.en, {
 });
 Object.assign(dict.ar, { reviewTitle: 'مراجعة الاقتراحات', reviewMenu: 'مراجعة الاقتراحات' });
 Object.assign(dict.en, { reviewTitle: 'Review proposals', reviewMenu: 'Review proposals' });
+Object.assign(dict.ar, { approvalsTitle: 'الموافقات', approvalsMenu: 'الموافقات وسجل القرارات' });
+Object.assign(dict.en, { approvalsTitle: 'Approvals', approvalsMenu: 'Approvals and decisions' });

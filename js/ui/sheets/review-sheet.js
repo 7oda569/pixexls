@@ -3,6 +3,7 @@
 // document until "apply". This is the surface that makes human-in-the-loop real rather than a label.
 import { t, getLang } from '../../core/i18n.js';
 import { describeRow } from '../../engines/edit-engine.js';
+import { logDecision, proposalRisk } from '../../engines/approvals.js';
 
 // The panel is rebuilt after apply or decline, so the outcome is kept here: a message that
 // disappears the instant it is written is worse than no message at all.
@@ -67,6 +68,15 @@ export function reviewSheet(store) {
     });
     root.querySelector('#rv-apply')?.addEventListener('click', () => {
       const out = store.applyStagedEdits();
+      // The record of the decision outlives the panel: it is what makes "the assistant changed X"
+      // answerable later, with the row count and the time.
+      logDecision({
+        title: staged.title,
+        risk: proposalRisk({ kind: staged.kind, changes: rows.map((r) => ({ after: r.after })) }),
+        rows: out.ok ? out.applied : 0,
+        decision: out.ok ? 'applied' : 'declined',
+        note: out.reason || ''
+      });
       if (state) {
         lastOutcome = out.ok
           ? L(`اتطبّق على ${out.applied} طبقة — خطوة واحدة في التاريخ، والـUndo شغال.`, `Applied to ${out.applied} layer(s) — one history step, undoable.`)
@@ -79,6 +89,7 @@ export function reviewSheet(store) {
     });
     root.querySelector('#rv-decline')?.addEventListener('click', () => {
       lastOutcome = L('اترفض — التصميم زي ما هو.', 'Declined — the design is unchanged.');
+      logDecision({ title: staged.title, risk: proposalRisk({ kind: staged.kind, changes: rows.map((r) => ({ after: r.after })) }), rows: rows.length, decision: 'declined' });
       store.clearStagedEdits();
       root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));
     });
