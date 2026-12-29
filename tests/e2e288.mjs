@@ -56,12 +56,16 @@ const flat = await page.evaluate(async () => {
   const review = body.querySelector('#imp-review')?.textContent?.replace(/\s+/g, ' ').trim() || '';
   const reviewVisible = body.querySelector('#imp-review-group')?.hidden === false;
   const state = body.querySelector('#imp-state')?.textContent?.trim() || '';
-  return { cards, btns, beforeTint, afterTint, review, reviewVisible, state };
+  const mod = await import(new URL('js/engines/improvements.js', location.href).href);
+  const mm = mod.measureDesign(store);
+  const afterBands = mm.ok ? mm.lighting : {};
+  return { cards, btns, beforeTint, afterTint, review, reviewVisible, state, afterBands };
 });
 check('فيه اقتراح للإضاءة المسطّحة ومعاه رقمها', flat.cards.some((c) => /مسطّح|Flat|وسط|midtone/i.test(c) && /\d+%/.test(c)), flat.cards[0]?.slice(0, 110));
 check('والاقتراح معاه زرار تنفيذ', flat.btns.length > 0, flat.btns.join(' | '));
 check('الزرار غيّر الطبقة فعلًا (تدرّج حقيقي)', flat.beforeTint === 'null' && /from/.test(flat.afterTint), `${flat.beforeTint} → ${flat.afterTint}`);
 check('وبعد التنفيذ ظهرت مراجعة النتيجة بأرقام اتغيّرت', flat.reviewVisible === true && /قبل/.test(flat.review) && /أحسن|أوحش/.test(flat.review), flat.review.slice(0, 170));
+check('والنتيجة فعلًا فيها ضوء وظل بعد التدرّج (مش وعد فاضي)', flat.afterBands.midtones < 100 && (flat.afterBands.shadows + flat.afterBands.highlights) >= 20, JSON.stringify(flat.afterBands));
 check('والحالة بتقول اتنفّذ على إيه', /اتنفّذ|Applied/.test(flat.state), flat.state);
 
 const revert = await page.evaluate(async () => {

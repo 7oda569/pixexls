@@ -88,7 +88,7 @@ export function suggestImprovements(store) {
       actionEn: 'Add a light gradient to the layer',
       apply: layer ? () => {
         const fresh = (store.doc.layers || []).find((l) => l.id === layer.id) || layer;
-        const tint = { type: 'linear', angle: 90, from: '#000000', to: '#ffffff', strength: 30 };
+        const tint = { type: 'linear', angle: 90, from: '#000000', to: '#ffffff', strength: 75 };
         fresh.gradientTint = tint;
         if (typeof store.updateLayer === 'function') store.updateLayer(fresh.id, { gradientTint: tint }, { label: 'improvement-gradient', coalesce: false });
         else store.commit('improvement');
