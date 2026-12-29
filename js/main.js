@@ -185,6 +185,25 @@ async function boot() {
   window.addEventListener('beforeunload', () => markSession('clean'));
   window.addEventListener('pagehide', () => markSession('clean'));
   window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine };
+  // A brief handed over by the reader tool builds the project once, after the saved document is in
+  // place (before that, the restore would overwrite it), then the key is deleted.
+  try {
+    const { readIncomingSpec, clearIncomingSpec, applyIncomingSpec } = await import('./engines/brief-receiver.js');
+    const incoming = readIncomingSpec();
+    if (incoming) {
+      const r = await applyIncomingSpec(store, incoming.spec);
+      clearIncomingSpec();
+      view.setDocument(store.doc);
+      view.fit();
+      ui.refreshAll();
+      shell.renderSide();
+      shell.renderBottom();
+      const ar = getLang() === 'ar';
+      ui.toast(ar
+        ? `مشروع من البريف: ${r.w}×${r.h} · هامش ${r.margin}px · ${r.colors} لون`
+        : `Project from brief: ${r.w}×${r.h} · ${r.margin}px margin · ${r.colors} colours`, true);
+    }
+  } catch { /* a broken spec must never stop the app from opening */ }
 }
 
 boot().catch((err) => {
