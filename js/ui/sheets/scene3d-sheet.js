@@ -5,10 +5,12 @@ import { parseGLB } from '../../engines/glb-loader.js';
 import { buildGlb, imageToPngBytes } from '../../engines/glb-export.js';
 import { MESHES } from '../../engines/webgl3d-engine.js';
 import { scene3dPoseAt, defaultSceneAnim } from '../../engines/scene3d-layer.js';
+import { projectVertices } from '../../engines/webgl3d-engine.js';
+import { vertexGroups, baseGeometry, applyVertexEdits, recomputeNormals, wouldCollapse, resolvedGeometry } from '../../engines/geometry-edit.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, envImage: null, envName: '', timeMs: 0, playing: false, keyScale: 1, anim: defaultSceneAnim(), textureDataUrl: '', normalDataUrl: '', envDataUrl: '', geometry: null, modelName: '', textureImage: null, textureName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, envImage: null, envName: '', timeMs: 0, playing: false, keyScale: 1, editMode: false, vertexEdits: [], editRev: 0, anim: defaultSceneAnim(), textureDataUrl: '', normalDataUrl: '', envDataUrl: '', geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -95,14 +97,22 @@ export function scene3dSheet(store, handlers = {}) {
       <p class="small-note" id="sd-keys"></p>
     </div>
     <div class="group">
+      <div style="position:relative;display:inline-block;max-width:100%">
       <canvas id="sd-view" width="520" height="360" style="width:100%;max-width:520px;border-radius:10px;background:
         repeating-conic-gradient(#1b1b22 0% 25%, #23232c 0% 50%) 50% / 18px 18px;cursor:grab;touch-action:none"></canvas>
+      <canvas id="sd-handles" width="520" height="360" style="position:absolute;left:0;top:0;touch-action:none;pointer-events:none"></canvas>
+      </div>
       <p class="small-note">${L('اسحب بالماوس أو بإصبعك بتلف المجسم. ده WebGL حقيقي جوه البرنامج — من غير مكتبات ولا إنترنت.', 'Drag with the mouse or a finger to orbit. This is real WebGL inside the editor — no library, no network.')}</p>
       <div class="row wrap" style="margin-top:6px">
         <button class="btn primary" id="sd-add">${L('أضف للتصميم', 'Add to the design')}</button>
         <button class="btn" id="sd-reset">${L('رجّع الزاوية', 'Reset the angle')}</button>
         <button class="btn" id="sd-glb">${L('نزّل GLB', 'Download GLB')}</button>
         <button class="btn primary" id="sd-live">${L('أضف كطبقة متحركة', 'Add as a moving layer')}</button>
+      </div>
+      <div class="row wrap" style="margin-top:6px;gap:6px;align-items:center">
+        <button class="btn" id="sd-edit">${L('عدّل الرؤوس', 'Edit vertices')}</button>
+        <button class="btn" id="sd-edit-clear" hidden>${L('امسح التعديلات', 'Clear the edits')}</button>
+        <span class="small-note" id="sd-edit-note"></span>
       </div>
       <p class="small-note">${L('ملف .glb بيفتح في Blender أو أي برنامج 3D — فيه الهندسة والخامة واللون، من غير زاوية الكاميرا.', 'The .glb opens in Blender or any 3D tool — geometry, texture and colour travel; the camera angle does not.')}</p>
       <p class="small-note" id="sd-note"></p>
@@ -117,6 +127,9 @@ export function scene3dSheet(store, handlers = {}) {
       return;
     }
     renderer.setMesh(state.mesh);
+    // draw() runs before the vertex-editing block below defines its handle painter, so the
+    // painter is held in a slot that starts empty and is filled once it exists.
+    let drawHandlesRef = null;
     const poseNow = () => scene3dPoseAt({ scene: { ...state, anim: state.anim } }, state.timeMs);
     const draw = () => {
       const pose = poseNow();
@@ -126,11 +139,174 @@ export function scene3dSheet(store, handlers = {}) {
         roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale,
         background: state.transparent ? null : [0.08, 0.08, 0.1]
       });
+      drawHandlesRef?.();
     };
     draw();
 
+    // ---------- vertex editing ----------
+    const handles = root.querySelector('#sd-handles');
+    const hctx = handles ? handles.getContext('2d') : null;
+    const editNote = root.querySelector('#sd-edit-note');
+    const editBtn = root.querySelector('#sd-edit');
+    const editClear = root.querySelector('#sd-edit-clear');
+    const sceneOf = () => ({ ...state, anim: state.anim });
+    const editGeometry = () => resolvedGeometry(sceneOf());
+    const groupCache = () => vertexGroups(baseGeometry(sceneOf()).positions);
+    const say = (msg) => { if (editNote) editNote.textContent = msg; };
+
+    // The overlay sits exactly on top of the view canvas: same box, same pixel size, so a handle
+    // lands on the corner it belongs to on a phone and on a desktop.
+    const syncOverlay = () => {
+      if (!handles || !canvas) return;
+      const w = canvas.offsetWidth || 520;
+      const h = canvas.offsetHeight || 360;
+      if (handles.width !== w || handles.height !== h) { handles.width = w; handles.height = h; }
+      handles.style.left = `${canvas.offsetLeft}px`;
+      handles.style.top = `${canvas.offsetTop}px`;
+      handles.style.width = `${w}px`;
+      handles.style.height = `${h}px`;
+    };
+
+    const drawHandles = () => {
+      if (!hctx) return;
+      syncOverlay();
+      hctx.clearRect(0, 0, handles.width, handles.height);
+      if (!state.editMode) return;
+      const pose = poseNow();
+      const size = Math.max(0.05, Number(pose.scale) || 1);
+      const geo = editGeometry();
+      const groups = vertexGroups(baseGeometry(sceneOf()).positions);
+      const proj = projectVertices(geo.positions, {
+        rotX: pose.rotX, rotY: pose.rotY, zoom: Math.max(0.6, pose.zoom / size),
+        width: handles.width, height: handles.height
+      });
+      // One dot per corner (all copies of a corner project to the same place).
+      const seen = new Set();
+      const edited = new Set(state.vertexEdits.map((e) => e.p));
+      for (const [key, g] of groups) {
+        const p = proj[g.indices[0]];
+        if (!p || p.w <= 0) continue;
+        const tag = `${Math.round(p.x)},${Math.round(p.y)}`;
+        if (seen.has(tag)) continue;
+        seen.add(tag);
+        hctx.beginPath();
+        hctx.arc(p.x, p.y, edited.has(key) ? 7 : 5, 0, Math.PI * 2);
+        hctx.fillStyle = edited.has(key) ? '#ffb340' : 'rgba(255,255,255,.85)';
+        hctx.fill();
+        hctx.strokeStyle = 'rgba(0,0,0,.55)';
+        hctx.lineWidth = 1.5;
+        hctx.stroke();
+      }
+    };
+
+    const nearestHandle = (px, py) => {
+      const pose = poseNow();
+      const size = Math.max(0.05, Number(pose.scale) || 1);
+      const geo = editGeometry();
+      const groups = vertexGroups(baseGeometry(sceneOf()).positions);
+      const proj = projectVertices(geo.positions, {
+        rotX: pose.rotX, rotY: pose.rotY, zoom: Math.max(0.6, pose.zoom / size),
+        width: handles.width, height: handles.height
+      });
+      let best = null;
+      for (const [key, g] of groups) {
+        const p = proj[g.indices[0]];
+        if (!p || p.w <= 0) continue;
+        const d = Math.hypot(p.x - px, p.y - py);
+        if (d < 26 && (!best || d < best.d)) best = { key, d, x: p.x, y: p.y };
+      }
+      return best;
+    };
+
+    drawHandlesRef = drawHandles;
+    let grab = null;
+    const localPoint = (e) => {
+      const r = handles.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (handles.width / r.width), y: (e.clientY - r.top) * (handles.height / r.height) };
+    };
+    const onHandleDown = (e) => {
+      if (!state.editMode) return;
+      e.preventDefault();
+      const p = localPoint(e);
+      const hit = nearestHandle(p.x, p.y);
+      if (!hit) { say(L('دوس على نقطة بيضا عشان تسحب رأس.', 'Tap a white dot to drag that vertex.')); return; }
+      grab = { key: hit.key, start: p, base: editGeometry().positions, moved: false };
+      say(L(`سحبت الرأس ${hit.key}`, `Dragging vertex ${hit.key}`));
+      handles.setPointerCapture?.(e.pointerId);
+    };
+    const onHandleMove = (e) => {
+      if (!state.editMode || !grab) return;
+      e.preventDefault();
+      const p = localPoint(e);
+      const pose = poseNow();
+      const size = Math.max(0.05, Number(pose.scale) || 1);
+      const zoom = Math.max(0.6, pose.zoom / size);
+      // Screen pixels to world units, then undo the model rotation so the drag follows the finger.
+      const scale = (2 * Math.tan(Math.PI / 8) * zoom) / handles.height;
+      const dxs = (p.x - grab.start.x) * scale;
+      const dys = -(p.y - grab.start.y) * scale;
+      const cy = Math.cos(pose.rotY), sy = Math.sin(pose.rotY);
+      const cx = Math.cos(pose.rotX), sx = Math.sin(pose.rotX);
+      // R = Ry * Rx ; world = R^T * cameraDelta
+      const camX = dxs, camY = dys, camZ = 0;
+      const ix = camX * cy + camY * sx * sy - camZ * cx * sy;
+      const iy = camY * cx + camZ * sx;
+      const iz = -camX * sy + camY * sx * cy + camZ * cx * cy;
+      const delta = [ix, iy, iz];
+      const groups = vertexGroups(baseGeometry(sceneOf()).positions);
+      if (wouldCollapse(grab.base, groups, grab.key, delta)) {
+        say(L('الحركة دي بتقلب المجسم (مثلث بيمسح) — مرفوضة.', 'That move would turn the mesh inside out — refused.'));
+        return;
+      }
+      grab.moved = true;
+      grab.delta = delta;
+      const others = state.vertexEdits.filter((v) => v.p !== grab.key);
+      state.vertexEdits = [...others, { p: grab.key, d: delta }];
+      state.editRev = (state.editRev || 0) + 1;
+      draw();
+      drawHandles();
+      say(L(`الرأس ${grab.key}: ${delta.map((v) => v.toFixed(2)).join(' / ')}`, `Vertex ${grab.key}: ${delta.map((v) => v.toFixed(2)).join(' / ')}`));
+    };
+    const onHandleUp = () => {
+      if (grab && grab.moved) {
+        const count = state.vertexEdits.length;
+        say(L(`اتعدّل ${count} رأس — التعديل بيتحفظ في الطبقة والـGLB.`, `${count} vertex edited — the change goes into the layer and the GLB.`));
+        if (editClear) editClear.hidden = false;
+      }
+      grab = null;
+    };
+    if (handles) {
+      handles.style.pointerEvents = 'none';
+      handles.addEventListener('pointerdown', onHandleDown);
+      handles.addEventListener('pointermove', onHandleMove);
+      handles.addEventListener('pointerup', onHandleUp);
+      handles.addEventListener('pointercancel', onHandleUp);
+    }
+    editBtn?.addEventListener('click', () => {
+      state.editMode = !state.editMode;
+      if (handles) handles.style.pointerEvents = state.editMode ? 'auto' : 'none';
+      if (handles) handles.style.cursor = state.editMode ? 'crosshair' : 'default';
+      editBtn.classList.toggle('primary', state.editMode);
+      // One finger edits, so orbiting is off while the mode is on — that is the whole point of an
+      // explicit mode instead of guessing what the finger meant.
+      canvas.style.cursor = state.editMode ? 'default' : 'grab';
+      say(state.editMode
+        ? L('وضع التعديل: إصبع واحد بيسحب رأس. الدوران مقفول — اقفل الوضع عشان تلف المجسم.', 'Edit mode: one finger drags a vertex. Orbiting is off — turn the mode off to spin the object.')
+        : L('وضع التعديل مقفول.', 'Edit mode is off.'));
+      drawHandles();
+    });
+    editClear?.addEventListener('click', () => {
+      state.vertexEdits = [];
+      state.editRev = (state.editRev || 0) + 1;
+      editClear.hidden = true;
+      say(L('اتمسحت كل تعديلات الرؤوس.', 'All vertex edits cleared.'));
+      draw();
+      drawHandles();
+    });
+
     let dragging = null;
     const onDown = (e) => {
+      if (state.editMode) return;
       dragging = { x: e.clientX, y: e.clientY };
       canvas.style.cursor = 'grabbing';
       canvas.setPointerCapture?.(e.pointerId);
@@ -304,9 +480,7 @@ export function scene3dSheet(store, handlers = {}) {
       const btn = root.querySelector('#sd-glb');
       if (btn) btn.disabled = true;
       try {
-        const geo = (state.geometry && state.geometry.positions)
-          ? state.geometry
-          : (MESHES[state.mesh] || MESHES.cube)();
+        const geo = resolvedGeometry(sceneOf());
         const png = await imageToPngBytes(state.textureImage);
         const normPng = await imageToPngBytes(state.normalImage);
         const buffer = buildGlb({
@@ -419,6 +593,8 @@ export function scene3dSheet(store, handlers = {}) {
         rotX: state.rotX,
         rotY: state.rotY,
         zoom: state.zoom,
+        vertexEdits: state.vertexEdits.map((e) => ({ p: e.p, d: [...e.d] })),
+        editRev: state.editRev || 0,
         textures: {
           base: state.textureImage ? toDataUrl(state.textureImage) : '',
           normal: state.normalImage ? toDataUrl(state.normalImage) : '',

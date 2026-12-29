@@ -432,3 +432,29 @@ export function renderToDataUrl(state, width, height) {
   r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background, env: state.env, roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale });
   return cv.toDataURL('image/png');
 }
+
+// Screen positions of a mesh's vertices under the same matrices the shader uses, so the panel can
+// put a draggable handle on each corner and the handle sits exactly on the pixel it belongs to.
+export function projectVertices(positions, { rotX = 0.35, rotY = 0.6, zoom = 3.1, width = 520, height = 360 } = {}) {
+  const proj = mat4(), view = mat4(), model = mat4(), ry = mat4(), rx = mat4(), tmp = mat4();
+  perspective(proj, Math.PI / 4, width / height, 0.1, 100);
+  lookAt(view, [0, 0, zoom], [0, 0, 0], [0, 1, 0]);
+  rotateY(ry, rotY);
+  rotateX(rx, rotX);
+  multiply(tmp, ry, rx);
+  identity(model);
+  multiply(model, tmp, identity(mat4()));
+  const mvp = mat4();
+  multiply(mvp, proj, multiply(mat4(), view, model));
+  const out = [];
+  for (let i = 0; i + 2 < positions.length; i += 3) {
+    const x = positions[i], y = positions[i + 1], z = positions[i + 2];
+    const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
+    const cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
+    const cz = mvp[2] * x + mvp[6] * y + mvp[10] * z + mvp[14];
+    const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+    const w = Math.abs(cw) < 1e-6 ? 1e-6 : cw;
+    out.push({ x: (cx / w * 0.5 + 0.5) * width, y: (1 - (cy / w * 0.5 + 0.5)) * height, z: cz / w, w: cw });
+  }
+  return out;
+}

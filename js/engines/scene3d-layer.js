@@ -3,6 +3,7 @@
 // That is what makes a moving 3D object reach the MP4 export — the exporter renders frame by
 // frame, and every frame asks this module for a different pose.
 import { createRenderer, MESHES } from './webgl3d-engine.js';
+import { resolvedGeometry } from './geometry-edit.js';
 
 const DEG = Math.PI / 180;
 
@@ -95,10 +96,9 @@ export async function preloadSceneImages(layers) {
 }
 
 function geometryFor(layer) {
-  const scene = (layer && layer.scene) || {};
-  if (scene.geometry && scene.geometry.positions && scene.geometry.positions.length) return scene.geometry;
-  const build = MESHES[scene.mesh] || MESHES.cube;
-  return build();
+  // Edits (dragged vertices) are applied on top of the base mesh here, so the canvas, the video
+  // export and the GLB all see the same shape.
+  return resolvedGeometry((layer && layer.scene) || {});
 }
 
 // The layer's pixels at a moment in time.
@@ -120,10 +120,10 @@ export function scene3dCanvas(layer, timeMs = 0, size = null) {
     renderers.set(layer.id, renderer);
   }
   const geo = geometryFor(layer);
-  const geoKey = `${geo.positions.length}:${scene.mesh || ''}`;
+  const editCount = (scene.vertexEdits || []).length;
+  const geoKey = `${geo.positions.length}:${scene.mesh || ''}:${editCount}:${scene.editRev || 0}`;
   if (renderer.__geoKey !== geoKey) {
-    if (scene.geometry && scene.geometry.positions) renderer.setGeometry(geo.positions, geo.normals, geo.uvs);
-    else renderer.setMesh(scene.mesh || 'cube');
+    renderer.setGeometry(geo.positions, geo.normals, geo.uvs);
     renderer.__geoKey = geoKey;
   }
   const tex = images.get(layer.id) || {};

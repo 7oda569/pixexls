@@ -285,6 +285,8 @@ function sanitizeScene(raw) {
     rotY: num(s.rotY, 0.6),
     zoom: Math.min(20, Math.max(0.5, num(s.zoom, 3.1))),
     geometry: null,
+    vertexEdits: [],
+    editRev: 0,
     textures: {},
     anim: {
       autoRotate: s.anim ? s.anim.autoRotate !== false : true,
@@ -303,6 +305,11 @@ function sanitizeScene(raw) {
       uvs: Array.isArray(g.uvs) && g.uvs.length === (g.positions.length / 3) * 2 ? g.uvs.map((v) => num(v, 0)) : null
     };
   }
+  // Dragged vertices: a position key plus a bounded displacement, at most 4000 of them.
+  const edits = Array.isArray(s.vertexEdits) ? s.vertexEdits : [];
+  out.vertexEdits = edits.slice(0, 4000).filter((e) => e && typeof e.p === 'string' && Array.isArray(e.d) && e.d.length === 3)
+    .map((e) => ({ p: e.p.slice(0, 80), d: e.d.map((v) => Math.max(-2, Math.min(2, num(v, 0)))) }));
+  out.editRev = Math.max(0, Math.round(num(s.editRev, 0)));
   const tex = (s.textures && typeof s.textures === 'object') ? s.textures : {};
   for (const key of ['base', 'normal', 'env']) {
     const v = tex[key];
