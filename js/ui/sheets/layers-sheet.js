@@ -32,7 +32,7 @@ export function layersSheet(store, { compact = false } = {}) {
     const picked = store.isLayerSelected(layer.id);
     return `<div class="layer-item ${inGroup ? 'in-group' : ''} ${layer.id === doc.activeLayerId ? 'active' : ''} ${picked ? 'picked' : ''}" data-id="${layer.id}" data-index="${realIndex}">
       <div class="drag-handle" data-drag="1">${picked ? '✓' : '⠿'}</div>
-      <img class="layer-thumb" src="${thumbFor(layer)}" alt="">
+      <canvas class="layer-thumb" width="34" height="34" data-thumb="${layer.id}"></canvas>
       <div class="layer-meta">
         <div class="layer-name">${esc(layer.name)}</div>
         <div class="layer-sub">${layer.smartId ? 'Smart · ' : ''}${esc(t(layer.type))} · ${Math.round(layer.opacity * 100)}%${layer.blend !== 'normal' ? ` · ${esc(layer.blend)}` : ''}</div>
@@ -220,7 +220,38 @@ export function layersSheet(store, { compact = false } = {}) {
       <p class="small-note">${t('effectsHint')}</p>
     </div>` : ''}`;
 
+  // Thumbnails cost one bitmap render per layer, and a 60-layer design made the panel take over a
+  // second. They are painted when the row scrolls into view instead of all at once.
+  const paintThumb = (canvas) => {
+    if (!canvas || canvas.dataset.painted) return;
+    const layer = doc.layers.find((l) => l.id === canvas.dataset.thumb);
+    if (!layer) return;
+    canvas.dataset.painted = '1';
+    try {
+      const bmp = layerBitmap(layer);
+      if (!bmp) return;
+      const ctx = canvas.getContext('2d');
+      const r = Math.min(34 / bmp.width, 34 / bmp.height);
+      const w = bmp.width * r, h = bmp.height * r;
+      ctx.clearRect(0, 0, 34, 34);
+      ctx.drawImage(bmp, (34 - w) / 2, (34 - h) / 2, w, h);
+    } catch { /* a layer that cannot be read simply keeps an empty thumb */ }
+  };
+
   function bind(root, rerender) {
+    const thumbs = [...root.querySelectorAll('canvas[data-thumb]')];
+    if (typeof IntersectionObserver === 'function') {
+      const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          paintThumb(entry.target);
+          io.unobserve(entry.target);
+        }
+      }, { rootMargin: '140px' });
+      thumbs.forEach((c) => io.observe(c));
+    } else {
+      thumbs.forEach(paintThumb);
+    }
     const edgeBtn = (sel, edge, toastKey) => {
       const btn = root.querySelector(sel);
       if (!btn) return;
