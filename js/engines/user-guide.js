@@ -172,6 +172,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'ai-permissions', section: 'ai', ar: 'صلاحيات الـAI: إيه اللي بيطلع من الجهاز', en: 'AI permissions: what leaves your device',
+    arSteps: [
+      'القائمة → AI → «صلاحيات الـAI»: تلات صلاحيات مفصولة — قراءة التصميم (على جهازك) · إرسال نص لمزوّد خارجي · إرسال البرومبت لمولّد صور مجاني.',
+      'كل واحدة ليها وصف بيقول بالحرف إيه اللي بيتبعت ولمين. النص الخارجي مقفول افتراضيًا؛ الصور مفتوحة لأن البرومبت بس هو اللي بيتبعت.',
+      '«يعدّل التصميم» مش زرار: أي تعديل بيروح بوابة المراجعة، ومستوى المراجعة في لوحة «الموافقات» هو اللي بيتحكم فيه.',
+      'لو قفلت صلاحية، البرنامج بيمتنع ويقول السبب («إرسال البرومبت لمولّد الصور مقفول…») بدل ما يفشل بصمت أو يبعت.'
+    ],
+    enSteps: [
+      'Menu → AI → "AI permissions": three separate powers — reading the design (on your device), sending text to an outside provider, and sending the prompt to a free image generator.',
+      'Each one says exactly what is sent and to whom. Outside text is off by default; images are on because only the prompt leaves.',
+      '"Change the design" is not a switch: every change goes to the review gate, governed by the review level in Approvals.',
+      'If a permission is off, the app refuses and says why ("sending the prompt to the image generator is off…") instead of failing quietly or sending anyway.'
+    ]
+  },
+  {
     id: 'orchestrator', section: 'ai', ar: 'منسّق الخطوات: خطة بتشتغل لوحدها', en: 'Step orchestrator: a plan that runs itself',
     arSteps: [
       'القائمة → «منسّق الخطوات (وكلاء AI)»: اختار هدف (بوست كامل · تنضيف التصميم · صورة خلفية) وشوف الخطوات قبل ما تشغّل.',

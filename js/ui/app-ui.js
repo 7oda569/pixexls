@@ -53,6 +53,7 @@ const MENU_ITEMS = [
   { kind: 'review', label: 'reviewMenu' },
   { kind: 'approvals', label: 'approvalsMenu' },
   { kind: 'orchestrator', label: 'orchestratorMenu' },
+  { kind: 'aiPermissions', label: 'aiPermissionsMenu' },
   { kind: 'about', label: 'about' }
 ];
 
@@ -579,6 +580,7 @@ export class AppUI {
       case 'review': { const m = await import('./sheets/review-sheet.js'); return m.reviewSheet(this.store); }
       case 'approvals': { const m = await import('./sheets/approvals-sheet.js'); return m.approvalsSheet(this.store); }
       case 'orchestrator': { const m = await import('./sheets/orchestrator-sheet.js'); return m.orchestratorSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
+      case 'aiPermissions': { const m = await import('./sheets/ai-permissions-sheet.js'); return m.aiPermissionsSheet(); }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
       case 'apiKeys': { const m = await import('./sheets/pack2.js'); return m.apiKeysSheet(this.store, {}); }
       case 'pages': { const m = await import('./sheets/pack2.js'); return m.pagesSheet(this.store); }

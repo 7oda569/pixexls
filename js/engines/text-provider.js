@@ -179,6 +179,10 @@ export async function testConnection(providerId, { timeoutMs = 12000 } = {}) {
 
 // A text task: primary first, backup only when the primary actually failed (never on a missing key).
 export async function generateText(task, payload = {}, { timeoutMs = 20000 } = {}) {
+  // The text (or a description of the layers) would leave the device: that is a permission, not a
+  // preference, and it is checked before any provider is called.
+  const { can } = await import('./ai-permissions.js');
+  if (!can('externalText')) return { ok: false, reason: 'permissionDenied', attempts: [] };
   const prefs = readPrefs();
   // If the function says it holds no key, a POST can only fail — say so instead of faking a call.
   const probe = await probeConfigured(prefs.defaultProvider);

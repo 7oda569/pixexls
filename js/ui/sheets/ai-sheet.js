@@ -179,6 +179,11 @@ export function aiSheet(store, handlers = {}) {
         countdown();
         return;
       }
+      if (r.reason === 'permissionDenied') {
+        // The permission panel is where it is switched on; say so instead of showing a raw code.
+        if (note) note.textContent = L('إرسال البرومبت لمولّد الصور مقفول في «صلاحيات الـAI» — افتحها لو عايز التوليد يشتغل.', 'Sending the prompt to the image generator is off in AI permissions — open it to allow generation.');
+        return;
+      }
       if (note) note.textContent = r.reason === 'network'
         ? L('مفيش اتصال بالسيرفر — جرّب تاني.', 'Could not reach the server — try again.')
         : L(`التوليد فشل: ${r.reason}`, `Generation failed: ${r.reason}`);

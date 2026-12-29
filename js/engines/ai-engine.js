@@ -116,6 +116,10 @@ export function freeImageUrl(prompt, { width = 1024, height = 1024, seed = 0, ne
 export async function generateImage(prompt, opts = {}) {
   const text = String(prompt || '').trim();
   if (!text) return { ok: false, reason: 'emptyPrompt' };
+  // A prompt leaves the device, so it needs the permission the person set — checked here, at the
+  // single place that talks to the provider, so no caller can skip it.
+  const { can } = await import('./ai-permissions.js');
+  if (!can('externalImage')) return { ok: false, reason: 'permissionDenied' };
   const settings = readSettings();
   const width = opts.width || settings.imageWidth;
   const height = opts.height || settings.imageHeight;

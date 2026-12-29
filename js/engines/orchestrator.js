@@ -7,6 +7,7 @@ import { buildPrompt as buildImagePrompt } from './prompt-engine.js';
 import { generateImage, cooldownLeft } from './ai-engine.js';
 import { suggestFixes } from './design-diagnosis.js';
 import { diagnose } from './design-diagnosis.js';
+import { can, deniedReason } from './ai-permissions.js';
 
 export const AGENTS = [
   { id: 'analyst', ar: 'المحلّل (على الجهاز)', en: 'Analyst (on device)', cost: 'free' },
@@ -72,6 +73,12 @@ export async function run(goalId, ctx, { onStep = null, lang = 'ar', allowImage 
     let outcome;
     try {
       if (step.id === 'analyse') {
+        if (!can('readDesign')) {
+          outcome = { ok: false, note: deniedReason('readDesign', lang) };
+          results.push({ ...step, ...outcome });
+          onStep?.({ ...step, state: 'failed', outcome });
+          break;
+        }
         const out = await runAnalysis(store.doc, {});
         analysis = out.result || out;
         outcome = { ok: true, note: analysisNote(analysis, lang) };
@@ -99,7 +106,7 @@ export async function run(goalId, ctx, { onStep = null, lang = 'ar', allowImage 
             const promptStep = results.find((r) => r.id === 'prompt') || {};
             const prompt = promptStep.prompt || buildImagePrompt(store.doc?.name || 'poster', {}).prompt || 'a clean poster';
             const img = await generateImage(prompt, { width: 1024, height: 1024, negative: promptStep.negative || '' });
-            if (!img.ok) outcome = { ok: false, reason: img.reason, note: lang === 'ar' ? `التوليد فشل (${img.reason})` : `Generation failed (${img.reason})` };
+            if (!img.ok) outcome = { ok: false, reason: img.reason, note: img.reason === 'permissionDenied' ? deniedReason('externalImage', lang) : (lang === 'ar' ? `التوليد فشل (${img.reason})` : `Generation failed (${img.reason})`) };
             else {
               store.addImageLayer(img.dataUrl, img.width, img.height, lang === 'ar' ? 'صورة من المنسّق' : 'Orchestrator image');
               outcome = { ok: true, note: lang === 'ar' ? `صورة ${img.width}×${img.height} اتضافت كطبقة — تقدر ترجعها بـUndo.` : `${img.width}×${img.height} image added as a layer — undoable.` };
