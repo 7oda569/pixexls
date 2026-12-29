@@ -1,5 +1,6 @@
 // Layers panel: add / select / reorder / hide / lock / opacity / blend / rename / delete.
 import { t, getLang } from '../../core/i18n.js';
+import { allPresets, savePreset, removePreset, findPreset, presetPatch } from '../../engines/effect-presets.js';
 import { esc, slider, bindSlider, select } from '../ui-kit.js';
 import { BLEND_MODES } from '../../engines/layer-engine.js';
 import { layerBitmap } from '../../engines/render-engine.js';
@@ -218,6 +219,17 @@ export function layersSheet(store, { compact = false } = {}) {
         </div>
         ${slider({ id: 'fx-glow-opacity', label: t('opacity'), value: Math.round((active.effects?.glow?.opacity ?? 0.8) * 100), min: 0, max: 100, step: 1 })}
       </div>
+      <div class="row wrap" id="fx-presets" style="gap:4px;margin-top:6px">
+        ${allPresets().map((p) => `<span class="row" style="gap:2px;align-items:center">
+          <button class="chip" data-fx-preset="${p.id}" title="${p.builtin ? 'ستايل جاهز' : 'ستايل محفوظ'}">${esc(p.name)}</button>
+          ${p.builtin ? '' : `<button class="chip" data-fx-preset-del="${p.id}" title="احذف">✕</button>`}
+        </span>`).join('')}
+      </div>
+      <div class="row wrap" style="gap:6px;margin-top:6px">
+        <input class="text" id="fx-preset-name" placeholder="اسم ستايل التأثيرات" style="flex:1;min-width:140px" maxlength="40" />
+        <button class="btn" id="fx-preset-save">احفظ التأثيرات كستايل</button>
+      </div>
+      <p class="small-note" id="fx-preset-note"></p>
       <p class="small-note">${t('effectsHint')}</p>
     </div>` : ''}`;
 
@@ -588,6 +600,31 @@ export function layersSheet(store, { compact = false } = {}) {
       bindSlider(root, 'fx-stroke-width', (v) => store.setLayerEffect(active.id, 'stroke', { width: v }));
       bindSlider(root, 'fx-glow-blur', (v) => store.setLayerEffect(active.id, 'glow', { blur: v }));
       bindSlider(root, 'fx-glow-opacity', (v) => store.setLayerEffect(active.id, 'glow', { opacity: v / 100 }));
+      root.querySelectorAll('[data-fx-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = findPreset(btn.dataset.fxPreset);
+          const patch = presetPatch(preset);
+          if (!patch) return;
+          store.updateLayer(active.id, patch, { label: 'fx-preset' });
+          const note = root.querySelector('#fx-preset-note');
+          if (note) note.textContent = `اتطبّق «${preset.name}» على «${active.name}»`;
+          rerender();
+        });
+      });
+      root.querySelectorAll('[data-fx-preset-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          removePreset(btn.dataset.fxPresetDel);
+          rerender();
+        });
+      });
+      root.querySelector('#fx-preset-save')?.addEventListener('click', () => {
+        const res = savePreset(root.querySelector('#fx-preset-name')?.value, active);
+        const note = root.querySelector('#fx-preset-note');
+        if (note) {
+          note.textContent = res.ok ? `اتحفظ «${res.name}»` : res.reason === 'noName' ? 'اكتب اسم للستايل' : 'الطبقة مفيهاش تأثيرات';
+        }
+        if (res.ok) rerender();
+      });
       const resetFx = root.querySelector('#fx-reset');
       if (resetFx) resetFx.addEventListener('click', () => { store.resetLayerEffects(active.id); rerender(); });
     }
