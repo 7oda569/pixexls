@@ -202,6 +202,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'charts', section: 'draw', ar: 'رسوم وجداول جوّه التصميم', en: 'Charts and tables inside the design',
+    arSteps: [
+      'القائمة → «رسوم وجداول»: الصق أرقامك، سطر لكل صف — «يناير, 12» أو رقم لوحده. بيقبل اللصق من جدول بفواصل أو تاب.',
+      'اختار الشكل: أعمدة · خط · دائري · جدول. واكتب عنوان لو عايز، وحدّد المقاس.',
+      '«معاينة» بتوريك الرسم قبل ما يتحط، و«أضف للتصميم» بيحطه كطبقة (وتراجع واحد بيشيله).',
+      'البيانات بتتحفظ مع الطبقة: افتحها تاني من اللوحة وهتلاقي نفس الأرقام والشكل — تقدر تصحّح رقم بدل ما ترسم من الأول.'
+    ],
+    enSteps: [
+      'Menu → "Charts and tables": paste your numbers, one row per line — "January, 12" or a number alone. It accepts spreadsheet pastes with commas or tabs.',
+      'Pick the shape: bars, line, pie or table. Add a title if you want, and set the size.',
+      '"Preview" shows it before it lands; "Add to the design" puts it on the canvas as a layer (one undo removes it).',
+      'The data is saved with the layer: reopen it from the panel and the same numbers and shape are there — fix a number instead of redrawing.'
+    ]
+  },
+  {
     id: 'themes', section: 'start', ar: 'ثيمات الواجهة', en: 'Editor themes',
     arSteps: [
       'القائمة → «ثيمات الواجهة»: أربعة أشكال — داكن (الافتراضي) · فاتح · أزرق ليلي · ورقي.',
