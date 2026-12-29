@@ -16,8 +16,9 @@ check('صف: مفيش تراكب', !overlaps(row));
 check('صف: الترتيب من اليمين لليسار', row.map((r) => r.id).join('') === 'abc', JSON.stringify(row.map((r) => r.id)));
 const ltr = plan(three, { mode: 'row', gap: 20, padding: 30, width: 1080, rtl: false });
 check('صف: الترتيب من الشمال لليمين', ltr.map((r) => r.id).join('') === 'bac', JSON.stringify(ltr.map((r) => r.id)));
-// Right-to-left: the first item in reading order sits at the right edge of the line.
-check('صف: أول عنصر على اليمين', row[0].x === 30 + (1080 - 60) - row[0].w, `${row[0].x} vs ${30 + (1080 - 60) - row[0].w}`);
+// Right-to-left: the first item in reading order sits at the right edge of the (centred) line.
+const lineRight = 30 + (1080 - 60) / 2 + (row[0].w + row[1].w + row[2].w + 40) / 2;
+check('صف: أول عنصر على اليمين', Math.abs(row[0].x + row[0].w - lineRight) <= 1, `${row[0].x + row[0].w} vs ${lineRight}`);
 check('صف: المسافة بين العناصر ٢٠', row[0].x - (row[1].x + row[1].w) === 20, `${row[0].x - (row[1].x + row[1].w)}`);
 
 const col = plan(three, { mode: 'column', gap: 12, padding: 10, width: 1080 });
@@ -53,7 +54,7 @@ check('١١ طبقة: مفيش تراكب بعد اللف', !overlaps(packed), J
 const tall = Array.from({ length: 4 }, (_, i) => ({ id: `t${i}`, x: 0, y: 0, w: 300, h: 300 }));
 const widened = plan(tall, { mode: 'row', gap: 20, padding: 0, width: 1600, height: 900, order: tall.map((r) => r.id) });
 const narrowed = plan(tall, { mode: 'row', gap: 20, padding: 0, width: 500, height: 900, order: tall.map((r) => r.id) });
-check('العرض بيغيّر التخطيط فعلاً', JSON.stringify(widened.map((r) => r.y)) !== JSON.stringify(narrowed.map((r) => r.y)), `${widened.length}/${narrowed.length}`);
+check('العرض بيغيّر التخطيط فعلاً', JSON.stringify(widened.map((r) => [r.x, r.w])) !== JSON.stringify(narrowed.map((r) => [r.x, r.w])), `${JSON.stringify(narrowed.slice(0, 2))}`);
 
 console.log(`\n${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

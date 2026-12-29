@@ -914,7 +914,9 @@ export class Store {
     if (this.doc.smartLayout && !scaleContent) {
       for (const r of reflow(this.doc.smartLayout, { width: this.doc.width, height: this.doc.height })) {
         const l = findLayer(this.doc, r.id);
-        if (l) { l.x = r.x; l.y = r.y; }
+        // Positions and sizes both come from the plan: a layout that has to shrink to fit the new
+        // artboard must shrink the artwork with it, or the next replay starts from wrong sizes.
+        if (l) { l.x = r.x; l.y = r.y; l.w = r.w; l.h = r.h; }
       }
     }
     this.deselect();

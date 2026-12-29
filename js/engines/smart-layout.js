@@ -55,89 +55,72 @@ export function plan(rects, {
     : readingOrder(rects, { rtl });
   if (!ordered.length) return [];
   const pad = Math.max(0, num(padding));
-  const g = Math.max(0, num(gap));
+  const g0 = Math.max(0, num(gap));
   const usableW = Math.max(1, num(width) - pad * 2);
   const usableH = Math.max(1, num(height) - pad * 2);
+  const n = ordered.length;
 
-  const place = (lines, horizontal) => {
-    const out = [];
-    let cross = pad;
-    for (const line of lines) {
-      const thickness = Math.max(...line.map((r) => (horizontal ? num(r.h, 1) : num(r.w, 1))));
-      const total = line.reduce((s, r) => s + (horizontal ? num(r.w) : num(r.h)), 0);
-      const space = distribute && line.length > 1
-        ? Math.max(g, ((horizontal ? usableW : usableH) - total) / (line.length - 1))
-        : g;
-      let along = 0;
-      for (const r of line) {
-        const size = horizontal ? num(r.w) : num(r.h);
-        const crossSize = horizontal ? num(r.h) : num(r.w);
-        // right-to-left for horizontal lines: the first item sits at the right edge of the line
-        const alongPos = horizontal
-          ? (rtl ? pad + usableW - along - size : pad + along)
-          : pad + along;
-        const crossPos = align === 'start' ? cross
-          : align === 'end' ? cross + thickness - crossSize
-            : cross + (thickness - crossSize) / 2;
-        out.push(horizontal
-          ? { id: r.id, x: Math.round(alongPos), y: Math.round(crossPos), w: num(r.w), h: num(r.h) }
-          : { id: r.id, x: Math.round(crossPos), y: Math.round(alongPos), w: num(r.w), h: num(r.h) });
-        along += size + space;
-      }
-      cross += thickness + g;
-    }
-    return out;
-  };
+  // A mode names the shape the user asked for: a row is ONE line, a column is ONE stack, a grid has
+  // more than one column. When the natural size does not fit, the arrangement is scaled down — it is
+  // never silently turned into a different shape (that bug made "row" and "grid" both come out as a
+  // single column on 29 Dec).
+  // The mode names the shape: a row is ONE line, a column is ONE stack, a grid has several columns.
+  // When the natural size does not fit, the whole arrangement is scaled down — it is never silently
+  // turned into a different shape (that bug made row and grid both come out as a single column).
+  let cols;
+  if (mode === 'column') cols = 1;
+  else if (mode === 'grid') cols = num(columns) > 0 ? Math.min(n, num(columns)) : Math.min(n, Math.max(2, Math.ceil(Math.sqrt(n))));
+  else cols = n; // row / stack / distribute
+  const rows = Math.ceil(n / cols);
 
-  let placed;
-  if (mode === 'column') {
-    placed = place(packLines(ordered, usableH, g, (r) => num(r.h, 1)), false);
-  } else if (mode === 'grid') {
-    const cols = Math.max(1, num(columns) || columnsThatFit(ordered, { width, gap: g, padding: pad }));
-    const colW = [];
-    const rowH = [];
-    ordered.forEach((r, i) => {
-      const c = i % cols;
-      const rw = Math.floor(i / cols);
-      colW[c] = Math.max(colW[c] || 0, num(r.w, 1));
-      rowH[rw] = Math.max(rowH[rw] || 0, num(r.h, 1));
-    });
-    const gridW = colW.reduce((s, w) => s + w, 0) + g * (cols - 1);
-    const startX = pad + Math.max(0, (usableW - gridW) / 2);
-    placed = ordered.map((r, i) => {
-      const c = i % cols;
-      const rw = Math.floor(i / cols);
-      let x = startX;
-      for (let k = 0; k < c; k += 1) x += colW[k] + g;
-      let y = pad;
-      for (let k = 0; k < rw; k += 1) y += rowH[k] + g;
-      const dx = (colW[c] - num(r.w)) / 2;
-      return { id: r.id, x: Math.round(x + dx), y: Math.round(y), w: num(r.w), h: num(r.h) };
-    });
-  } else {
-    // row / stack / distribute: wrap to as many lines as the width needs.
-    placed = place(packLines(ordered, usableW, g, (r) => num(r.w, 1)), true);
-  }
+  const colW = new Array(cols).fill(0);
+  const rowH = new Array(rows).fill(0);
+  ordered.forEach((r, i) => {
+    const c = i % cols;
+    const rw = Math.floor(i / cols);
+    colW[c] = Math.max(colW[c], num(r.w, 1));
+    rowH[rw] = Math.max(rowH[rw], num(r.h, 1));
+  });
+  const naturalW = colW.reduce((a, b) => a + b, 0) + g0 * (cols - 1);
+  const naturalH = rowH.reduce((a, b) => a + b, 0) + g0 * (rows - 1);
+  const scale = Math.min(1, usableW / Math.max(1, naturalW), usableH / Math.max(1, naturalH));
+  const g = g0 * scale;
 
-  // Last gate: if the arrangement still runs past the artboard, scale it down to fit. The caller is
-  // told the factor, so nothing lands off-canvas without the user hearing about it.
-  const over = overflow(placed, { width, height });
-  if (over.overX > 0 || over.overY > 0) {
-    const sx = over.overX > 0 ? usableW / (Math.max(...placed.map((r) => r.x + r.w)) - pad) : 1;
-    const sy = over.overY > 0 ? usableH / (Math.max(...placed.map((r) => r.y + r.h)) - pad) : 1;
-    const s = Math.min(1, sx, sy);
-    if (s < 1 && s > 0) {
-      placed = placed.map((r) => ({
+  const out = [];
+  let y = pad;
+  for (let rw = 0; rw < rows; rw += 1) {
+    const lineItems = ordered.slice(rw * cols, rw * cols + cols);
+    const lineW = lineItems.reduce((sum, r) => sum + num(r.w) * scale, 0) + g * (lineItems.length - 1);
+    const freeSpace = usableW - lineItems.reduce((sum, r) => sum + num(r.w) * scale, 0);
+    const space = distribute && lineItems.length > 1 ? Math.max(g, freeSpace / (lineItems.length - 1)) : g;
+    const startX = mode === 'grid'
+      ? pad + Math.max(0, (usableW - naturalW * scale) / 2)
+      : pad + Math.max(0, (usableW - lineW) / 2);
+    const lineCenter = startX + lineW / 2;
+    let cursor = startX;
+    lineItems.forEach((r, ci) => {
+      const w = num(r.w) * scale;
+      const h = num(r.h) * scale;
+      const cellW = colW[ci] * scale;
+      const cellH = rowH[rw] * scale;
+      // A grid keeps its columns aligned inside each cell; a single line just follows the cursor.
+      const left = mode === 'grid' ? cursor + (cellW - w) / 2 : cursor;
+      const dy = align === 'start' ? 0 : align === 'end' ? cellH - h : (cellH - h) / 2;
+      // Right-to-left mirrors the finished line around its own centre, so the first item ends on the right.
+      const px = rtl && mode !== 'grid' ? 2 * lineCenter - (left + w) : left;
+      out.push({
         id: r.id,
-        x: Math.round(pad + (r.x - pad) * s),
-        y: Math.round(pad + (r.y - pad) * s),
-        w: Math.max(2, Math.round(r.w * s)),
-        h: Math.max(2, Math.round(r.h * s)),
-        scaled: s
-      }));
-    }
+        x: Math.round(px),
+        y: Math.round(y + dy),
+        w: Math.max(2, Math.round(w)),
+        h: Math.max(2, Math.round(h)),
+        ...(scale < 1 ? { scaled: scale } : {})
+      });
+      cursor += (mode === 'grid' ? cellW : w) + space;
+    });
+    y += rowH[rw] * scale + g;
   }
-  return placed;
+  return out;
 }
 
 // How a plan is stored on the document so it can be replayed: the arrangement, not the coordinates.

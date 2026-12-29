@@ -1,6 +1,6 @@
 // Storage Engine — projects in IndexedDB with autosave and crash recovery (req. 27/28/122/218).
 import { idb } from '../core/idb.js';
-import { modelDoc, validateDocument } from './document-engine.js';
+import { modelDoc, validateDocument, DOC_VERSION } from './document-engine.js';
 import { thumbnail } from './export-engine.js';
 
 const LAST_KEY = 'pixexls:lastDocId';
@@ -38,11 +38,31 @@ export const storage = {
     if (!idb.available()) return [];
     const all = await idb.all();
     return all
-      .map((r) => ({ id: r.id, name: r.name, width: r.width, height: r.height, updatedAt: r.updatedAt, thumb: r.thumb }))
+      .map((r) => ({ id: r.id, name: r.name, width: r.width, height: r.height, updatedAt: r.updatedAt, thumb: r.thumb, version: Number(r.data && r.data.version) || 0 }))
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
   },
 
   async remove(id) { return idb.remove(id); },
+
+  // Upgrade every stored project to the current document version (req. 142/271). Each project is loaded
+  // through validateDocument (which runs the migrations) and written back, so the next open is already
+  // current. Returns how many were old and how many were upgraded.
+  async migrateAll() {
+    if (!idb.available()) return { checked: 0, migrated: 0, failed: 0, current: DOC_VERSION };
+    const all = await idb.all();
+    let migrated = 0;
+    let failed = 0;
+    for (const rec of all) {
+      const version = Number(rec.data && rec.data.version) || 0;
+      if (version >= DOC_VERSION) continue;
+      try {
+        const doc = validateDocument(rec.data);
+        await this.save(doc, { withThumb: false });
+        migrated += 1;
+      } catch { failed += 1; }
+    }
+    return { checked: all.length, migrated, failed, current: DOC_VERSION };
+  },
 
   lastId() {
     try { return localStorage.getItem(LAST_KEY); } catch { return null; }

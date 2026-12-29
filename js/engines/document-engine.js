@@ -3,7 +3,9 @@
 import { cloneDoc } from '../core/clone.js';
 import { defaultEffects } from './effects-engine.js';
 
-export const DOC_VERSION = 1;
+import { migrateDocument } from './doc-migrations.js';
+
+export const DOC_VERSION = 2; // bumped with the migration layer (req. 142)
 
 export const PRESETS = [
   { id: 'ig-post', ar: 'منشور إنستجرام', en: 'Instagram post', w: 1080, h: 1080 },
@@ -87,7 +89,10 @@ export function duplicateDocument(doc, name) {
 }
 
 // Validation on import (req. 216/285): never trust a stored project blindly.
-export function validateDocument(raw) {
+export function validateDocument(input) {
+  // An older file is upgraded before it is checked: a missing field is a version, not corruption.
+  const { doc: migrated, from, applied } = migrateDocument(input);
+  const raw = migrated;
   if (!raw || typeof raw !== 'object') throw new Error('not a document');
   // A file that says its document is 0 or negative pixels is corrupt, not small:
   // clamping it to the minimum would silently open a document nobody drew.
@@ -190,6 +195,8 @@ export function validateDocument(raw) {
   doc.activeLayerId = doc.layers.some((l) => l.id === raw.activeLayerId)
     ? raw.activeLayerId
     : doc.layers[doc.layers.length - 1]?.id ?? null;
+  // Informational only: what was upgraded on the way in. Not part of the saved model.
+  if (applied.length) doc.migration = { from, to: doc.version, steps: applied.map((a) => a.name) };
   return doc;
 }
 
