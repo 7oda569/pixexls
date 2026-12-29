@@ -42,6 +42,19 @@ export function addSwatch(hex) {
   return { ok: true, color: value, count: list.length + 1 };
 }
 
+// Replace the palette wholesale (settings import / link). Returns how many were kept.
+export function setPalette(list) {
+  const seen = new Set();
+  const out = [];
+  for (const c of Array.isArray(list) ? list : []) {
+    const v = norm(c);
+    if (v && !seen.has(v)) { seen.add(v); out.push(v); }
+    if (out.length >= MAX_SWATCHES) break;
+  }
+  write(out);
+  return out.length;
+}
+
 export function removeSwatch(hex) {
   const value = norm(hex);
   if (!value) return { ok: false, reason: 'badColor' };

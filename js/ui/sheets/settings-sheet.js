@@ -343,7 +343,7 @@ export function settingsSheet(store, handlers = {}) {
           if (note) note.textContent = L(`الملف مرفوض: ${r.reason}`, `File refused: ${r.reason}`);
           return;
         }
-        if (note) note.textContent = L(`اتطبّق: ${r.summary.bindings} اختصار · ${r.summary.plugins} إضافة${r.summary.ai ? ' · إعدادات AI' : ''}`, `Applied: ${r.summary.bindings} shortcuts · ${r.summary.plugins} plugins${r.summary.ai ? ' · AI settings' : ''}`);
+        if (note) note.textContent = L(`اتطبّق: ${r.summary.bindings} اختصار · ${r.summary.plugins} إضافة · ${r.summary.palette || 0} لون${r.summary.ai ? ' · إعدادات AI' : ''}`, `Applied: ${r.summary.bindings} shortcuts · ${r.summary.plugins} plugins${r.summary.ai ? ' · AI settings' : ''}`);
         handlers.refresh?.();
       };
       reader.readAsText(f);

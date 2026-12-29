@@ -26,6 +26,11 @@ await page.evaluate(async () => {
     id: 'link-demo', name: 'إضافة من لينك', version: '1.2', permissions: ['doc:read'],
     description: 'بتتثبت من ملف JSON', code: "pixexls.notify('من الإضافة')"
   });
+  // colours travel with the rest of the settings
+  const pal = await import(new URL('js/engines/palette.js', document.baseURI).href);
+  pal.clearPalette();
+  pal.addSwatch('#c81e5a');
+  pal.addSwatch('#2f6fed');
 });
 await page.evaluate(() => window.__pixexls.ui.openSheet('settingsIO'));
 await wait(700);
@@ -72,6 +77,12 @@ const applied = await other.evaluate(async () => {
 });
 check('التطبيق نجح وباين بالأرقام', /اتطبّق/.test(applied.text), applied.text.slice(0, 60));
 check('الإضافة وصلت الجهاز التاني', applied.plugins.includes('link-demo'), applied.plugins.join(',') || 'مفيش');
+const palette = await other.evaluate(async () => {
+  const pal = await import(new URL('js/engines/palette.js', document.baseURI).href);
+  return pal.readPalette();
+});
+check('وعينات الألوان وصلت معاهم', palette.includes('#c81e5a') && palette.includes('#2f6fed'), palette.join(',') || 'مفيش');
+check('والسطر بيعدّ الألوان', /٢|2/.test(applied.text), applied.text.slice(0, 70));
 check('الهاش اتشال بعد التطبيق', applied.hash === '', applied.hash || 'نضيف');
 
 // a reload must not ask again

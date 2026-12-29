@@ -5,7 +5,7 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k)
 };
-const { readPalette, addSwatch, removeSwatch, clearPalette, designColors, MAX_SWATCHES } = await import('../js/engines/palette.js');
+const { readPalette, addSwatch, removeSwatch, clearPalette, setPalette, designColors, MAX_SWATCHES } = await import('../js/engines/palette.js');
 
 const results = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
@@ -43,6 +43,13 @@ check('ألوان التصميم مرتبة بالتكرار', colors[0].hex ===
 check('الطبقة المخفية مش داخلة', !colors.some((c) => c.hex === '#999999'), colors.map((c) => c.hex).join(','));
 check('لون الخلفية داخل', colors.some((c) => c.hex === '#ffffff'), colors.map((c) => c.hex).join(','));
 check('مفيش تكرار في النتيجة', new Set(colors.map((c) => c.hex)).size === colors.length, String(colors.length));
+
+// setPalette is what a settings file / settings link uses
+const kept = setPalette(['#AABBCC', '#aabbcc', 'nope', '#112233', 42]);
+check('استيراد عينات بيطبع وبيشيل التكرار والغلط', kept === 2 && readPalette().join(',') === '#aabbcc,#112233', `${kept} · ${readPalette().join(',')}`);
+const many = Array.from({ length: MAX_SWATCHES + 10 }, (_, i) => `#${((0x200000 + i * 0x1234) & 0xffffff).toString(16).padStart(6, '0')}`);
+check('والاستيراد بيحترم الحد', setPalette(many) === MAX_SWATCHES, String(readPalette().length));
+check('استيراد قايمة مش array بيمسح', setPalette('x') === 0 && readPalette().length === 0, String(readPalette().length));
 
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
