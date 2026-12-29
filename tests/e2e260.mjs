@@ -62,6 +62,20 @@ await makeDoc('flat');
 const flat = await analyse();
 check('رمادي مسطّح بيتقرا مسطّح', flat.light && flat.light.deviation < 12 && flat.light.verdict === 'flat' && flat.light.saturation < 10, JSON.stringify(flat.light));
 
+// The reviewer's exact case: a #808080 field with no shadow and no highlight at all.
+const gray = await page.evaluate(async () => {
+  const { store } = window.__pixexls;
+  store.newDocument({ name: 'gray', width: 500, height: 500, background: '#808080' });
+  const l = store.addLayer('shape', { name: 'مربع', shape: 'rect' });
+  store.updateLayer(l.id, { x: 100, y: 100, w: 200, h: 200, fill: '#8a8a8a' }, { label: 'g', coalesce: false });
+  await new Promise((r) => setTimeout(r, 600));
+  const m = await import(new URL('js/engines/design-analysis.js', document.baseURI).href);
+  const canvas = document.querySelector('#view');
+  const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  return m.lightingAnalysis(data);
+});
+check('رمادي كله وسط = مسطّح مش متوازن', gray.verdict === 'flat' && gray.mid > 90, JSON.stringify(gray));
+
 check('الأرقام مكتوبة في اللوحة مش مخفية', /متوسط الإضاءة|Mean luminance/.test(flat.text) && /الانحراف|deviation/.test(flat.text), flat.text.slice(0, 80));
 await makeDoc('white');
 const white = await analyse();

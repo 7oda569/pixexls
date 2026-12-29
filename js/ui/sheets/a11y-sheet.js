@@ -29,13 +29,12 @@ export function a11ySheet() {
       const c = report.counts;
       const pct = accessibilityScore(report);
       score.textContent = [
-        `${L('النتيجة', 'Score')}: ${pct}/100`,
+        `${L('النتيجة', 'Score')}: ${pct}/100 — ${L('مفيش مشاكل مانعة', 'no blocking problems')} · ${c.smallBetween} ${L('تحذير مقاس (مش بيأثر على الدرجة)', 'size warnings (do not affect the score)')}`,
         `${L('أزرار', 'buttons')} ${c.buttons}`,
         `${L('حقول', 'fields')} ${c.fields}`,
         `${L('من غير اسم', 'unnamed')} ${c.unnamedButtons}`,
         `${L('حقل بلا تسمية', 'unlabeled')} ${c.unlabeledFields}`,
         `${L('تحت ٢٤px', 'under 24px')} ${c.smallUnder24}`,
-        `${L('بين ٢٤ و٤٤px (تحذير)', '24–44px (warning)')} ${c.smallBetween}`,
         `${L('تباين ضعيف', 'contrast')} ${c.lowContrast}`,
         `${L('مخفي/مستثنى', 'hidden/skipped')} ${c.hiddenSkipped}`
       ].join(' · ');

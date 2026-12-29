@@ -362,11 +362,13 @@ export function lightingAnalysis(image, { step = 4 } = {}) {
   const variance = Math.max(0, sumSq / n - mean * mean);
   const spread = Math.sqrt(variance);
   const share = (v) => Math.round((v / n) * 1000) / 10;
-  // The verdict follows the numbers, in that order: brightness first, then how wide the range is.
+  // The verdict follows the numbers, in that order. A picture with no shadow and no highlight at all is
+  // flat, whatever its average: #808080 read "balanced" while 100% of it was mid tone (review, 29 Dec).
+  const extremes = (shadow + highlight) / n;
   const verdict = mean < 60 ? 'dark'
     : mean > 205 ? 'bright'
-      : spread > 70 ? 'harsh'
-        : spread < 12 ? 'flat'
+      : spread > 70 || extremes > 0.35 ? 'harsh'
+        : extremes < 0.05 || spread < 12 ? 'flat'
           : 'balanced';
   const pct = (v) => Math.round((v / n) * 100);
   return {
