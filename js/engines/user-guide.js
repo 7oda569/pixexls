@@ -202,6 +202,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'compare', section: 'files', ar: 'مقارنة قبل/بعد', en: 'Before / after comparison',
+    arSteps: [
+      'القائمة → «مقارنة قبل/بعد»: اختار إصدار محفوظ (أو الصورة المرجع) وشوف الاتنين جنب بعض بنفس المقاس.',
+      'اسحب الشريط في النص: الشمال «بعد» واليمين «قبل» — بتشوف الفرق في نفس المكان بدل ما تفتح وتقفل.',
+      'تحت الصور سطر بيقول اللي اتغيّر بالأرقام: كام طبقة اتضافت، كام اتشالت، كام اتحركت، وكام نص اتغيّر — والتفصيل بأسماء الطبقات والأماكن.',
+      'الصورتين بيتولّدوا من نفس مسار التصدير، فاللي بتقارنه هو اللي هيتصدّر فعلًا. ومحتاج إصدار محفوظ الأول من «سجل الإصدارات» → «احفظ إصدار».'
+    ],
+    enSteps: [
+      'Menu → "Before / after": pick a saved version (or the reference image) and see both at the same scale.',
+      'Drag the divider: left is after, right is before — you see the difference in place instead of opening and closing files.',
+      'Under the pictures a line gives the numbers: how many layers were added, removed, moved, or had their text changed, with names and positions below.',
+      'Both pictures come from the export path, so you compare what would actually be exported. Save a version first from Versions → "Save a version".'
+    ]
+  },
+  {
     id: 'approvals', section: 'ai', ar: 'الموافقات: مين بيوافق على تعديلات المساعد', en: 'Approvals: who signs off on the assistant',
     arSteps: [
       'القائمة → «الموافقات وسجل القرارات»: أربع فئات (تحريك ومحاذاة، نصوص، صور، حذف أو إخفاء طبقات) ولكل واحدة اختيارين.',

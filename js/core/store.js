@@ -2775,6 +2775,10 @@ export class Store {
 
   async listVersions() { return versions.list(); }
 
+  // Read a saved version without switching the document to it — the compare panel needs the old
+  // picture while the live document stays exactly as it is.
+  async readVersion(id) { return versions.load(id); }
+
   async restoreVersion(id) {
     const doc = await versions.load(id);
     if (!doc) return false;

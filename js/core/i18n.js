@@ -431,3 +431,5 @@ Object.assign(dict.ar, { orchestratorTitle: 'منسّق الخطوات', orchest
 Object.assign(dict.en, { orchestratorTitle: 'Step orchestrator', orchestratorMenu: 'Step orchestrator (AI agents)' });
 Object.assign(dict.ar, { aiPermissionsTitle: 'صلاحيات الـAI', aiPermissionsMenu: 'صلاحيات الـAI' });
 Object.assign(dict.en, { aiPermissionsTitle: 'AI permissions', aiPermissionsMenu: 'AI permissions' });
+Object.assign(dict.ar, { compareMenu: 'مقارنة قبل/بعد' });
+Object.assign(dict.en, { compareMenu: 'Before / after' });
