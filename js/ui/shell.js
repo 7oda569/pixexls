@@ -1869,7 +1869,7 @@ export class Shell {
     const paint = () => {
       list.innerHTML = shown.length
         ? shown.map((c, i) => `<button class="cp-item ${i === cursor ? 'active' : ''}" data-cp="${all.indexOf(c)}"><span class="cp-label">${esc(c.label)}</span><span class="cp-group">${esc(c.group)}</span></button>`).join('')
-        : `<div class="cp-empty">${L('مفيش أمر بالاسم ده', 'No command matches that')}</div>`;
+        : `<div class="cp-empty">${L('مفيش حاجة بالاسم ده — جرّب كلمة تانية', 'Nothing matches that — try another word')}</div>`;
       list.querySelectorAll('[data-cp]').forEach((b) => b.addEventListener('click', () => runAt(Number(b.dataset.cp))));
     };
     const runAt = (idx) => {
