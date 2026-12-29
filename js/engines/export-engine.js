@@ -60,15 +60,24 @@ export function flattenWithBleed(doc, { scale = 1, opaque = false } = {}) {
 
 export async function exportImage(doc, format = 'png', quality = 0.92, { scale = 1, transparent = false, bleed = false, watermark = null } = {}) {
   const isJpg = format === 'jpg' || format === 'jpeg';
+  const isWebp = format === 'webp';
   // JPEG has no alpha channel, so it is always flattened onto a background.
   const canvas = bleed ? flattenWithBleed(doc, { scale, opaque: isJpg || !transparent }) : flatten(doc, { opaque: isJpg || !transparent, scale });
   if (watermark) {
     const { drawWatermark } = await import('./watermark-engine.js');
     drawWatermark(canvas, watermark);
   }
-  const type = isJpg ? 'image/jpeg' : 'image/png';
-  const blob = await canvasToBlob(canvas, type, isJpg ? quality : undefined);
-  return { blob, fileName: safeFileName(doc.name, isJpg ? 'jpg' : 'png'), canvas };
+  const type = isJpg ? 'image/jpeg' : isWebp ? 'image/webp' : 'image/png';
+  const blob = await canvasToBlob(canvas, type, (isJpg || isWebp) ? quality : undefined);
+  // A browser without a WebP encoder quietly hands back a PNG: say so instead of shipping a file
+  // with the wrong name.
+  const fellBack = isWebp && blob.type !== 'image/webp';
+  return {
+    blob,
+    fileName: safeFileName(doc.name, fellBack ? 'png' : (isJpg ? 'jpg' : isWebp ? 'webp' : 'png')),
+    canvas,
+    fellBack
+  };
 }
 
 // Every page as its own image, packed in one ZIP — the "give me all the pages as files" export.

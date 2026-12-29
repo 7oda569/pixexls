@@ -1258,8 +1258,11 @@ export class Shell {
       const ar = getLang() === 'ar';
       mp4Btn.disabled = true;
       if (note) note.textContent = ar ? 'بينزّل محرّك MP4 (٣٣MB) أول مرة…' : 'Downloading the MP4 engine (33 MB)…';
+      let crf = 26;
+      try { crf = Math.max(12, Math.min(40, Number(localStorage.getItem('pixexls.mp4Crf')) || 26)); } catch { /* private mode */ }
       const r = await exportFramesMp4(store, {
         scale: Number(host.querySelector('#tl-vres')?.value) || 1,
+        crf,
         onStatus: (state) => {
           if (!note) return;
           if (state === 'starting') note.textContent = ar ? 'بيبدأ المحرّك…' : 'Starting the engine…';

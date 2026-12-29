@@ -57,10 +57,18 @@ export function exportSheet(store, handlers) {
       <div class="row wrap">
         <button class="btn primary" id="ex-png">${t('exportPng')}</button>
         <button class="btn" id="ex-jpg">${t('exportJpg')}</button>
+        <button class="btn" id="ex-webp" title="${getLang() === 'ar' ? 'WebP: أصغر من JPG بنفس الجودة وبدعم شفافية' : 'WebP: smaller than JPG at the same quality, and it keeps transparency'}">WebP</button>
         <button class="btn" id="ex-copy-image" title="${t('copyImageHint')}">${t('copyImage')}</button>
       </div>
-      <div class="row"><span class="lbl">${getLang() === 'ar' ? 'جودة JPG وPDF (30-100)' : 'JPG and PDF quality (30-100)'}</span><span class="grow"></span>
+      <div class="row"><span class="lbl">${getLang() === 'ar' ? 'جودة JPG وWebP وPDF (30-100)' : 'JPG, WebP and PDF quality (30-100)'}</span><span class="grow"></span>
         <input type="number" class="num" id="ex-jpg-q" value="92" min="30" max="100">
+      </div>
+      <div class="row"><span class="lbl">${getLang() === 'ar' ? 'جودة الـMP4 (ملف أصغر = رقم أعلى)' : 'MP4 quality (higher number = smaller file)'}</span><span class="grow"></span>
+        <select class="num" id="ex-mp4-q">
+          <option value="20">${getLang() === 'ar' ? 'عالي (20)' : 'High (20)'}</option>
+          <option value="26" selected>${getLang() === 'ar' ? 'متوسط (26)' : 'Balanced (26)'}</option>
+          <option value="32">${getLang() === 'ar' ? 'صغير (32)' : 'Small (32)'}</option>
+        </select>
       </div>
     </div>
     <div class="group">
@@ -418,6 +426,19 @@ export function exportSheet(store, handlers) {
     if (tr) tr.addEventListener('change', () => { state.transparent = tr.checked; push(); });
     push();
     root.querySelector('#ex-png').addEventListener('click', () => handlers.exportAs('png'));
+    root.querySelector('#ex-webp')?.addEventListener('click', () => {
+      const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q').value) || 92)) / 100;
+      handlers.exportAs('webp', q);
+    });
+    root.querySelector('#ex-mp4-q')?.addEventListener('change', (e) => {
+      const crf = Math.max(12, Math.min(40, Number(e.target.value) || 26));
+      try { localStorage.setItem('pixexls.mp4Crf', String(crf)); } catch { /* private mode */ }
+    });
+    try {
+      const saved = localStorage.getItem('pixexls.mp4Crf');
+      const sel = root.querySelector('#ex-mp4-q');
+      if (saved && sel) sel.value = saved;
+    } catch { /* private mode */ }
     root.querySelector('#ex-jpg').addEventListener('click', () => {
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q').value) || 92)) / 100;
       handlers.exportAs('jpg', q);

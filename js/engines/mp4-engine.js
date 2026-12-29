@@ -104,7 +104,7 @@ async function framePngBytes(store, scale, onProgress) {
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
-export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, onProgress } = {}) {
+export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, onStatus, onProgress } = {}) {
   const frames = store.frames();
   if (!frames.length) return { ok: false, reason: 'noFrames' };
   let ffmpeg;
@@ -113,6 +113,9 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
   } catch (err) {
     return { ok: false, reason: 'engineUnavailable', message: String(err && err.message || err) };
   }
+  // CRF is x264's own quality dial: lower is better and bigger. 18 is visually lossless, 32 is a
+  // small file for a quick share.
+  const quality = Math.max(12, Math.min(40, Math.round(Number(crf) || 26)));
   const painted = await framePngBytes(store, scale, onProgress);
   onStatus?.('encoding');
   try {
@@ -173,9 +176,9 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
       const labels = written.map((w) => `[a${w.index}]`).join('');
       filters.push(`${labels}amix=inputs=${written.length}:duration=longest:dropout_transition=0[aout]`);
       args.push('-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[aout]');
-      args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-c:a', 'aac', '-b:a', '128k', '-shortest');
+      args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-crf', String(quality), '-c:a', 'aac', '-b:a', '128k', '-shortest');
     } else {
-      args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast');
+      args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-crf', String(quality));
     }
     // Honest tail: the concat list holds the last frame one frame-period past the timeline, so
     // the file runs ~0.16 s long on a 3.4 s clip (measured with ffprobe). `-t` is not a fix here:

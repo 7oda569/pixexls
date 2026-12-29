@@ -22,6 +22,8 @@
 | Curves (منحنى تفاعلي) | Verified | e2e2: control point added, pixels changed |
 | استيراد PNG/JPG/WEBP | Verified | e2e2: 240×160 image layer |
 | تصدير PNG | Verified | e2e: 64KB blob |
+| تصدير WebP بجودة (أصغر من PNG وبدعم شفافية) | Verified | e2e226: PNG 14KB → WebP 4KB · ترويسة RIFF/WEBP |
+| جودة MP4: عالي/متوسط/صغير (CRF 20/26/32) وبتتحفظ وتُقرأ من زرار الـMP4 | Verified | e2e226: CRF20 6.4KB · CRF32 4.7KB |
 | تصدير JPG بجودة | Verified | e2e: 18KB blob |
 | حفظ IndexedDB + حفظ تلقائي + استرجاع | Verified | e2e: reload restores · e2e2: autosave record |
 | عربي/إنجليزي + RTL | Verified | e2e: dir flips to ltr |
