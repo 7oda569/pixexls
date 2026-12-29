@@ -364,6 +364,7 @@ export class Shell {
         { label: L('تحليل المرجع', 'Reference analysis'), run: () => this.ui.openSheet('reference') },
         { label: L('توكنز التصميم', 'Design tokens'), run: () => this.ui.openSheet('tokens') },
         { label: L('التصميم المتجاوب', 'Responsive design'), run: () => this.ui.openSheet('responsive') },
+        { label: L('محركات التصميم', 'Design engines'), run: () => this.ui.openSheet('engines') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },

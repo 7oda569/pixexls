@@ -87,13 +87,13 @@
 | 65 | RAW Engine | Not Started |
 | 66 | Scientific Image Engine | Not Started |
 | 67 | Chart Engine | Not Started |
-| 68 | Document Design Engine | Not Started |
-| 69 | Print Design Engine | Not Started |
-| 70 | Logo Design Engine | Not Started |
-| 71 | Product Design Engine | Not Started |
-| 72 | Web Design Engine | Not Started |
-| 73 | App Design Engine | Not Started |
-| 74 | Technical Drawing Engine | Not Started |
+| 68 | Document Design Engine | Verified |
+| 69 | Print Design Engine | Verified |
+| 70 | Logo Design Engine | Verified |
+| 71 | Product Design Engine | Verified |
+| 72 | Web Design Engine | Verified |
+| 73 | App Design Engine | Verified |
+| 74 | Technical Drawing Engine | Verified |
 | 75 | 3D Modeling Engine | Not Started |
 | 76 | Materials and Lighting Engine | Not Started |
 | 77 | Animation Engine | Verified |
