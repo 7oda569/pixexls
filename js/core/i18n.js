@@ -102,7 +102,7 @@ export function t(key) { return dict[lang][key] ?? dict.ar[key] ?? key; }
 export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 // Phase 2 additions (kept in one place so the dictionaries above stay readable).
-Object.assign(dict.ar, {
+Object.assign(dict.ar, { ocrLayerAdded: 'النص المستخرج اتحط طبقة نص على الكانفس — تراجع واحد بيشيلها', ocrPanel: 'استخرج النص (OCR)', ocrRun: 'استخرج النص', ocrCopy: 'انسخ النص', ocrAsLayer: 'حطها طبقة نص', ocrFromLayer: 'استخرج من الطبقة المفتوحة', ocrHonest: 'التعرّف على العربي مش مثالي — الأرقام والرموز الصغيرة بتتكسّر، راجع النص قبل ما تستخدمه.',
   raster: 'رسم', image: 'صورة', wand: 'سحرية', filters: 'الفلاتر', mask: 'الماسك',
   blur: 'بلور', sharpen: 'شارب', glow: 'توهج', noise: 'حبيبات', vignette: 'فينييت',
   bgRemove: 'إزالة الخلفية', bgEdges: 'امسح من الحواف', bgSeed: 'امسح من نقطة',
@@ -112,7 +112,7 @@ Object.assign(dict.ar, {
   editMask: 'رسم في الماسك', maskHint: 'الفرشاة تظهر · الممحاة تخفي',
   resetFilters: 'تصفير الفلاتر', maskNeeded: 'مفيش ماسك على الطبقة'
 });
-Object.assign(dict.en, {
+Object.assign(dict.en, { ocrLayerAdded: 'The extracted text was added as a text layer - one undo removes it', ocrPanel: 'Extract text (OCR)', ocrRun: 'Extract text', ocrCopy: 'Copy text', ocrAsLayer: 'Add as a text layer', ocrFromLayer: 'Extract from the open layer', ocrHonest: 'Arabic recognition is not perfect - small digits and symbols break. Check the text before you use it.',
   raster: 'Paint', image: 'Image', wand: 'Wand', filters: 'Filters', mask: 'Mask',
   blur: 'Blur', sharpen: 'Sharpen', glow: 'Glow', noise: 'Grain', vignette: 'Vignette',
   bgRemove: 'Remove background', bgEdges: 'Remove from edges', bgSeed: 'Remove from a point',

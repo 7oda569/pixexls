@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>استخراج النص من صورة — Pixexls OCR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1408">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  body { margin: 0; background: #140f06; color: #f4efe8; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  .ocr-wrap { max-width: 820px; margin: 0 auto; padding: 18px 14px 60px; }
+  h1 { font-size: 20px; margin: 6px 0 4px; }
+  .note { font-size: 12.5px; line-height: 1.7; color: #c9bda8; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 10px 12px; }
+  .drop { border: 1.5px dashed rgba(255,255,255,.22); border-radius: 14px; padding: 26px 14px; text-align: center; margin: 14px 0; background: rgba(255,255,255,.03); }
+  .drop.on { border-color: #e8b464; background: rgba(232,180,100,.08); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: #2a2113; color: #f4efe8; cursor: pointer; }
+  button.primary { background: #e8b464; color: #231a10; border-color: #e8b464; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  textarea { width: 100%; min-height: 220px; margin-top: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.35); color: #f4efe8; padding: 12px; font-size: 15px; line-height: 1.9; resize: vertical; }
+  #preview { max-width: 100%; border-radius: 12px; display: none; margin-top: 10px; }
+  .stats { font-size: 12.5px; color: #9ad0a0; margin-top: 8px; min-height: 18px; }
+  .warn { font-size: 12.5px; color: #e8b464; margin-top: 6px; min-height: 18px; }
+  a { color: #e8b464; }
+</style>
+</head>
+<body>
+<div class="ocr-wrap">
+  <h1>استخراج النص من صورة</h1>
+  <p class="note">
+    التعرّف بيحصل <b>على جهازك</b> — مفيش سيرفر ومفيش مفتاح ومفيش صورة بتطلع من المتصفح.
+    المحرّك (Tesseract) واللغة العربية بيتحمّلوا من الموقع نفسه مرة واحدة وبعدها بيشتغلوا من الكاش.
+    <br>
+    <b>سطر صدق:</b> التعرّف على العربي مش مثالي — الأرقام والرموز الصغيرة والخطوط المزخرفة بتتكسّر، والنتيجة محتاجة مراجعة قبل الاستخدام.
+  </p>
+
+  <div class="drop" id="drop">
+    <div>اسحب صورة هنا، أو</div>
+    <div class="row" style="justify-content:center;margin-top:8px">
+      <button class="primary" id="pick">اختار صورة</button>
+      <button id="paste">الصق من الحافظة</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="stats" id="pick-note"></div>
+  </div>
+
+  <img id="preview" alt="">
+
+  <div class="row" style="margin-top:12px">
+    <button class="primary" id="run" disabled>استخرج النص</button>
+    <label class="row" style="gap:6px;font-size:13px">
+      اللغة
+      <select id="lang" style="padding:8px;border-radius:8px;background:#2a2113;color:#f4efe8;border:1px solid rgba(255,255,255,.16)">
+        <option value="ara">عربي</option>
+        <option value="ara+eng">عربي + إنجليزي</option>
+      </select>
+    </label>
+    <button id="stop" disabled>إلغاء</button>
+  </div>
+
+  <div class="stats" id="status"></div>
+  <div class="warn" id="warn"></div>
+
+  <textarea id="text" placeholder="النص المستخرج هيظهر هنا…" spellcheck="false"></textarea>
+  <div class="row" style="margin-top:10px">
+    <button id="copy" disabled>انسخ النص</button>
+    <button id="open-editor" disabled>افتحها في المحرر كطبقة نص</button>
+    <a href="index.html" style="margin-inline-start:auto;font-size:13px">رجوع للمحرر</a>
+  </div>
+</div>
+<script type="module">
+import { recognizeImage, terminateOcr, ocrSupported } from './js/engines/ocr-engine.js';
+
+const $ = (id) => document.getElementById(id);
+const drop = $('drop'), file = $('file'), preview = $('preview'), text = $('text');
+const status = $('status'), warn = $('warn'), note = $('pick-note');
+let dataUrl = '';
+let busy = false;
+
+if (!ocrSupported()) {
+  warn.textContent = 'المتصفح ده مش بيدعم WebAssembly — استخراج النص مش هيشتغل فيه.';
+  $('run').disabled = true;
+}
+
+function acceptImage(url, label) {
+  dataUrl = url;
+  preview.src = url;
+  preview.style.display = 'block';
+  note.textContent = label || '';
+  $('run').disabled = !ocrSupported();
+  $('copy').disabled = true;
+  $('open-editor').disabled = true;
+  text.value = '';
+  status.textContent = '';
+}
+
+function readFile(f) {
+  if (!f || !/^image\//.test(f.type || '')) { warn.textContent = 'الملف مش صورة.'; return; }
+  const r = new FileReader();
+  r.onload = () => acceptImage(String(r.result || ''), `${f.name} · ${Math.round(f.size / 1024)}KB`);
+  r.readAsDataURL(f);
+}
+
+$('pick').addEventListener('click', () => file.click());
+file.addEventListener('change', () => readFile(file.files && file.files[0]));
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('on'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('on'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.remove('on');
+  const f = e.dataTransfer?.files && e.dataTransfer.files[0];
+  readFile(f);
+});
+$('paste').addEventListener('click', async () => {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const type = (item.types || []).find((t) => t.startsWith('image/'));
+      if (!type) continue;
+      const blob = await item.getType(type);
+      readFile(new File([blob], 'clipboard.png', { type }));
+      return;
+    }
+    warn.textContent = 'مفيش صورة في الحافظة.';
+  } catch (err) {
+    warn.textContent = 'المتصفح مش سامح بالقراءة من الحافظة — استخدم «اختار صورة».';
+  }
+});
+
+$('run').addEventListener('click', async () => {
+  if (!dataUrl || busy) return;
+  busy = true;
+  $('run').disabled = true; $('stop').disabled = false; $('copy').disabled = true; $('open-editor').disabled = true;
+  warn.textContent = '';
+  const t0 = performance.now();
+  try {
+    const res = await recognizeImage(dataUrl, {
+      lang: $('lang').value,
+      onProgress: (p) => { status.textContent = `${p.status}${p.progress != null ? ' · ' + Math.round(p.progress * 100) + '%' : ''}`; }
+    });
+    if (!res.ok) { status.textContent = ''; warn.textContent = `فشل: ${res.reason}`; return; }
+    text.value = res.text;
+    const wordCount = res.text.split(/\s+/).filter(Boolean).length;
+    status.textContent = `خلص في ${res.ms}ms (الشاشة ${Math.round(performance.now() - t0)}ms) · ثقة ${res.confidence}% · ${wordCount} كلمة · ${res.lang}`;
+    $('copy').disabled = !res.text;
+    $('open-editor').disabled = !res.text;
+  } catch (err) {
+    warn.textContent = `فشل: ${String(err && err.message || err).slice(0, 120)}`;
+  } finally {
+    busy = false;
+    $('run').disabled = false; $('stop').disabled = true;
+  }
+});
+
+$('stop').addEventListener('click', async () => {
+  await terminateOcr();
+  status.textContent = 'اتلغى.';
+  busy = false;
+  $('run').disabled = false; $('stop').disabled = true;
+});
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(text.value); status.textContent = 'اتنسخ ✓'; }
+  catch (err) { text.select(); document.execCommand?.('copy'); status.textContent = 'اتنسخ (بالطريقة القديمة)'; }
+});
+
+// The editor picks this up on load: a one-shot handoff, cleared as soon as it is read.
+$('open-editor').addEventListener('click', () => {
+  try { localStorage.setItem('pixexls-ocr-handoff', JSON.stringify({ text: text.value, at: Date.now() })); } catch (err) { /* private mode */ }
+  location.href = 'index.html?ocr=1';
+});
+</script>
+</body>
+</html>

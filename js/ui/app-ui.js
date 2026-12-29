@@ -104,6 +104,44 @@ export class AppUI {
     this.updateSaveState(this.store.saveState);
     this.els.docName.value = this.store.doc?.name ?? 'Untitled';
     onLangChange(() => this.refreshAll());
+    this.takeOcrHandoff();
+  }
+
+  // The standalone OCR page (ocr.html) hands its text over through localStorage, once. Coming
+  // back with ?ocr=1 means the user asked for it as a text layer, so it lands on the canvas.
+  takeOcrHandoff() {
+    let payload = null;
+    try { payload = JSON.parse(window.localStorage.getItem('pixexls-ocr-handoff') || 'null'); } catch (err) { payload = null; }
+    if (!payload || !payload.text) return;
+    try { window.localStorage.removeItem('pixexls-ocr-handoff'); } catch (err) { /* private mode */ }
+    const text = String(payload.text).trim();
+    if (!text) return;
+    // The document may still be loading from IndexedDB when the UI is built, so wait for it.
+    if (!this.store.doc) {
+      let tries = 0;
+      const waitForDoc = () => {
+        tries += 1;
+        if (this.store.doc) this.placeOcrText(text);
+        else if (tries < 40) setTimeout(waitForDoc, 100);
+      };
+      waitForDoc();
+      return;
+    }
+    this.placeOcrText(text);
+  }
+
+  placeOcrText(text) {
+    const doc = this.store.doc;
+    const maxW = Math.max(120, (doc?.width || 1080) - 80);
+    const layer = this.store.addLayer('text', {
+      x: Math.round(((doc?.width || 1080) - maxW) / 2),
+      y: Math.round((doc?.height || 1080) * 0.12),
+      text,
+      w: maxW
+    });
+    if (!layer) { this.toast('noLayer'); return; }
+    this.bus.emit('layer:selected', layer.id);
+    this.toast('ocrLayerAdded');
   }
 
   // ---------- toolbar ----------
