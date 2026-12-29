@@ -68,7 +68,15 @@ export async function exportImage(doc, format = 'png', quality = 0.92, { scale =
     drawWatermark(canvas, watermark);
   }
   const type = isJpg ? 'image/jpeg' : isWebp ? 'image/webp' : 'image/png';
-  const blob = await canvasToBlob(canvas, type, (isJpg || isWebp) ? quality : undefined);
+  // The encoder runs in a worker when the browser can: WebP takes ~6x a PNG at the same size,
+  // and that cost used to be paid by the page, which froze while it worked.
+  const { encodeOffThread } = await import('./encode-offthread.js');
+  let blob = null;
+  try {
+    const off = await encodeOffThread(canvas, type, (isJpg || isWebp) ? quality : undefined);
+    if (off && off.blob) blob = off.blob;
+  } catch { blob = null; }
+  if (!blob) blob = await canvasToBlob(canvas, type, (isJpg || isWebp) ? quality : undefined);
   // A browser without a WebP encoder quietly hands back a PNG: say so instead of shipping a file
   // with the wrong name.
   const fellBack = isWebp && blob.type !== 'image/webp';

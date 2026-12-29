@@ -4,6 +4,8 @@
 // exports an MP4, then cached by the browser. WebM (no download) stays the default.
 // The ffmpeg.wasm wrapper (MIT, © Jerome Wu) is vendored in js/vendor/ffmpeg so its
 // worker is same-origin; only the 33 MB core and wasm are fetched from the CDN.
+import { jobStart, jobPatch, jobClear, framesClear, jobFrames, framePut, yieldToUi } from './export-job.js';
+
 const FFMPEG_ESM = new URL('../vendor/ffmpeg/index.js', import.meta.url).href;
 const FFMPEG_WORKER = new URL('../vendor/ffmpeg/worker.js', import.meta.url).href;
 const CORE_ESM = 'https://unpkg.com/@ffmpeg/core@0.13.0/dist/esm';
@@ -52,45 +54,74 @@ export function loadMp4Engine(onStatus) {
 // capped so a long timeline cannot eat the tab's memory.
 const OUT_FPS = 30;
 const MAX_OUT_FRAMES = 3000;
+// Past this many output frames the job keeps its settings but not its frames: 900 frames is
+// 30 s at 30 fps, roughly 45 MB of PNGs in IndexedDB. Beyond it a resume re-renders.
+const MAX_PERSISTED_FRAMES = 900;
 
-async function framePngBytes(store, scale, onProgress) {
+function frameName(i) {
+  return `f${String(i).padStart(4, '0')}.png`;
+}
+
+// What the timeline becomes at export time: for every timeline frame, how many output samples
+// it gets, when each sample sits on the timeline, and how long each one lasts.
+function buildPlan(store, scale) {
   const frames = store.frames();
   const base = store.doc;
   const width = Math.max(2, Math.round(base.width * scale));
   const height = Math.max(2, Math.round(base.height * scale));
-  const cv = document.createElement('canvas');
-  cv.width = width;
-  cv.height = height;
-  const ctx = cv.getContext('2d');
-  const out = [];
-  const { preloadSceneImages } = await import('./scene3d-layer.js');
-  const { carryLayerMotion } = await import('./keyframe-engine.js');
   const totalMs = frames.reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0);
   const fps = Math.max(1, Math.min(OUT_FPS, Math.floor((MAX_OUT_FRAMES * 1000) / Math.max(1, totalMs))));
-  let clockMs = 0; // where the sample sits on the timeline
-  let painted = 0;
+  const perFrame = [];
+  const delays = [];
+  let clockMs = 0;
   for (let i = 0; i < frames.length; i++) {
     const delay = Math.max(20, Number(frames[i].duration) || 200);
     const samples = Math.max(1, Math.round((delay / 1000) * fps));
     const stepMs = delay / samples;
+    perFrame.push({ index: i, delay, samples, stepMs, startMs: clockMs });
+    for (let k = 0; k < samples; k++) delays.push(stepMs);
+    clockMs += delay;
+  }
+  return { frames, width, height, fps, perFrame, delays, total: delays.length, totalMs };
+}
+
+// Render every output frame straight into ffmpeg's file system, checkpoint it, then hand the
+// page a turn. Nothing is kept in a JS array: a 30 s export used to hold 300 PNGs in memory.
+async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, startIndex = 0, signal } = {}) {
+  const { width, height } = plan;
+  const cv = document.createElement('canvas');
+  cv.width = width;
+  cv.height = height;
+  const ctx = cv.getContext('2d');
+  const { preloadSceneImages } = await import('./scene3d-layer.js');
+  const { carryLayerMotion } = await import('./keyframe-engine.js');
+  const { renderDocument } = await import('./render-engine.js');
+  const { validateDocument } = await import('./document-engine.js');
+  let done = startIndex;
+  let first = 0;
+  for (const fr of plan.perFrame) {
+    const firstIndex = first;
+    first += fr.samples;
+    if (firstIndex + fr.samples <= startIndex) continue; // rendered before the reload
     let doc = null;
     try {
-      const { validateDocument } = await import('./document-engine.js');
-      doc = validateDocument(JSON.parse(JSON.stringify(frames[i].snap)));
+      doc = validateDocument(JSON.parse(JSON.stringify(plan.frames[fr.index].snap)));
       // Keys (and a 3D layer's motion) live on the live document, so carry them onto this
       // snapshot — otherwise a frame saved before the keys existed would export as a still.
       carryLayerMotion(store.doc.layers, doc);
       // A 3D layer's textures are data URLs: decode them once for this frame's snapshot.
       await preloadSceneImages(doc.layers || []);
     } catch { doc = null; }
-    const { renderDocument } = await import('./render-engine.js');
-    for (let k = 0; k < samples; k++) {
-      const at = clockMs + k * stepMs;
+    for (let k = 0; k < fr.samples; k++) {
+      const idx = firstIndex + k;
+      if (idx < startIndex) continue;
+      if (signal && signal.aborted) throw new Error('aborted');
+      const at = fr.startMs + k * fr.stepMs;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, width, height);
       try {
         if (!doc) throw new Error('noDoc');
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, width, height);
         renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height), timeMs: at });
       } catch {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -98,46 +129,79 @@ async function framePngBytes(store, scale, onProgress) {
         ctx.fillRect(0, 0, width, height);
       }
       const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
-      out.push({ bytes: new Uint8Array(await blob.arrayBuffer()), delay: stepMs });
-      painted += 1;
-      onProgress?.(painted, null);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      await ffmpeg.writeFile(frameName(idx), bytes);
+      if (jobId) await framePut(jobId, idx, bytes);
+      done = idx + 1;
+      onProgress?.(done, plan.total);
+      // The turn that keeps the page alive: a click lands here instead of after the export.
+      await yieldToUi();
     }
-    clockMs += delay;
   }
-  return { frames: out, width, height, fps };
+  return done;
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
-export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, onStatus, onProgress } = {}) {
+export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, onStatus, onProgress, resumeJob = null, signal } = {}) {
   const frames = store.frames();
   if (!frames.length) return { ok: false, reason: 'noFrames' };
+  // CRF is x264's own quality dial: lower is better and bigger. 18 is visually lossless, 32 is a
+  // small file for a quick share.
+  const quality = Math.max(12, Math.min(40, Math.round(Number(crf) || 26)));
+  const plan = buildPlan(store, scale);
+  let job = resumeJob || null;
+  const persist = plan.total <= MAX_PERSISTED_FRAMES;
+  if (!job) {
+    job = await jobStart({
+      kind: 'mp4',
+      params: { scale, crf: quality, width: plan.width, height: plan.height, fps: plan.fps, total: plan.total, timelineMs: Math.round(plan.totalMs), name: store.doc.name || '' }
+    });
+    if (job) await framesClear(job.id); // a fresh run never inherits another run's frames
+  }
+  const jobId = job && persist ? job.id : null;
   let ffmpeg;
   try {
     ffmpeg = await loadMp4Engine(onStatus);
   } catch (err) {
+    await jobPatch(job && job.id, { status: 'failed', error: 'engineUnavailable' });
     return { ok: false, reason: 'engineUnavailable', message: String(err && err.message || err) };
   }
-  // CRF is x264's own quality dial: lower is better and bigger. 18 is visually lossless, 32 is a
-  // small file for a quick share.
-  const quality = Math.max(12, Math.min(40, Math.round(Number(crf) || 26)));
-  const painted = await framePngBytes(store, scale, onProgress);
+  // Resume: the frames that were already rendered go back into ffmpeg's file system, and the
+  // loop picks up at the next one instead of at zero.
+  let startIndex = 0;
+  if (resumeJob && persist) {
+    const saved = await jobFrames(job.id);
+    for (const row of saved) {
+      try { await ffmpeg.writeFile(frameName(row.index), row.bytes); } catch { /* re-rendered below */ }
+      startIndex = Math.max(startIndex, row.index + 1);
+    }
+    onProgress?.(startIndex, plan.total);
+  }
+  let paintedCount;
+  try {
+    paintedCount = await renderFrames(ffmpeg, store, plan, { onProgress, jobId, startIndex, signal });
+  } catch (err) {
+    const aborted = String(err && err.message) === 'aborted';
+    await jobPatch(job && job.id, { status: aborted ? 'paused' : 'failed', done: startIndex, error: String(err && err.message || err).slice(0, 200) });
+    return { ok: false, reason: aborted ? 'aborted' : 'renderFailed', message: String(err && err.message || err) };
+  }
+  await jobPatch(job && job.id, { status: 'encoding', done: plan.total, total: plan.total });
   onStatus?.('encoding');
   try {
-    for (let i = 0; i < painted.frames.length; i++) {
-      await ffmpeg.writeFile(`f${String(i).padStart(4, '0')}.png`, painted.frames[i].bytes);
-    }
+    // Every output frame is already in ffmpeg's file system: the renderer wrote it as it
+    // painted, which is also why nothing is held in memory here.
     // Every frame is written once, and the timeline list gives each one its OWN duration.
     // Averaging the delays (the old way) made a 3.4 s timeline come out as 5 s whenever the
     // frames were uneven, so the list below is what the encoder reads instead of a fixed fps.
     const listLines = [];
-    for (let i = 0; i < painted.frames.length; i++) {
-      const secs = Math.max(0.02, painted.frames[i].delay / 1000);
-      listLines.push(`file 'f${String(i).padStart(4, '0')}.png'`, `duration ${secs.toFixed(3)}`);
+    for (let i = 0; i < plan.delays.length; i++) {
+      const secs = Math.max(0.02, plan.delays[i] / 1000);
+      listLines.push(`file '${frameName(i)}'`, `duration ${secs.toFixed(3)}`);
     }
     // The concat demuxer ignores the last duration unless the last file appears again.
-    listLines.push(`file 'f${String(painted.frames.length - 1).padStart(4, '0')}.png'`);
+    listLines.push(`file '${frameName(plan.delays.length - 1)}'`);
     await ffmpeg.writeFile('frames.txt', new TextEncoder().encode(listLines.join('\n') + '\n'));
-    const rate = painted.fps || OUT_FPS;
+    const rate = plan.fps || OUT_FPS;
     // Soundtrack: every track is its own input, trimmed, faded and mixed together.
     const tracks = (store.doc.audioTracks && store.doc.audioTracks.length)
       ? store.doc.audioTracks
@@ -195,20 +259,24 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     const data = await ffmpeg.readFile('out.mp4');
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
     try { await ffmpeg.deleteFile('frames.txt'); } catch { /* ignore */ }
-    for (let i = 0; i < painted.frames.length; i++) {
-      try { await ffmpeg.deleteFile(`f${String(i).padStart(4, '0')}.png`); } catch { /* ignore */ }
+    for (let i = 0; i < plan.delays.length; i++) {
+      try { await ffmpeg.deleteFile(frameName(i)); } catch { /* ignore */ }
     }
+    await jobClear(job && job.id);
     for (const w of written) { try { await ffmpeg.deleteFile(w.name); } catch { /* ignore */ } }
     return {
       ok: true,
       blob: new Blob([bytes], { type: 'video/mp4' }),
       bytes: bytes.length,
-      width: painted.width,
-      height: painted.height,
-      frames: painted.frames.length,
+      width: plan.width,
+      height: plan.height,
+      frames: plan.delays.length,
+      resumedFrom: startIndex,
+      rendered: paintedCount,
       fps: rate
     };
   } catch (err) {
+    await jobPatch(job && job.id, { status: 'failed', error: String(err && err.message || err).slice(0, 200) });
     return { ok: false, reason: 'encodeFailed', message: String(err && err.message || err) };
   }
 }

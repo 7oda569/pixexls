@@ -182,6 +182,13 @@ export class Shell {
     this.bus.on('layer:selected', () => { this.renderSide(); this.renderBottom(); });
     this.bus.on('layers:filter', () => this.renderSide());
     this.bus.on('doc:loaded', () => { this.renderSide(); this.renderBottom(); this.updateStatus(); });
+    // A reload in the middle of an export must not look like the export vanished: open the
+    // timeline, where the "resume" chip lives, when an unfinished job matches this timeline.
+    import('../engines/export-job.js').then(async ({ jobLatest }) => {
+      const ms = Math.round(this.store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
+      const job = await jobLatest({ timelineMs: ms });
+      if (job) this.setBottomTab('timeline');
+    }).catch(() => { /* no IndexedDB */ });
     this.bus.on('view:changed', () => this.syncZoom());
     this.bus.on('grid:changed', () => this.renderBottom());
     onLangChange(() => { this.buildMenus(); this.renderSide(); this.renderBottom(); });
@@ -901,6 +908,8 @@ export class Shell {
               title="${videoSupported() ? L('بيسجّل الإطارات كفيديو WebM من غير صوت', 'Records the frames as a WebM video, no audio') : L('المتصفح ده مش بيدعم تسجيل الفيديو', 'This browser cannot record video')}">${L('فيديو WebM', 'WebM video')}</button>
             <button class="chip" id="tl-mp4" ${store.frames().length >= 1 ? '' : 'disabled'}
               title="${L('MP4 حقيقي (H.264) — أول مرة بينزّل محرّك ٣٣MB', 'Real MP4 (H.264) — the first run downloads a 33 MB engine')}">MP4</button>
+            <button class="chip" id="tl-mp4-resume" hidden
+              title="${L('فيه تصدير MP4 وقف — يكمّل من آخر إطار اتعمل', 'An MP4 export stopped — continue from the last finished frame')}">${L('كمّل التصدير', 'Resume export')}</button>
             <button class="chip" id="tl-gif" ${store.frames().length >= 1 ? '' : 'disabled'}
               title="${L('GIF متحرك بكل الإطارات — ٢٥٦ لون', 'Animated GIF of every frame — 256 colours')}">${L('GIF متحرك', 'Animated GIF')}</button>
             <span class="small-note" id="tl-video-note"></span>
@@ -1281,33 +1290,68 @@ export class Shell {
     bindTrackEdit('fo', 'fadeOut');
     bindTrackEdit('off', 'offsetMs');
     const mp4Btn = host.querySelector('#tl-mp4');
-    if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {
+    const mp4Resume = host.querySelector('#tl-mp4-resume');
+    const timelineMs = () => Math.round(store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
+    // The export runs on its own turn budget (see export-job.js): the page keeps answering
+    // clicks, the progress lands in the note, and a job that stopped is picked up here.
+    const runMp4 = async (resumeJob = null) => {
       const note = host.querySelector('#tl-video-note');
       const ar = getLang() === 'ar';
+      const { keepAwake, releaseAwake } = await import('../engines/export-job.js');
+      const lock = await keepAwake();
       mp4Btn.disabled = true;
+      if (mp4Resume) { mp4Resume.disabled = true; mp4Resume.hidden = true; }
+      const label = mp4Btn.textContent;
+      mp4Btn.textContent = ar ? 'بيتصدّر…' : 'Exporting…';
       if (note) note.textContent = ar ? 'بينزّل محرّك MP4 (٣٣MB) أول مرة…' : 'Downloading the MP4 engine (33 MB)…';
       let crf = 26;
       try { crf = Math.max(12, Math.min(40, Number(localStorage.getItem('pixexls.mp4Crf')) || 26)); } catch { /* private mode */ }
       const r = await exportFramesMp4(store, {
-        scale: Number(host.querySelector('#tl-vres')?.value) || 1,
-        crf,
+        scale: resumeJob ? (Number(resumeJob.params?.scale) || 1) : (Number(host.querySelector('#tl-vres')?.value) || 1),
+        crf: resumeJob ? (Number(resumeJob.params?.crf) || crf) : crf,
+        resumeJob,
         onStatus: (state) => {
           if (!note) return;
           if (state === 'starting') note.textContent = ar ? 'بيبدأ المحرّك…' : 'Starting the engine…';
           if (state === 'encoding') note.textContent = ar ? 'بيترمّز MP4…' : 'Encoding MP4…';
+        },
+        onProgress: (done, total) => {
+          if (!note || !total) return;
+          const pct = Math.min(100, Math.round((done / total) * 100));
+          note.textContent = `${pct}% · ${done}/${total} ${ar ? 'إطار' : 'frames'}`;
         }
       });
+      await releaseAwake(lock);
+      mp4Btn.textContent = label;
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.mp4`);
         notify(getLang() === 'ar' ? 'الـMP4 جاهز' : 'Your MP4 is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height}`, { tag: 'export-mp4' });
         this.ui.toast('mp4Exported');
         if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.fps}fps · MP4`;
+      } else if (r.reason === 'aborted') {
+        if (note) note.textContent = ar ? 'التصدير وقف — تقدر تكمّل من اللي اتعمل' : 'Export stopped — you can resume from where it got to';
+        if (mp4Resume) mp4Resume.hidden = false;
       } else {
         this.ui.toast(r.reason === 'engineUnavailable' ? 'mp4NeedsNetwork' : (r.reason || 'noFrames'));
         if (note) note.textContent = ar ? 'تصدير MP4 فشل' : 'MP4 export failed';
       }
       mp4Btn.disabled = false;
-    });
+      if (mp4Resume) mp4Resume.disabled = false;
+    };
+    if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', () => runMp4(null));
+    if (mp4Resume) {
+      (async () => {
+        try {
+          const { jobLatest } = await import('../engines/export-job.js');
+          const job = await jobLatest({ timelineMs: timelineMs() });
+          if (!job) return;
+          mp4Resume.hidden = false;
+          const ar2 = getLang() === 'ar';
+          mp4Resume.textContent = `${ar2 ? 'كمّل التصدير' : 'Resume export'} ${job.params?.total ? `(${job.params.total} ${ar2 ? 'إطار' : 'frames'})` : ''}`;
+          mp4Resume.addEventListener('click', () => runMp4(job));
+        } catch { /* no IndexedDB, no resume chip */ }
+      })();
+    }
     const keyNote = host.querySelector('#tl-key-note');
     const showKeys = () => {
       if (!keyNote) return;

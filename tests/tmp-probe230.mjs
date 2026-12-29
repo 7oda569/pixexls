@@ -1,0 +1,21 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'], userDataDir: '/tmp/pxmp4profile' });
+const p = await b.newPage();
+p.on('console', m => { const t = m.text(); if (/job|frame|Error/i.test(t)) console.log('PAGE:', t.slice(0,160)); });
+await p.goto('http://127.0.0.1:8123/index.html',{waitUntil:'networkidle2'});
+await p.waitForFunction(()=>window.__pixexls?.shell,{timeout:20000});
+console.log(JSON.stringify(await p.evaluate(async () => {
+  const { store } = window.__pixexls;
+  for (const l of [...store.doc.layers]) store.deleteLayer(l.id);
+  store.resizeCanvas(320, 240);
+  store.updateLayer(store.addLayer('shape', { name: 'bg', shape: 'rect' }).id, { x:0,y:0,w:320,h:240, fill:'#20304a' }, { label:'bg', coalesce:false });
+  store.doc.frames = []; store.addFrame(); store.addFrame();
+  store.frames().forEach(f => { f.duration = 1000; });
+  const eng = await import(new URL('js/engines/mp4-engine.js', document.baseURI).href);
+  const jobMod = await import(new URL('js/engines/export-job.js', document.baseURI).href);
+  const r = await eng.exportFramesMp4(store, { scale: 1 });
+  const ms = Math.round(store.frames().reduce((s,f)=>s+Math.max(20,Number(f.duration)||200),0));
+  const latest = await jobMod.jobLatest({ timelineMs: ms });
+  return { ok: r.ok, frames: r.frames, resumedFrom: r.resumedFrom, latest: latest ? { id: latest.id, total: latest.params.total, status: latest.status } : null, after: latest ? (await jobMod.jobFrames(latest.id)).length : -1 };
+}), null, 1));
+await b.close();
