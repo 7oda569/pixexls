@@ -24,7 +24,7 @@ const themes = await page.evaluate(async () => {
   const { auditLiveSurface } = await import(new URL('js/engines/theme.js', location.href).href);
   const rows = auditLiveSurface({ root: document });
   return {
-    rows: rows.map((r) => ({ id: r.id, min: r.min, below: r.below.length, measured: r.measured, worst: r.below.slice(0, 4).map((b) => `${b.label}=${b.ratio}`) })),
+    rows: rows.map((r) => ({ id: r.id, min: r.min, below: r.below.length, measured: r.measured, worst: r.below.slice(0, 4).map((b) => `${b.label}=${b.ratio}`), iconMin: r.icons.min, iconBelow: r.icons.below.length, iconMeasured: r.icons.measured, iconWorst: r.icons.below.slice(0, 5).map((b) => `${b.label}=${b.ratio}`) })),
     text: body.textContent.replace(/\s+/g, ' '),
     hasTable: /أقل كلمة|weakest word/.test(body.textContent)
   };
@@ -34,7 +34,63 @@ check('الثيمات: القياس على الشاشة الحقيقية مش ج
 for (const id of ['dark', 'light', 'midnight', 'sepia']) {
   const row = themes.rows.find((r) => r.id === id) || {};
   check(`الثيم ${id}: أقل كلمة على الشاشة ≥ ٤٫٥:١`, row.min >= 4.5 && row.below === 0, `${row.min}:1 · تحت الحد ${row.below} · ${(row.worst || []).join(' | ')}`);
+  check(`الثيم ${id}: كل زرار/أيقونة/رمز ≥ ٣:١`, row.iconMin >= 3 && row.iconBelow === 0, `${row.iconMin}:1 · تحت ٣: ${row.iconBelow} من ${row.iconMeasured} · ${(row.iconWorst || []).join(' | ')}`);
 }
+
+// The blindness the reviewer found: a word-only scan walked past the "+" tab and every icon button.
+const coverage = await page.evaluate(async () => {
+  const { measureSurface } = await import(new URL('js/engines/theme.js', location.href).href);
+  const m = measureSurface({ root: document });
+  const labels = [...m.below, ...m.icons.below, ...m.worst, ...m.icons.worst].map((r) => r.label);
+  const plus = document.querySelector('#doc-tab-add');
+  const plusLabel = plus ? plus.textContent.trim() : '';
+  return {
+    iconsMeasured: m.icons.measured,
+    wordsMeasured: m.measured,
+    // does any measured row come from a control that has no words of its own?
+    sawControls: m.icons.measured > 20,
+    plusText: plusLabel,
+    plusColor: plus ? getComputedStyle(plus).color : '',
+    sampleLabels: labels.slice(0, 6)
+  };
+});
+check('التدقيق بقيس الأزرار والأيقونات كمان مش الكلمات بس', coverage.sawControls && coverage.iconsMeasured > 20, `${coverage.iconsMeasured} رمز · ${coverage.wordsMeasured} كلمة`);
+check('وزرار «+» للتبويب جوه القياس', coverage.plusText === '+', `${coverage.plusText} · ${coverage.plusColor}`);
+
+// the reviewer measured on a phone, so the same numbers have to hold at 390px
+const mobile = await page.evaluate(async () => {
+  const out = {};
+  for (const theme of ['light', 'sepia']) {
+    const { setTheme } = await import(new URL('js/engines/theme.js', location.href).href);
+    setTheme(theme);
+    const { measureSurface } = await import(new URL('js/engines/theme.js', location.href).href);
+    const m = measureSurface({ root: document });
+    out[theme] = { min: m.min, below: m.below.length, iconMin: m.icons.min, iconBelow: m.icons.below.length, worst: [...m.below, ...m.icons.below].slice(0, 3).map((x) => `${x.label}=${x.ratio}`) };
+  }
+  const { setTheme } = await import(new URL('js/engines/theme.js', location.href).href);
+  setTheme('dark');
+  return out;
+});
+await page.setViewport({ width: 390, height: 844, isMobile: true });
+await wait(700);
+const mobile390 = await page.evaluate(async () => {
+  const out = {};
+  for (const theme of ['light', 'sepia']) {
+    const { setTheme, measureSurface } = await import(new URL('js/engines/theme.js', location.href).href);
+    setTheme(theme);
+    const m = measureSurface({ root: document });
+    out[theme] = { min: m.min, below: m.below.length, iconMin: m.icons.min, iconBelow: m.icons.below.length, worst: [...m.below, ...m.icons.below].slice(0, 4).map((x) => `${x.label}=${x.ratio}`) };
+  }
+  const { setTheme } = await import(new URL('js/engines/theme.js', location.href).href);
+  setTheme('dark');
+  return out;
+});
+for (const theme of ['light', 'sepia']) {
+  const row = mobile390[theme] || {};
+  check(`موبايل 390 · ${theme}: كلام ≥ ٤٫٥ ورموز ≥ ٣`, row.below === 0 && row.iconBelow === 0, `${row.min}:1 / ${row.iconMin}:1 · ${(row.worst || []).join(' | ')}`);
+}
+await page.setViewport({ width: 1280, height: 860 });
+await wait(500);
 
 // ---------- 2. search: every command by name, and by the words people use ----------
 const search = await page.evaluate(async () => {
@@ -152,6 +208,40 @@ const hiddenHint = await page.evaluate(async () => {
 });
 check('في المبتدئ البحث مبيقولش «مفيش» لأمر موجود', /موجود/.test(hiddenHint.text) && hiddenHint.hasSwitch, hiddenHint.text.slice(0, 120));
 check('اللوحة بتقول العدد والمخفي بالاسم', /ظاهر الآن|Showing now/.test(modes.panelText) && /مخفي|Hidden/.test(modes.panelText), modes.panelText.slice(0, 160));
+
+// ---------- 3b. the before/after strip: the label and the picture must agree ----------
+const compare = await page.evaluate(async () => {
+  // The strip only draws when there is a version to compare against, so make one first.
+  const store = window.__pixexls.store;
+  const cv = document.createElement('canvas'); cv.width = 160; cv.height = 160;
+  const g = cv.getContext('2d'); g.fillStyle = '#7c3aed'; g.fillRect(0, 0, 160, 160);
+  store.addImageLayer(cv.toDataURL('image/png'), 160, 160, 'cmp-box');
+  store.commit('cmp-setup');
+  await new Promise((r) => setTimeout(r, 300));
+  await store.createVersion('قبل');
+  await window.__pixexls.shell.ui.openSheet('compare');
+  await new Promise((r) => setTimeout(r, 1200));
+  const stage = document.querySelector('#cmp-stage');
+  const clip = document.querySelector('#cmp-clip');
+  const label = [...document.querySelectorAll('.sheet-body label')].map((l) => l.textContent).find((x) => /الشمال|left is after/.test(x)) || '';
+  if (!stage || !clip) return { ok: false, reason: 'no stage' };
+  const s = stage.getBoundingClientRect();
+  const c = clip.getBoundingClientRect();
+  const hidden = stage.closest('#cmp-view')?.hidden;
+  return {
+    ok: true,
+    hidden: !!hidden,
+    // "after" must sit on the LEFT edge of the stage, which is what the label says
+    afterOnLeft: Math.abs(c.left - s.left) < 2,
+    afterWidth: Math.round(c.width),
+    stageWidth: Math.round(s.width),
+    label,
+    stageDir: getComputedStyle(stage).direction,
+    plusLabel: document.querySelector('#doc-tab-add')?.getAttribute('aria-label') || ''
+  };
+});
+check('شريط قبل/بعد: «بعد» على الشمال زي ما اللافتة بتقول', compare.ok && compare.hidden === false && compare.afterOnLeft === true && compare.stageDir === 'ltr', JSON.stringify(compare).slice(0, 180));
+check('وزرار «+» ليه اسم مقروء', /تبويب مستند جديد|New document tab/.test(compare.plusLabel), compare.plusLabel);
 
 // ---------- 4. charts: a skipped row is counted and kept ----------
 const chart = await page.evaluate(async () => {

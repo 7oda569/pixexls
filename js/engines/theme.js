@@ -162,9 +162,13 @@ function paintedBackgrounds(el) {
     const cs = getComputedStyle(node);
     const img = cs.backgroundImage;
     if (img && img !== 'none') {
+      // A gradient with a transparent stop is decoration drawn over the element's own background —
+      // the select arrow, a shine, a fade. Treating its stops as the background turned a 13:1 label
+      // into a false 2.4:1, so only a full-bleed gradient counts as what the text sits on.
+      const decorative = /transparent|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/i.test(img);
       const tokens = img.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/gi) || [];
       const cols = tokens.map(parseColor).filter(Boolean);
-      if (cols.length) {
+      if (!decorative && cols.length) {
         stops.push(...cols);
         break;
       }
@@ -201,40 +205,121 @@ function labelOf(el) {
   const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 34);
   const id = el.id ? `#${el.id}` : '';
   const cls = typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '';
-  return `${text || el.tagName.toLowerCase()}${id || cls ? ` (${el.tagName.toLowerCase()}${id}${cls})` : ''}`;
+  const aria = el.getAttribute && el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label')}]` : '';
+  return `${text || aria || el.tagName.toLowerCase()}${id || cls ? ` (${el.tagName.toLowerCase()}${id}${cls})` : ''}`;
 }
 
-// Every visible piece of text on the screen, measured against what it sits on.
+// A control that is only a glyph: an icon button, a "+" tab, an arrow. Its ink is the icon, and a
+// word-only scan walked straight past it — which is exactly how a 2.8:1 "+" survived a clean report.
+const CONTROL_SELECTOR = 'button, [role="button"], a, input, select, textarea, label, summary, [aria-label], [tabindex]';
+
+function iconOnly(el) {
+  if (ownText(el)) return false;
+  if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return true;
+  if (el.querySelector('svg, img, canvas')) return true;
+  const before = getComputedStyle(el, '::before');
+  const after = getComputedStyle(el, '::after');
+  const draws = (cs) => cs && cs.content && cs.content !== 'none' && cs.content !== 'normal' && cs.content !== '""';
+  return draws(before) || draws(after) || !!el.getAttribute('aria-label');
+}
+
+function pseudoInk(el) {
+  const out = [];
+  for (const which of ['::before', '::after']) {
+    const cs = getComputedStyle(el, which);
+    const content = cs.content;
+    if (!content || content === 'none' || content === 'normal' || content === '""') continue;
+    const ink = parseColor(cs.color);
+    if (ink && ink.a > 0) out.push({ ink, label: `${labelOf(el)} ${which}` });
+  }
+  return out;
+}
+
+function ratioOn(ink, backgrounds) {
+  let worst = null;
+  for (const bg of backgrounds) {
+    const ratio = contrast(hexOf(over(ink, bg)), hexOf(bg));
+    if (ratio === null) continue;
+    if (!worst || ratio < worst.ratio) worst = { ratio, bg };
+  }
+  return worst;
+}
+
+function visibleBox(el) {
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return null;
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return null;
+  return rect;
+}
+
+// Every visible piece of text AND every visible icon/control on the screen, measured against what it
+// sits on. Text needs 4.5:1 (WCAG AA); an icon or a control's glyph needs 3:1 (WCAG non-text).
 export function measureSurface({ root = document } = {}) {
   const doc = root.ownerDocument || document;
   const scope = root.body || doc.body;
-  if (!scope) return { min: null, below: [], measured: 0 };
-  const rows = [];
+  if (!scope) return { min: null, below: [], measured: 0, icons: { min: null, below: [], measured: 0 }, pass: false };
+  const text = [];
+  const icons = [];
+  const seen = new Set();
+  const push = (bucket, row) => {
+    const key = `${row.label}|${row.ratio}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    bucket.push(row);
+  };
+
   for (const el of scope.querySelectorAll('*')) {
-    if (!ownText(el)) continue;
-    if (el.closest('[aria-hidden="true"], [hidden], script, style, svg')) continue;
+    if (el.closest('[aria-hidden="true"], [hidden], script, style')) continue;
+    if (!visibleBox(el)) continue;
     const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 2 || rect.height < 2) continue;
     const fg = parseColor(cs.color);
     if (!fg || fg.a === 0) continue;
-    let worst = null;
-    for (const bg of paintedBackgrounds(el)) {
-      const ratio = contrast(hexOf(over(fg, bg)), hexOf(bg));
-      if (ratio === null) continue;
-      if (!worst || ratio < worst.ratio) worst = { ratio, bg };
+    const bgs = paintedBackgrounds(el);
+    const isText = ownText(el);
+    const isControl = el.matches?.(CONTROL_SELECTOR);
+    if (!isText && !isControl && !(el.tagName === 'svg')) continue;
+    if (isText) {
+      const worst = ratioOn(fg, bgs);
+      if (worst) push(text, { label: labelOf(el), ratio: worst.ratio, on: hexOf(worst.bg), ink: hexOf(over(fg, worst.bg)), kind: 'text' });
+      continue;
     }
-    if (!worst) continue;
-    rows.push({ label: labelOf(el), ratio: worst.ratio, on: hexOf(worst.bg), ink: hexOf(over(fg, worst.bg)) });
+    // No words of its own: it is a glyph, an icon or a field, and its ink is still read.
+    if (el.tagName === 'svg' && el.parentElement) {
+      // The svg's stroke is currentColor from its parent; the parent is what a person sees.
+      const parentFg = parseColor(getComputedStyle(el.parentElement).color);
+      if (parentFg) {
+        const worst = ratioOn(parentFg, paintedBackgrounds(el.parentElement));
+        if (worst) push(icons, { label: `${labelOf(el.parentElement)} svg`, ratio: worst.ratio, on: hexOf(worst.bg), kind: 'icon' });
+      }
+      continue;
+    }
+    if (iconOnly(el)) {
+      const worst = ratioOn(fg, bgs);
+      if (worst) push(icons, { label: labelOf(el), ratio: worst.ratio, on: hexOf(worst.bg), ink: hexOf(over(fg, worst.bg)), kind: 'icon' });
+      for (const pseudo of pseudoInk(el)) {
+        const pw = ratioOn(pseudo.ink, bgs);
+        if (pw) push(icons, { label: pseudo.label, ratio: pw.ratio, on: hexOf(pw.bg), kind: 'icon' });
+      }
+    }
   }
-  rows.sort((a, b) => a.ratio - b.ratio);
-  const below = rows.filter((r) => r.ratio < 4.5);
+
+  text.sort((a, b) => a.ratio - b.ratio);
+  icons.sort((a, b) => a.ratio - b.ratio);
+  const textBelow = text.filter((r) => r.ratio < 4.5);
+  const iconsBelow = icons.filter((r) => r.ratio < 3);
   return {
-    min: rows.length ? rows[0].ratio : null,
-    measured: rows.length,
-    below,
-    worst: rows.slice(0, 3)
+    min: text.length ? text[0].ratio : null,
+    measured: text.length,
+    below: textBelow,
+    worst: text.slice(0, 3),
+    icons: {
+      min: icons.length ? icons[0].ratio : null,
+      measured: icons.length,
+      below: iconsBelow,
+      worst: icons.slice(0, 3)
+    },
+    pass: textBelow.length === 0 && iconsBelow.length === 0
   };
 }
 
@@ -245,7 +330,7 @@ export function auditLiveSurface({ root = document } = {}) {
   for (const t of THEMES) {
     applyTheme(t.id);
     const m = measureSurface({ root });
-    out.push({ id: t.id, ar: t.ar, en: t.en, ...m, pass: m.below.length === 0 });
+    out.push({ id: t.id, ar: t.ar, en: t.en, ...m, pass: m.pass });
   }
   applyTheme(before);
   return out;

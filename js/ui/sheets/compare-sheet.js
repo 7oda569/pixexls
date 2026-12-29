@@ -19,7 +19,7 @@ export function compareSheet(store) {
     </div>
     <div class="group" id="cmp-view" hidden>
       <h3>${L('قبل / بعد', 'Before / after')}</h3>
-      <div id="cmp-stage" style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b0817">
+      <div id="cmp-stage" dir="ltr" style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b0817">
         <img id="cmp-before" alt="${L('قبل', 'Before')}" style="display:block;width:100%;height:auto">
         <img id="cmp-after" alt="${L('بعد', 'After')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
         <div id="cmp-clip" style="position:absolute;inset:0;overflow:hidden;width:50%">
@@ -28,7 +28,7 @@ export function compareSheet(store) {
         <div id="cmp-handle" style="position:absolute;top:0;bottom:0;width:2px;background:#a78bfa;left:50%"></div>
       </div>
       <label class="small-note" style="display:block;margin-top:8px">${L('اسحب: الشمال «بعد» واليمين «قبل»', 'Drag: left is after, right is before')}</label>
-      <input type="range" id="cmp-range" min="0" max="100" value="50" style="width:100%">
+      <input type="range" id="cmp-range" dir="ltr" min="0" max="100" value="50" style="width:100%">
       <div class="small-note" id="cmp-summary"></div>
       <div class="small-note" id="cmp-detail" style="white-space:pre-wrap"></div>
     </div>`;

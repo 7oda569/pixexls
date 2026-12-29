@@ -256,11 +256,14 @@ body{background:var(--bg);color:var(--txt)}
 .menu-btn:hover{background:var(--panel-3)}
 .menu-btn[disabled]{opacity:.45;cursor:not-allowed}
 .menubar-search{
-  display:flex;align-items:center;gap:6px;flex:1;max-width:280px;margin-inline-start:auto;
-  background:var(--search-bg);border:1px solid var(--line);border-radius:10px;padding:4px 8px;
+  display:flex;align-items:center;flex:1;max-width:280px;margin-inline-start:auto;
+  background:var(--search-bg);border:1px solid var(--line);border-radius:10px;padding:0;
 }
-.menubar-search input{flex:1;min-width:0;background:transparent;border:0;font-size:12px;color:var(--txt)}
-.menubar-search input:focus{outline:none}
+/* One search, one box: this is the trigger, and the palette it opens holds the only text field.
+   Two fields with the same placeholder made people type in the wrong one. */
+.search-trigger{display:flex;align-items:center;gap:6px;width:100%;padding:4px 8px;font-size:12px;color:var(--muted);text-align:start}
+.search-trigger .search-ph{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:10px}
 /* Keyboard users need to see where they are: the input has no outline of its own, so the wrapper shows it. */
 .menubar-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,180,100,.35)}
 .search-icon{width:15px;height:15px;color:var(--muted)}
@@ -895,9 +898,9 @@ body.sheet-open #bp-open, body.sheet-open #task-pill, body.sheet-open #net-pill{
 #doc-tabs .doc-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;text-align:start}
 #doc-tabs .doc-tab-x{opacity:.55;font-size:11px}
 #doc-tabs .doc-tab-x:hover{opacity:1;color:#ff9db1}
-#doc-tabs .doc-tab-add{border:1px dashed #2c333d;background:transparent;color:#8f9aa6;border-radius:8px 8px 0 0;
+#doc-tabs .doc-tab-add{border:1px dashed var(--line);background:transparent;color:var(--muted);border-radius:8px 8px 0 0;
   padding:5px 10px;font:600 13px/1 system-ui,sans-serif;cursor:pointer}
-#doc-tabs .doc-tab-add:hover{color:#eaf1f8;border-color:#3b4859}
+#doc-tabs .doc-tab-add:hover{color:var(--txt);border-color:var(--muted)}
 body{padding-top:34px}
 #health-bar{position:fixed;bottom:0;inset-inline:0;z-index:var(--z-float);display:flex;align-items:center;gap:12px;
   padding:10px 16px;font:600 13px/1.3 system-ui,sans-serif}

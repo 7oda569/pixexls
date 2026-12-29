@@ -79,18 +79,26 @@ const cmdSearch = await page.evaluate(async () => {
 });
 check('والأوامر كمان في نفس البحث', cmdSearch.some((r) => r.includes('فرشاة')), cmdSearch.slice(0, 3).join(' | '));
 
+// The bar holds a trigger, not a second field: one search box on screen, one place to type.
 const fromBox = await page.evaluate(async () => {
-  const box = document.querySelector('#cmd-search');
-  box.value = 'طبقات';
-  box.dispatchEvent(new Event('focus', { bubbles: true }));
+  const fields = [...document.querySelectorAll('.menubar-search input')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2;
+  });
+  const trigger = document.querySelector('#cmd-search');
+  trigger.click();
   await new Promise((r) => setTimeout(r, 600));
   const input = document.querySelector('#cp-input');
+  input.value = 'طبقات';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
   const rows = [...document.querySelectorAll('.cp-item')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
   const typed = input?.value || '';
   document.querySelector('#cp-input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  return { typed, rows };
+  return { typed, rows, triggerTag: trigger.tagName, fieldsBefore: fields.length };
 });
 check('مربع البحث في الشريط بيفتح نفس اللوحة بالكلمة', fromBox.typed === 'طبقات' && fromBox.rows.length > 0, JSON.stringify(fromBox).slice(0, 120));
+check('وفي الشريط مفيش خانة بحث تانية (اللوحة هي الخانة)', fromBox.triggerTag === 'BUTTON' && fromBox.fieldsBefore === 0, `${fromBox.triggerTag} · ${fromBox.fieldsBefore}`);
 check('مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
 
 await page.evaluate(async () => {

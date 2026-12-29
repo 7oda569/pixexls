@@ -25,7 +25,7 @@ export function themeSheet() {
     </div>
     <div class="group">
       <h3>${L('التباين المقاس على الشاشة', 'Contrast measured on the screen')}</h3>
-      <p class="small-note">${L('القياس بيمشي على كل كلمة ظاهرة قدامك (المحرر + اللوحة دي) ويقيسها على اللون اللي هي مرسومة عليه فعلًا — ولو الخلفية تدرّج بياخد أسوأ درجة فيه. الرقم اللي تحت هو أقل كلمة في الشاشة، مش أقل خانة في جدول.', 'The check walks every visible word on screen (the editor plus this panel) and measures it against the colour it is actually painted on — for a gradient it takes the worst stop. The number below is the weakest word on screen, not the weakest row in a table.')}</p>
+      <p class="small-note">${L('القياس بيمشي على كل كلمة ظاهرة قدامك وكمان كل زرار وأيقونة ورموز ::before/::after (المحرر + اللوحة دي)، ويقيسها على اللون اللي هي مرسومة عليه فعلًا — ولو الخلفية تدرّج بياخد أسوأ درجة فيه. حد الكلام ٤٫٥:١ (WCAG AA) وحد الرموز والأزرار ٣:١ (non-text).', 'The check walks every visible word AND every control, icon and ::before/::after glyph on screen (the editor plus this panel), measuring each against the colour it is painted on — for a gradient, the worst stop. Text threshold 4.5:1 (WCAG AA), icons and controls 3:1 (non-text).')}</p>
       <div class="list-plain" id="th-audit">
         <li><span class="small-note">${L('بيتحسب…', 'Measuring…')}</span></li>
       </div>
@@ -50,20 +50,25 @@ export function themeSheet() {
       const worst = (r.below.length ? r.below : r.worst).slice(0, 3)
         .map((w) => `<span class="small-note">${w.label} — ${w.ratio}:1</span>`)
         .join('');
-      const mark = r.below.length === 0 ? '✓' : '✗';
+      const mark = r.pass ? '✓' : '✗';
+      const iconWorst = (r.icons?.below?.length ? r.icons.below : r.icons?.worst || []).slice(0, 3)
+        .map((w) => `<span class="small-note">${w.label} — ${w.ratio}:1</span>`)
+        .join('');
       return `<li style="display:block">
         <div class="row" style="gap:8px;align-items:baseline">
           <span style="flex:1">${ar ? r.ar : r.en}</span>
-          <span class="small-note">${L('أقل كلمة', 'weakest word')}: <strong>${r.min === null ? '—' : r.min + ':1'}</strong> · ${L('تحت ٤٫٥', 'under 4.5')}: <strong>${r.below.length}</strong> ${mark}</span>
+          <span class="small-note">${L('أقل كلمة', 'weakest word')}: <strong>${r.min === null ? '—' : r.min + ':1'}</strong> · ${L('تحت ٤٫٥', 'under 4.5')}: <strong>${r.below.length}</strong></span>
+          <span class="small-note">${L('أقل رمز', 'weakest icon')}: <strong>${r.icons?.min === null || r.icons?.min === undefined ? '—' : r.icons.min + ':1'}</strong> · ${L('تحت ٣', 'under 3')}: <strong>${r.icons?.below?.length ?? 0}</strong> ${mark}</span>
         </div>
         ${worst ? `<div class="row wrap" style="gap:8px;margin-top:4px">${worst}</div>` : ''}
+        ${iconWorst ? `<div class="row wrap" style="gap:8px;margin-top:2px">${iconWorst}</div>` : ''}
       </li>`;
     }).join('');
     const now = rows.find((r) => r.id === currentTheme());
     if (verdict) {
       if (!now) verdict.textContent = '';
-      else if (now.below.length === 0) verdict.textContent = L(`الثيم الحالي نضيف: ${now.measured} كلمة ظاهرة، أقلها ${now.min}:1.`, `Current theme is clean: ${now.measured} visible words, weakest ${now.min}:1.`);
-      else verdict.textContent = L(`الثيم الحالي فيه ${now.below.length} كلمة تحت ٤٫٥:١ من ${now.measured} — أقلها ${now.min}:1.`, `Current theme has ${now.below.length} words under 4.5:1 of ${now.measured} — weakest ${now.min}:1.`);
+      else if (now.pass) verdict.textContent = L(`الثيم الحالي نضيف: ${now.measured} كلمة و${now.icons.measured} رمز ظاهرين، أقلهم ${now.min}:1 و${now.icons.min}:1.`, `Current theme is clean: ${now.measured} words and ${now.icons.measured} icons on screen, weakest ${now.min}:1 and ${now.icons.min}:1.`);
+      else verdict.textContent = L(`الثيم الحالي فيه ${now.below.length} كلمة تحت ٤٫٥:١ و${now.icons.below.length} رمز تحت ٣:١ — أقلهم ${now.min}:1 و${now.icons.min}:1.`, `Current theme has ${now.below.length} words under 4.5:1 and ${now.icons.below.length} icons under 3:1 — weakest ${now.min}:1 and ${now.icons.min}:1.`);
     }
   }
 

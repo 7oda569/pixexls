@@ -30,9 +30,11 @@
     </div>
     <nav class="menubar-menus" id="menubar-menus" aria-label="menus"></nav>
     <div class="menubar-search only-desktop">
-      <svg viewBox="0 0 24 24" class="search-icon"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="cmd-search" type="search" placeholder="ابحث عن أداة أو أمر…" aria-label="search">
-      <span class="kbd">Ctrl K</span>
+      <button id="cmd-search" class="search-trigger" type="button" aria-label="بحث في الأوامر واللوحات — Ctrl K">
+        <svg viewBox="0 0 24 24" class="search-icon"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="search-ph">ابحث عن أداة أو أمر…</span>
+        <span class="kbd">Ctrl K</span>
+      </button>
     </div>
     <div class="menubar-actions">
       <span id="save-state" class="save-state" data-i18n-title="savedHint"></span>

@@ -1957,20 +1957,13 @@ export class Shell {
 
   // ---------- command search ----------
   bindSearch() {
-    const input = document.getElementById('cmd-search');
-    if (!input) return;
-    // One search, one behaviour: the box in the top bar opens the same palette as Ctrl/Cmd+K, with
-    // its text already in the field. Two different searches gave two different answers.
-    const open = () => {
+    const trigger = document.getElementById('cmd-search');
+    if (!trigger) return;
+    // The bar holds a trigger, not a second field: the palette's input is the only place a person
+    // types, so there is no "which box did my text go into?" question and one placeholder on screen.
+    trigger.addEventListener('click', () => {
       if (this.paletteEl) return;
-      const typed = input.value.trim();
       this.openPalette();
-      const field = this.paletteEl?.querySelector('#cp-input');
-      if (field && typed) { field.value = typed; field.dispatchEvent(new Event('input', { bubbles: true })); }
-      input.value = '';
-    };
-    input.addEventListener('focus', open);
-    input.addEventListener('click', open);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); open(); } });
+    });
   }
 }

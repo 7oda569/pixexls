@@ -33,7 +33,7 @@ export function mountDocTabs(store, { openProjects = null } = {}) {
       <button class="doc-tab ${t.id === activeId ? 'active' : ''}" role="tab" aria-selected="${t.id === activeId}" data-tab="${esc(t.id)}" title="${esc(t.name)}">
         <span class="doc-tab-name">${esc(t.name)}</span>
         <span class="doc-tab-x" data-close="${esc(t.id)}" role="button" aria-label="${L('إغلاق', 'Close')}">✕</span>
-      </button>`).join('') + `<button class="doc-tab-add" id="doc-tab-add" title="${L('افتح مشروع تاني', 'Open another project')}">+</button>`;
+      </button>`).join('') + `<button class="doc-tab-add" id="doc-tab-add" title="${L('افتح مشروع تاني', 'Open another project')}" aria-label="${L('تبويب مستند جديد', 'New document tab')}">+</button>`;
     strip.querySelectorAll('[data-tab]').forEach((el) => el.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) return;
       switchTo(el.dataset.tab);
