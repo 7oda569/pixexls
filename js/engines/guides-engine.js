@@ -2,6 +2,8 @@
 // Pure geometry: given where the drag wants to put the layer, it returns where it should land and
 // the guide lines to draw. Nothing here touches the DOM.
 
+import { zoneBands } from './safe-zones.js';
+
 const AXES = ['x', 'y'];
 
 export function layerLines(layer) {
@@ -12,7 +14,7 @@ export function layerLines(layer) {
 }
 
 // Every line worth snapping to: canvas edges and centre, plus the visible layers' edges and centres.
-export function snapTargets(doc, excludeIds = []) {
+export function snapTargets(doc, excludeIds = [], zone = null) {
   const skip = new Set(excludeIds);
   const x = [
     { value: 0, kind: 'canvas' },
@@ -24,6 +26,19 @@ export function snapTargets(doc, excludeIds = []) {
     { value: doc.height / 2, kind: 'canvas' },
     { value: doc.height, kind: 'canvas' }
   ];
+  // Safe-zone band edges snap too: a headline parked on the band edge is exactly what the bands are for.
+  if (zone) {
+    for (const band of zoneBands(zone, doc)) {
+      if (band.y !== undefined) {
+        y.push({ value: band.y, kind: 'zone' });
+        y.push({ value: band.y + band.h, kind: 'zone' });
+      }
+      if (band.x !== undefined) {
+        x.push({ value: band.x, kind: 'zone' });
+        x.push({ value: band.x + band.w, kind: 'zone' });
+      }
+    }
+  }
   // Free guides the person placed themselves snap like any other line, so a guide at 300 means 300.
   for (const g of doc.guides || []) {
     const value = Number(g.pos);
@@ -54,8 +69,8 @@ function snapAxis(movingLines, targets, threshold) {
 }
 
 // The result: where to put the box, and the guides to draw (one per axis that snapped).
-export function computeSnap(doc, moving, { excludeIds = [], threshold = 6 } = {}) {
-  const targets = snapTargets(doc, excludeIds);
+export function computeSnap(doc, moving, { excludeIds = [], threshold = 6, zone = null } = {}) {
+  const targets = snapTargets(doc, excludeIds, zone);
   const lines = { x: [moving.x, moving.x + moving.w / 2, moving.x + moving.w], y: [moving.y, moving.y + moving.h / 2, moving.y + moving.h] };
   const sx = snapAxis(lines.x, targets.x, threshold);
   const sy = snapAxis(lines.y, targets.y, threshold);

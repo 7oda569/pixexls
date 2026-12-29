@@ -563,7 +563,7 @@ export class CanvasView {
         // Grid snapping wins when it is on; otherwise the smart guides line the layer up with
         // everything else on the canvas and draw the line they snapped to.
         const snap = store.guides && !(store.grid && store.grid.snap)
-          ? computeSnap(store.doc, want, { excludeIds: [layer.id], threshold: 6 })
+          ? computeSnap(store.doc, want, { excludeIds: [layer.id], threshold: 6, zone: store.safeZone })
           : null;
         layer.x = snap ? snap.x : want.x;
         layer.y = snap ? snap.y : want.y;
