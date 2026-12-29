@@ -128,7 +128,8 @@ await page.evaluate(() => window.__pixexls.ui.openSheet('layers'));
 await new Promise((r) => setTimeout(r, 500));
 const before = await page.evaluate(() => window.__pixexls.store.doc.layers.map((l) => l.type).join(','));
 const handles = await page.evaluate(() => {
-  const rows = [...document.querySelectorAll('.layer-item')];
+  // scoped to the open sheet: the desktop dock renders its own copy of the same list
+  const rows = [...document.querySelectorAll('#sheet-body .layer-item')];
   return rows.slice(0, 2).map((r) => {
     const h = r.querySelector('[data-drag]').getBoundingClientRect();
     return { x: h.x + h.width / 2, y: h.y + h.height / 2, id: r.dataset.id };
@@ -137,7 +138,12 @@ const handles = await page.evaluate(() => {
 await drag(handles[0].x, handles[0].y, handles[1].x, handles[1].y + 30, 14);
 await new Promise((r) => setTimeout(r, 500));
 const after = await page.evaluate(() => window.__pixexls.store.doc.layers.map((l) => l.type).join(','));
+const dupIds = await page.evaluate(() => {
+  const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+  return ids.filter((id, i) => ids.indexOf(id) !== i);
+});
 check('drag on the handle reorders layers', before !== after, `${before} → ${after}`);
+check('مفيش ids مكررة في الصفحة', dupIds.length === 0, dupIds.slice(0, 3).join(', '));
 await page.screenshot({ path: `${SHOTS}/12-reorder.png` });
 await page.click('#sheet-close');
 

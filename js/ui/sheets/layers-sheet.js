@@ -346,7 +346,7 @@ export function layersSheet(store, { compact = false } = {}) {
         const move = (ev) => {
           const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.layer-item');
           if (!target || target === dragRow) return;
-          const list = root.querySelector('#layer-list');
+          const list = root.querySelector('.layer-list');
           if (!list) return;
           const rows = [...list.querySelectorAll('.layer-item')];
           const from = rows.indexOf(dragRow), to = rows.indexOf(target);
@@ -357,7 +357,7 @@ export function layersSheet(store, { compact = false } = {}) {
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', up);
           row.classList.remove('dragging');
-          const list = root.querySelector('#layer-list');
+          const list = root.querySelector('.layer-list');
           const newIds = [];
           for (const el of [...list.children]) {
             if (el.classList.contains('layer-item')) { newIds.push(el.dataset.id); continue; }
