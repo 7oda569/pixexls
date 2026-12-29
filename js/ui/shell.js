@@ -1336,17 +1336,39 @@ export class Shell {
       if (mp4Resume) { mp4Resume.disabled = true; mp4Resume.hidden = true; }
       const label = mp4Btn.textContent;
       mp4Btn.textContent = ar ? 'بيتصدّر…' : 'Exporting…';
-      if (note) note.textContent = ar ? 'بينزّل محرّك MP4 (٣٣MB) أول مرة…' : 'Downloading the MP4 engine (33 MB)…';
+      if (note) note.textContent = ar ? 'أول مرة هينزّل محرك الفيديو (~٣٥ ميجا) مرة واحدة بس…' : 'The first run downloads the video engine (~35 MB), once only…';
       let crf = 26;
       try { crf = Math.max(12, Math.min(40, Number(localStorage.getItem('pixexls.mp4Crf')) || 26)); } catch { /* private mode */ }
       // Every export goes through the one queue (req. 116): one long job at a time, one place
       // showing it, and a record that survives a reload.
+      let lastNoteAt = 0;
+      let lastPct = -1;
       const r = await runQueued({ kind: 'export', label: ar ? 'تصدير MP4' : 'MP4 export', run: () => exportFramesMp4(store, {
         scale: resumeJob ? (Number(resumeJob.params?.scale) || 1) : (Number(host.querySelector('#tl-vres')?.value) || 1),
         crf: resumeJob ? (Number(resumeJob.params?.crf) || crf) : crf,
         resumeJob,
-        onStatus: (state) => {
+        onStatus: (state, info) => {
           if (!note) return;
+          if (state === 'downloading') {
+            // One DOM write per percent, not per chunk: the reader fires hundreds of them.
+            const pct = info && info.pct != null ? Math.round(info.pct * 100) : null;
+            const now = Date.now();
+            if (pct != null && pct === lastPct && now - lastNoteAt < 400) return;
+            if (pct == null && now - lastNoteAt < 300) return;
+            lastPct = pct == null ? -1 : pct;
+            lastNoteAt = now;
+            const gotMb = info && info.got ? (info.got / 1048576).toFixed(1) : null;
+            const totalMb = info && info.total ? (info.total / 1048576).toFixed(0) : '35';
+            if (pct != null) {
+              note.textContent = ar
+                ? `بينزّل محرك الفيديو (${totalMb}MB) — ${pct}% · مرة واحدة بس`
+                : `Downloading the video engine (${totalMb} MB) — ${pct}% · once only`;
+            } else {
+              note.textContent = ar
+                ? `بينزّل محرك الفيديو — ${gotMb || '0'}MB لحد دلوقتي · مرة واحدة بس`
+                : `Downloading the video engine — ${gotMb || '0'} MB so far · once only`;
+            }
+          }
           if (state === 'starting') note.textContent = ar ? 'بيبدأ المحرّك…' : 'Starting the engine…';
           if (state === 'encoding') note.textContent = ar ? 'بيترمّز MP4…' : 'Encoding MP4…';
         },

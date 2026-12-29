@@ -35,9 +35,34 @@ export function loadMp4Engine(onStatus) {
     onStatus?.('starting');
     // The class worker has to be a blob URL too: a Worker cannot be started from
     // another origin, so fetching it and handing over a blob is the supported way.
+    // The core is ~35 MB. A plain toBlobURL gives no idea how far it got, so the wasm comes down
+    // through a reader that reports progress: on a phone plan the user deserves to see it move.
+    const fetchWithProgress = async (url, mime, onPct) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`fetch ${res.status}`);
+      const total = Number(res.headers.get('content-length')) || 0;
+      if (!res.body || !res.body.getReader) return toBlobURL(url, mime);
+      const reader = res.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        // Report on every chunk: some CDNs answer without a content-length, and a download that
+        // says nothing until it finishes is the thing we are fixing.
+        onPct?.(total ? Math.min(0.99, got / total) : null, got, total);
+      }
+      const blob = new Blob(chunks, { type: mime });
+      onPct?.(1, got, total || got);
+      return URL.createObjectURL(blob);
+    };
     const [coreURL, wasmURL] = await Promise.all([
       toBlobURL(`${CORE_ESM}/ffmpeg-core.js`, 'text/javascript'),
-      toBlobURL(`${CORE_ESM}/ffmpeg-core.wasm`, 'application/wasm')
+      fetchWithProgress(`${CORE_ESM}/ffmpeg-core.wasm`, 'application/wasm', (pct, got, total) => {
+        onStatus?.('downloading', { pct, got, total });
+      })
     ]);
     // The worker itself stays a same-origin URL: it imports its own sibling modules,
     // which a blob URL would break.
