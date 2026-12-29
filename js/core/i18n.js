@@ -395,3 +395,7 @@ Object.assign(dict.en, {
 });
 Object.assign(dict.ar, { clearFilter: 'شيل الفلتر' });
 Object.assign(dict.en, { clearFilter: 'Clear the filter' });
+Object.assign(dict.ar, { propWidth: 'العرض', propHeight: 'الارتفاع', propX: 'الموضع الأفقي', propY: 'الموضع الرأسي', propRotation: 'الدوران' });
+Object.assign(dict.en, { propWidth: 'Width', propHeight: 'Height', propX: 'Horizontal position', propY: 'Vertical position', propRotation: 'Rotation' });
+Object.assign(dict.ar, { promptShort: 'برومبت', pluginsShort: 'إضافات' });
+Object.assign(dict.en, { promptShort: 'Prompt', pluginsShort: 'Plugins' });

@@ -77,10 +77,14 @@ function nameOf(el) {
 
 export function auditAccessibility(root = document) {
   const all = (sel) => [...root.querySelectorAll(sel)];
+  const byIdText = (ids) => String(ids || '').split(/\s+/).map((x) => root.getElementById?.(x)?.textContent || document.getElementById(x)?.textContent || '').join(' ');
+  // A usable name has at least two letters; a single letter or a symbol is not something a screen
+  // reader can announce meaningfully.
+  const isRealName = (text) => (String(text).match(/[\p{L}\p{N}]{2,}/u) || []).length > 0;
   const buttons = all('button, [role="button"], a[href]');
   const fields = all('input, select, textarea');
   const issues = {
-    unnamedButtons: [], unlabeledFields: [], smallUnder24: [], smallBetween: [], lowContrast: [], hiddenSkipped: []
+    unnamedButtons: [], unlabeledFields: [], weakLabels: [], smallUnder24: [], smallBetween: [], lowContrast: [], hiddenSkipped: []
   };
   let visibleButtons = 0;
   let visibleFields = 0;
@@ -102,10 +106,16 @@ export function auditAccessibility(root = document) {
     if (!visible(el)) { issues.hiddenSkipped.push(el.id || el.tagName.toLowerCase()); continue; }
     visibleFields += 1;
     const id = el.id;
-    const labelled = (id && root.querySelector(`label[for="${id}"]`))
-      || el.closest('label')
-      || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('placeholder');
-    if (!labelled) issues.unlabeledFields.push({ id: id || el.className || el.tagName.toLowerCase(), type: el.type || el.tagName.toLowerCase() });
+    const aria = el.getAttribute('aria-label') || (el.getAttribute('aria-labelledby') ? byIdText(el.getAttribute('aria-labelledby')) : '');
+    const labelEl = (id && root.querySelector(`label[for="${id}"]`)) || el.closest('label');
+    const labelText = (aria || (labelEl ? labelEl.textContent : '') || el.getAttribute('placeholder') || '').trim();
+    const where = id || el.className || el.tagName.toLowerCase();
+    if (!labelText) {
+      issues.unlabeledFields.push({ id: where, type: el.type || el.tagName.toLowerCase() });
+    } else if (!isRealName(labelText)) {
+      // "W", "H", "↻" are labels a screen reader reads as one letter: a name in form, not in fact.
+      issues.weakLabels.push({ id: where, label: labelText.slice(0, 12) });
+    }
   }
 
   const textEls = all('span, p, label, h1, h2, h3, h4, li, button, a, div')
@@ -129,6 +139,8 @@ export function auditAccessibility(root = document) {
     }
   }
 
+  issues.smallBetween.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h));
+
   return {
     counts: {
       buttons: visibleButtons,
@@ -138,6 +150,7 @@ export function auditAccessibility(root = document) {
       hiddenSkipped: issues.hiddenSkipped.length,
       unnamedButtons: issues.unnamedButtons.length,
       unlabeledFields: issues.unlabeledFields.length,
+      weakLabels: issues.weakLabels.length,
       smallUnder24: issues.smallUnder24.length,
       smallBetween: issues.smallBetween.length,
       lowContrast: issues.lowContrast.length
@@ -150,7 +163,7 @@ export function auditAccessibility(root = document) {
 export function accessibilityScore(report) {
   const c = report.counts;
   const checks = c.buttons * 2 + c.fields;
-  const failed = c.unnamedButtons + c.smallUnder24 + c.lowContrast + c.unlabeledFields;
+  const failed = c.unnamedButtons + c.smallUnder24 + c.lowContrast + c.unlabeledFields + (c.weakLabels || 0);
   if (!checks) return 100;
   return Math.max(0, Math.round(100 - (failed / checks) * 100));
 }

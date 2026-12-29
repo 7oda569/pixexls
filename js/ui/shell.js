@@ -722,11 +722,11 @@ export class Shell {
       if (!layer) { host.innerHTML = `<p class="small-note">${t('noLayer')}</p>`; return; }
       host.innerHTML = `
         <div class="prop-grid">
-          <label class="prop-cell"><span class="lbl">W</span><input type="number" id="pp-w" value="${Math.round(layer.w)}"></label>
-          <label class="prop-cell"><span class="lbl">H</span><input type="number" id="pp-h" value="${Math.round(layer.h)}"></label>
-          <label class="prop-cell"><span class="lbl">X</span><input type="number" id="pp-x" value="${Math.round(layer.x)}"></label>
-          <label class="prop-cell"><span class="lbl">Y</span><input type="number" id="pp-y" value="${Math.round(layer.y)}"></label>
-          <label class="prop-cell"><span class="lbl">↻</span><input type="number" id="pp-rot" value="${Math.round(layer.rotation || 0)}"></label>
+          <label class="prop-cell"><span class="lbl">W</span><input type="number" id="pp-w" value="${Math.round(layer.w)}" aria-label="${t('propWidth')}"></label>
+          <label class="prop-cell"><span class="lbl">H</span><input type="number" id="pp-h" value="${Math.round(layer.h)}" aria-label="${t('propHeight')}"></label>
+          <label class="prop-cell"><span class="lbl">X</span><input type="number" id="pp-x" value="${Math.round(layer.x)}" aria-label="${t('propX')}"></label>
+          <label class="prop-cell"><span class="lbl">Y</span><input type="number" id="pp-y" value="${Math.round(layer.y)}" aria-label="${t('propY')}"></label>
+          <label class="prop-cell"><span class="lbl">↻</span><input type="number" id="pp-rot" value="${Math.round(layer.rotation || 0)}" aria-label="${t('propRotation')}"></label>
           <label class="prop-cell"><span class="lbl">${t('opacity')}</span><input type="number" id="pp-op" min="0" max="100" value="${Math.round((layer.opacity ?? 1) * 100)}"></label>
         </div>`;
       const bindNum = (id, apply) => {

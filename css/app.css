@@ -916,3 +916,10 @@ body{padding-top:34px}
 #guide-q:focus{outline:none;border-color:#6d4bd6}
 .guide-topic h4{margin:10px 0 6px;font-size:14px}
 .guide-topic ol{margin:0 0 8px;padding-inline-start:20px;line-height:1.7;font-size:13px;color:var(--muted)}
+/* Rail actions (prompt builder, plugins) sit above a divider so they read as actions, not tools. */
+.toolrail{padding-top:4px}
+.toolrail .tool-action{min-height:44px}
+.toolrail .tool-action span{font-size:9px;line-height:1.1;white-space:nowrap}
+.tool-sep{height:1px;background:var(--line);margin:6px 8px;flex:0 0 auto}
+.toolrail .tool-action{color:var(--purple-2)}
+.toolrail .tool-action:hover{background:var(--panel-3)}

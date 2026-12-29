@@ -122,11 +122,31 @@ export class AppUI {
   // ---------- toolbar ----------
   buildToolbar() {
     const bar = this.els.toolbar;
-    bar.innerHTML = TOOLS.map((tool) => `
+    // Two panels are used constantly but used to live only inside the menu. They get their own rail
+    // buttons, below a divider, so they are one click away (measured: 128px free at 390px wide, so the
+    // rail still does not scroll).
+    const ACTIONS = [
+      // Short labels for the rail (one line, no wrapping); the full name stays in title/aria-label.
+      { sheet: 'prompt', label: 'promptBuilder', short: 'promptShort', icon: '<path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 14l3 3-3 3"/>' },
+      { sheet: 'plugins', label: 'plugins', short: 'pluginsShort', icon: '<path d="M9 4v3M15 4v3"/><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 12h6M12 12v5"/>' }
+    ];
+    // Actions sit at the TOP of the rail: at the bottom they landed under the mobile bottom bar and the
+    // preview pill, which made them look cut off on a 390px screen.
+    bar.innerHTML = ACTIONS.map((a) => `
+      <button class="tool tool-action" data-sheet="${a.sheet}" title="${t(a.label)}" aria-label="${t(a.label)}">
+        <svg viewBox="0 0 24 24">${a.icon}</svg>
+        <span>${t(a.short || a.label)}</span>
+      </button>`).join('')
+      + '<div class="tool-sep" role="separator"></div>'
+      + TOOLS.map((tool) => `
       <button class="tool ${tool.id === this.store.tool ? 'active' : ''}" data-tool="${tool.id}" title="${t(tool.id === 'select-rect' ? 'selectRect' : tool.id)}">
         <svg viewBox="0 0 24 24">${tool.icon}</svg>
         <span>${t(tool.id === 'select-rect' ? 'selectRect' : tool.id)}</span>
       </button>`).join('');
+    bar.addEventListener('click', (e) => {
+      const action = e.target.closest('[data-sheet]');
+      if (action) { this.openSheet(action.dataset.sheet); return; }
+    });
     bar.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-tool]');
       if (!btn) return;
