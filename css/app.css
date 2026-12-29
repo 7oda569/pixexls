@@ -872,3 +872,15 @@ h3, .sheet h3 { text-wrap: balance }
   padding:6px 14px;border-radius:999px;background:#3a2a12;border:1px solid #7a5a1f;color:#ffd9a0;
   font:600 12px/1 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
 #net-pill.on{background:#12281f;border-color:#2f6b4f;color:#a7f3d0}
+#doc-tabs{position:fixed;top:0;inset-inline-start:0;inset-inline-end:0;height:34px;display:flex;align-items:flex-end;
+  gap:4px;padding:0 10px;background:#0e1116;border-bottom:1px solid #1d2229;z-index:8700;overflow-x:auto;overflow-y:hidden}
+#doc-tabs .doc-tab{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:112px;max-width:200px;padding:5px 8px;border:1px solid #232a33;
+  border-bottom:none;border-radius:8px 8px 0 0;background:#151a21;color:#c3ccd6;font:500 12px/1 system-ui,sans-serif;cursor:pointer}
+#doc-tabs .doc-tab.active{background:#1d242e;color:#eaf1f8;border-color:#3b4859}
+#doc-tabs .doc-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;text-align:start}
+#doc-tabs .doc-tab-x{opacity:.55;font-size:11px}
+#doc-tabs .doc-tab-x:hover{opacity:1;color:#ff9db1}
+#doc-tabs .doc-tab-add{border:1px dashed #2c333d;background:transparent;color:#8f9aa6;border-radius:8px 8px 0 0;
+  padding:5px 10px;font:600 13px/1 system-ui,sans-serif;cursor:pointer}
+#doc-tabs .doc-tab-add:hover{color:#eaf1f8;border-color:#3b4859}
+body{padding-top:34px}

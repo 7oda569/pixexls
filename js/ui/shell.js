@@ -17,6 +17,7 @@ import { exportFramesMp4 } from '../engines/mp4-engine.js';
 import { openPreview, mountPreviewButton } from './preview.js';
 import { mountTaskPill, runQueued } from '../engines/task-queue.js';
 import { startNetWatch, mountNetPill, isOnline, retryOnReconnect } from '../engines/net-state.js';
+import { mountDocTabs } from './doc-tabs.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
 
@@ -190,6 +191,7 @@ export class Shell {
     try { mountPreviewButton(this.store); } catch { /* no preview button, the menu still opens it */ }
     try { mountTaskPill(); } catch { /* no queue pill */ }
     try { startNetWatch(); mountNetPill(); } catch { /* no network pill */ }
+    try { this.docTabs = mountDocTabs(this.store, { openProjects: () => this.ui.openSheet?.('projects') }); } catch { /* no tabs */ }
     import('../engines/export-job.js').then(async ({ jobLatest }) => {
       const ms = Math.round(this.store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
       const job = await jobLatest({ timelineMs: ms });
