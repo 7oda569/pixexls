@@ -76,6 +76,7 @@ const MENU_ITEMS = [
   { kind: 'theme', label: 'themeMenu' },
   { kind: 'chart', label: 'chartMenu' },
   { kind: 'consistency', label: 'consistencyMenu' },
+  { kind: 'issue', label: 'issueMenu' },
   { kind: 'about', label: 'about' }
 ];
 
@@ -609,7 +610,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -618,6 +619,7 @@ export class AppUI {
       case 'settingsIO': { const m = await import('./sheets/pack4.js'); return m.settingsSheet(this.store, { refresh: handlers.refresh }); }
       case 'chat': { const m = await import('./sheets/pack2.js'); return m.chatSheet(this.store, { openAI: () => this.openSheet('ai') }); }
       case 'a11y': { const m = await import('./sheets/a11y-sheet.js'); return m.a11ySheet(); }
+      case 'issue': { const m = await import('./sheets/issue-report-sheet.js'); return m.issueReportSheet(this.store, opts); }
       case 'guide': { const m = await import('./sheets/guide-sheet.js'); return m.guideSheet(this.store, { openSheet: (id) => this.openSheet(id), setTool: (id) => this.store.setTool(id) }); }
       case 'about': { const m = await import('./sheets/pack3.js'); return m.aboutSheet(); }
       case 'shortcuts': { const m = await import('./sheets/pack4.js'); return m.shortcutsSheet(); }
@@ -722,6 +724,7 @@ export class AppUI {
         <p class="small-note" style="opacity:.65">${t('panelErrorWhich')}: ${esc(String(kind))}</p>
         <div class="row wrap">
           <button class="btn primary" id="pe-retry">${t('panelErrorRetry')}</button>
+          <button class="btn" id="pe-report">${t('panelErrorReport')}</button>
           <button class="btn" id="pe-guide">${t('panelErrorGuide')}</button>
           <button class="btn" id="pe-close">${t('close')}</button>
         </div>
@@ -732,6 +735,7 @@ export class AppUI {
     this.reserveFloaters();
     this.els.sheetBody.querySelector('#pe-retry')?.addEventListener('click', () => this.openSheet(kind, opts));
     this.els.sheetBody.querySelector('#pe-guide')?.addEventListener('click', () => this.openSheet('guide'));
+    this.els.sheetBody.querySelector('#pe-report')?.addEventListener('click', () => this.openSheet('issue', { kind: 'crash', panel: kind }));
     this.els.sheetBody.querySelector('#pe-close')?.addEventListener('click', () => this.closeSheet());
     // The crash is still a crash: the app-wide bar records it, and the work is already saved.
     import('../engines/app-health.js').then((m) => m.reportError(new Error(`${kind}: ${message}`))).catch(() => {});

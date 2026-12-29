@@ -445,7 +445,7 @@
 | 388 | Product Website | Not Started |
 | 389 | User Guide | Not Started |
 | 390 | Help Center | Not Started |
-| 391 | Issue Reporting | Not Started |
+| 391 | Issue Reporting | Done |
 | 392 | Technical Support | Not Started |
 | 393 | Gradual Rollout | Not Started |
 | 394 | Closed Beta | Not Started |

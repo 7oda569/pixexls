@@ -457,3 +457,12 @@ Object.assign(dict.ar, { chartMenu: 'رسوم وجداول' });
 Object.assign(dict.en, { chartMenu: 'Charts and tables' });
 Object.assign(dict.ar, { consistencyMenu: 'تدقيق الاتساق' });
 Object.assign(dict.en, { consistencyMenu: 'Consistency audit' });
+
+Object.assign(dict.ar, {
+  issueMenu: 'الإبلاغ عن مشكلة',
+  panelErrorReport: 'بلّغ عن المشكلة'
+});
+Object.assign(dict.en, {
+  issueMenu: 'Report an issue',
+  panelErrorReport: 'Report this'
+});

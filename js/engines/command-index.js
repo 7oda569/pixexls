@@ -52,6 +52,7 @@ export const SHEET_COMMANDS = [
   { kind: 'chart', ar: 'رسوم وجداول', en: 'Charts and tables', group: { ar: 'تصميم', en: 'Design' }, syn: ['رسم', 'رسوم', 'جدول', 'جداول', 'بيانات', 'chart', 'charts', 'table', 'graph', 'data'] },
   { kind: 'about', ar: 'عن البرنامج', en: 'About Pixexls', group: { ar: 'مساعدة', en: 'Help' }, syn: ['عن', 'إصدار', 'نسخة', 'about', 'version'] },
   { kind: 'shortcuts', ar: 'الاختصارات', en: 'Keyboard shortcuts', group: { ar: 'مساعدة', en: 'Help' }, syn: ['اختصارات', 'كيبورد', 'shortcuts', 'keys'] },
+  { kind: 'issue', ar: 'الإبلاغ عن مشكلة', en: 'Report an issue', group: { ar: 'مساعدة', en: 'Help' }, syn: ['مشكلة', 'بلاغ', 'إبلاغ', 'بق', 'خطأ', 'عطل', 'شكوى', 'اقتراح', 'report', 'issue', 'bug', 'feedback', 'complaint'] },
   { kind: 'menu', ar: 'كل الأوامر', en: 'All commands', group: { ar: 'مساعدة', en: 'Help' }, syn: ['أوامر', 'قائمة', 'commands', 'menu'] }
 ];
 

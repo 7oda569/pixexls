@@ -392,6 +392,25 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'issue-report', section: 'help', ar: 'الإبلاغ عن مشكلة', en: 'Reporting an issue',
+    arSteps: [
+      'القائمة → مساعدة → «الإبلاغ عن مشكلة»: اختار النوع (حاجة مش شغالة · نتيجة غلط · بطء · طلب ميزة · لوحة وقعت).',
+      'اكتب إيه اللي حصل وإيه اللي كنت متوقعه وخطوات تعيد المشكلة.',
+      'البرنامج بيحط مع البلاغ بيانات مفيدة لوحده: الإصدار، الشاشة، الأداة، آخر ١٢ أمر، وآخر الأخطاء — والمعاينة بتوريك كل كلمة قبل ما تبعتها.',
+      'اسم التصميم وأسماء الطبقات مش بيتشالوا غير لما تعلّم على الخانة بتاعتهم — المحتوى بتاعك مش بيانات تشخيص.',
+      '«انسخ البلاغ» أو «نزّل ملف» أو «احفظه في البرنامج». مفيش سيرفر ولا حساب: مفيش حاجة بتتبعت لوحدها، وإنت اللي تبعتها.',
+      'لو لوحة وقعت، صفحة الخطأ نفسها فيها زرار «بلّغ عن المشكلة» بيفتح البلاغ واسم اللوحة مكتوب.'
+    ],
+    enSteps: [
+      'Menu → Help → "Report an issue": pick the kind (broken · wrong result · slow · feature request · panel crashed).',
+      'Write what happened, what you expected, and the steps that repeat it.',
+      'The app fills in the facts that make a report useful — version, screen, tool, the last 12 commands, the last errors — and the preview shows every word before you send it.',
+      'The design name and layer names are left out unless you tick their box: your content is not diagnostics.',
+      'Copy the report, download it as a file, or keep it in the app. There is no server and no account: nothing is sent by itself.',
+      'If a panel crashed, its error page has a "Report this" button that opens the report with the panel name already in the box.'
+    ]
+  },
+  {
     id: 'problem-panel', section: 'help', ar: 'لو اللوحة ما فتحتش', en: 'If a panel will not open',
     arSteps: [
       'جرّب تقفل اللوحة بـEsc وافتحها تاني من القائمة.',

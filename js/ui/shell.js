@@ -86,7 +86,7 @@ async function drawWaveform(canvas, audio) {
 }
 
 import { readPalette, addSwatch, removeSwatch, clearPalette, designColors, readRecent, pushRecent } from '../engines/palette.js';
-import { matchesQuery } from '../engines/user-guide.js';
+import { matchesQuery, normaliseArabic } from '../engines/user-guide.js';
 import { isBeginner, showsSheet, showsTool } from '../engines/usage-mode.js';
 import { SHEET_COMMANDS, TOOL_COMMANDS, sheetIsAdvanced } from '../engines/command-index.js';
 import { readStyles, stylePatch } from '../engines/text-styles.js';
@@ -403,7 +403,8 @@ export class Shell {
       { id: 'help', label: L('مساعدة', 'Help'), items: [
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
         { label: L('كل الأوامر', 'All commands'), run: A.openMenuSheet },
-        { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts }
+        { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts },
+        { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];
   }
@@ -1904,15 +1905,26 @@ export class Shell {
       this.rememberCommand(cmd.label, cmd.group);
       cmd.run();
     };
+    // «بق» must find the report panel and not «طبقة»: anything two letters or shorter has to start a
+    // word, longer queries keep the tolerant contains-match.
+    const commandMatches = (cmd, q) => {
+      const hay = `${cmd.label} ${cmd.group} ${cmd.syn || ''}`;
+      const clean = normaliseArabic(q).trim();
+      if (clean.length > 2) return matchesQuery(hay, q);
+      return normaliseArabic(hay).split(/\s+/).some((word) => word.startsWith(clean));
+    };
     const filter = () => {
       const q = input.value.trim();
       const pool = q ? all : (recents.length ? recents.concat(all.filter((c) => !recent.includes(c.label))) : all);
       // Arabic matching has to survive the definite article and the harakat, so «الطبقة» finds «طبقة».
-      shown = (q ? pool.filter((c) => matchesQuery(`${c.label} ${c.group} ${c.syn || ''}`, q)) : pool).slice(0, 12);
+      shown = (q ? pool.filter((c) => commandMatches(c, q)) : pool).slice(0, 12);
       hiddenHit = null;
       if (q && !shown.length) {
-        const hiddenRow = SHEET_COMMANDS.find((c) => !showsSheet(c.kind)
-          && matchesQuery(`${ar ? c.ar : c.en} ${(ar ? c.group.ar : c.group.en)} ${c.syn.join(' ')}`, q));
+        const hiddenRow = SHEET_COMMANDS.find((c) => !showsSheet(c.kind) && commandMatches({
+          label: ar ? c.ar : c.en,
+          group: ar ? c.group.ar : c.group.en,
+          syn: c.syn.join(' ')
+        }, q));
         if (hiddenRow) hiddenHit = { label: ar ? hiddenRow.ar : hiddenRow.en, kind: hiddenRow.kind };
       }
       cursor = 0;
