@@ -52,6 +52,11 @@ export class CanvasView {
     stage.addEventListener('pointermove', (e) => this.onMove(e));
     stage.addEventListener('pointerup', (e) => this.onUp(e));
     stage.addEventListener('pointercancel', (e) => this.onUp(e));
+    stage.addEventListener('pointerleave', () => {
+      if (!this.pointerDoc) return;
+      this.pointerDoc = null;
+      this.drawRulers();
+    });
     stage.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     stage.addEventListener('gesturestart', (e) => e.preventDefault());
 
@@ -386,6 +391,16 @@ export class CanvasView {
   }
 
   onMove(e) {
+    // Rulers follow the pointer: a marker shows the exact document coordinate under the cursor.
+    // Only the two ruler canvases repaint here, not the artwork.
+    const doc = this.store.doc;
+    if (doc && this.store.rulers !== false) {
+      const p = this.toDoc(e.clientX, e.clientY);
+      if (!this.pointerDoc || Math.round(p.x) !== Math.round(this.pointerDoc.x) || Math.round(p.y) !== Math.round(this.pointerDoc.y)) {
+        this.pointerDoc = p;
+        this.drawRulers();
+      }
+    }
     if (this.guideDrag) {
       const store = this.store;
       const pt = this.toDoc(e.clientX, e.clientY);
@@ -740,15 +755,19 @@ export class CanvasView {
     v.classList.toggle('hidden', !show);
     const doc = this.store.doc;
     if (!show || !doc) return;
-    const sr = this.stage.getBoundingClientRect();
     const wr = this.wrap.getBoundingClientRect();
     const zoom = this.store.view.zoom;
-    const ox = wr.left - sr.left;
-    const oy = wr.top - sr.top;
+
     const dpr = window.devicePixelRatio || 1;
     const step = this.rulerStep(zoom);
     const label = (n) => (n >= 1000 ? `${Math.round(n / 100) / 10}k` : String(n));
-    const paint = (cv, w, hgt, horizontal) => {
+    const paint = (cv, horizontal) => {
+      // Size and offset come from the canvas's own rect: the stage and the ruler are not always the
+      // same width (the layout can inset one), and sizing from the stage stretched the scale.
+      const cr = cv.getBoundingClientRect();
+      const w = cr.width;
+      const hgt = cr.height;
+      const off = (horizontal ? wr.left - cr.left : wr.top - cr.top);
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(hgt * dpr)) {
         cv.width = Math.round(w * dpr);
         cv.height = Math.round(hgt * dpr);
@@ -763,7 +782,7 @@ export class CanvasView {
       ctx.font = '9px system-ui, sans-serif';
       ctx.lineWidth = 1;
       const len = horizontal ? w : hgt;
-      const offset = horizontal ? ox : oy;
+      const offset = off;
       const first = Math.floor((-offset / zoom) / step) * step;
       const last = Math.ceil(((len - offset) / zoom) / step) * step + step;
       for (let d = first; d <= last; d += step) {
@@ -781,6 +800,24 @@ export class CanvasView {
           ctx.restore();
         }
       }
+      // Ticks where the user's guides are, so a guide is findable even when it is off screen.
+      ctx.fillStyle = '#ff4d8d';
+      for (const g of (doc.guides || [])) {
+        const value = horizontal ? (g.axis === 'x' ? g.pos : null) : (g.axis === 'y' ? g.pos : null);
+        if (value == null) continue;
+        const p = Math.round(offset + value * zoom);
+        if (horizontal) ctx.fillRect(p - 1, hgt - 5, 3, 5);
+        else ctx.fillRect(w - 5, p - 1, 5, 3);
+      }
+      // Pointer marker: where the cursor is right now, in document pixels.
+      if (this.pointerDoc) {
+        const value = horizontal ? this.pointerDoc.x : this.pointerDoc.y;
+        const p = Math.round(offset + value * zoom) + 0.5;
+        ctx.strokeStyle = 'rgba(255,255,255,.9)';
+        ctx.beginPath();
+        if (horizontal) { ctx.moveTo(p, 0); ctx.lineTo(p, hgt); } else { ctx.moveTo(0, p); ctx.lineTo(w, p); }
+        ctx.stroke();
+      }
       // where the document sits, so it is obvious what part of the ruler is the artwork
       const start = Math.round(offset) + 0.5;
       const end = Math.round(offset + (horizontal ? doc.width : doc.height) * zoom) + 0.5;
@@ -790,8 +827,8 @@ export class CanvasView {
       else { ctx.moveTo(0, start); ctx.lineTo(w, start); ctx.moveTo(0, end); ctx.lineTo(w, end); }
       ctx.stroke();
     };
-    paint(h, sr.width, 18, true);
-    paint(v, 18, sr.height, false);
+    paint(h, true);
+    paint(v, false);
   }
 
   renderOverlay() {
