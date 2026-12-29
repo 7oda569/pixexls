@@ -315,16 +315,16 @@
 | 273 | Data Versioning | Not Started |
 | 274 | Error Boundaries | Not Started |
 | 275 | Graceful Degradation | Verified |
-| 276 | Project File Specification | Not Started |
+| 276 | Project File Specification | Verified |
 | 277 | Asset Referencing | Not Started |
 | 278 | Embedded Assets | Not Started |
 | 279 | Linked Assets | Not Started |
 | 280 | Missing Asset Recovery | Not Started |
-| 281 | File Locking | Not Started |
+| 281 | File Locking | Verified |
 | 282 | Concurrent Editing | Not Started |
 | 283 | Large File Streaming | Not Started |
-| 284 | File Format Detection | Not Started |
-| 285 | Project Integrity Validation | Not Started |
+| 284 | File Format Detection | Verified |
+| 285 | Project Integrity Validation | Verified |
 | 286 | Transactional Editing | Not Started |
 | 287 | Non-destructive Pipeline | Verified |
 | 288 | Edit Dependency Tracking | Not Started |
