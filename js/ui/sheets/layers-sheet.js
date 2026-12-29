@@ -30,8 +30,8 @@ export function layersSheet(store, { compact = false } = {}) {
   const layerRow = (layer, inGroup) => {
     const realIndex = doc.layers.findIndex((l) => l.id === layer.id);
     const picked = store.isLayerSelected(layer.id);
-    return `<div class="layer-item ${inGroup ? 'in-group' : ''} ${layer.id === doc.activeLayerId ? 'active' : ''} ${picked ? 'picked' : ''}" data-id="${layer.id}" data-index="${realIndex}">
-      <div class="drag-handle" data-drag="1">${picked ? '✓' : '⠿'}</div>
+    return `<div class="layer-item ${inGroup ? 'in-group' : ''} ${layer.id === doc.activeLayerId ? 'active' : ''} ${picked ? 'picked' : ''}" data-id="${layer.id}" data-index="${realIndex}" tabindex="0" role="option" aria-selected="${layer.id === doc.activeLayerId}">
+      <div class="drag-handle" data-drag="1" aria-hidden="true">${picked ? '✓' : '⠿'}</div>
       <canvas class="layer-thumb" width="34" height="34" data-thumb="${layer.id}"></canvas>
       <div class="layer-meta">
         <div class="layer-name">${esc(layer.name)}</div>
@@ -124,6 +124,7 @@ export function layersSheet(store, { compact = false } = {}) {
       </div>
       <p class="small-note">${t('showingLayers')}: ${doc.layers.filter(matches).length} / ${doc.layers.length}</p>
     </div>
+    <p class="small-note" id="layer-kb-hint">${getLang() === 'ar' ? 'بالكيبورد: Tab للقائمة · أسهم للتنقل · Alt+سهم لترتيب الطبقة · Delete للحذف' : 'Keyboard: Tab to the list · arrows to move · Alt+arrow to reorder · Delete to remove'}</p>
     <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${filter.query || filter.kind !== 'all' ? t('noMatchingLayers') : t('noLayer')}</p>`}</div>
     ${store.selectedLayerIds.length > 1 ? `<div class="group">
       <h3>${t('alignDistribute')} (${store.selectedLayerIds.length})</h3>
@@ -335,6 +336,54 @@ export function layersSheet(store, { compact = false } = {}) {
         rerender();
       });
     });
+    // Keyboard on the layer list: arrows move the selection, Alt+arrows move the layer itself,
+    // Delete removes it. Without this the panel was mouse-only, which also meant a keyboard user
+    // could not reach reordering at all.
+    const focusRow = (id) => {
+      const el = root.querySelector(`.layer-item[data-id="${id}"]`);
+      if (el) el.focus();
+    };
+    root.querySelectorAll('.layer-item').forEach((row) => {
+      row.addEventListener('keydown', (e) => {
+        if (e.target.closest('input, textarea, select')) return;
+        if (!['ArrowUp', 'ArrowDown', 'Delete', 'Backspace'].includes(e.key)) return;
+        // The app has a global Delete shortcut for the active layer; without this the row handler
+        // and the shortcut both fire and two layers disappear.
+        e.stopPropagation();
+        const ids = [...root.querySelectorAll('.layer-list .layer-item')].map((el) => el.dataset.id);
+        const at = ids.indexOf(row.dataset.id);
+        if (at < 0) return;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          const step = e.key === 'ArrowDown' ? 1 : -1;
+          if (e.altKey || e.metaKey) {
+            const to = at + step;
+            if (to < 0 || to >= ids.length) return;
+            const next = ids.slice();
+            next[at] = ids[to];
+            next[to] = ids[at];
+            store.setLayerOrder(next);
+            rerender();
+            focusRow(row.dataset.id);
+          } else {
+            const to = Math.min(ids.length - 1, Math.max(0, at + step));
+            if (to === at) return;
+            store.setActiveLayer(ids[to]);
+            rerender();
+            focusRow(ids[to]);
+          }
+          return;
+        }
+        e.preventDefault();
+        const gone = row.dataset.id;
+        const idx = ids.indexOf(gone);
+        store.deleteLayer(gone);
+        rerender();
+        const left = [...root.querySelectorAll('.layer-list .layer-item')].map((el) => el.dataset.id);
+        focusRow(left[Math.min(idx, left.length - 1)]);
+      });
+    });
+
     root.querySelectorAll('.layer-item').forEach((row) => {
       const id = row.dataset.id;
       row.addEventListener('click', (e) => {
