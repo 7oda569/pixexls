@@ -76,29 +76,45 @@ function nameOf(el) {
 }
 
 export function auditAccessibility(root = document) {
-  const issues = { unnamedButtons: [], smallTargets: [], lowContrast: [], unlabeledFields: [], focusLost: [] };
-  const buttons = [...root.querySelectorAll('button, [role="button"], a[href]')].filter(visible);
+  const all = (sel) => [...root.querySelectorAll(sel)];
+  const buttons = all('button, [role="button"], a[href]');
+  const fields = all('input, select, textarea');
+  const issues = {
+    unnamedButtons: [], unlabeledFields: [], smallUnder24: [], smallBetween: [], lowContrast: [], hiddenSkipped: []
+  };
+  let visibleButtons = 0;
+  let visibleFields = 0;
+
+  // Every control on the screen is checked. Anything not checked is counted as skipped and shown as
+  // skipped — a counter that quietly measures a subset and reports the whole screen is worse than none
+  // (review, 29 Dec: it said 100/100 while six fields had no label).
   for (const el of buttons) {
-    if (!nameOf(el)) {
-      issues.unnamedButtons.push({
-        id: el.id || el.className || el.tagName.toLowerCase(),
-        html: el.outerHTML.slice(0, 90)
-      });
-    }
+    if (!visible(el)) { issues.hiddenSkipped.push(el.id || el.className || el.tagName.toLowerCase()); continue; }
+    visibleButtons += 1;
+    if (!nameOf(el)) issues.unnamedButtons.push({ id: el.id || el.className || el.tagName.toLowerCase(), html: el.outerHTML.slice(0, 90) });
     const r = el.getBoundingClientRect();
-    if (Math.min(r.width, r.height) < minTarget()) {
-      issues.smallTargets.push({ id: el.id || el.className || el.tagName.toLowerCase(), w: Math.round(r.width), h: Math.round(r.height) });
-    }
+    const min = Math.min(r.width, r.height);
+    if (min < MIN_TARGET_POINTER) issues.smallUnder24.push({ id: el.id || el.className || el.tagName.toLowerCase(), w: Math.round(r.width), h: Math.round(r.height) });
+    else if (min < MIN_TARGET_TOUCH) issues.smallBetween.push({ id: el.id || el.className || el.tagName.toLowerCase(), w: Math.round(r.width), h: Math.round(r.height) });
   }
-  const textEls = [...root.querySelectorAll('span, p, label, h1, h2, h3, h4, li, button, a, div')]
+
+  for (const el of fields) {
+    if (!visible(el)) { issues.hiddenSkipped.push(el.id || el.tagName.toLowerCase()); continue; }
+    visibleFields += 1;
+    const id = el.id;
+    const labelled = (id && root.querySelector(`label[for="${id}"]`))
+      || el.closest('label')
+      || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('placeholder');
+    if (!labelled) issues.unlabeledFields.push({ id: id || el.className || el.tagName.toLowerCase(), type: el.type || el.tagName.toLowerCase() });
+  }
+
+  const textEls = all('span, p, label, h1, h2, h3, h4, li, button, a, div')
     .filter((el) => visible(el) && (el.textContent || '').trim() && !el.querySelector('*'));
   const seen = new Set();
   for (const el of textEls) {
     const cs = getComputedStyle(el);
     const fg = parseColor(cs.color);
     if (!fg) continue;
-    // Text over a gradient or a picture cannot be judged from a single background colour: skipping it
-    // is honest, flagging it would be a false alarm (the primary button's gradient was one).
     if (cs.backgroundImage && cs.backgroundImage !== 'none') continue;
     const bg = backgroundBehind(el);
     const ratio = contrastRatio(blend(fg, bg), bg);
@@ -112,21 +128,19 @@ export function auditAccessibility(root = document) {
       issues.lowContrast.push({ text: (el.textContent || '').trim().slice(0, 40), ratio: Math.round(ratio * 100) / 100, need, size: Math.round(size), color: cs.color });
     }
   }
-  for (const el of [...root.querySelectorAll('input, select, textarea')].filter(visible)) {
-    const id = el.id;
-    const hasLabel = (id && root.querySelector(`label[for="${id}"]`))
-      || el.closest('label')
-      || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('placeholder');
-    if (!hasLabel) issues.unlabeledFields.push({ id: id || el.className || el.tagName.toLowerCase() });
-  }
+
   return {
     counts: {
-      buttons: buttons.length,
+      buttons: visibleButtons,
+      fields: visibleFields,
       targetRule: minTarget(),
+      touchRule: MIN_TARGET_TOUCH,
+      hiddenSkipped: issues.hiddenSkipped.length,
       unnamedButtons: issues.unnamedButtons.length,
-      smallTargets: issues.smallTargets.length,
-      lowContrast: issues.lowContrast.length,
-      unlabeledFields: issues.unlabeledFields.length
+      unlabeledFields: issues.unlabeledFields.length,
+      smallUnder24: issues.smallUnder24.length,
+      smallBetween: issues.smallBetween.length,
+      lowContrast: issues.lowContrast.length
     },
     issues
   };
@@ -135,8 +149,8 @@ export function auditAccessibility(root = document) {
 // 0-100: what share of the checks passed, so the panel can show one honest number.
 export function accessibilityScore(report) {
   const c = report.counts;
-  const total = c.buttons * 3 + c.unlabeledFields;
-  const failed = c.unnamedButtons + c.smallTargets + c.lowContrast + c.unlabeledFields;
-  if (!total) return 100;
-  return Math.max(0, Math.round(100 - (failed / total) * 100));
+  const checks = c.buttons * 2 + c.fields;
+  const failed = c.unnamedButtons + c.smallUnder24 + c.lowContrast + c.unlabeledFields;
+  if (!checks) return 100;
+  return Math.max(0, Math.round(100 - (failed / checks) * 100));
 }

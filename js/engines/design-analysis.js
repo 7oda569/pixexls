@@ -324,6 +324,8 @@ export function lightingAnalysis(image, { step = 4 } = {}) {
   let satSum = 0;
   let warm = 0;
   let cool = 0;
+  let minL = 255;
+  let maxL = 0;
   for (let y = 0; y < height; y += step) {
     for (let x = 0; x < width; x += step) {
       const i = (y * width + x) * 4;
@@ -336,6 +338,8 @@ export function lightingAnalysis(image, { step = 4 } = {}) {
       n += 1;
       sum += l;
       sumSq += l * l;
+      if (l < minL) minL = l;
+      if (l > maxL) maxL = l;
       if (l < 64) shadow += 1;
       if (l > 192) highlight += 1;
       const max = Math.max(r, g, b);
@@ -358,21 +362,27 @@ export function lightingAnalysis(image, { step = 4 } = {}) {
   const variance = Math.max(0, sumSq / n - mean * mean);
   const spread = Math.sqrt(variance);
   const share = (v) => Math.round((v / n) * 1000) / 10;
-  const colored = warm + cool;
+  // The verdict follows the numbers, in that order: brightness first, then how wide the range is.
   const verdict = mean < 60 ? 'dark'
     : mean > 205 ? 'bright'
       : spread > 70 ? 'harsh'
-        : spread < 18 ? 'flat'
+        : spread < 12 ? 'flat'
           : 'balanced';
+  const pct = (v) => Math.round((v / n) * 100);
   return {
     mean: Math.round(mean),
-    spread: Math.round(spread),
+    // `deviation` is the standard deviation of luminance; `range` is the real max-min. Calling the
+    // standard deviation "range" was wrong and a reviewer caught it with their own arithmetic.
+    deviation: Math.round(spread),
+    range: Math.round(maxL - minL),
     shadow: share(shadow),
     highlight: share(highlight),
     mid: Math.round((100 - share(shadow) - share(highlight)) * 10) / 10,
     saturation: Math.round((satSum / n) * 100),
-    warm: colored ? Math.round((warm / colored) * 100) : 0,
-    cool: colored ? Math.round((cool / colored) * 100) : 0,
+    // Warm, cool and neutral are shares of ALL pixels, so a pure-white design reads neutral, not warm.
+    warm: pct(warm),
+    cool: pct(cool),
+    neutral: Math.max(0, 100 - pct(warm) - pct(cool)),
     verdict,
     sampled: n
   };

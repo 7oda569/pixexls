@@ -19,7 +19,7 @@ await wait(600);
 const makeDoc = (kind) => page.evaluate(async (kind) => {
   const { store } = window.__pixexls;
   store.newDocument({ name: kind, width: 600, height: 600, background: kind === 'dark' ? '#141420' : '#ffffff' });
-  const palette = { dark: ['#141420', '#1d1d2b'], split: ['#000000', '#ffffff'], warm: ['#e67828', '#f2a34a'], flat: ['#808080', '#8a8a8a'] }[kind];
+  const palette = { dark: ['#141420', '#1d1d2b'], split: ['#000000', '#ffffff'], warm: ['#e67828', '#f2a34a'], flat: ['#808080', '#8a8a8a'], white: ['#ffffff', '#ffffff'] }[kind];
   const half = store.addLayer('shape', { name: 'نص1', shape: 'rect' });
   store.updateLayer(half.id, { x: 0, y: 0, w: 300, h: 600, fill: palette[0] }, { label: 'a', coalesce: false });
   const other = store.addLayer('shape', { name: 'نص2', shape: 'rect' });
@@ -52,17 +52,20 @@ check('تصميم غامق بيتقرا غامق', dark.light && dark.light.verd
 
 await makeDoc('split');
 const split = await analyse();
-check('نص أسود ونص أبيض بيتقرا مدى واسع', split.light && split.light.spread > 90 && split.light.shadow > 20 && split.light.highlight > 20, JSON.stringify(split.light));
+check('نص أسود ونص أبيض بيتقرا مدى واسع', split.light && split.light.range > 200 && split.light.deviation > 90 && split.light.shadow > 20 && split.light.highlight > 20, JSON.stringify(split.light));
 
 await makeDoc('warm');
 const warm = await analyse();
-check('ألوان دافية بتتقرا دافية', warm.light && warm.light.warm > 60 && warm.light.saturation > 20, JSON.stringify(warm.light));
+check('ألوان دافية بتتقرا دافية', warm.light && warm.light.warm > 60 && warm.light.saturation > 20 && warm.light.neutral < 20, JSON.stringify(warm.light));
 
 await makeDoc('flat');
 const flat = await analyse();
-check('رمادي مسطّح بيتقرا مسطّح', flat.light && flat.light.spread < 12 && flat.light.saturation < 10, JSON.stringify(flat.light));
+check('رمادي مسطّح بيتقرا مسطّح', flat.light && flat.light.deviation < 12 && flat.light.verdict === 'flat' && flat.light.saturation < 10, JSON.stringify(flat.light));
 
-check('الأرقام مكتوبة في اللوحة مش مخفية', /متوسط الإضاءة|Mean luminance/.test(flat.text), flat.text.slice(0, 80));
+check('الأرقام مكتوبة في اللوحة مش مخفية', /متوسط الإضاءة|Mean luminance/.test(flat.text) && /الانحراف|deviation/.test(flat.text), flat.text.slice(0, 80));
+await makeDoc('white');
+const white = await analyse();
+check('أبيض صافي بيتقرا محايد مش دافي', white.light && white.light.neutral > 95 && white.light.warm === 0 && white.light.verdict === 'bright', JSON.stringify(white.light));
 check('مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
 
 await page.screenshot({ path: '/tmp/e2e260-light.png' });

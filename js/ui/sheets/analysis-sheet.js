@@ -121,9 +121,9 @@ export function analysisSheet(store, handlers = {}) {
         }[light.verdict] || '';
         root.querySelector('#an-light').innerHTML = `
           <div class="small-note" style="white-space:pre-wrap">${[
-            `${L('متوسط الإضاءة', 'Mean luminance')}: ${light.mean}/255 · ${L('المدى', 'range')}: ${light.spread}`,
+            `${L('متوسط الإضاءة', 'Mean luminance')}: ${light.mean}/255 · ${L('الانحراف', 'deviation')}: ${light.deviation} · ${L('المدى الحقيقي', 'range')}: ${light.range}`,
             `${L('ظل', 'shadow')}: ${light.shadow}٪ · ${L('نص فاتح', 'highlight')}: ${light.highlight}٪ · ${L('وسط', 'mid')}: ${light.mid}٪`,
-            `${L('التشبّع', 'Saturation')}: ${light.saturation}٪ · ${L('دافي', 'warm')}: ${light.warm}٪ · ${L('بارد', 'cool')}: ${light.cool}٪`,
+            `${L('التشبّع', 'Saturation')}: ${light.saturation}٪ · ${L('دافي', 'warm')}: ${light.warm}٪ · ${L('بارد', 'cool')}: ${light.cool}٪ · ${L('محايد', 'neutral')}: ${light.neutral}٪ (${L('من كل البكسلات', 'of all pixels')})`,
             verdictText
           ].join('\n')}</div>`;
       }
