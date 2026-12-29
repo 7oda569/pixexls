@@ -11,9 +11,13 @@ export const CHART_TYPES = [
 
 // "يناير 12" / "12" / "12.5" per line, or "label,value" — the tolerant parse a person expects when
 // they paste from a spreadsheet.
-export function parseRows(text) {
+// A line that cannot be read is never dropped in silence: it comes back in `skipped` with its own
+// text, so the panel can say «٢ صف اتخطى» and keep the line in the box for the person to fix.
+export function parseRowsReport(text) {
   const rows = [];
-  for (const raw of String(text || '').split(/\r?\n/)) {
+  const skipped = [];
+  const lines = String(text || '').split(/\r?\n/);
+  for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
     const parts = line.split(/[,\t;]/).map((p) => p.trim()).filter((p) => p !== '');
@@ -23,17 +27,20 @@ export function parseRows(text) {
       const clean = String(cell).replace(/[^\d.-]/g, '');
       return clean === '' || clean === '-' || clean === '.' ? null : Number(clean);
     };
-    if (parts.length === 1) {
-      const num = digits(parts[0]);
-      if (num === null || !Number.isFinite(num)) continue;
-      rows.push({ label: '', value: num });
-    } else {
-      const value = digits(parts[parts.length - 1]);
-      if (value === null || !Number.isFinite(value)) continue;
-      rows.push({ label: parts.slice(0, -1).join(' '), value });
+    const value = digits(parts[parts.length - 1]);
+    if (value === null || !Number.isFinite(value)) {
+      skipped.push({ line, reason: 'noNumber' });
+      continue;
     }
+    rows.push(parts.length === 1
+      ? { label: '', value }
+      : { label: parts.slice(0, -1).join(' '), value });
   }
-  return rows;
+  return { rows, skipped };
+}
+
+export function parseRows(text) {
+  return parseRowsReport(text).rows;
 }
 
 export function normaliseRows(rows) {

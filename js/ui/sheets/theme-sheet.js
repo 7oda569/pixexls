@@ -1,13 +1,12 @@
-// Theme panel (req. 160): pick the editor's palette, see it applied immediately, and see the measured
-// contrast for every theme so "readable" is a number on screen, not a claim.
+// Theme panel (req. 160): pick the editor's palette, see it applied immediately, and see the
+// measured contrast of the screen you are looking at — not a table of colours chosen by hand.
 import { getLang } from '../../core/i18n.js';
-import { THEMES, currentTheme, setTheme, auditThemes } from '../../engines/theme.js';
+import { THEMES, currentTheme, setTheme, auditLiveSurface } from '../../engines/theme.js';
 
 export function themeSheet() {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
   const active = currentTheme();
-  const audit = auditThemes();
   const html = `
     <div class="group">
       <h3>${L('شكل الواجهة', 'Editor theme')}</h3>
@@ -25,12 +24,48 @@ export function themeSheet() {
       <div class="small-note" id="th-state" role="status" aria-live="polite"></div>
     </div>
     <div class="group">
-      <h3>${L('التباين المقاس', 'Measured contrast')}</h3>
-      <p class="small-note">${L('كل ثيم بيتقاس قبل ما يظهر: النص على اللوحة، والنص الباهت على اللوحة، والنص على الخلفية — لازم ٤٫٥:١ على الأقل.', 'Every theme is measured before it ships: text on panel, muted text on panel, and text on background — 4.5:1 minimum.')}</p>
-      <div class="list-plain">
-        ${audit.map((a) => `<li><span>${ar ? a.ar : a.en}</span><span class="small-note">${a.textOnPanel}:1 · ${a.mutedOnPanel}:1 · ${a.textOnBg}:1 ${a.pass ? '✓' : '✗'}</span></li>`).join('')}
+      <h3>${L('التباين المقاس على الشاشة', 'Contrast measured on the screen')}</h3>
+      <p class="small-note">${L('القياس بيمشي على كل كلمة ظاهرة قدامك (المحرر + اللوحة دي) ويقيسها على اللون اللي هي مرسومة عليه فعلًا — ولو الخلفية تدرّج بياخد أسوأ درجة فيه. الرقم اللي تحت هو أقل كلمة في الشاشة، مش أقل خانة في جدول.', 'The check walks every visible word on screen (the editor plus this panel) and measures it against the colour it is actually painted on — for a gradient it takes the worst stop. The number below is the weakest word on screen, not the weakest row in a table.')}</p>
+      <div class="list-plain" id="th-audit">
+        <li><span class="small-note">${L('بيتحسب…', 'Measuring…')}</span></li>
       </div>
+      <div class="row wrap" style="gap:6px;margin-top:8px">
+        <button class="btn" id="th-rerun">${L('قيس الشاشة تاني', 'Measure the screen again')}</button>
+      </div>
+      <div class="small-note" id="th-verdict" role="status" aria-live="polite"></div>
     </div>`;
+
+  function renderAudit(root) {
+    const host = root.querySelector('#th-audit');
+    const verdict = root.querySelector('#th-verdict');
+    if (!host) return;
+    let rows = [];
+    try {
+      rows = auditLiveSurface({ root: document });
+    } catch (err) {
+      host.innerHTML = `<li><span class="small-note">${L('مش قادر أقيس الشاشة دلوقتي.', 'Could not measure the screen right now.')}</span></li>`;
+      return;
+    }
+    host.innerHTML = rows.map((r) => {
+      const worst = (r.below.length ? r.below : r.worst).slice(0, 3)
+        .map((w) => `<span class="small-note">${w.label} — ${w.ratio}:1</span>`)
+        .join('');
+      const mark = r.below.length === 0 ? '✓' : '✗';
+      return `<li style="display:block">
+        <div class="row" style="gap:8px;align-items:baseline">
+          <span style="flex:1">${ar ? r.ar : r.en}</span>
+          <span class="small-note">${L('أقل كلمة', 'weakest word')}: <strong>${r.min === null ? '—' : r.min + ':1'}</strong> · ${L('تحت ٤٫٥', 'under 4.5')}: <strong>${r.below.length}</strong> ${mark}</span>
+        </div>
+        ${worst ? `<div class="row wrap" style="gap:8px;margin-top:4px">${worst}</div>` : ''}
+      </li>`;
+    }).join('');
+    const now = rows.find((r) => r.id === currentTheme());
+    if (verdict) {
+      if (!now) verdict.textContent = '';
+      else if (now.below.length === 0) verdict.textContent = L(`الثيم الحالي نضيف: ${now.measured} كلمة ظاهرة، أقلها ${now.min}:1.`, `Current theme is clean: ${now.measured} visible words, weakest ${now.min}:1.`);
+      else verdict.textContent = L(`الثيم الحالي فيه ${now.below.length} كلمة تحت ٤٫٥:١ من ${now.measured} — أقلها ${now.min}:1.`, `Current theme has ${now.below.length} words under 4.5:1 of ${now.measured} — weakest ${now.min}:1.`);
+    }
+  }
 
   function bind(root) {
     const state = root.querySelector('#th-state');
@@ -39,8 +74,12 @@ export function themeSheet() {
         const id = setTheme(btn.dataset.theme);
         root.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('on', b.dataset.theme === id));
         if (state) state.textContent = L('اتغيّر — بيتحفظ لوحده.', 'Changed — saved automatically.');
+        renderAudit(root);
       });
     });
+    root.querySelector('#th-rerun')?.addEventListener('click', () => renderAudit(root));
+    // Measured after the panel is painted: the panel itself is part of what the person is reading.
+    requestAnimationFrame(() => renderAudit(root));
   }
   return { title: L('ثيمات الواجهة', 'Editor themes'), html, bind };
 }

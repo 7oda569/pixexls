@@ -1,0 +1,92 @@
+// The command index (req. 242/243) — one list of every command the app has, with the words a person
+// would actually type to find it. The palette searches this; the beginner/expert switch filters it;
+// the mode panel counts it. One source, so a command cannot be findable in one place and missing in
+// another, and «ثيم» cannot miss «ثيمات الواجهة» because the synonyms live next to the command.
+import { ADVANCED_SHEETS } from './usage-mode.js';
+
+// Every panel that opens from the menus, the rail or the palette.
+// syn = other words for the same thing (Arabic and English), including the words a beginner uses.
+export const SHEET_COMMANDS = [
+  { kind: 'guide', ar: 'مركز التوثيق', en: 'Document centre', group: { ar: 'مساعدة', en: 'Help' }, syn: ['دليل', 'شرح', 'توثيق', 'مساعدة', 'guide', 'docs', 'help', 'manual'] },
+  { kind: 'a11y', ar: 'تدقيق الوصول', en: 'Accessibility audit', group: { ar: 'مساعدة', en: 'Help' }, syn: ['وصول', 'تباين', 'قراءة', 'a11y', 'accessibility', 'contrast'] },
+  { kind: 'consistency', ar: 'تدقيق الاتساق', en: 'Consistency audit', group: { ar: 'مساعدة', en: 'Help' }, syn: ['تدقيق', 'اتساق', 'فحص', 'أخطاء', 'audit', 'consistency', 'check'] },
+  { kind: 'layers', ar: 'لوحة الطبقات', en: 'Layers panel', group: { ar: 'لوحات', en: 'Panels' }, syn: ['طبقة', 'طبقات', 'لاير', 'ترتيب', 'layers', 'layer'] },
+  { kind: 'adjust', ar: 'تعديلات الألوان', en: 'Adjustments', group: { ar: 'صورة', en: 'Image' }, syn: ['سطوع', 'تباين', 'تشبع', 'ألوان', 'adjust', 'brightness', 'contrast', 'saturation'] },
+  { kind: 'filters', ar: 'الفلاتر واللوكات', en: 'Filters and looks', group: { ar: 'صورة', en: 'Image' }, syn: ['فلتر', 'فلاتر', 'لوك', 'ستايل صورة', 'filter', 'filters', 'look', 'looks'] },
+  { kind: 'mask', ar: 'الأقنعة', en: 'Masks', group: { ar: 'طبقة', en: 'Layer' }, syn: ['ماسك', 'قناع', 'أقنعة', 'قص', 'mask', 'masks'] },
+  { kind: 'shapes', ar: 'مكتبة الأشكال', en: 'Shape library', group: { ar: 'أشكال', en: 'Shapes' }, syn: ['شكل', 'أشكال', 'مربع', 'دايرة', 'سهم', 'shape', 'shapes', 'icon'] },
+  { kind: 'smartLayout', ar: 'تخطيط ذكي', en: 'Smart layout', group: { ar: 'تخطيط', en: 'Layout' }, syn: ['تخطيط', 'ترتيب', 'محاذاة', 'شبكة', 'layout', 'grid', 'align'] },
+  { kind: 'templates', ar: 'القوالب', en: 'Templates', group: { ar: 'تصميم', en: 'Design' }, syn: ['قالب', 'قوالب', 'جاهز', 'template', 'templates'] },
+  { kind: 'perspective', ar: 'تصحيح المنظور', en: 'Perspective', group: { ar: 'صورة', en: 'Image' }, syn: ['منظور', 'ميل', 'perspective', 'skew'] },
+  { kind: 'faceSwap', ar: 'تبديل وش', en: 'Face swap', group: { ar: 'صورة', en: 'Image' }, syn: ['وش', 'وجه', 'تبديل', 'face', 'swap'] },
+  { kind: 'videoTrim', ar: 'قص كليب فيديو', en: 'Cut a video clip', group: { ar: 'فيديو', en: 'Video' }, syn: ['فيديو', 'كليب', 'قص', 'video', 'clip', 'trim'] },
+  { kind: 'videoLayer', ar: 'كليب فيديو في التصميم', en: 'Video clip in the design', group: { ar: 'فيديو', en: 'Video' }, syn: ['فيديو', 'كليب', 'حركة', 'video', 'clip', 'motion'] },
+  { kind: 'versions', ar: 'سجل الإصدارات', en: 'Version history', group: { ar: 'ملف', en: 'File' }, syn: ['إصدار', 'نسخة', 'سجل', 'version', 'versions', 'history'] },
+  { kind: 'history', ar: 'خطوات العمل', en: 'Step history', group: { ar: 'لوحات', en: 'Panels' }, syn: ['سجل', 'خطوات', 'تراجع', 'history', 'steps', 'undo'] },
+  { kind: 'transform', ar: 'تحويل', en: 'Transform', group: { ar: 'طبقة', en: 'Layer' }, syn: ['تحويل', 'دوران', 'مقاس', 'تحجيم', 'transform', 'rotate', 'scale'] },
+  { kind: 'doc', ar: 'مقاس اللوحة', en: 'Canvas size', group: { ar: 'صورة', en: 'Image' }, syn: ['لوحة', 'كانفس', 'مقاس', 'أبعاد', 'canvas', 'size', 'document'] },
+  { kind: 'projects', ar: 'المشاريع', en: 'Projects', group: { ar: 'ملف', en: 'File' }, syn: ['مشروع', 'مشاريع', 'حفظ', 'project', 'projects', 'save'] },
+  { kind: 'pages', ar: 'الصفحات', en: 'Pages', group: { ar: 'ملف', en: 'File' }, syn: ['صفحة', 'صفحات', 'page', 'pages'] },
+  { kind: 'export', ar: 'التصدير', en: 'Export', group: { ar: 'ملف', en: 'File' }, syn: ['تصدير', 'حفظ صورة', 'png', 'jpg', 'pdf', 'export'] },
+  { kind: 'share', ar: 'المشاركة', en: 'Share', group: { ar: 'ملف', en: 'File' }, syn: ['مشاركة', 'رابط', 'share', 'link'] },
+  { kind: 'assets', ar: 'فحص الأصول الناقصة', en: 'Missing assets', group: { ar: 'ملف', en: 'File' }, syn: ['أصول', 'صور ناقصة', 'assets', 'missing'] },
+  { kind: 'plugins', ar: 'لوحة الإضافات', en: 'Plugins panel', group: { ar: 'إضافات', en: 'Plugins' }, syn: ['إضافة', 'إضافات', 'بلجن', 'plugin', 'plugins'] },
+  { kind: 'ocr', ar: 'استخراج نص من صورة', en: 'Extract text from an image', group: { ar: 'إضافات', en: 'Plugins' }, syn: ['ocr', 'نص من صورة', 'استخراج', 'قراءة نص', 'text from image'] },
+  { kind: 'prompt', ar: 'باني البرومبت', en: 'Prompt builder', group: { ar: 'AI', en: 'AI' }, syn: ['برومبت', 'موجّه', 'وصف', 'prompt', 'builder'] },
+  { kind: 'scene3d', ar: 'مشهد 3D', en: '3D scene', group: { ar: 'AI', en: 'AI' }, syn: ['3d', 'ثلاثي', 'مجسم', 'scene', 'model'] },
+  { kind: 'ai', ar: 'مساعد AI', en: 'AI assistant', group: { ar: 'AI', en: 'AI' }, syn: ['ذكاء', 'توليد', 'صور بالوصف', 'ai', 'generate'] },
+  { kind: 'aiKilo', ar: 'AI — تحليل وتصميم', en: 'AI — analyse and design', group: { ar: 'AI', en: 'AI' }, syn: ['ai', 'تحليل', 'اقتراح', 'analyse'] },
+  { kind: 'chat', ar: 'المساعد (محادثة)', en: 'Assistant chat', group: { ar: 'AI', en: 'AI' }, syn: ['محادثة', 'شات', 'مساعد', 'chat', 'assistant'] },
+  { kind: 'analysis', ar: 'تحليل التصميم', en: 'Design analysis', group: { ar: 'AI', en: 'AI' }, syn: ['تحليل', 'مراجعة', 'analysis'] },
+  { kind: 'extract', ar: 'الطبقات الذكية', en: 'Smart layers', group: { ar: 'AI', en: 'AI' }, syn: ['طبقات ذكية', 'استخراج', 'smart', 'extract'] },
+  { kind: 'assistant', ar: 'المساعد (أوامر)', en: 'Assistant (commands)', group: { ar: 'AI', en: 'AI' }, syn: ['مساعد', 'أوامر', 'assistant'] },
+  { kind: 'workflow', ar: 'مسار التحليل', en: 'Analysis path', group: { ar: 'AI', en: 'AI' }, syn: ['مسار', 'خطوات', 'workflow'] },
+  { kind: 'apiKeys', ar: 'مفاتيح الـAPI', en: 'API keys', group: { ar: 'AI', en: 'AI' }, syn: ['مفتاح', 'api', 'key', 'keys'] },
+  { kind: 'settingsIO', ar: 'نقل الإعدادات', en: 'Move settings', group: { ar: 'إضافات', en: 'Plugins' }, syn: ['إعدادات', 'نسخ احتياطي', 'settings', 'backup'] },
+  { kind: 'aiPermissions', ar: 'صلاحيات الـAI', en: 'AI permissions', group: { ar: 'AI', en: 'AI' }, syn: ['صلاحيات', 'أذونات', 'permissions'] },
+  { kind: 'approvals', ar: 'الموافقات', en: 'Approvals', group: { ar: 'AI', en: 'AI' }, syn: ['موافقة', 'موافقات', 'approve', 'approvals'] },
+  { kind: 'orchestrator', ar: 'منسّق الخطوات', en: 'Step orchestrator', group: { ar: 'AI', en: 'AI' }, syn: ['منسق', 'وكلاء', 'orchestrator', 'agents'] },
+  { kind: 'review', ar: 'مراجعة التصميم', en: 'Design review', group: { ar: 'تصميم', en: 'Design' }, syn: ['مراجعة', 'review'] },
+  { kind: 'compare', ar: 'مقارنة قبل/بعد', en: 'Before / after', group: { ar: 'تصميم', en: 'Design' }, syn: ['مقارنة', 'قبل بعد', 'compare', 'before after'] },
+  { kind: 'theme', ar: 'ثيمات الواجهة', en: 'Editor themes', group: { ar: 'عرض', en: 'View' }, syn: ['ثيم', 'ثيمات', 'مظهر', 'ألوان الواجهة', 'دارك', 'فاتح', 'ليلي', 'ورقي', 'theme', 'themes', 'dark', 'light', 'midnight', 'paper', 'palette'] },
+  { kind: 'chart', ar: 'رسوم وجداول', en: 'Charts and tables', group: { ar: 'تصميم', en: 'Design' }, syn: ['رسم', 'رسوم', 'جدول', 'جداول', 'بيانات', 'chart', 'charts', 'table', 'graph', 'data'] },
+  { kind: 'about', ar: 'عن البرنامج', en: 'About Pixexls', group: { ar: 'مساعدة', en: 'Help' }, syn: ['عن', 'إصدار', 'نسخة', 'about', 'version'] },
+  { kind: 'shortcuts', ar: 'الاختصارات', en: 'Keyboard shortcuts', group: { ar: 'مساعدة', en: 'Help' }, syn: ['اختصارات', 'كيبورد', 'shortcuts', 'keys'] },
+  { kind: 'menu', ar: 'كل الأوامر', en: 'All commands', group: { ar: 'مساعدة', en: 'Help' }, syn: ['أوامر', 'قائمة', 'commands', 'menu'] }
+];
+
+export const TOOL_COMMANDS = [
+  { id: 'move', ar: 'أداة التحريك', en: 'Move tool', syn: ['تحريك', 'حرك', 'move'] },
+  { id: 'brush', ar: 'أداة الفرشاة', en: 'Brush tool', syn: ['فرشاة', 'رسم', 'brush', 'paint'] },
+  { id: 'clone', ar: 'أداة الاستنساخ', en: 'Clone tool', syn: ['استنساخ', 'clone', 'stamp'] },
+  { id: 'eraser', ar: 'أداة الممحاة', en: 'Eraser tool', syn: ['ممحاة', 'مسح', 'eraser'] },
+  { id: 'select-rect', ar: 'تحديد مستطيل', en: 'Rectangular selection', syn: ['تحديد', 'مستطيل', 'select', 'marquee'] },
+  { id: 'lasso', ar: 'أداة الحبل', en: 'Lasso tool', syn: ['حبل', 'لاسو', 'lasso'] },
+  { id: 'text', ar: 'أداة النص', en: 'Text tool', syn: ['نص', 'كتابة', 'text'] },
+  { id: 'shape', ar: 'أداة الأشكال', en: 'Shape tool', syn: ['شكل', 'أشكال', 'shape'] },
+  { id: 'eyedropper', ar: 'قطارة اللون', en: 'Eyedropper', syn: ['قطارة', 'لون', 'eyedropper', 'picker'] },
+  { id: 'wand', ar: 'العصا السحرية', en: 'Magic wand', syn: ['عصا', 'سحرية', 'wand', 'magic'] },
+  { id: 'pen', ar: 'أداة القلم', en: 'Pen tool', syn: ['قلم', 'مسار', 'pen', 'path'] },
+  { id: 'hand', ar: 'أداة اليد', en: 'Hand tool', syn: ['يد', 'تحريك الشاشة', 'hand', 'pan'] }
+];
+
+// The advanced tools live in usage-mode.js; this is the one place that answers "is this advanced?".
+export function sheetIsAdvanced(kind) {
+  return ADVANCED_SHEETS.includes(kind);
+}
+
+// Rows for the palette: label + group + every word that should find it.
+export function indexRows(lang = 'ar') {
+  const ar = lang === 'ar';
+  return SHEET_COMMANDS.map((c) => ({
+    kind: c.kind,
+    label: ar ? c.ar : c.en,
+    group: ar ? c.group.ar : c.group.en,
+    syn: c.syn.join(' '),
+    advanced: sheetIsAdvanced(c.kind)
+  }));
+}
+
+export function visibleSheetCount(mode) {
+  return SHEET_COMMANDS.filter((c) => mode === 'expert' || !sheetIsAdvanced(c.kind)).length;
+}

@@ -87,6 +87,8 @@ async function drawWaveform(canvas, audio) {
 
 import { readPalette, addSwatch, removeSwatch, clearPalette, designColors, readRecent, pushRecent } from '../engines/palette.js';
 import { matchesQuery } from '../engines/user-guide.js';
+import { isBeginner, showsSheet, showsTool } from '../engines/usage-mode.js';
+import { SHEET_COMMANDS, TOOL_COMMANDS, sheetIsAdvanced } from '../engines/command-index.js';
 import { readStyles, stylePatch } from '../engines/text-styles.js';
 import { allPresets, presetPatch } from '../engines/effect-presets.js';
 
@@ -290,6 +292,16 @@ export class Shell {
     const ar = getLang() === 'ar';
     const L = (arText, enText) => (ar ? arText : enText);
     const A = this.actions();
+    const defs = this.menuDefsRaw(L, A);
+    // Beginner mode is a real difference, not a saved preference: the rows marked `adv` are gone from
+    // the menu bar and from the palette, and the count of what is left is shown in the mode panel.
+    const beginner = isBeginner();
+    return defs
+      .map((m) => ({ ...m, items: m.items.filter((i) => i.sep || !i.adv || !beginner) }))
+      .filter((m) => m.items.some((i) => !i.sep));
+  }
+
+  menuDefsRaw(L, A) {
     return [
       { id: 'file', label: L('ملف', 'File'), items: [
         { label: L('مستند جديد', 'New document'), run: A.newDoc },
@@ -316,10 +328,10 @@ export class Shell {
         { label: L('مقاس اللوحة والتحويلات', 'Canvas size & transforms'), run: A.openDoc },
         { label: L('تعديلات الألوان', 'Adjustments'), run: A.openAdjust },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
-        { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective },
-        { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap },
-        { label: L('قص كليب فيديو', 'Cut a video clip'), run: A.openVideoTrim },
-        { label: L('كليب فيديو في التصميم', 'Video clip in the design'), run: A.openVideoLayer },
+        { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
+        { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
+        { label: L('قص كليب فيديو', 'Cut a video clip'), run: A.openVideoTrim, adv: true },
+        { label: L('كليب فيديو في التصميم', 'Video clip in the design'), run: A.openVideoLayer, adv: true },
         { label: L('إزالة الخلفية', 'Remove background'), run: A.removeBg }
       ] },
       { id: 'layer', label: L('طبقة', 'Layer'), items: [
@@ -332,7 +344,7 @@ export class Shell {
         { label: L('دمج لأسفل', 'Merge down'), run: A.mergeDown },
         { label: L('تسطيح الكل', 'Flatten'), run: A.flatten },
         { sep: true },
-        { label: L('الأقنعة', 'Masks'), run: A.openMasks },
+        { label: L('الأقنعة', 'Masks'), run: A.openMasks, adv: true },
         { label: L('لوحة الطبقات', 'Layers panel'), run: A.openLayers }
       ] },
       { id: 'select', label: L('تحديد', 'Select'), items: [
@@ -367,7 +379,7 @@ export class Shell {
         { label: L('سجل الإصدارات', 'Version history'), run: A.openVersions }
       ] },
       { id: 'plugins', label: L('إضافات', 'Plugins'), items: [
-        { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins') },
+        { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins'), adv: true },
         { label: L('استخرج النص من صورة (OCR)', 'Extract text from an image (OCR)'), run: () => this.ui.openSheet('ocr') },
         { label: L('شيل الخلفية بموديل (على الجهاز)', 'Remove background with a model (on device)'), run: async () => {
           const btnLabel = 'bg-model';
@@ -376,17 +388,17 @@ export class Shell {
           else this.ui.toast(`${L('الخلفية اتشالت', 'Background removed')}: ${r.ms}ms`, true);
           void btnLabel;
         } },
-        { label: L('نقل الإعدادات', 'Move settings'), run: () => this.ui.openSheet('settingsIO') }
+        { label: L('نقل الإعدادات', 'Move settings'), run: () => this.ui.openSheet('settingsIO'), adv: true }
       ] },
       { id: 'ai', label: L('AI', 'AI'), items: [
-        { label: L('مسار التحليل (١٤ خطوة)', 'Analysis path (14 steps)'), run: () => this.ui.openSheet('workflow') },
-        { label: L('تحليل التصميم', 'Design analysis'), run: () => this.ui.openSheet('analysis') },
-        { label: L('الطبقات الذكية', 'Smart layers'), run: () => this.ui.openSheet('extract') },
-        { label: L('المساعد (أوامر)', 'Assistant (commands)'), run: () => this.ui.openSheet('assistant') },
-        { label: L('مفاتيح الـAPI', 'API keys'), run: () => this.ui.openSheet('apiKeys') },
+        { label: L('مسار التحليل (١٤ خطوة)', 'Analysis path (14 steps)'), run: () => this.ui.openSheet('workflow'), adv: true },
+        { label: L('تحليل التصميم', 'Design analysis'), run: () => this.ui.openSheet('analysis'), adv: true },
+        { label: L('الطبقات الذكية', 'Smart layers'), run: () => this.ui.openSheet('extract'), adv: true },
+        { label: L('المساعد (أوامر)', 'Assistant (commands)'), run: () => this.ui.openSheet('assistant'), adv: true },
+        { label: L('مفاتيح الـAPI', 'API keys'), run: () => this.ui.openSheet('apiKeys'), adv: true },
         { label: L('مساعد AI', 'AI assistant'), run: () => this.ui.openSheet('ai') },
         { label: L('المساعد (محادثة)', 'Assistant chat'), run: () => this.ui.openSheet('chat') },
-        { label: L('باني البرومبت', 'Prompt builder'), run: () => this.ui.openSheet('prompt') }
+        { label: L('باني البرومبت', 'Prompt builder'), run: () => this.ui.openSheet('prompt'), adv: true }
       ] },
       { id: 'help', label: L('مساعدة', 'Help'), items: [
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
@@ -1635,9 +1647,9 @@ export class Shell {
       { icon: 'enhance', label: 'تحسين الصورة', run: A.enhance },
       { icon: 'generate', label: 'تصميم جاهز', run: A.openTemplates },
       { icon: 'vector', label: 'إنشاء متجه', run: A.addPath },
-      { icon: 'cube', label: '3D Model', run: () => this.ui.openSheet('scene3d') },
+      ...(isBeginner() ? [] : [{ icon: 'cube', label: '3D Model', run: () => this.ui.openSheet('scene3d') }]),
       { icon: 'shapes', label: 'مكتبة أشكال', run: () => this.ui.openSheet('shapes') },
-      { icon: 'video', label: 'Edit Video', run: () => { if (!this.openTimeline()) this.ui.toast('comingSoon'); } },
+      ...(isBeginner() ? [] : [{ icon: 'video', label: 'Edit Video', run: () => { if (!this.openTimeline()) this.ui.toast('comingSoon'); } }]),
       { icon: 'text', label: 'إضافة نص', run: A.addText },
       { icon: 'more', label: 'كل الأدوات', run: A.openMenuSheet }
     ];
@@ -1681,6 +1693,9 @@ export class Shell {
         this.syncZoom();
       });
     }
+    // Switching mode changes what exists on screen, so the menus and the quick tools are rebuilt, not
+    // just re-styled: a hidden row has to actually leave the bar.
+    this.bus.on('mode:changed', () => { this.buildMenus(); this.buildQuickTools(); });
     this.bus.on('save:status', (status) => {
       const el = document.getElementById('status-text');
       if (!el) return;
@@ -1717,10 +1732,17 @@ export class Shell {
     const L = (a, e) => (ar ? a : e);
     const cmds = [];
     const seen = new Set();
-    const push = (label, group, run) => {
-      if (!label || typeof run !== 'function' || seen.has(label)) return;
+    const push = (label, group, run, syn = '') => {
+      if (!label || typeof run !== 'function') return;
+      // The same command can arrive twice — once from a menu, once from the index. The second pass
+      // must not be dropped: its synonyms are what make «ماسك» find «الأقنعة».
+      if (seen.has(label)) {
+        const existing = cmds.find((c) => c.label === label);
+        if (existing && syn) existing.syn = `${existing.syn || ''} ${syn}`.trim();
+        return;
+      }
       seen.add(label);
-      cmds.push({ label, group, run });
+      cmds.push({ label, group, run, syn });
     };
     for (const menu of this.menuDefs()) {
       for (const item of menu.items) {
@@ -1728,22 +1750,18 @@ export class Shell {
         push(item.label, menu.label, item.run);
       }
     }
+    // Panels that do not live in a menu are still commands, and «ثيم» has to find «ثيمات الواجهة».
+    for (const row of SHEET_COMMANDS) {
+      const label = ar ? row.ar : row.en;
+      const group = ar ? row.group.ar : row.group.en;
+      if (!showsSheet(row.kind)) continue;
+      push(label, group, () => this.ui.openSheet(row.kind), row.syn.join(' '));
+    }
     const A = this.actions();
-    const toolNames = {
-      move: L('أداة التحريك', 'Move tool'),
-      brush: L('أداة الفرشاة', 'Brush tool'),
-      clone: L('أداة الاستنساخ', 'Clone tool'),
-      eraser: L('أداة الممحاة', 'Eraser tool'),
-      'select-rect': L('تحديد مستطيل', 'Rectangular selection'),
-      lasso: L('أداة الحبل', 'Lasso tool'),
-      text: L('أداة النص', 'Text tool'),
-      shape: L('أداة الأشكال', 'Shape tool'),
-      eyedropper: L('قطارة اللون', 'Eyedropper'),
-      wand: L('العصا السحرية', 'Magic wand'),
-      pen: L('أداة القلم', 'Pen tool'),
-      hand: L('أداة اليد', 'Hand tool')
-    };
-    for (const [id, label] of Object.entries(toolNames)) push(label, L('أدوات', 'Tools'), () => A.setTool(id));
+    for (const tool of TOOL_COMMANDS) {
+      if (!showsTool(tool.id)) continue;
+      push(ar ? tool.ar : tool.en, L('أدوات', 'Tools'), () => A.setTool(tool.id), tool.syn.join(' '));
+    }
     push(L('لوحة الخط الزمني', 'Timeline panel'), L('لوحات', 'Panels'), () => { this.setBottomTab('timeline'); });
     push(L('رجّع ترتيب اللوحات الافتراضي', 'Reset panel layout'), L('لوحات', 'Panels'), () => { this.docked = resetLayout(); this.renderBottom(); this.renderSide(); this.ui.toast(L('ترتيب اللوحات رجع زي الأول', 'Panel layout reset'), true); });
     push(L('معاينة كبيرة', 'Big preview'), L('خط زمني', 'Timeline'), () => openPreview(this.store));
@@ -1866,11 +1884,18 @@ export class Shell {
     const recents = recent.map((label) => all.find((c) => c.label === label)).filter(Boolean);
     let shown = (recents.length ? recents.concat(all.filter((c) => !recent.includes(c.label))) : all).slice(0, 12);
     let cursor = 0;
+    let hiddenHit = null;
     const paint = () => {
       list.innerHTML = shown.length
         ? shown.map((c, i) => `<button class="cp-item ${i === cursor ? 'active' : ''}" data-cp="${all.indexOf(c)}"><span class="cp-label">${esc(c.label)}</span><span class="cp-group">${esc(c.group)}</span></button>`).join('')
-        : `<div class="cp-empty">${L('مفيش حاجة بالاسم ده — جرّب كلمة تانية', 'Nothing matches that — try another word')}</div>`;
+        : hiddenHit
+          ? `<div class="cp-empty">${L(`«${hiddenHit.label}» موجود، بس مخفي في وضع المبتدئ.`, `“${hiddenHit.label}” exists — it is hidden in Beginner mode.`)}<br><button class="chip" id="cp-switch">${L('بدّل لمحترف', 'Switch to Expert')}</button></div>`
+          : `<div class="cp-empty">${L('مفيش حاجة بالاسم ده — جرّب كلمة تانية', 'Nothing matches that — try another word')}</div>`;
       list.querySelectorAll('[data-cp]').forEach((b) => b.addEventListener('click', () => runAt(Number(b.dataset.cp))));
+      list.querySelector('#cp-switch')?.addEventListener('click', () => {
+        this.closePalette();
+        this.ui.openSheet?.('menu');
+      });
     };
     const runAt = (idx) => {
       const cmd = all[idx];
@@ -1883,7 +1908,13 @@ export class Shell {
       const q = input.value.trim();
       const pool = q ? all : (recents.length ? recents.concat(all.filter((c) => !recent.includes(c.label))) : all);
       // Arabic matching has to survive the definite article and the harakat, so «الطبقة» finds «طبقة».
-      shown = (q ? pool.filter((c) => matchesQuery(`${c.label} ${c.group}`, q)) : pool).slice(0, 12);
+      shown = (q ? pool.filter((c) => matchesQuery(`${c.label} ${c.group} ${c.syn || ''}`, q)) : pool).slice(0, 12);
+      hiddenHit = null;
+      if (q && !shown.length) {
+        const hiddenRow = SHEET_COMMANDS.find((c) => !showsSheet(c.kind)
+          && matchesQuery(`${ar ? c.ar : c.en} ${(ar ? c.group.ar : c.group.en)} ${c.syn.join(' ')}`, q));
+        if (hiddenRow) hiddenHit = { label: ar ? hiddenRow.ar : hiddenRow.en, kind: hiddenRow.kind };
+      }
       cursor = 0;
       paint();
     };

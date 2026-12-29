@@ -1,7 +1,8 @@
 // Themes (req. 160) — the editor's own palette, not the design's. Each theme is a set of CSS
-// variables, applied on the root element and remembered. Every theme is checked for contrast before
-// it ships: text on panel and muted text on panel both have to clear 4.5:1, or the theme is not
-// offered at all (a pretty theme you cannot read is a bug, not a style).
+// variables, applied on the root element and remembered. A theme is only offered if the screen it
+// paints is readable, and "readable" is measured on the real surface: every visible piece of text,
+// against the colour it is actually painted on. A hand-picked table of five pairs can pass while a
+// button label sits at 2:1, so the audit walks the screen instead of trusting a list.
 const KEY = 'pixexls.theme.v1';
 
 export const THEMES = [
@@ -12,7 +13,15 @@ export const THEMES = [
     vars: {
       '--bg': '#100e0d', '--panel': '#191614', '--panel-2': '#221e1b', '--panel-3': '#2b2521', '--line': '#332c26',
       '--txt': '#f4efe8', '--muted': '#a89a8b', '--accent': '#e8b464', '--accent-2': '#c98a3f',
-      '--stage': '#0b0a09'
+      '--stage': '#0b0a09',
+      // The purple is a second accent, and it needs a light and a dark variant per theme: the light
+      // purple that reads on a dark panel is invisible on a cream one.
+      '--purple': '#8b5cf6', '--purple-2': '#a78bfa', '--purple-dim': '#6d4bd6',
+      '--bar-1': '#1a1428', '--bar-2': '#120e1c', '--search-bg': '#0f0b1a',
+      // Text drawn ON the accent (and on the purple): dark ink on gold, white on deep purple.
+      '--on-accent': '#231a10', '--on-purple': '#ffffff',
+      // Filled purple buttons carry white text, so they are deeper than the purple used for links.
+      '--purple-btn-1': '#6d4bd6', '--purple-btn-2': '#5b3bbd'
     }
   },
   {
@@ -22,7 +31,11 @@ export const THEMES = [
     vars: {
       '--bg': '#f4f1ec', '--panel': '#ffffff', '--panel-2': '#f0ece5', '--panel-3': '#e4ded4', '--line': '#cfc6b8',
       '--txt': '#1d1a17', '--muted': '#5d5449', '--accent': '#8a5a12', '--accent-2': '#6d4710',
-      '--stage': '#d9d3c8'
+      '--stage': '#d9d3c8',
+      '--purple': '#6d28d9', '--purple-2': '#5b21b6', '--purple-dim': '#4c1d95',
+      '--bar-1': '#fbf8f3', '--bar-2': '#efeae1', '--search-bg': '#ffffff',
+            '--on-accent': '#ffffff', '--on-purple': '#ffffff',
+      '--purple-btn-1': '#5b21b6', '--purple-btn-2': '#4c1d95'
     }
   },
   {
@@ -32,7 +45,11 @@ export const THEMES = [
     vars: {
       '--bg': '#0b1020', '--panel': '#121a2e', '--panel-2': '#18233c', '--panel-3': '#1f2c49', '--line': '#2b3a5c',
       '--txt': '#eaf0ff', '--muted': '#9fb0cf', '--accent': '#7aa2ff', '--accent-2': '#4f7ae0',
-      '--stage': '#070c18'
+      '--stage': '#070c18',
+      '--purple': '#6f8ff0', '--purple-2': '#9db8ff', '--purple-dim': '#4f6ad0',
+      '--bar-1': '#111c34', '--bar-2': '#0b1526', '--search-bg': '#0c1425',
+      '--on-accent': '#0b1020', '--on-purple': '#ffffff',
+      '--purple-btn-1': '#4658b8', '--purple-btn-2': '#3f4fa8'
     }
   },
   {
@@ -41,8 +58,12 @@ export const THEMES = [
     en: 'Paper',
     vars: {
       '--bg': '#efe7d7', '--panel': '#faf5e9', '--panel-2': '#f0e8d6', '--panel-3': '#e3d8c1', '--line': '#cbbda1',
-      '--txt': '#2a2118', '--muted': '#6a5b46', '--accent': '#8a5a12', '--accent-2': '#6b4409',
-      '--stage': '#ded3bd'
+      '--txt': '#2a2118', '--muted': '#5f5140', '--accent': '#8a5a12', '--accent-2': '#6b4409',
+      '--stage': '#ded3bd',
+      '--purple': '#6d28d9', '--purple-2': '#5b21b6', '--purple-dim': '#4c1d95',
+      '--bar-1': '#f8f2e4', '--bar-2': '#eee5d3', '--search-bg': '#fffdf6',
+            '--on-accent': '#ffffff', '--on-purple': '#ffffff',
+      '--purple-btn-1': '#5b21b6', '--purple-btn-2': '#4c1d95'
     }
   }
 ];
@@ -95,20 +116,137 @@ export function contrast(a, b) {
   return Math.round(((light + 0.05) / (dark + 0.05)) * 100) / 100;
 }
 
-// The audit the panel shows: every theme against the pairs that decide whether a screen is usable.
-export function auditThemes() {
-  return THEMES.map((t) => {
-    const textOnPanel = contrast(t.vars['--txt'], t.vars['--panel']);
-    const mutedOnPanel = contrast(t.vars['--muted'], t.vars['--panel']);
-    const textOnBg = contrast(t.vars['--txt'], t.vars['--bg']);
-    return {
-      id: t.id,
-      ar: t.ar,
-      en: t.en,
-      textOnPanel,
-      mutedOnPanel,
-      textOnBg,
-      pass: textOnPanel >= 4.5 && mutedOnPanel >= 4.5 && textOnBg >= 4.5
-    };
-  });
+// ---------- measuring the real screen ----------
+// Everything below reads computed styles off the live document. It never guesses a colour from the
+// palette: a hardcoded #171226 in a stylesheet is invisible in a variable table, which is exactly how
+// a dark menubar survived into the light theme.
+
+const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+
+function parseColor(value) {
+  const s = String(value || '').trim();
+  if (!s || s === 'transparent' || s === 'none') return null;
+  let m = /^#([0-9a-f]{3,8})$/i.exec(s);
+  if (m) {
+    const h = m[1];
+    if (h.length === 3) return { r: parseInt(h[0] + h[0], 16), g: parseInt(h[1] + h[1], 16), b: parseInt(h[2] + h[2], 16), a: 1 };
+    if (h.length === 6) return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
+    if (h.length === 8) return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: parseInt(h.slice(6, 8), 16) / 255 };
+    return null;
+  }
+  m = /^rgba?\(([^)]+)\)$/i.exec(s);
+  if (m) {
+    const parts = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+    if (parts.length < 3 || parts.slice(0, 3).some((n) => !Number.isFinite(n))) return null;
+    return { r: clamp(parts[0]), g: clamp(parts[1]), b: clamp(parts[2]), a: parts.length > 3 && Number.isFinite(parts[3]) ? Math.max(0, Math.min(1, parts[3])) : 1 };
+  }
+  return null;
+}
+
+const hexOf = (c) => `#${[c.r, c.g, c.b].map((v) => clamp(v).toString(16).padStart(2, '0')).join('')}`;
+
+function over(fg, bg) {
+  const a = fg.a ?? 1;
+  if (a >= 1) return { r: fg.r, g: fg.g, b: fg.b, a: 1 };
+  return { r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a), a: 1 };
+}
+
+// The colours a text element is actually painted on: the nearest painted background walking up, and
+// for a gradient every stop in it — the worst stop is what a person reads.
+function paintedBackgrounds(el) {
+  const stops = [];
+  let node = el;
+  let guard = 0;
+  while (node && node.nodeType === 1 && guard < 40) {
+    guard += 1;
+    const cs = getComputedStyle(node);
+    const img = cs.backgroundImage;
+    if (img && img !== 'none') {
+      const tokens = img.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/gi) || [];
+      const cols = tokens.map(parseColor).filter(Boolean);
+      if (cols.length) {
+        stops.push(...cols);
+        break;
+      }
+    }
+    const bg = parseColor(cs.backgroundColor);
+    if (bg && bg.a > 0) {
+      stops.push(bg);
+      if (bg.a >= 1) break;
+    }
+    node = node.parentElement;
+  }
+  if (!stops.length) {
+    const body = parseColor(getComputedStyle(document.body).backgroundColor);
+    return body ? [body] : [{ r: 16, g: 14, b: 13, a: 1 }];
+  }
+  // Composite anything translucent onto what is behind it, so an overlay row is measured as painted.
+  const out = [];
+  let behind = parseColor(getComputedStyle(document.body).backgroundColor) || { r: 16, g: 14, b: 13, a: 1 };
+  for (let i = stops.length - 1; i >= 0; i -= 1) {
+    behind = over(stops[i], behind);
+    out.push(behind);
+  }
+  return out;
+}
+
+function ownText(el) {
+  for (const node of el.childNodes) {
+    if (node.nodeType === 3 && node.textContent.trim().length > 1) return true;
+  }
+  return false;
+}
+
+function labelOf(el) {
+  const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 34);
+  const id = el.id ? `#${el.id}` : '';
+  const cls = typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '';
+  return `${text || el.tagName.toLowerCase()}${id || cls ? ` (${el.tagName.toLowerCase()}${id}${cls})` : ''}`;
+}
+
+// Every visible piece of text on the screen, measured against what it sits on.
+export function measureSurface({ root = document } = {}) {
+  const doc = root.ownerDocument || document;
+  const scope = root.body || doc.body;
+  if (!scope) return { min: null, below: [], measured: 0 };
+  const rows = [];
+  for (const el of scope.querySelectorAll('*')) {
+    if (!ownText(el)) continue;
+    if (el.closest('[aria-hidden="true"], [hidden], script, style, svg')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) continue;
+    const fg = parseColor(cs.color);
+    if (!fg || fg.a === 0) continue;
+    let worst = null;
+    for (const bg of paintedBackgrounds(el)) {
+      const ratio = contrast(hexOf(over(fg, bg)), hexOf(bg));
+      if (ratio === null) continue;
+      if (!worst || ratio < worst.ratio) worst = { ratio, bg };
+    }
+    if (!worst) continue;
+    rows.push({ label: labelOf(el), ratio: worst.ratio, on: hexOf(worst.bg), ink: hexOf(over(fg, worst.bg)) });
+  }
+  rows.sort((a, b) => a.ratio - b.ratio);
+  const below = rows.filter((r) => r.ratio < 4.5);
+  return {
+    min: rows.length ? rows[0].ratio : null,
+    measured: rows.length,
+    below,
+    worst: rows.slice(0, 3)
+  };
+}
+
+// Measures every theme on the screen as it is right now, then puts the chosen theme back.
+export function auditLiveSurface({ root = document } = {}) {
+  const before = currentTheme();
+  const out = [];
+  for (const t of THEMES) {
+    applyTheme(t.id);
+    const m = measureSurface({ root });
+    out.push({ id: t.id, ar: t.ar, en: t.en, ...m, pass: m.below.length === 0 });
+  }
+  applyTheme(before);
+  return out;
 }

@@ -22,10 +22,16 @@ export const MODES = [
 
 // Tools that need a reason to reach for: paths, masks, cloning, the magic wand, the hand tool.
 export const ADVANCED_TOOLS = ['clone', 'lasso', 'eyedropper', 'wand', 'pen', 'hand'];
-// Menu entries that are about the machinery rather than the design.
-// The accessibility audit stays visible in both modes on purpose: it is about the person's own
-// screen, not about the machinery behind it.
-export const ADVANCED_SHEETS = ['apiKeys', 'settingsIO', 'plugins', 'aiPermissions', 'approvals', 'orchestrator'];
+// Panels that are about the machinery, or about a specialist job, rather than about getting a first
+// design out. The accessibility and consistency audits stay visible in both modes on purpose: they
+// are about the person's own screen, not about the machinery behind it.
+// This list is the only place that answers the question — the rail, the menus and the palette all
+// read it, so a beginner cannot be told "hidden" in one place and shown the panel in another.
+export const ADVANCED_SHEETS = [
+  'apiKeys', 'settingsIO', 'plugins', 'aiPermissions', 'approvals', 'orchestrator',
+  'scene3d', 'videoTrim', 'videoLayer', 'prompt', 'workflow', 'analysis', 'extract',
+  'assistant', 'faceSwap', 'perspective', 'mask', 'smartLayout'
+];
 
 export function getMode() {
   try {

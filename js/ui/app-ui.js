@@ -5,7 +5,8 @@ import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } 
 import { queueSave, readQueue, clearQueue, requestBackgroundSync } from '../engines/push-engine.js';
 import { PRESETS } from '../engines/document-engine.js';
 import { ARABIC_FONTS } from '../engines/text-engine.js';
-import { showsTool, showsSheet, getMode, setMode, MODES } from '../engines/usage-mode.js';
+import { showsTool, showsSheet, getMode, setMode, MODES, ADVANCED_SHEETS } from '../engines/usage-mode.js';
+import { SHEET_COMMANDS, TOOL_COMMANDS, visibleSheetCount } from '../engines/command-index.js';
 import { BRUSH_HEADS } from '../engines/brush-heads.js';
 import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
@@ -24,6 +25,22 @@ const TOOLS = [
   { id: 'pen', icon: '<path d="M12 3l6 9-6 9-6-9z"/><path d="M12 12v6"/><circle cx="12" cy="10" r="1.4"/>' },
   { id: 'hand', icon: '<path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-1.5V6a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-3a1.5 1.5 0 0 1 3 0"/>' }
 ];
+
+// What the current mode really shows, counted from the same lists the rail, the menus and the palette
+// filter by — so the number in the panel cannot drift from the number of buttons on screen.
+function modeCounts(mode, lang) {
+  const ar = lang !== 'en';
+  const sheets = visibleSheetCount(mode);
+  const tools = TOOL_COMMANDS.filter((tool) => mode === 'expert' || showsTool(tool.id)).length;
+  const hidden = SHEET_COMMANDS.filter((c) => mode !== 'expert' && ADVANCED_SHEETS.includes(c.kind)).map((c) => (ar ? c.ar : c.en));
+  const head = ar
+    ? `ظاهر الآن: ${sheets} لوحة من ${SHEET_COMMANDS.length} · ${tools} أدوات من ${TOOL_COMMANDS.length}`
+    : `Showing now: ${sheets} of ${SHEET_COMMANDS.length} panels · ${tools} of ${TOOL_COMMANDS.length} tools`;
+  const tail = hidden.length
+    ? (ar ? `<br>مخفي في الوضع ده (${hidden.length}): ${hidden.join(' · ')}` : `<br>Hidden in this mode (${hidden.length}): ${hidden.join(' · ')}`)
+    : '';
+  return head + tail;
+}
 
 const MENU_ITEMS = [
   { kind: 'guide', label: 'docCenter' },
@@ -617,6 +634,7 @@ export class AppUI {
               ${MODES.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" data-mode="${m.id}">${t(m.id === 'beginner' ? 'modeBeginner' : 'modeExpert')}</button>`).join('')}
             </div>
             <p class="small-note" id="mode-hint">${t(mode === 'beginner' ? 'modeBeginnerHint' : 'modeExpertHint')}</p>
+            <p class="small-note" id="mode-count">${modeCounts(mode, getLang())}</p>
             <div class="row wrap">${items.map((m) => `<button class="chip" data-open-sheet="${m.kind}">${t(m.label)}</button>`).join('')}</div>
           </div>`,
           bind: (root) => {
@@ -624,6 +642,7 @@ export class AppUI {
             root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
               const next = setMode(b.dataset.mode);
               this.buildToolbar();
+              this.bus.emit('mode:changed', next);
               this.toast(next === 'beginner' ? 'modeIsBeginner' : 'modeIsExpert');
               this.openSheet('menu');
             }));

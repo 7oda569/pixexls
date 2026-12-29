@@ -1,16 +1,20 @@
 // Charts panel (req. 67): paste numbers, pick a shape, and the chart lands on the canvas as a layer
 // that keeps its data — so a chart can be corrected later instead of redrawn from scratch.
 import { getLang } from '../../core/i18n.js';
-import { CHART_TYPES, parseRows, renderChart } from '../../engines/chart-engine.js';
+import { CHART_TYPES, parseRowsReport, renderChart } from '../../engines/chart-engine.js';
 
 export function chartSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
   const active = store.active;
   const saved = active && active.chart ? active.chart : null;
-  const initial = saved && saved.rows
-    ? saved.rows.map((r) => (r.label ? `${r.label}, ${r.value}` : String(r.value))).join('\n')
-    : L('يناير, 12\nفبراير, 19\nمارس, 8\nأبريل, 15', 'January, 12\nFebruary, 19\nMarch, 8\nApril, 15');
+  // `raw` is the text as typed, so a line that did not parse is still there when the panel reopens —
+  // rebuilding the box from the parsed rows used to throw those lines away for good.
+  const initial = saved && saved.raw
+    ? saved.raw
+    : saved && saved.rows
+      ? saved.rows.map((r) => (r.label ? `${r.label}, ${r.value}` : String(r.value))).join('\n')
+      : L('يناير, 12\nفبراير, 19\nمارس, 8\nأبريل, 15', 'January, 12\nFebruary, 19\nMarch, 8\nApril, 15');
 
   const html = `
     <div class="group">
@@ -60,21 +64,33 @@ export function chartSheet(store) {
 
     const spec = () => ({
       type,
-      rows: parseRows(dataEl.value),
+      rows: parseRowsReport(dataEl.value).rows,
+      skipped: parseRowsReport(dataEl.value).skipped,
       title: titleEl.value.trim(),
       width: Number(wEl.value) || 900,
       height: Number(hEl.value) || 560,
       colors: (store.doc && store.doc.chartColors) || undefined
     });
 
+    const skippedNote = (s) => {
+      if (!s.skipped || !s.skipped.length) return '';
+      const list = s.skipped.slice(0, 3).map((k) => `«${k.line}»`).join(' · ');
+      const more = s.skipped.length > 3 ? L(` و${s.skipped.length - 3} كمان`, ` and ${s.skipped.length - 3} more`) : '';
+      return L(`${s.skipped.length} صف اتخطى (مفيش رقم فيه): ${list}${more} — الصفوف دي لسه في الخانة، عدّلها وأعد المعاينة.`,
+        `${s.skipped.length} row(s) skipped (no number): ${list}${more} — they are still in the box; fix them and preview again.`);
+    };
+
     const draw = () => {
       const s = spec();
-      if (!s.rows.length) { if (state) state.textContent = L('مفيش أرقام مفهومة في البيانات.', 'No readable numbers in that data.'); return null; }
+      if (!s.rows.length) {
+        if (state) state.textContent = L('مفيش أرقام مفهومة في البيانات.', 'No readable numbers in that data.') + (s.skipped.length ? ` ${skippedNote(s)}` : '');
+        return null;
+      }
       const canvas = renderChart(s);
       img.src = canvas.toDataURL('image/png');
       view.hidden = false;
       if (count) count.textContent = L(`${s.rows.length} صف · ${s.width}×${s.height}`, `${s.rows.length} rows · ${s.width}×${s.height}`);
-      if (state) state.textContent = '';
+      if (state) state.textContent = skippedNote(s);
       return canvas;
     };
 
@@ -88,7 +104,7 @@ export function chartSheet(store) {
       // The spec rides on the layer: selecting it later reopens this panel with the same numbers.
       const layer = store.active;
       if (layer) {
-        layer.chart = { type: s.type, rows: s.rows, title: s.title, width: s.width, height: s.height };
+        layer.chart = { type: s.type, rows: s.rows, raw: dataEl.value, skipped: s.skipped, title: s.title, width: s.width, height: s.height };
         store.commit('chart-layer');
       }
       if (state) state.textContent = L('اتضاف كطبقة — تقدر ترجع بـUndo، أو تفتحه من هنا وتعدّل الأرقام.', 'Added as a layer — undoable, and selecting it reopens these numbers here.');
