@@ -66,11 +66,18 @@ const quality = await page.evaluate(async () => {
   }
   const precision = tp / Math.max(1, tp + fp);
   const recall = tp / Math.max(1, tp + fn);
-  return { ok: true, precision: +precision.toFixed(3), recall: +recall.toFixed(3), tp, fp, fn, tn, w: cv.width, h: cv.height };
+  let soft = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (a > 25 && a < 230) soft += 1;
+  }
+  return { ok: true, precision: +precision.toFixed(3), recall: +recall.toFixed(3), tp, fp, fn, tn, soft, w: cv.width, h: cv.height };
 });
 console.log(`\nالماسك ${quality.w}×${quality.h} · precision ${quality.precision} · recall ${quality.recall} (tp ${quality.tp} · fp ${quality.fp} · fn ${quality.fn})`);
 check('الخلفية اتشالت من بره الشكل (recall ≥ 0.95)', quality.ok && quality.recall >= 0.95, String(quality.recall));
 check('والشكل نفسه فضل (precision ≥ 0.95)', quality.ok && quality.precision >= 0.95, String(quality.precision));
+check('الحواف ناعمة (بكسلات انتقالية موجودة)', quality.soft > 200, `${quality.soft} بكسل`);
+
 check('الماسك على مقاس الطبقة', quality.ok && quality.w === 320 && quality.h === 320, `${quality.w}×${quality.h}`);
 
 // second run: warm (session already built)

@@ -99,6 +99,15 @@ export async function removeBackgroundModel(source, { onProgress = null } = {}) 
       mask[y * sw + x] = v < 0 ? 0 : v > 1 ? 1 : v;
     }
   }
+  // Soft ramp at the boundary: a raw 0/1 edge looks cut out with scissors on a phone screen.
+  // Values between 0.35 and 0.65 get a smoothstep, which keeps the shape but kills the jaggies.
+  for (let i = 0; i < mask.length; i += 1) {
+    const v = mask[i];
+    if (v > 0.35 && v < 0.65) {
+      const t = (v - 0.35) / 0.3;
+      mask[i] = t * t * (3 - 2 * t);
+    }
+  }
   return { ok: true, mask, width: sw, height: sh, ms: Math.round(performance.now() - started) };
 }
 
