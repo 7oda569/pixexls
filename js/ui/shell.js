@@ -81,6 +81,8 @@ async function drawWaveform(canvas, audio) {
 }
 
 import { readPalette, addSwatch, removeSwatch, clearPalette, designColors, readRecent, pushRecent } from '../engines/palette.js';
+import { readStyles, stylePatch } from '../engines/text-styles.js';
+import { allPresets, presetPatch } from '../engines/effect-presets.js';
 
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
@@ -1508,6 +1510,43 @@ export class Shell {
     push(L('لوحة المسارات', 'Paths panel'), L('لوحات', 'Panels'), () => this.setBottomTab('paths'));
     push(L('إطار جديد', 'New frame'), L('خط زمني', 'Timeline'), () => { this.store.saveCurrentFrame(); this.store.addFrame(); this.renderBottom(); });
     push(L('تصدير فيديو WebM', 'Export WebM video'), L('خط زمني', 'Timeline'), () => { this.setBottomTab('timeline'); this.ui.toast('videoHint'); });
+
+    // The things you reach for while working, two keystrokes away.
+    push(L('خطوات العمل (السجل)', 'Step history'), L('لوحات', 'Panels'), () => this.ui.openSheet('history'));
+    push(L('املأ الصندوق بالنص', 'Fit text to its box'), L('نص', 'Text'), () => {
+      const res = this.store.fitTextToBox();
+      this.ui.toast(res.ok ? `اتظبط: ${res.from} → ${res.to}px` : (res.reason === 'alreadyFits' ? 'النص مالي الصندوق خلاص' : 'مفيش طبقة نص محددة'), true);
+    });
+    push(this.store.rulers === false ? L('إظهار المساطر', 'Show rulers') : L('إخفاء المساطر', 'Hide rulers'), L('عرض', 'View'),
+      () => { this.store.setRulers(this.store.rulers === false); });
+    push(L('شيل مناطق أمان المنصات', 'Clear platform safe zones'), L('عرض', 'View'), () => {
+      this.store.setSafeZone(null);
+      this.ui.toast('المناطق اتشالت', true);
+    });
+    push(L('امسح كل الأدلة', 'Clear all guides'), L('عرض', 'View'), () => {
+      const had = this.store.clearGuides();
+      this.ui.toast(had ? 'اتمسحت كل الأدلة' : 'مفيش أدلة', had);
+    });
+    push(L('احفظ اللون الحالي في عيناتي', 'Save current colour to my swatches'), L('ألوان', 'Colour'), () => {
+      const res = addSwatch(this.store.toolSettings.brush.color);
+      this.ui.toast(res.ok ? `اتحفظ ${res.color}` : (res.reason === 'alreadyThere' ? 'اللون محفوظ أصلًا' : 'مش قادر أحفظ اللون'), res.ok);
+    });
+    // Saved styles become commands: «ستايل نص: عنوان» applies it to the selection.
+    for (const style of readStyles()) {
+      push(`${L('ستايل نص', 'Text style')}: ${style.name}`, L('ستايلات', 'Styles'), () => {
+        const ids = this.store.selectionIds();
+        const res = this.store.applyTextStyleTo(ids, stylePatch(style.style));
+        this.ui.toast(res.ok ? `اتطبّق «${style.name}» على ${res.count}` : 'مفيش طبقة نص محددة', res.ok);
+      });
+    }
+    for (const preset of allPresets()) {
+      push(`${L('ستايل تأثير', 'Effect style')}: ${preset.name}`, L('ستايلات', 'Styles'), () => {
+        const patch = presetPatch(preset);
+        if (!patch) return;
+        const res = this.store.applyEffectsTo(this.store.selectionIds(), patch.effects);
+        this.ui.toast(res.ok ? `اتطبّق «${preset.name}» على ${res.count}` : 'مفيش طبقة محددة', res.ok);
+      });
+    }
     return cmds;
   }
 
