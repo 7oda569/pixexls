@@ -37,8 +37,22 @@ uniform vec3 uSky;
 uniform vec3 uGround;
 uniform float uRough;    // 0 = mirror-smooth, 1 = matte
 uniform float uMetal;    // 0 = plastic, 1 = metal
+uniform sampler2D uNormalTex;
+uniform float uUseNormal;
+uniform float uNormalScale;
 void main() {
   vec3 n = normalize(vNormal);
+  // Normal map: the image's red/green channels tilt the surface normal. The geometry has no
+  // stored tangents, so a tangent is derived from the normal itself — right for the built-in
+  // shapes and good enough for imported ones (the poles of a sphere are the weak spot).
+  if (uUseNormal > 0.5) {
+    vec3 up = abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 t = normalize(cross(up, n));
+    vec3 b = cross(n, t);
+    vec3 nm = texture2D(uNormalTex, vUV).xyz * 2.0 - 1.0;
+    nm.xy *= uNormalScale;
+    n = normalize(t * nm.x + b * nm.y + n * nm.z);
+  }
   vec3 l = normalize(uLight);
   float diff = max(dot(n, l), 0.0);
   vec3 v = normalize(uEye - vWorld);
@@ -220,6 +234,9 @@ export function createRenderer(canvas) {
     light: gl.getUniformLocation(program, 'uLight'),
     eye: gl.getUniformLocation(program, 'uEye'),
     env: gl.getUniformLocation(program, 'uEnv'),
+    normalTex: gl.getUniformLocation(program, 'uNormalTex'),
+    useNormal: gl.getUniformLocation(program, 'uUseNormal'),
+    normalScale: gl.getUniformLocation(program, 'uNormalScale'),
     rough: gl.getUniformLocation(program, 'uRough'),
     metal: gl.getUniformLocation(program, 'uMetal'),
     sky: gl.getUniformLocation(program, 'uSky'),
@@ -231,6 +248,8 @@ export function createRenderer(canvas) {
   let count = 0;
   let texture = null;
   let useTexture = false;
+  let normalTexture = null;
+  let useNormalMap = false;
 
   const uploadUvs = (uvs) => {
     // A mesh without UVs (an older GLB) still draws: it just cannot show a texture.
@@ -267,6 +286,23 @@ export function createRenderer(canvas) {
     return true;
   };
 
+  const setNormalMap = (source) => {
+    if (!source) { normalTexture = null; useNormalMap = false; return false; }
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+    normalTexture = tex;
+    useNormalMap = true;
+    return true;
+  };
+
   const setGeometry = (positions, normals, uvs) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, positions instanceof Float32Array ? positions : new Float32Array(positions), gl.STATIC_DRAW);
@@ -276,7 +312,7 @@ export function createRenderer(canvas) {
     uploadUvs(uvs);
   };
 
-  const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null, env = 0.45, roughness = 0.35, metalness = 0 } = {}) => {
+  const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null, env = 0.45, roughness = 0.35, metalness = 0, normalScale = 1 } = {}) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     if (background) {
       gl.clearColor(background[0], background[1], background[2], 1);
@@ -299,6 +335,16 @@ export function createRenderer(canvas) {
     gl.uniform3f(loc.eye, 0, 0, zoom);
     gl.uniform1f(loc.env, Math.max(0, Math.min(1, env)));
     gl.uniform1f(loc.rough, Math.max(0, Math.min(1, roughness)));
+    if (normalTexture && useNormalMap) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, normalTexture);
+      gl.uniform1i(loc.normalTex, 1);
+      gl.uniform1f(loc.useNormal, 1);
+      gl.uniform1f(loc.normalScale, Math.max(0, Math.min(4, normalScale)));
+      gl.activeTexture(gl.TEXTURE0);
+    } else {
+      gl.uniform1f(loc.useNormal, 0);
+    }
     gl.uniform1f(loc.metal, Math.max(0, Math.min(1, metalness)));
     gl.uniform3f(loc.sky, 0.55, 0.66, 0.95);
     gl.uniform3f(loc.ground, 0.07, 0.06, 0.10);
@@ -324,7 +370,7 @@ export function createRenderer(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, count);
   };
 
-  return { gl, canvas, setMesh, setGeometry, setTexture, render };
+  return { gl, canvas, setMesh, setGeometry, setTexture, setNormalMap, render };
 }
 
 export function hexToRgb(hex) {
@@ -344,6 +390,7 @@ export function renderToDataUrl(state, width, height) {
   if (state.geometry && state.geometry.positions) r.setGeometry(state.geometry.positions, state.geometry.normals, state.geometry.uvs);
   else r.setMesh(state.mesh);
   if (state.textureImage) r.setTexture(state.textureImage);
-  r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background, env: state.env, roughness: state.roughness, metalness: state.metalness });
+  if (state.normalImage) r.setNormalMap(state.normalImage);
+  r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background, env: state.env, roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale });
   return cv.toDataURL('image/png');
 }

@@ -33,7 +33,7 @@ export function hexToLinearRgba(hex) {
  * positions/normals/uvs are plain arrays or typed arrays of floats, matching lengths.
  * texturePng is the raw bytes of a PNG (or null); baseColorHex is used when there is none.
  */
-export function buildGlb({ positions, normals, uvs, texturePng = null, baseColorHex = '#7c5cff', roughnessFactor = 0.6, metallicFactor = 0.1, name = 'Pixexls' } = {}) {
+export function buildGlb({ positions, normals, uvs, texturePng = null, baseColorHex = '#7c5cff', roughnessFactor = 0.6, metallicFactor = 0.1, normalPng = null, normalScale = 1, name = 'Pixexls' } = {}) {
   const pos = Float32Array.from(positions || []);
   const vertexCount = Math.floor(pos.length / 3);
   if (!vertexCount) throw new Error('noGeometry');
@@ -104,14 +104,28 @@ export function buildGlb({ positions, normals, uvs, texturePng = null, baseColor
     buffers: [{ byteLength: 0 }]
   };
 
-  if (texturePng && tex) {
-    const imageBytes = new Uint8Array(texturePng);
-    const view = pushView(imageBytes, null);
+  const addImage = (bytes) => {
+    const view = pushView(new Uint8Array(bytes), null);
     bufferViews.push(view);
-    json.images = [{ bufferView: bufferViews.length - 1, mimeType: 'image/png' }];
+    json.images = json.images || [];
+    json.images.push({ bufferView: bufferViews.length - 1, mimeType: 'image/png' });
+    return json.images.length - 1;
+  };
+
+  if (texturePng && tex) {
+    const img = addImage(texturePng);
     json.samplers = [{ magFilter: 9729, minFilter: 9729, wrapS: 33071, wrapT: 33071 }];
-    json.textures = [{ sampler: 0, source: 0 }];
+    json.textures = [{ sampler: 0, source: img }];
     json.materials[0].pbrMetallicRoughness.baseColorTexture = { index: 0 };
+  }
+
+  // Normal map: same file-level plumbing, but it needs UVs and its own texture entry.
+  if (normalPng && tex) {
+    const img = addImage(normalPng);
+    json.samplers = json.samplers || [{ magFilter: 9729, minFilter: 9729, wrapS: 33071, wrapT: 33071 }];
+    json.textures = json.textures || [];
+    json.textures.push({ sampler: 0, source: img });
+    json.materials[0].normalTexture = { index: json.textures.length - 1, scale: Math.max(0, Math.min(4, Number(normalScale) || 0)) };
   }
 
   // The binary chunk, padded to 4 bytes with zeros.

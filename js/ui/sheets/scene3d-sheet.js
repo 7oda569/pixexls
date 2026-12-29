@@ -7,7 +7,7 @@ import { MESHES } from '../../engines/webgl3d-engine.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, geometry: null, modelName: '', textureImage: null, textureName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -22,7 +22,11 @@ export function scene3dSheet(store, handlers = {}) {
         <button class="chip" id="sd-texture">${L('خامة (صورة)', 'Texture (image)')}</button>
         <input type="file" id="sd-tex-file" accept="image/*" hidden>
         <button class="chip" id="sd-tex-clear" hidden>${L('شيل الخامة', 'Remove texture')}</button>
+        <button class="chip" id="sd-normal">${L('خريطة نتوءات (normal)', 'Normal map')}</button>
+        <input type="file" id="sd-norm-file" accept="image/*" hidden>
+        <button class="chip" id="sd-norm-clear" hidden>${L('شيل النتوءات', 'Remove normal map')}</button>
       </div>
+      <p class="small-note" id="sd-norm-name"></p>
       <p class="small-note" id="sd-tex-name"></p>
       <p class="small-note" id="sd-model">${state.geometry ? esc(state.modelName) : L('أو استورد موديل .glb من برنامج 3D تاني (هندسة وتحويلات فقط — من غير خامات).', 'Or import a .glb model from another 3D tool (geometry and transforms only — no materials).')}</p>
       <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
@@ -47,6 +51,11 @@ export function scene3dSheet(store, handlers = {}) {
         <label class="lbl" for="sd-metal">${L('معدن', 'Metal')}</label>
         <input type="range" id="sd-metal" min="0" max="100" value="${Math.round(state.metalness * 100)}" style="flex:1;min-width:120px">
         <span class="small-note" id="sd-metal-val">${Math.round(state.metalness * 100)}%</span>
+      </div>
+      <div class="row wrap" style="gap:8px;margin-top:4px;align-items:center">
+        <label class="lbl" for="sd-nmap">${L('قوة النتوءات', 'Normal strength')}</label>
+        <input type="range" id="sd-nmap" min="0" max="300" value="${Math.round(state.normalScale * 100)}" style="flex:1;min-width:120px">
+        <span class="small-note" id="sd-nmap-val">${Math.round(state.normalScale * 100)}%</span>
       </div>
     </div>
     <div class="group">
@@ -73,7 +82,7 @@ export function scene3dSheet(store, handlers = {}) {
     renderer.setMesh(state.mesh);
     const draw = () => renderer.render({
       rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, env: state.env,
-      roughness: state.roughness, metalness: state.metalness,
+      roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale,
       background: state.transparent ? null : [0.08, 0.08, 0.1]
     });
     draw();
@@ -141,6 +150,39 @@ export function scene3dSheet(store, handlers = {}) {
       texClear.hidden = true;
     });
 
+    const normFile = root.querySelector('#sd-norm-file');
+    const normName = root.querySelector('#sd-norm-name');
+    const normClear = root.querySelector('#sd-norm-clear');
+    root.querySelector('#sd-normal')?.addEventListener('click', () => normFile?.click());
+    normFile?.addEventListener('change', () => {
+      const f = normFile.files && normFile.files[0];
+      if (!f) return;
+      const img = new Image();
+      const url = URL.createObjectURL(f);
+      img.onload = () => {
+        state.normalImage = img;
+        state.normalName = f.name;
+        renderer.setNormalMap(img);
+        draw();
+        if (normName) normName.textContent = `${L('النتوءات', 'Normal map')}: ${f.name} · ${img.naturalWidth}×${img.naturalHeight}`;
+        if (normClear) normClear.hidden = false;
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        if (normName) normName.textContent = L('الصورة مرفوضة', 'That image could not be read');
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+    normClear?.addEventListener('click', () => {
+      state.normalImage = null;
+      state.normalName = '';
+      renderer.setNormalMap(null);
+      draw();
+      if (normName) normName.textContent = L('مفيش نتوءات — السطح ناعم.', 'No normal map — the surface is smooth.');
+      normClear.hidden = true;
+    });
+
     const file = root.querySelector('#sd-file');
     root.querySelector('#sd-import')?.addEventListener('click', () => file?.click());
     file?.addEventListener('change', async () => {
@@ -160,15 +202,16 @@ export function scene3dSheet(store, handlers = {}) {
       }
     });
 
-    const wireSlider = (id, key) => {
+    const wireSlider = (id, key, max = 1) => {
       root.querySelector(`#${id}`)?.addEventListener('input', (e) => {
-        state[key] = Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100;
+        state[key] = Math.max(0, Math.min(max * 100, Number(e.target.value) || 0)) / 100;
         const out = root.querySelector(`#${id}-val`);
         if (out) out.textContent = `${Math.round(state[key] * 100)}%`;
         draw();
       });
     };
     wireSlider('sd-rough', 'roughness');
+    wireSlider('sd-nmap', 'normalScale', 3);
     wireSlider('sd-metal', 'metalness');
     root.querySelector('#sd-env')?.addEventListener('input', (e) => {
       state.env = Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100;
@@ -190,6 +233,7 @@ export function scene3dSheet(store, handlers = {}) {
           ? state.geometry
           : (MESHES[state.mesh] || MESHES.cube)();
         const png = await imageToPngBytes(state.textureImage);
+        const normPng = await imageToPngBytes(state.normalImage);
         const buffer = buildGlb({
           positions: geo.positions,
           normals: geo.normals,
@@ -198,6 +242,8 @@ export function scene3dSheet(store, handlers = {}) {
           baseColorHex: state.color,
           roughnessFactor: state.roughness,
           metallicFactor: state.metalness,
+          normalPng: normPng,
+          normalScale: state.normalScale,
           name: state.geometry ? (state.modelName || 'Pixexls model') : `Pixexls ${state.mesh}`
         });
         const blob = new Blob([buffer], { type: 'model/gltf-binary' });
