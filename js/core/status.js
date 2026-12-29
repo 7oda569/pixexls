@@ -1,9 +1,12 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.139.6';
+export const VERSION = '0.139.7';
 
 export const PHASE1_FEATURES = [
+  { id: 'ocr', name: 'OCR عربي على الجهاز: استخراج نص من صورة أو من طبقة (Tesseract.js، صفر مفاتيح وصفر سيرفر) + لوحة OCR جوه المحرر', state: 'verified' },
+  { id: 'pdf-vector', name: 'PDF بنص متجه: النص العربي بيتكتب كنص حقيقي بخط مضمّن (HarfBuzz + مجموعة Amiri ٢٢٨KB) — مش صورة', state: 'verified' },
+  { id: 'bg-model', name: 'إزالة خلفية بموديل u2netp محلي (onnxruntime-web) — بدون سيرفر وبدون مفتاح', state: 'verified' },
   { id: 'video-layer', name: 'كليب فيديو كطبقة متحركة في التصميم: تشغيل/إيقاف/تكرار/كتم/سرعة + تصدير الحركة فيديو/GIF', state: 'verified' },
   { id: 'video-clip', name: 'قص كليب فيديو: استيراد، تحديد من/لفين، كليب جديد + الفريم كصورة', state: 'verified' },
   { id: 'pdf-sign', name: 'توقيع مرئي على الـPDF: ترسمه مرة، وتسحبه لمكانه على الصفحة وقت التصدير', state: 'verified' },
@@ -50,13 +53,11 @@ export const PHASE1_FEATURES = [
 // What is genuinely not built. Anything that moves into PHASE1_FEATURES must leave
 // this list in the same change.
 export const NOT_YET = [
-  'إزالة خلفية بموديل ذكاء اصطناعي (اللي موجود: إزالة بمفتاح لون وقياس هندسي)',
   'حسابات ومزامنة سحابية وتعاون لحظي',
   'سوق إضافات عام بنشر ومشاركة من المستخدمين (الموجود: سوق محلي بـ٦ إضافات جاهزة + تثبيت من نص)',
   'تطبيقات سطح المكتب وأندرويد الأصلية',
   'مزامنة الاختصارات بين الأجهزة (التصدير/الاستيراد يدوي)',
-  'نص عربي متجه جوه PDF (الـPDF بيحط النص كصورة — شوف docs/ARABIC-PDF.md)',
-  'OCR لقراءة الحروف من صورة (محتاج موديل ومفتاح)',
+  'ترتيب السطر المخلوط عربي/لاتيني جوه PDF متجه — السطر بيطلع كمجموعة واحدة (السبب والقياس في docs/ARABIC-PDF.md)',
   'توقيع رقمي مشفّر بشهادة (PAdES) في الـPDF — محتاج شهادة توقيع من جهة تصديق؛ الموجود: توقيع مرئي بيتحط على الصفحة',
   'الجودة العالية (hyperSwap + GPEN، ٨٠-١٠٠ ثانية) متوقفة على سيرفر خارجي معطّل عندهم؛ الشغّال دلوقتي الاحتياطي (٧ ثواني، جودة أقل)'
 ];

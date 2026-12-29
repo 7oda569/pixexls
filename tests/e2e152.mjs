@@ -33,7 +33,10 @@ const PROOF = {
   'api': 'tests/e2e142.mjs',
   'audio': 'tests/e2e88.mjs',
   'plugin-gallery': 'tests/e2e153.mjs',
-  'face-swap': 'tests/e2e154.mjs'
+  'face-swap': 'tests/e2e154.mjs',
+  'ocr': 'tests/e2e188.mjs',
+  'pdf-vector': 'tests/e2e193.mjs',
+  'bg-model': 'tests/e2e191.mjs'
 };
 
 // If a capability has a passing test, it may not be listed as missing. This is the check that
@@ -43,7 +46,10 @@ const MUST_BE_SHIPPED = [
   { id: 'mp4', forbidden: /^تصدير MP4/, label: 'MP4' },
   { id: 'gif', forbidden: /^تصدير GIF/, label: 'GIF' },
   { id: 'push', forbidden: /^Push notifications/, label: 'Push' },
-  { id: 'audio', forbidden: /^محرّر صوت وموسيقى/, label: 'Audio' }
+  { id: 'audio', forbidden: /^محرّر صوت وموسيقى/, label: 'Audio' },
+  { id: 'ocr', forbidden: /^OCR/, label: 'OCR' },
+  { id: 'pdf-vector', forbidden: /^PDF نص متجه/, label: 'PDF vector' },
+  { id: 'bg-model', forbidden: /^إزالة خلفية بموديل/, label: 'BG model' }
 ];
 const ids = PHASE1_FEATURES.map((f) => f.id);
 check('النسخة في status.js هي نفسها في sw.js', VERSION === /pixexls-([\d.]+)/.exec(fs.readFileSync('sw.js', 'utf8'))?.[1], VERSION);
