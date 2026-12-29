@@ -76,7 +76,7 @@ const replay = await page.evaluate(async () => {
   const l = store.doc.layers.find((x) => x.name === 'brush-test');
   const before = l.canvas.getContext('2d').getImageData(0, 0, l.canvas.width, l.canvas.height).data;
   let a = 0; for (let i = 3; i < before.length; i += 4) if (before[i] > 8) a += 1;
-  const m = await import('/js/engines/paint-engine.js');
+  const m = await import(new URL('js/engines/paint-engine.js', document.baseURI).href);
   m.replayOps(l);
   const after = l.canvas.getContext('2d').getImageData(0, 0, l.canvas.width, l.canvas.height).data;
   let b = 0; for (let i = 3; i < after.length; i += 4) if (after[i] > 8) b += 1;
