@@ -7,7 +7,7 @@ import { MESHES } from '../../engines/webgl3d-engine.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, geometry: null, modelName: '', textureImage: null, textureName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -33,6 +33,11 @@ export function scene3dSheet(store, handlers = {}) {
           <span class="small-note">${L('خلفية شفافة', 'Transparent background')}</span>
         </label>
       </div>
+      <div class="row wrap" style="gap:8px;margin-top:6px;align-items:center">
+        <label class="lbl" for="sd-env">${L('انعكاس البيئة', 'Environment reflection')}</label>
+        <input type="range" id="sd-env" min="0" max="100" value="${Math.round(state.env * 100)}" style="flex:1;min-width:120px">
+        <span class="small-note" id="sd-env-val">${Math.round(state.env * 100)}%</span>
+      </div>
     </div>
     <div class="group">
       <canvas id="sd-view" width="520" height="360" style="width:100%;max-width:520px;border-radius:10px;background:
@@ -57,7 +62,7 @@ export function scene3dSheet(store, handlers = {}) {
     }
     renderer.setMesh(state.mesh);
     const draw = () => renderer.render({
-      rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color,
+      rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, env: state.env,
       background: state.transparent ? null : [0.08, 0.08, 0.1]
     });
     draw();
@@ -144,6 +149,12 @@ export function scene3dSheet(store, handlers = {}) {
       }
     });
 
+    root.querySelector('#sd-env')?.addEventListener('input', (e) => {
+      state.env = Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100;
+      const out = root.querySelector('#sd-env-val');
+      if (out) out.textContent = `${Math.round(state.env * 100)}%`;
+      draw();
+    });
     root.querySelector('#sd-color')?.addEventListener('input', (e) => { state.color = e.target.value; draw(); });
     root.querySelector('#sd-transparent')?.addEventListener('change', (e) => { state.transparent = e.target.checked; draw(); });
     root.querySelector('#sd-reset')?.addEventListener('click', () => {

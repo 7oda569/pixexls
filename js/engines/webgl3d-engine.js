@@ -32,6 +32,9 @@ uniform float uUseTex;
 uniform vec3 uColor;
 uniform vec3 uLight;
 uniform vec3 uEye;
+uniform float uEnv;      // 0 = no environment, 1 = full reflection
+uniform vec3 uSky;
+uniform vec3 uGround;
 void main() {
   vec3 n = normalize(vNormal);
   vec3 l = normalize(uLight);
@@ -42,7 +45,15 @@ void main() {
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.35;
   vec3 albedo = uUseTex > 0.5 ? texture2D(uTex, vUV).rgb : uColor;
   vec3 base = albedo * (0.18 + 0.82 * diff);
-  gl_FragColor = vec4(base + vec3(spec) + albedo * rim, 1.0);
+  // Environment reflection: a procedural sky (bright above, dark below) sampled along the
+  // reflected view ray, plus a soft sun spot where that ray meets the light. The Fresnel term
+  // is what makes the edges of a sphere pick up the sky while the middle stays matte.
+  vec3 r = reflect(-v, n);
+  vec3 env = mix(uGround, uSky, smoothstep(-0.45, 0.45, r.y));
+  env += vec3(pow(max(dot(r, l), 0.0), 24.0) * 0.9);
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 2.0) * 0.85 + 0.15;
+  vec3 refl = env * uEnv * fres;
+  gl_FragColor = vec4(base + vec3(spec) + albedo * rim + refl, 1.0);
 }`;
 
 // ---------- small matrix helpers (column-major, like WebGL wants) ----------
@@ -201,7 +212,10 @@ export function createRenderer(canvas) {
     view: gl.getUniformLocation(program, 'uView'),
     color: gl.getUniformLocation(program, 'uColor'),
     light: gl.getUniformLocation(program, 'uLight'),
-    eye: gl.getUniformLocation(program, 'uEye')
+    eye: gl.getUniformLocation(program, 'uEye'),
+    env: gl.getUniformLocation(program, 'uEnv'),
+    sky: gl.getUniformLocation(program, 'uSky'),
+    ground: gl.getUniformLocation(program, 'uGround')
   };
   const posBuf = gl.createBuffer();
   const normBuf = gl.createBuffer();
@@ -254,7 +268,7 @@ export function createRenderer(canvas) {
     uploadUvs(uvs);
   };
 
-  const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null } = {}) => {
+  const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null, env = 0.45 } = {}) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     if (background) {
       gl.clearColor(background[0], background[1], background[2], 1);
@@ -275,6 +289,9 @@ export function createRenderer(canvas) {
     gl.uniformMatrix4fv(loc.model, false, model);
     gl.uniform3f(loc.light, 0.6, 0.9, 0.8);
     gl.uniform3f(loc.eye, 0, 0, zoom);
+    gl.uniform1f(loc.env, Math.max(0, Math.min(1, env)));
+    gl.uniform3f(loc.sky, 0.55, 0.66, 0.95);
+    gl.uniform3f(loc.ground, 0.07, 0.06, 0.10);
     const rgb = hexToRgb(color);
     gl.uniform3f(loc.color, rgb[0], rgb[1], rgb[2]);
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
@@ -317,6 +334,6 @@ export function renderToDataUrl(state, width, height) {
   if (state.geometry && state.geometry.positions) r.setGeometry(state.geometry.positions, state.geometry.normals, state.geometry.uvs);
   else r.setMesh(state.mesh);
   if (state.textureImage) r.setTexture(state.textureImage);
-  r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background });
+  r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background, env: state.env });
   return cv.toDataURL('image/png');
 }
