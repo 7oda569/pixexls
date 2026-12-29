@@ -172,6 +172,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'orchestrator', section: 'ai', ar: 'منسّق الخطوات: خطة بتشتغل لوحدها', en: 'Step orchestrator: a plan that runs itself',
+    arSteps: [
+      'القائمة → «منسّق الخطوات (وكلاء AI)»: اختار هدف (بوست كامل · تنضيف التصميم · صورة خلفية) وشوف الخطوات قبل ما تشغّل.',
+      'كل خطوة من قدرة حقيقية موجودة: تحليل التصميم على الجهاز، باني البرومبت بقواعده، مولّد الصور المجاني، وبوابة المراجعة.',
+      'الخطوة بتقول نتيجتها لوحدها (تم/فشل/اتخطّى)، وأول خطوة تفشل بتوقف الخطة — مفيش «خلص» على شغل ما حصلش.',
+      'أي تغيير في التصميم بيروح لبوابة المراجعة، مش بيتطبّق من هنا. ومولّد الصور المجاني عنده تبريد ٤٥ ثانية لكل شبكة، والبرنامج بيقول كام ثانية فاضلة.'
+    ],
+    enSteps: [
+      'Menu → "Step orchestrator (AI agents)": pick a goal (full post · clean the design · background image) and read the steps before running.',
+      'Every step is a capability that already exists: the on-device analyst, the rule-based prompt builder, the free image generator, and the review gate.',
+      'Each step reports its own outcome (done/failed/skipped) and the first failure stops the plan — no "done" for work that did not happen.',
+      'Anything that would change the design goes to the review gate, never applied here. The free image generator cools down for 45 seconds per network, and the panel says how many are left.'
+    ]
+  },
+  {
     id: 'approvals', section: 'ai', ar: 'الموافقات: مين بيوافق على تعديلات المساعد', en: 'Approvals: who signs off on the assistant',
     arSteps: [
       'القائمة → «الموافقات وسجل القرارات»: أربع فئات (تحريك ومحاذاة، نصوص، صور، حذف أو إخفاء طبقات) ولكل واحدة اختيارين.',

@@ -77,7 +77,11 @@ export async function run(goalId, ctx, { onStep = null, lang = 'ar', allowImage 
         outcome = { ok: true, note: analysisNote(analysis, lang) };
       } else if (step.id === 'prompt') {
         const doc = store.doc;
-        const colours = (analysis?.palette || analysis?.colors || []).slice(0, 3).map((c) => c.hex || c).filter(Boolean);
+        // The analysis result nests its palette differently across versions; read it defensively and
+        // fall back to the design name, which is always there.
+        const rawPalette = analysis?.palette ?? analysis?.colors?.colors ?? analysis?.colors?.palette ?? [];
+        const palette = Array.isArray(rawPalette) ? rawPalette : [];
+        const colours = palette.slice(0, 3).map((c) => (typeof c === 'string' ? c : c && (c.hex || c.value))).filter(Boolean);
         // The idea is the design's own name plus the colours the analyst found: the prompt builder
         // turns that into a structured prompt with the rules it already has (no model, no key).
         const idea = `${doc.name || ''} ${colours.join(' ')}`.trim();

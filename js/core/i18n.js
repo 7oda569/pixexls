@@ -427,3 +427,5 @@ Object.assign(dict.ar, { reviewTitle: 'مراجعة الاقتراحات', revie
 Object.assign(dict.en, { reviewTitle: 'Review proposals', reviewMenu: 'Review proposals' });
 Object.assign(dict.ar, { approvalsTitle: 'الموافقات', approvalsMenu: 'الموافقات وسجل القرارات' });
 Object.assign(dict.en, { approvalsTitle: 'Approvals', approvalsMenu: 'Approvals and decisions' });
+Object.assign(dict.ar, { orchestratorTitle: 'منسّق الخطوات', orchestratorMenu: 'منسّق الخطوات (وكلاء AI)' });
+Object.assign(dict.en, { orchestratorTitle: 'Step orchestrator', orchestratorMenu: 'Step orchestrator (AI agents)' });
