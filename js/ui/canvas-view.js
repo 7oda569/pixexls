@@ -667,6 +667,10 @@ export class CanvasView {
       ctx.restore();
     }
     if (this.guides && this.guides.length) drawGuides(ctx, this.guides, doc, zoom);
+    // Standing guides stay on the canvas: they are the lines the user placed, not a drag hint.
+    if (doc.guides && doc.guides.length) {
+      drawGuides(ctx, doc.guides.map((g) => ({ axis: g.axis, value: g.pos })), doc, zoom);
+    }
     if (this.store.selection.active || this.store.selection.points.length) {
       this.antsPhase = (this.antsPhase + 1) % 20;
       this.store.selection.drawOverlay(ctx, zoom);

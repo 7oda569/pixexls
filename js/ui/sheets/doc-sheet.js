@@ -38,6 +38,26 @@ export function docSheet(store, handlers) {
         <input type="number" class="num" id="doc-jpg-q" value="92" min="30" max="100">
       </div>
     </div>
+    <div class="group" id="doc-guides-group">
+      <h3>أدلة حرة (Guides)</h3>
+      <p class="small-note">دليل = خط بتحدده بنفسك، بيفضل مرسوم على اللوحة والطبقات بتلزق فيه وقت السحب (زي حواف اللوحة والطبقات).</p>
+      <div class="row wrap">
+        <div class="field" style="min-width:90px"><span class="lbl">رأسي (x)</span>
+          <input type="number" class="num" id="doc-guide-x" value="${Math.round(doc.width / 2)}" min="0" max="${doc.width}"></div>
+        <button class="chip" id="doc-guide-add-x">أضف دليل رأسي</button>
+        <div class="field" style="min-width:90px"><span class="lbl">أفقي (y)</span>
+          <input type="number" class="num" id="doc-guide-y" value="${Math.round(doc.height / 2)}" min="0" max="${doc.height}"></div>
+        <button class="chip" id="doc-guide-add-y">أضف دليل أفقي</button>
+      </div>
+      <div class="row wrap" id="doc-guide-list" style="gap:4px">
+        ${(doc.guides || []).length
+          ? doc.guides.map((g) => `<button class="chip" data-guide-del="${g.id}" title="اضغط للحذف">${g.axis === 'x' ? 'رأسي' : 'أفقي'} ${g.pos} ✕</button>`).join('')
+          : '<span class="small-note">مفيش أدلة لسه.</span>'}
+      </div>
+      <div class="row wrap">
+        <button class="btn" id="doc-guide-clear">امسح كل الأدلة</button>
+      </div>
+    </div>
     <div class="group">
       <h3>${t('canvasTransform')}</h3>
       <div class="row wrap">
@@ -94,6 +114,30 @@ export function docSheet(store, handlers) {
     root.querySelector('#doc-export-psd').addEventListener('click', () => handlers.exportAs('psd'));
     root.querySelector('#doc-export-svg').addEventListener('click', () => handlers.exportAs('svg'));
     root.querySelector('#doc-export-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
+    root.querySelector('#doc-guide-add-x')?.addEventListener('click', () => {
+      const v = Number(root.querySelector('#doc-guide-x')?.value);
+      const g = store.addGuide('x', v);
+      handlers.toast?.(g ? `دليل رأسي عند ${g.pos}` : 'مقدرتش أضيف الدليل', !!g);
+      handlers.refresh?.();
+    });
+    root.querySelector('#doc-guide-add-y')?.addEventListener('click', () => {
+      const v = Number(root.querySelector('#doc-guide-y')?.value);
+      const g = store.addGuide('y', v);
+      handlers.toast?.(g ? `دليل أفقي عند ${g.pos}` : 'مقدرتش أضيف الدليل', !!g);
+      handlers.refresh?.();
+    });
+    root.querySelectorAll('[data-guide-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        store.removeGuide(btn.dataset.guideDel);
+        handlers.refresh?.();
+      });
+    });
+    root.querySelector('#doc-guide-clear')?.addEventListener('click', () => {
+      const had = store.clearGuides();
+      handlers.toast?.(had ? 'اتمسحت كل الأدلة' : 'مفيش أدلة', had);
+      handlers.refresh?.();
+    });
+
     const applyResize = () => {
       const w = Number(root.querySelector('#doc-w').value);
       const h = Number(root.querySelector('#doc-h').value);

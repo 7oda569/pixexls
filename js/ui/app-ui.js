@@ -510,6 +510,10 @@ export class AppUI {
   // ---------- sheets ----------
   sheetFor(kind, opts = {}) {
     const handlers = {
+      // Sheets show their own result messages through this, in the user's language.
+      // Sheets pass finished Arabic sentences, so they go through the raw path; `ok` is accepted
+      // for callers that want to branch on failure later.
+      toast: (text, ok = true) => { this.toast(String(text), true); return ok; },
       importImage: () => this.fileInput.click(),
       exportAs: (format, quality, opts) => this.exportAs(format, quality, opts),
       exportPagesZip: (quality, opts) => this.exportPagesZip(quality, opts),

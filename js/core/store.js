@@ -1460,6 +1460,43 @@ export class Store {
   }
 
   // Print bleed: pixels added around the artwork on export.
+  // ---- free guides -------------------------------------------------------------------------
+  // A guide is a line the user placed: it draws on the canvas and snaps like a layer edge.
+  addGuide(axis, pos) {
+    if (!this.doc) return null;
+    const value = Math.round(Number(pos));
+    if (!Number.isFinite(value)) return null;
+    if (!Array.isArray(this.doc.guides)) this.doc.guides = [];
+    if (this.doc.guides.length >= 60) return null;
+    const guide = {
+      id: `guide-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`,
+      axis: axis === 'y' ? 'y' : 'x',
+      pos: Math.max(0, Math.min(axis === 'y' ? this.doc.height : this.doc.width, value))
+    };
+    this.doc.guides.push(guide);
+    this.commit('guide-add');
+    this.bus.emit('doc:changed', this.doc);
+    return guide;
+  }
+
+  removeGuide(id) {
+    if (!this.doc || !Array.isArray(this.doc.guides)) return false;
+    const before = this.doc.guides.length;
+    this.doc.guides = this.doc.guides.filter((g) => g.id !== id);
+    if (this.doc.guides.length === before) return false;
+    this.commit('guide-remove');
+    this.bus.emit('doc:changed', this.doc);
+    return true;
+  }
+
+  clearGuides() {
+    if (!this.doc || !Array.isArray(this.doc.guides) || !this.doc.guides.length) return false;
+    this.doc.guides = [];
+    this.commit('guide-clear');
+    this.bus.emit('doc:changed', this.doc);
+    return true;
+  }
+
   setBleed(bleed) {
     if (!this.doc) return false;
     const n = (v) => Math.max(0, Math.min(400, Math.round(Number(v) || 0)));

@@ -555,7 +555,7 @@
 | 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
 | 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |
 | 107 | Advanced Typography System | Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي | `engines/text-engine.js, ui/sheets/text-sheet.js` | e2e6: runs + بكسلات ملوّنة |
-| 108 | Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — ناقص الأدلة الحرة (guides) الذكية | ui/canvas-view.js, ui/sheets/layers-sheet.js | `e2e20 + e2e22` |
+| 108 | Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — الأدلة الحرة (guides) بقت موجودة: إضافة/حذف/مسح + لزق الطبقات عليها + حفظها مع المستند (e2e203) | ui/canvas-view.js, ui/sheets/layers-sheet.js | `e2e20 + e2e22` |
 | 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path |
 | 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
 | 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |

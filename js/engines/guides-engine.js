@@ -24,6 +24,12 @@ export function snapTargets(doc, excludeIds = []) {
     { value: doc.height / 2, kind: 'canvas' },
     { value: doc.height, kind: 'canvas' }
   ];
+  // Free guides the person placed themselves snap like any other line, so a guide at 300 means 300.
+  for (const g of doc.guides || []) {
+    const value = Number(g.pos);
+    if (!Number.isFinite(value)) continue;
+    (g.axis === 'y' ? y : x).push({ value, kind: 'guide', id: g.id });
+  }
   for (const layer of doc.layers || []) {
     if (skip.has(layer.id) || layer.visible === false || layer.groupHidden) continue;
     const lines = layerLines(layer);

@@ -147,6 +147,14 @@ export function validateDocument(raw) {
     // so everything that already works on doc.layers keeps working unchanged.
     pages: sanitizePages(raw.pages),
     // Print bleed in pixels: the artwork is drawn inside, and the export adds this much around it.
+    guides: (Array.isArray(raw.guides) ? raw.guides : [])
+      .filter((g) => g && (g.axis === 'x' || g.axis === 'y') && Number.isFinite(Number(g.pos)))
+      .slice(0, 60)
+      .map((g, i) => ({
+        id: String(g.id || `guide-${i + 1}`),
+        axis: g.axis,
+        pos: Math.max(0, Math.round(Number(g.pos)))
+      })),
     bleed: {
       top: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.top, 0))),
       right: Math.max(0, Math.min(400, num(raw.bleed && raw.bleed.right, 0))),
@@ -446,6 +454,10 @@ export function modelDoc(doc) {
     backgroundColor: doc.backgroundColor,
     gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
+    guides: (doc.guides || [])
+      .filter((g) => g && (g.axis === 'x' || g.axis === 'y') && Number.isFinite(Number(g.pos)))
+      .slice(0, 60)
+      .map((g, i) => ({ id: String(g.id || `guide-${i + 1}`), axis: g.axis, pos: Math.round(Number(g.pos)) })),
     bleed: doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 },
     // The page being edited keeps its layers in doc.layers; the index says which page that is,
     // so a snapshot taken while page 3 is open does not write page 3's artwork onto page 1.
