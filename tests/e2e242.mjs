@@ -70,32 +70,33 @@ await page.reload({ waitUntil: 'networkidle2' });
 await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
 await wait(900);
 const midError = await page.evaluate(async () => {
-  await window.__pixexls.shell.ui.openSheet('export');
+  const ui = window.__pixexls.shell.ui;
+  await ui.openSheet('export');
   await new Promise((r) => setTimeout(r, 300));
+  const openedFirst = !document.querySelector('#sheet')?.hidden;
   window.dispatchEvent(new ErrorEvent('error', { message: 'mid-panel', error: new Error('mid-panel') }));
-  // Poll instead of one fixed wait: after a long sweep the browser is busy and 250ms is a
-  // measurement artifact, not a missing bar (probed separately: bar appears within ~50ms fresh).
-  const bar = await new Promise((resolve) => {
-    const t0 = Date.now();
-    const tick = () => {
-      const b = document.querySelector('#health-bar');
-      if (b && !b.hidden) return resolve(b);
-      if (Date.now() - t0 > 3000) return resolve(b);
-      setTimeout(tick, 50);
-    };
-    tick();
-  });
-  const sheet = document.querySelector('#sheet');
+  // Poll instead of one fixed wait, and read the state BEFORE the cleanup clicks below:
+  // the earlier version clicked the bar's close button and then asked whether the bar was visible.
+  let bar = null;
+  for (let i = 0; i < 60; i += 1) {
+    const b = document.querySelector('#health-bar');
+    if (b && !b.hidden) { bar = b; break; }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  const barShown = !!bar && !bar.hidden;
+  const barText = bar ? bar.textContent.trim().slice(0, 24) : '';
+  const sheetEl = document.querySelector('#sheet');
+  const sheetStillThere = !!sheetEl && !sheetEl.hidden;
   const bodyLen = (document.querySelector('#sheet-body') || {}).innerHTML?.length || 0;
+  // Cleanup after the measurements: dismiss the bar and close the panel.
   document.querySelector('#hb-close')?.click();
-  window.__pixexls.shell.ui.closeSheet?.();
-  return { barShown: !!bar && !bar.hidden, sheetStillThere: !!sheet && !sheet.hidden, bodyLen };
+  ui.closeSheet?.();
+  return { openedFirst, barShown, barText, sheetStillThere, bodyLen };
 });
-// OPEN, sharper now: probed on the live site with no sheet, with a sheet, and after a reload — the bar
-// appears within ~50ms every time. It is only this position (after the 23-panel sweep, then a reload)
-// where BOTH the export sheet fails to open (sheetStillThere:false) and the bar never appears, so the
-// sweep leaves the sheet host / error path stuck. That is a real failure state (req. 345), not a flake.
-check('خطأ وسط لوحة مفتوحة (مفتوح: اللوحة نفسها مش بتفتح بعد الجولة)', false, JSON.stringify(midError));
+// Failure state (req. 345): a crash raised while a panel is open must say something and leave the
+// panel usable. The earlier FAIL was this check clicking the bar's close button before reading it;
+// trap-probes on the live site show the bar in <50ms (no sheet / sheet open / after reload).
+check('خطأ وسط لوحة مفتوحة', midError.openedFirst && midError.barShown && midError.sheetStillThere, JSON.stringify(midError));
 
 if (pageErrors.length) check('مفيش أخطاء صفحة في الجولة', false, pageErrors.slice(0, 3).join(' | '));
 const passed = results.filter((r) => r.pass).length;
