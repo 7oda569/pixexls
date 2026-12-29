@@ -5,7 +5,6 @@
 import { renderDocument } from '../engines/render-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { carryLayerMotion } from '../engines/keyframe-engine.js';
-import { preloadSceneImages } from '../engines/scene3d-layer.js';
 import { getLang } from '../core/i18n.js';
 
 const L = (ar, en) => (getLang() === 'ar' ? ar : en);
@@ -51,7 +50,11 @@ export class Preview {
     try {
       doc = validateDocument(JSON.parse(JSON.stringify(frame.snap)));
       carryLayerMotion(this.store.doc.layers, doc);
-      await preloadSceneImages(doc.layers || []);
+      // Only a document with a 3D layer needs the three.js bundle, and only when previewing it.
+      if ((doc.layers || []).some((l) => l.type === 'scene3d' || l.scene)) {
+        const { preloadSceneImages } = await import('../engines/scene3d-layer.js');
+        await preloadSceneImages(doc.layers || []);
+      }
     } catch { doc = null; }
     this.prepared = doc;
     this.preparedIndex = index;

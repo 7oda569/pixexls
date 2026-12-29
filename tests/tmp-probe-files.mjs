@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+const files = [];
+p.on('response', async (r) => { const u = r.url(); if (/\.js(\?|$)/.test(u)) { let n=0; try { n=(await r.buffer()).length } catch {} files.push([u.split('/').pop(), n]); } });
+await p.goto('http://127.0.0.1:8123/index.html', { waitUntil: 'load' });
+await p.waitForFunction(() => window.__pixexls?.shell, { timeout: 25000 });
+await new Promise(r=>setTimeout(r,600));
+files.sort((a,b)=>b[1]-a[1]);
+console.log(files.length, 'files', Math.round(files.reduce((s,f)=>s+f[1],0)/1024)+'KB');
+console.log(files.slice(0, 14).map(([f,n])=>`${Math.round(n/1024)}KB ${f}`).join('\n'));
+await b.close();

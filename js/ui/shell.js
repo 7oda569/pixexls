@@ -13,7 +13,6 @@ import { recordCommand, recentLabels } from '../engines/command-log.js';
 import { notify } from '../engines/notify-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { exportFramesGif } from '../engines/gif-engine.js';
-import { exportFramesMp4 } from '../engines/mp4-engine.js';
 import { openPreview, mountPreviewButton } from './preview.js';
 import { mountTaskPill, runQueued } from '../engines/task-queue.js';
 import { startNetWatch, mountNetPill, isOnline, retryOnReconnect } from '../engines/net-state.js';
@@ -1325,6 +1324,7 @@ export class Shell {
       const note = host.querySelector('#tl-video-note');
       const ar = getLang() === 'ar';
       const { keepAwake, releaseAwake } = await import('../engines/export-job.js');
+      const { exportFramesMp4 } = await import('../engines/mp4-engine.js');
       const lock = await keepAwake();
       const { mp4EngineCached } = await import('../engines/mp4-engine.js');
       if (!isOnline() && !mp4EngineCached()) {
