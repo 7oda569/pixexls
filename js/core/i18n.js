@@ -351,3 +351,13 @@ Object.assign(dict.en, {
 });
 Object.assign(dict.ar, { brushHead: 'رأس الفرشاة' });
 Object.assign(dict.en, { brushHead: 'Brush head' });
+Object.assign(dict.ar, {
+  userGuide: 'دليل المستخدم', guideSearch: 'دوّر على حاجة… (مثال: فرشاة، تصدير، نص)',
+  guideAll: 'كل الأقسام', guideOpen: 'افتح اللوحة', guideUse: 'اختار الأداة',
+  guideCount: '{n} موضوع', guideEmpty: 'مفيش موضوع بالاسم ده — جرّب كلمة تانية'
+});
+Object.assign(dict.en, {
+  userGuide: 'User guide', guideSearch: 'Search the guide… (try: brush, export, text)',
+  guideAll: 'All sections', guideOpen: 'Open panel', guideUse: 'Use tool',
+  guideCount: '{n} topics', guideEmpty: 'No topic matches that — try another word'
+});

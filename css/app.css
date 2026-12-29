@@ -907,3 +907,8 @@ body{padding-top:34px}
   font:600 12px/1 system-ui,sans-serif;cursor:pointer}
 #first-run .chip.on{border-color:#5b8def;color:#bfd4ff}
 #first-run .fr-foot{justify-content:flex-end;margin-top:16px}
+/* User guide (req. 389): the search box belongs to the dark panel, not the browser's white default. */
+#guide-q{background:#171128;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+#guide-q:focus{outline:none;border-color:#6d4bd6}
+.guide-topic h4{margin:10px 0 6px;font-size:14px}
+.guide-topic ol{margin:0 0 8px;padding-inline-start:20px;line-height:1.7;font-size:13px;color:var(--muted)}

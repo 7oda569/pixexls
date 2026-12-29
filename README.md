@@ -126,3 +126,7 @@ MIT — شوف [`LICENSE`](LICENSE).
 ## MCP
 
 الأفعال نفسها متاحة كأدوات MCP على stdio — `PIXEXLS_API_TOKEN=pxa_… node mcp/server.mjs`. التفاصيل وجدول الأدوات في [docs/MCP.md](docs/MCP.md).
+
+## دليل المستخدم
+
+الدليل الكامل (١٨ موضوع) في [docs/USER-GUIDE.md](docs/USER-GUIDE.md)، ونفس المحتوى موجود جوه البرنامج: القائمة → «دليل المستخدم». الملف بيتولّد من `js/engines/user-guide.js` بأمر `node scripts/make-user-guide.mjs`.

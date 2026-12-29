@@ -25,6 +25,7 @@ const TOOLS = [
 ];
 
 const MENU_ITEMS = [
+  { kind: 'guide', label: 'userGuide' },
   { kind: 'layers', label: 'layers' },
   { kind: 'adjust', label: 'adjustments' },
   { kind: 'filters', label: 'filters' },
@@ -554,6 +555,7 @@ export class AppUI {
       case 'pages': { const m = await import('./sheets/pack2.js'); return m.pagesSheet(this.store); }
       case 'settingsIO': { const m = await import('./sheets/pack4.js'); return m.settingsSheet(this.store, { refresh: handlers.refresh }); }
       case 'chat': { const m = await import('./sheets/pack2.js'); return m.chatSheet(this.store, { openAI: () => this.openSheet('ai') }); }
+      case 'guide': { const m = await import('./sheets/guide-sheet.js'); return m.guideSheet(this.store, { openSheet: (id) => this.openSheet(id), setTool: (id) => this.store.setTool(id) }); }
       case 'about': { const m = await import('./sheets/pack3.js'); return m.aboutSheet(); }
       case 'shortcuts': { const m = await import('./sheets/pack4.js'); return m.shortcutsSheet(); }
       case 'menu':

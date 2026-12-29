@@ -1,0 +1,283 @@
+// The user guide, in one place (req. 389). The app renders it as a searchable panel, and
+// `node scripts/make-user-guide.mjs` writes docs/USER-GUIDE.md from the same data, so the guide
+// inside the app and the guide in the repo can never drift apart.
+//
+// Every topic here describes something the app actually does. A button is attached only when it has a
+// real target (`opens` = a panel that exists, `tool` = a tool in the toolbar); nothing here is a
+// placeholder that goes nowhere.
+
+export const GUIDE_SECTIONS = [
+  { id: 'start', ar: 'البداية', en: 'Getting started' },
+  { id: 'draw', ar: 'الرسم والتعديل', en: 'Drawing and editing' },
+  { id: 'text', ar: 'النص', en: 'Text' },
+  { id: 'layout', ar: 'التخطيط والترتيب', en: 'Layout' },
+  { id: 'export', ar: 'التصدير والمشاركة', en: 'Export and share' },
+  { id: 'ai', ar: 'الذكاء الاصطناعي', en: 'AI' },
+  { id: 'files', ar: 'الملفات والنسخ', en: 'Files and versions' },
+  { id: 'help', ar: 'لو حصلت مشكلة', en: 'When something goes wrong' }
+];
+
+export const GUIDE_TOPICS = [
+  {
+    id: 'first-run', section: 'start', ar: 'أول مرة تفتح البرنامج', en: 'Opening it for the first time',
+    arSteps: [
+      'أول مرة بيظهر كارت فيه ٣ خطوات: مقاس، صورة، أو قالب جاهز.',
+      'بعد كده الكارت ما بيظهرش تاني — القائمة فيها نفس الاختيارات في أي وقت.',
+      'الشغل بيتحفظ على الجهاز تلقائيًا، فلو قفلت الصفحة وفتحتها تاني بترجع زي ما سبتها.'
+    ],
+    enSteps: [
+      'The first visit shows a three-step card: a size, an image, or a ready template.',
+      'After that the card does not come back; the menu has the same choices any time.',
+      'Work is saved on the device automatically, so reopening the page brings it back as you left it.'
+    ]
+  },
+  {
+    id: 'canvas-size', section: 'start', ar: 'تغيير مقاس اللوحة', en: 'Changing the artboard size',
+    arSteps: [
+      'من القائمة → «المستند» تكتب العرض والطول، أو تختار مقاس جاهز.',
+      'لو عندك رسم بالفعل، سيب «تحجيم المحتوى» مقفول عشان الطبقات تفضل بمقاسها.',
+      'لو التخطيط الذكي مستخدم، الطبقات بتترتّب تاني لوحدها على المقاس الجديد.'
+    ],
+    enSteps: [
+      'Menu → Document: type the width and height, or pick a preset.',
+      'With artwork already on the canvas, leave content scaling off so layers keep their size.',
+      'If a smart layout is in use, the layers re-arrange themselves on the new size.'
+    ],
+    opens: 'doc'
+  },
+  {
+    id: 'import', section: 'start', ar: 'إدخال صورة', en: 'Adding an image',
+    arSteps: [
+      'زر الصورة في الشريط بياخد صورة واحدة أو أكتر — كل صورة بتبقى طبقة لوحدها.',
+      'الصور الكبيرة بتتصغّر للمقاس المناسب؛ تقدر تكبّرها من إيد التحديد.',
+      '«غطّي الكانفس» بيخلي الصورة تملأ المستند، و«احتوي» بيخليها تدخل جوّاه كاملة.'
+    ],
+    enSteps: [
+      'The image button takes one or more files; each becomes its own layer.',
+      'Large photos are fitted on import; you can scale them by the selection handles.',
+      'Cover fills the document with the image, Contain fits the whole image inside it.'
+    ]
+  },
+  {
+    id: 'brush', section: 'draw', ar: 'الفرشاة ورؤوسها', en: 'The brush and its heads',
+    arSteps: [
+      'اختار أداة الفرشاة، وفي شريط الخيارات تحت بتظبط اللون والحجم والصلابة والشفافية.',
+      '«رأس الفرشاة» فيه ٦ رؤوس: مدوّر، ناعم، مسطّح، شعيرات، سبراي، فحم.',
+      'الرأس بيتحفظ مع الخطوة، فلو قفلت المشروع وفتحته الرسم بيطلع زي ما هو.'
+    ],
+    enSteps: [
+      'Pick the brush; the options bar below sets colour, size, hardness and opacity.',
+      'Brush head offers six tips: round, soft, flat, bristle, spray, charcoal.',
+      'The head is stored with the stroke, so a reopened project paints exactly the same.'
+    ],
+    tool: 'brush'
+  },
+  {
+    id: 'eraser', section: 'draw', ar: 'الممحاة والتحديد', en: 'Eraser and selections',
+    arSteps: [
+      'الممحاة بتمسح من الطبقة المفتوحة بس، وبتحترم التحديد لو فيه تحديد.',
+      'التحديد المستطيل والحر بيقفلوا الرسم جوّاهم؛ «قص المستند على التحديد» بيحول التحديد لمقاس.',
+      'زر «شيل التحديد» بيرجّع الرسم الحر تاني.'
+    ],
+    enSteps: [
+      'The eraser only erases the active layer, and respects a selection when one exists.',
+      'Rectangle and free selections clip drawing to them; Crop document to selection turns one into the size.',
+      'Deselect removes the selection so drawing is free again.'
+    ],
+    tool: 'eraser'
+  },
+  {
+    id: 'text', section: 'text', ar: 'إضافة نص عربي', en: 'Adding Arabic text',
+    arSteps: [
+      'أداة النص → اضغط على الكانفس → اكتب. النص بيتكتب من اليمين لليسار افتراضيًا.',
+      'الخط والحجم واللون من لوحة النص؛ فيه خطوط عربية مدمجة بتشتغل من غير إنترنت.',
+      'لو النص طويل على الصندوق، البرنامج بيصغّره جوّا الصندوق بدل ما يقصّه.'
+    ],
+    enSteps: [
+      'Text tool → click the canvas → type. Text runs right-to-left by default.',
+      'Font, size and colour live in the text panel; bundled Arabic fonts work offline.',
+      'If the text outgrows its box, it scales down inside the box instead of being cut off.'
+    ],
+    opens: 'text'
+  },
+  {
+    id: 'smart-layout', section: 'layout', ar: 'التخطيط الذكي', en: 'Smart layout',
+    arSteps: [
+      'اختار طبقتين أو أكتر (Shift + ضغطة)، بعدها القائمة → «تخطيط ذكي».',
+      'اختار صف أو عمود أو شبكة أو توزيع متساوي، وظبط المسافة والهامش وعدد الأعمدة.',
+      'الترتيب من اليمين لليسار جوه الصف، ومن فوق لتحت.',
+      'التخطيط بيتخزن على المستند: لو غيّرت المقاس الطبقات بتترتّب تاني لوحدها، وتراجع واحد بيرجّع المكان.'
+    ],
+    enSteps: [
+      'Select two or more layers (Shift + click), then Menu → Smart layout.',
+      'Choose row, column, grid or equal gaps, and set the gap, padding and column count.',
+      'Order is right-to-left inside a row, top to bottom overall.',
+      'The layout is stored on the document: a resize re-arranges it, and one undo restores the old positions.'
+    ],
+    opens: 'smartLayout'
+  },
+  {
+    id: 'layers', section: 'layout', ar: 'الطبقات', en: 'Layers',
+    arSteps: [
+      'لوحة الطبقات فيها الترتيب والاسم والقفل والإخفاء، وسحب الطبقة بيغيّر ترتيبها.',
+      '«قدّم للكل» و«ابعت للآخر» بينقلوا الطبقة في الترتيب.',
+      'الطبقة المقفولة ما بتتحركش بالغلط، والمخفية ما بتتصدّرش.'
+    ],
+    enSteps: [
+      'The layers panel shows order, name, lock and visibility; dragging reorders.',
+      'Bring to front and send to back move a layer in the stack.',
+      'A locked layer cannot be moved by accident, and a hidden one is not exported.'
+    ],
+    opens: 'layers'
+  },
+  {
+    id: 'export-image', section: 'export', ar: 'تصدير صورة', en: 'Exporting an image',
+    arSteps: [
+      'القائمة → «تصدير» → اختار PNG أو JPG أو WebP.',
+      'PNG بيحفظ الخلفية الشفافة، JPG بيصغّر الملف، WebP أحسن حجم للويب.',
+      'التصدير بيشتغل على الجهاز نفسه — مفيش رفع لأي سيرفر.'
+    ],
+    enSteps: [
+      'Menu → Export → choose PNG, JPG or WebP.',
+      'PNG keeps transparency, JPG makes a smaller file, WebP gives the best size for the web.',
+      'Export runs on the device; nothing is uploaded to a server.'
+    ],
+    opens: 'export'
+  },
+  {
+    id: 'export-video', section: 'export', ar: 'تصدير فيديو MP4', en: 'Exporting MP4 video',
+    arSteps: [
+      'الفيديو بيتصدّر من لوحة التصدير، ومحرّك الترميز بيتحمّل أول مرة (بيقولك حجم التحميل قبل ما يبدأ).',
+      'التصدير بيكمّل من آخر نقطة لو قفلت الصفحة أو خفيت التاب، وبيرجع يكمل من الشيك بوينت.',
+      'الجودة بتتظبط من الخط الزمني، مش من لوحة التصدير.'
+    ],
+    enSteps: [
+      'Video exports from the export panel; the encoder downloads on first use and the size is shown before it starts.',
+      'Export resumes from its checkpoint after a reload or a hidden tab.',
+      'Quality is set on the timeline, not in the export panel.'
+    ],
+    opens: 'export'
+  },
+  {
+    id: 'preview', section: 'export', ar: 'معاينة قبل التصدير', en: 'Previewing before export',
+    arSteps: [
+      'زر «معاينة» العائم بيفتح التصميم على الشاشة كاملة.',
+      'لو التصميم فيه حركة، المعاينة بتشغّلها، وفيه إيقاف مؤقت.',
+      'Esc بيقفل المعاينة ويرجّعك للتحرير.'
+    ],
+    enSteps: [
+      'The floating Preview button shows the design full screen.',
+      'If the design has motion, preview plays it, with a pause control.',
+      'Esc closes the preview and returns to editing.'
+    ]
+  },
+  {
+    id: 'ai-kilo', section: 'ai', ar: 'المساعد الذكي', en: 'The AI assistant',
+    arSteps: [
+      'القائمة → «مساعد AI» فيه أربع وظايف: تحليل التصميم بأرقام، اقتراح ألوان بتباين محسوب، كتابة نص عربي كطبقة، وبناء مشروع من بريف.',
+      'كل نتيجة بتتحط في المستند — مفيش نص بيتكتب في الشات وخلاص.',
+      'المفتاح بيتحفظ على جهازك، وما بيتحطّش في الكود ولا بيتبعت في أي هيدر غريب.'
+    ],
+    enSteps: [
+      'Menu → AI assistant has four jobs: analyse the design with real numbers, suggest palettes with computed contrast, write Arabic copy into a text layer, and build a project from a brief.',
+      'Every result lands in the document, not just in the chat.',
+      'Your key stays on your device; it is never written into the code.'
+    ],
+    opens: 'ai'
+  },
+  {
+    id: 'brief', section: 'ai', ar: 'استقبال بريف من أداة تانية', en: 'Receiving a brief from another tool',
+    arSteps: [
+      'البرنامج بيقرا مواصفات من `localStorage` باسم `pixexls.brief.spec` أو من رابط فيه `?brief_spec=`، ويبني مشروع بالمقاس والهوامش والألوان.',
+      'المحتوى ما بيتألّفش من عنده — بيعمل المشروع فاضي بالألوان والمقاس بس.',
+      'بعد القراءة بيمسح المفتاح، فالبريف بيتطبّق مرة واحدة.'
+    ],
+    enSteps: [
+      'The app reads a spec from localStorage under `pixexls.brief.spec` or from `?brief_spec=`, and builds a project with that size, margin and colours.',
+      'It invents no content: you get an empty project with the right size and colours.',
+      'The key is deleted after reading, so a brief applies once.'
+    ]
+  },
+  {
+    id: 'projects', section: 'files', ar: 'المشاريع والحفظ', en: 'Projects and saving',
+    arSteps: [
+      'كل مشروع بيتحفظ على الجهاز، ولوحة «المشاريع» بتفتح أي واحد منهم.',
+      'التبويبات فوق بتخليك تتنقل بين أكتر من مستند مفتوح.',
+      'لو النت قطع، البرنامج بيكمل شغل، ولما يرجع بيحاول يحفظ تاني.'
+    ],
+    enSteps: [
+      'Every project is saved on the device; the Projects panel opens any of them.',
+      'Tabs above the canvas switch between several open documents.',
+      'If the connection drops, work continues and saving retries when it returns.'
+    ],
+    opens: 'projects'
+  },
+  {
+    id: 'versions', section: 'files', ar: 'النسخ والتراجع', en: 'Versions and undo',
+    arSteps: [
+      'Ctrl+Z تراجع وCtrl+Shift+Z إعادة، والبرنامج بيحتفظ بستين خطوة.',
+      '«سجل النسخ» بيعمل نسخة محفوظة تقدر ترجعلها بعدين.',
+      '«سجل الخطوات» بيوريك آخر الأوامر اللي اتعملت بالاسم.'
+    ],
+    enSteps: [
+      'Ctrl+Z undoes and Ctrl+Shift+Z redoes; sixty steps are kept.',
+      'Version history saves a snapshot you can come back to later.',
+      'The step log lists the recent commands by name.'
+    ],
+    opens: 'versions'
+  },
+  {
+    id: 'offline', section: 'files', ar: 'الشغل من غير إنترنت', en: 'Working offline',
+    arSteps: [
+      'البرنامج بيفتح من غير إنترنت بعد أول زيارة، لأن الملفات بتتخزن على الجهاز.',
+      'لو ظهرت علامة «مفيش اتصال»، الشغل بيكمل والحفظ بيستنى.',
+      'لو فيه نسخة جديدة جاهزة، بيظهر شريط تقدر تحدّث منه وقت ما تحب.'
+    ],
+    enSteps: [
+      'After the first visit the app opens without a connection, because the files are stored on the device.',
+      'An offline pill means work continues and saving waits.',
+      'When a new version is ready a bar offers to update on your terms.'
+    ]
+  },
+  {
+    id: 'problem-panel', section: 'help', ar: 'لو اللوحة ما فتحتش', en: 'If a panel will not open',
+    arSteps: [
+      'جرّب تقفل اللوحة بـEsc وافتحها تاني من القائمة.',
+      'لو البرنامج قال «حصل خطأ غير متوقع»، فيه زرار «احفظ وأعد التحميل» — شغلك محفوظ على الجهاز.',
+      'لو المشكلة فضلت، افتح «حول» وابعت رقم النسخة اللي مكتوب هناك.'
+    ],
+    enSteps: [
+      'Close the panel with Esc and open it again from the menu.',
+      'If the app says something went wrong, the bar offers Save and reload; your work is saved on the device.',
+      'If it keeps happening, open About and send the version number shown there.'
+    ],
+    opens: 'about'
+  },
+  {
+    id: 'problem-slow', section: 'help', ar: 'لو البرنامج بقى بطيء', en: 'If it gets slow',
+    arSteps: [
+      'الصور الكبيرة والطبقات الكتير هما السبب الغالب — «حوّل لصورة» بيقلل عدد الطبقات.',
+      'التصدير للفيديو بياخد وقت على الأجهزة الضعيفة؛ سيب التاب مفتوح وهو بيكمّل لوحده.',
+      'قفل التابات الزيادة بيرجّع الذاكرة.'
+    ],
+    enSteps: [
+      'Large images and many layers are the usual cause; Rasterize reduces the layer count.',
+      'Video export takes a while on weaker devices; leave the tab open and it finishes on its own.',
+      'Closing extra tabs gives memory back.'
+    ]
+  }
+];
+
+// Search over both languages, so a user can type "brush" or "فرشاة" and land on the same topic.
+export function searchGuide(query, { lang = 'ar' } = {}) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return GUIDE_TOPICS.slice();
+  return GUIDE_TOPICS.filter((tp) => {
+    const hay = [tp.ar, tp.en, ...(tp.arSteps || []), ...(tp.enSteps || []), tp.section].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+export function topicsInSection(sectionId) {
+  return GUIDE_TOPICS.filter((tp) => tp.section === sectionId);
+}
