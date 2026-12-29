@@ -168,9 +168,9 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 /* layers */
 .layer-list{display:flex;flex-direction:column;gap:6px}
 .layer-item{
-  display:flex;align-items:center;gap:8px;padding:7px;border-radius:11px;background:#221e1b;border:1px solid var(--line);
+  display:flex;align-items:center;gap:8px;padding:7px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);
 }
-.layer-item.active{border-color:var(--accent);background:#2a231b}
+.layer-item.active{border-color:var(--accent);background:var(--panel-3)}
 .layer-thumb{width:34px;height:34px;border-radius:7px;background:var(--panel-2);border:1px solid var(--line);flex:0 0 auto;object-fit:contain}
 .layer-meta{flex:1;min-width:0}
 .layer-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
@@ -198,16 +198,16 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 /* toast */
 .toast{
   position:fixed;left:50%;bottom:calc(96px + var(--safe-b) + var(--notice-h,0px));transform:translateX(-50%);
-  background:#2b2521;border:1px solid var(--line);color:var(--txt);padding:9px 14px;border-radius:999px;
+  background:var(--panel-3);border:1px solid var(--line);color:var(--txt);padding:9px 14px;border-radius:999px;
   font-size:12px;z-index:var(--z-toast);box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:88vw;text-align:center;
 }
 /* A panel is open: the toast parks just above it, so the message is readable and the panel stays clean. */
 body.sheet-open .toast{bottom:calc(var(--sheet-h,40vh) + 10px)}
 .list-plain{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
-.list-plain li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:8px;border-radius:9px;background:#221e1b;border:1px solid var(--line)}
+.list-plain li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:8px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line)}
 .small-note{font-size:11px;color:var(--muted);line-height:1.5}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;font-size:11px}
-.badge{font-size:9px;padding:2px 6px;border-radius:999px;background:#2b2521;color:var(--muted);border:1px solid var(--line)}
+.badge{font-size:9px;padding:2px 6px;border-radius:999px;background:var(--panel-3);color:var(--muted);border:1px solid var(--line)}
 .badge.ok{color:var(--ok);border-color:#2f4a2a}
 .badge.wip{color:var(--accent);border-color:#4a3a22}
 .range-row{display:flex;align-items:center;gap:8px}
