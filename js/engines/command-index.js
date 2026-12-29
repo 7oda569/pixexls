@@ -12,6 +12,7 @@ export const SHEET_COMMANDS = [
   { kind: 'consistency', ar: 'تدقيق الاتساق', en: 'Consistency audit', group: { ar: 'مساعدة', en: 'Help' }, syn: ['تدقيق', 'اتساق', 'فحص', 'أخطاء', 'audit', 'consistency', 'check'] },
   { kind: 'layers', ar: 'لوحة الطبقات', en: 'Layers panel', group: { ar: 'لوحات', en: 'Panels' }, syn: ['طبقة', 'طبقات', 'لاير', 'ترتيب', 'قفل', 'قفل الطبقة', 'إخفاء', 'عرض', 'layers', 'layer', 'lock', 'hide'] },
   { kind: 'adjust', ar: 'تعديلات الألوان', en: 'Adjustments', group: { ar: 'صورة', en: 'Image' }, syn: ['سطوع', 'تباين', 'تشبع', 'ألوان', 'adjust', 'brightness', 'contrast', 'saturation'] },
+  { kind: 'language', ar: 'لغة الواجهة', en: 'Interface language', group: { ar: 'عرض', en: 'View' }, syn: ['لغة', 'لغات', 'ترجمة', 'عربي', 'إنجليزي', 'فرنساوي', 'language', 'locale', 'translation', 'arabic', 'english', 'french'] },
   { kind: 'colorManage', ar: 'إدارة الألوان (ICC)', en: 'Colour management (ICC)', group: { ar: 'صورة', en: 'Image' }, syn: ['ألوان', 'بروفايل', 'بروفايل لون', 'icc', 'color', 'colour', 'profile', 'color management', 'srgb', 'p3', 'adobe rgb'] },
   { kind: 'localEdit', ar: 'تعديل جزء من الصورة', en: 'Edit a part of the picture', group: { ar: 'صورة', en: 'Image' }, syn: ['جزء', 'منطقة', 'تحديد', 'محلي', 'تعديل جزء', 'local', 'region', 'part', 'partial'] },
   { kind: 'filters', ar: 'الفلاتر واللوكات', en: 'Filters and looks', group: { ar: 'صورة', en: 'Image' }, syn: ['فلتر', 'فلاتر', 'لوك', 'ستايل صورة', 'filter', 'filters', 'look', 'looks'] },

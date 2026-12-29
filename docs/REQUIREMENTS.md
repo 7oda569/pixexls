@@ -168,7 +168,7 @@
 | 141 | Update Manager | Not Started |
 | 142 | Migration System | Not Started |
 | 143 | Documentation Center | Not Started |
-| 144 | Localization System | Not Started |
+| 144 | Localization System | In Progress |
 | 145 | Community Hub | Not Started |
 | 146 | Workspace Customization | Not Started |
 | 147 | Multi-window Interface | Not Started |

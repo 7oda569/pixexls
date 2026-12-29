@@ -88,18 +88,57 @@ export const dict = {
   }
 };
 
+// ---------- the localisation system (req. 144) ----------
+// A language is a locale record plus a dictionary. Adding one is a record here and a dictionary
+// below: nothing in the UI asks "is this Arabic or English?" any more, it asks the locale for its
+// direction, its font stack and its number/date format.
+export const LOCALES = [
+  { id: 'ar', name: 'العربية', dir: 'rtl', intl: 'ar-EG', font: 'Cairo, "Noto Kufi Arabic", system-ui, sans-serif' },
+  { id: 'en', name: 'English', dir: 'ltr', intl: 'en-GB', font: 'Cairo, system-ui, -apple-system, sans-serif' },
+  { id: 'fr', name: 'Français', dir: 'ltr', intl: 'fr-FR', font: 'Cairo, system-ui, -apple-system, sans-serif' }
+];
+
+export function localeById(id) {
+  return LOCALES.find((l) => l.id === id) || LOCALES[0];
+}
+
 let lang = 'ar';
 const listeners = new Set();
 
 export function setLang(next) {
-  lang = next === 'en' ? 'en' : 'ar';
+  const locale = LOCALES.find((l) => l.id === next);
+  lang = locale ? locale.id : 'ar';
+  const active = localeById(lang);
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = active.dir;
+  try { document.documentElement.style.setProperty('font-family', active.font); } catch { /* no root */ }
   for (const fn of listeners) fn(lang);
 }
 export function getLang() { return lang; }
-export function t(key) { return dict[lang][key] ?? dict.ar[key] ?? key; }
+// Fallback chain: the language, then English, then Arabic, then the key itself. A half-translated
+// language shows real words, never a raw key.
+export function t(key) {
+  return dict[lang]?.[key] ?? dict.en[key] ?? dict.ar[key] ?? key;
+}
 export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+
+// Numbers and dates follow the language, not the browser: a French screen shows 1 234,5 and 29/12/2026.
+export function n(value, opts = {}) {
+  try { return new Intl.NumberFormat(localeById(lang).intl, opts).format(Number(value) || 0); } catch { return String(value); }
+}
+export function d(value, opts = { dateStyle: 'short' }) {
+  try { return new Intl.DateTimeFormat(localeById(lang).intl, opts).format(value instanceof Date ? value : new Date(value)); } catch { return String(value); }
+}
+
+// How much of the interface a language really covers — counted from the dictionaries, not guessed.
+export function coverage() {
+  const base = Object.keys(dict.ar);
+  return LOCALES.map((l) => {
+    const table = dict[l.id] || {};
+    const done = base.filter((k) => Object.prototype.hasOwnProperty.call(table, k) && table[k]).length;
+    return { id: l.id, name: l.name, dir: l.dir, total: base.length, done, percent: Math.round((done / base.length) * 100) };
+  });
+}
 
 // Phase 2 additions (kept in one place so the dictionaries above stay readable).
 Object.assign(dict.ar, { ocrLayerAdded: 'النص المستخرج اتحط طبقة نص على الكانفس — تراجع واحد بيشيلها', ocrPanel: 'استخرج النص (OCR)', ocrRun: 'استخرج النص', ocrCopy: 'انسخ النص', ocrAsLayer: 'حطها طبقة نص', ocrFromLayer: 'استخرج من الطبقة المفتوحة', ocrHonest: 'التعرّف على العربي مش مثالي — الأرقام والرموز الصغيرة بتتكسّر، راجع النص قبل ما تستخدمه.',
@@ -472,3 +511,178 @@ Object.assign(dict.en, { localEditMenu: 'Edit a part of the picture' });
 
 Object.assign(dict.ar, { colorManageMenu: 'إدارة الألوان (ICC)' });
 Object.assign(dict.en, { colorManageMenu: 'Colour management (ICC)' });
+
+// Français (req. 144): the interface core. What is not here falls back to English on purpose — the
+// language panel counts the gap and shows it, so a partial language is never passed off as complete.
+Object.assign(dict.fr = {}, {
+  appName: 'Pixexls',
+  menu: 'Menu',
+  undo: 'Annuler',
+  redo: 'Rétablir',
+  close: 'Fermer',
+  saved: 'Enregistré',
+  saving: 'Enregistrement…',
+  saveError: 'Échec de l’enregistrement',
+  savedHint: 'État de l’enregistrement',
+  tools: 'Outils',
+  move: 'Déplacer',
+  brush: 'Pinceau',
+  eraser: 'Gomme',
+  selectRect: 'Sélection rectangulaire',
+  lasso: 'Lasso',
+  text: 'Texte',
+  shape: 'Formes',
+  eyedropper: 'Pipette',
+  hand: 'Main',
+  size: 'Taille',
+  hardness: 'Dureté',
+  opacity: 'Opacité',
+  color: 'Couleur',
+  fill: 'Remplissage',
+  stroke: 'Contour',
+  strokeWidth: 'Épaisseur du contour',
+  font: 'Police',
+  fontSize: 'Taille du texte',
+  align: 'Alignement',
+  direction: 'Sens du texte',
+  left: 'Gauche',
+  center: 'Centre',
+  right: 'Droite',
+  rtl: 'Arabe (RTL)',
+  ltr: 'Latin (LTR)',
+  rect: 'Rectangle',
+  ellipse: 'Ellipse',
+  line: 'Ligne',
+  layers: 'Calques',
+  addLayer: 'Ajouter un calque',
+  deleteLayer: 'Supprimer',
+  duplicateLayer: 'Dupliquer',
+  adjustments: 'Réglages',
+  transform: 'Transformation',
+  document: 'Document',
+  projects: 'Projets',
+  about: 'À propos',
+  status: 'État des fonctions',
+  plugins: 'Extensions',
+  promptBuilder: 'Générateur de prompt',
+  scene3d: '3D',
+  aiAssistant: 'Assistant IA',
+  settingsIO: 'Transférer les réglages',
+  assistantChat: 'Assistant',
+  brightness: 'Luminosité',
+  contrast: 'Contraste',
+  saturation: 'Saturation',
+  hue: 'Teinte',
+  levels: 'Niveaux',
+  curves: 'Courbes',
+  reset: 'Réinitialiser',
+  apply: 'Appliquer',
+  blackPoint: 'Noir',
+  whitePoint: 'Blanc',
+  gamma: 'Gamma',
+  outputBlack: 'Noir de sortie',
+  outputWhite: 'Blanc de sortie',
+  newDoc: 'Nouveau document',
+  width: 'Largeur',
+  height: 'Hauteur',
+  background: 'Fond',
+  transparent: 'Transparent',
+  solidColor: 'Couleur',
+  preset: 'Format prédéfini',
+  custom: 'Format personnalisé',
+  create: 'Créer',
+  cancel: 'Annuler',
+  save: 'Enregistrer',
+  open: 'Ouvrir',
+  delete: 'Supprimer',
+  rename: 'Renommer',
+  exportPng: 'Exporter en PNG',
+  exportJpg: 'Exporter en JPG',
+  importImage: 'Importer une image',
+  zoomIn: 'Zoom avant',
+  zoomOut: 'Zoom arrière',
+  zoomFit: 'Ajuster',
+  selectAll: 'Tout sélectionner',
+  deselect: 'Désélectionner',
+  toolOptions: 'Options de l’outil',
+  locked: 'Verrouillé',
+  visible: 'Visible',
+  blendMode: 'Mode de fusion',
+  normal: 'Normal',
+  multiply: 'Produit',
+  screen: 'Écran',
+  overlay: 'Incrustation',
+  darken: 'Obscurcir',
+  lighten: 'Éclaircir',
+  colorDodge: 'Densité −',
+  colorBurn: 'Densité +',
+  hardLight: 'Lumière dure',
+  softLight: 'Lumière douce',
+  difference: 'Différence',
+  exclusion: 'Exclusion',
+  noLayer: 'Aucun calque sélectionné',
+  lockedLayer: 'Calque verrouillé',
+  projectSaved: 'Projet enregistré',
+  projectLoaded: 'Projet ouvert',
+  exported: 'Exporté',
+  imported: 'Image ajoutée',
+  undoDone: 'Annulé',
+  redoDone: 'Rétabli',
+  nothingToUndo: 'Rien à annuler',
+  nothingToRedo: 'Rien à rétablir',
+  emptyProjects: 'Aucun projet enregistré',
+  confirmDeleteProject: 'Supprimer ce projet ?',
+  confirmNewDoc: 'Ouvrir un nouveau document et fermer celui-ci ?',
+  autosave: 'Enregistrement auto',
+  lastSaved: 'Dernier enregistrement',
+  layerType: 'Type',
+  noSelection: 'Aucune sélection',
+  scale: 'Échelle',
+  rotation: 'Rotation',
+  resetTransform: 'Réinitialiser la transformation',
+  notYet: 'Pas encore — non construit',
+  features: 'Fonctions',
+  implemented: 'Fonctionne',
+  tested: 'Testé',
+  partial: 'Partiel',
+  notStarted: 'Pas encore',
+  layersCount: 'calques',
+  exportJpegQuality: 'Qualité JPG',
+  fileName: 'Nom du fichier',
+  addRaster: 'Calque de peinture',
+  addText: 'Calque de texte',
+  addShape: 'Calque de forme',
+  addImage: 'Calque d’image',
+  up: 'Monter',
+  down: 'Descendre',
+  loadFailed: 'Échec de l’ouverture',
+  saveFailed: 'Échec de l’enregistrement',
+  raster: 'Peinture',
+  image: 'Image',
+  filters: 'Filtres',
+  mask: 'Masque',
+  blur: 'Flou',
+  sharpen: 'Netteté',
+  glow: 'Lueur',
+  noise: 'Grain',
+  vignette: 'Vignettage',
+  bgRemove: 'Supprimer le fond',
+  tolerance: 'Tolérance de couleur',
+  feather: 'Adoucissement des bords',
+  export: 'Exporter',
+  share: 'Partager',
+  themeMenu: 'Thèmes de l’interface',
+  chartMenu: 'Graphiques et tableaux',
+  compareMenu: 'Avant / après',
+  consistencyMenu: 'Audit de cohérence',
+  issueMenu: 'Signaler un problème',
+  localEditMenu: 'Modifier une partie de l’image',
+  colorManageMenu: 'Gestion des couleurs (ICC)',
+  usageMode: 'Mode d’utilisation',
+  modeBeginner: 'Débutant',
+  modeExpert: 'Expert'
+});
+
+Object.assign(dict.ar, { languageMenu: 'لغة الواجهة' });
+Object.assign(dict.en, { languageMenu: 'Interface language' });
+Object.assign(dict.fr, { languageMenu: 'Langue de l’interface' });

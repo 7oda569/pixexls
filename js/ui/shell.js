@@ -92,6 +92,33 @@ import { SHEET_COMMANDS, TOOL_COMMANDS, MENU_SYNONYMS, sheetIsAdvanced } from '.
 import { readStyles, stylePatch } from '../engines/text-styles.js';
 import { allPresets, presetPatch } from '../engines/effect-presets.js';
 
+// French for the menu surface (req. 144). Keys are the English labels, so the two stay in step.
+const MENU_FR = {
+  File: 'Fichier', Edit: 'Édition', Image: 'Image', Layer: 'Calque', Select: 'Sélection',
+  Filter: 'Filtre', View: 'Affichage', Plugins: 'Extensions', AI: 'IA', Help: 'Aide',
+  'New document': 'Nouveau document', 'Open image': 'Ouvrir une image', 'Open project file': 'Ouvrir un fichier de projet',
+  Save: 'Enregistrer', 'Save project file': 'Enregistrer le projet',
+  'Export PNG': 'Exporter en PNG', 'Export JPG': 'Exporter en JPG', 'Export PSD': 'Exporter en PSD',
+  'Export SVG': 'Exporter en SVG', 'Export PDF': 'Exporter en PDF',
+  Undo: 'Annuler', Redo: 'Rétablir', 'Duplicate layer': 'Dupliquer le calque', 'Delete layer': 'Supprimer le calque',
+  'Canvas size & transforms': 'Taille et transformations', Adjustments: 'Réglages', 'Filters & looks': 'Filtres et rendus',
+  Perspective: 'Perspective', 'Face swap': 'Échange de visage', 'Cut a video clip': 'Découper un clip',
+  'Video clip in the design': 'Clip vidéo dans le design', 'Remove background': 'Supprimer le fond',
+  'Paint layer': 'Calque de peinture', 'Text layer': 'Calque de texte', 'Shape layer': 'Calque de forme',
+  'Pen path': 'Tracé plume', 'New group': 'Nouveau groupe', 'Merge down': 'Fusionner vers le bas',
+  Flatten: 'Aplatir', Masks: 'Masques', 'Layers panel': 'Panneau des calques',
+  'Select all': 'Tout sélectionner', Deselect: 'Désélectionner', 'Crop to selection': 'Recadrer sur la sélection',
+  'Fill selection': 'Remplir la sélection', 'Selection to new layer': 'Sélection vers un nouveau calque',
+  'Invert selection': 'Inverser la sélection', 'Expand selection (+8)': 'Étendre la sélection (+8)',
+  'Contract selection (−8)': 'Réduire la sélection (−8)',
+  'All filters': 'Tous les filtres', 'Enhance image': 'Améliorer l’image', Looks: 'Rendus',
+  Grid: 'Grille', 'Snap to grid': 'Aligner sur la grille', 'Fit to screen': 'Ajuster à l’écran',
+  'Zoom in': 'Zoom avant', 'Zoom out': 'Zoom arrière', Pages: 'Pages', 'Version history': 'Historique des versions',
+  'Plugins panel': 'Panneau des extensions', 'Move settings': 'Transférer les réglages',
+  'About Pixexls': 'À propos de Pixexls', 'All commands': 'Toutes les commandes', 'Keyboard shortcuts': 'Raccourcis clavier',
+  'Report an issue': 'Signaler un problème', 'Editor themes': 'Thèmes de l’interface'
+};
+
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
   '#1f2937', '#111827', '#78350f', '#f5f5f4'];
@@ -290,7 +317,10 @@ export class Shell {
 
   menuDefs() {
     const ar = getLang() === 'ar';
-    const L = (arText, enText) => (ar ? arText : enText);
+    const fr = getLang() === 'fr';
+    // French lives next to the English text it replaces: a row that has no French yet keeps its
+    // English words (never a key), and the language panel shows exactly how much is still English.
+    const L = (arText, enText) => (ar ? arText : fr ? (MENU_FR[enText] || enText) : enText);
     const A = this.actions();
     const defs = this.menuDefsRaw(L, A);
     // Beginner mode is a real difference, not a saved preference: the rows marked `adv` are gone from
@@ -377,6 +407,7 @@ export class Shell {
         { label: L('تصغير', 'Zoom out'), run: A.zoomOut },
         { sep: true },
         { label: L('الصفحات', 'Pages'), run: () => this.ui.openSheet('pages') },
+        { label: L('لغة الواجهة', 'Interface language'), run: () => this.ui.openSheet('language') },
         { sep: true },
         { label: L('سجل الإصدارات', 'Version history'), run: A.openVersions }
       ] },

@@ -232,6 +232,23 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'language', section: 'start', ar: 'لغة الواجهة', en: 'Interface language',
+    arSteps: [
+      'زرار اللغة في الشريط (أو عرض → «لغة الواجهة») بيفتح لوحة فيها كل اللغات.',
+      'كل لغة مكتوب جنبها اتجاهها (RTL/LTR) ونسبة تغطيتها من نصوص الواجهة — النسبة محسوبة من القواميس نفسها، مش تقدير.',
+      'اللغة بتغيّر نصوص الواجهة واتجاه الصفحة وشكل الأرقام والتواريخ (١٬٢٣٤٫٥ في العربي · 1 234,5 في الفرنساوي).',
+      'لو لغة ناقصة، الناقص بيظهر بالإنجليزي — مش مفتاح فاضي ولا مربع فاضي — واللوحة بتقول كام نص لسه إنجليزي.',
+      'التصميم نفسه مش بيتأثر: ألوانه ونصوصه زي ما هي مهما غيّرت لغة الواجهة.'
+    ],
+    enSteps: [
+      'The language button in the bar (or View → "Interface language") opens a panel with every language.',
+      'Each language shows its direction (RTL/LTR) and its coverage of the interface text — counted from the dictionaries themselves, not estimated.',
+      'The language changes the interface text, the page direction, and how numbers and dates are written (1,234.5 in English · 1 234,5 in French).',
+      'A partial language falls back to English — never an empty key or a blank box — and the panel says how many strings are still English.',
+      'Your design is not affected: its colours and text stay the same whatever language the interface is in.'
+    ]
+  },
+  {
     id: 'color-manage', section: 'export', ar: 'إدارة الألوان (ICC)', en: 'Colour management (ICC)',
     arSteps: [
       'لما تستورد صورة، البرنامج بيقرا البروفايل اللوني اللي جواها (اللي بيحدد ألوانها الحقيقية) وبيحفظه على الطبقة.',

@@ -318,7 +318,7 @@ body{background:var(--bg);color:var(--txt)}
 .doc-dot{width:6px;height:6px;border-radius:50%;background:var(--purple-2);flex:0 0 auto}
 .doc-tab .doc-name{flex:1;min-width:40px;background:transparent;border:0;font-size:11.5px;padding:2px 0;text-overflow:ellipsis}
 .doc-tab .doc-name:focus{outline:none}
-.doc-tab-close{color:var(--muted);cursor:pointer;padding:0 2px}
+.doc-tab-close{color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;padding:0}
 .doc-tab-add{width:26px;height:26px;border-radius:6px;color:var(--muted);background:var(--panel-2)}
 
 .bottom-panel{display:grid;grid-template-rows:26px auto;background:var(--panel);border-top:1px solid var(--line);max-height:280px}
@@ -891,12 +891,15 @@ body.sheet-open #bp-open, body.sheet-open #task-pill, body.sheet-open #net-pill{
   font:600 12px/1 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
 #net-pill.on{background:#12281f;border-color:#2f6b4f;color:#a7f3d0}
 #doc-tabs{position:fixed;top:0;inset-inline-start:0;inset-inline-end:0;height:34px;display:flex;align-items:flex-end;
-  gap:4px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);z-index:8700;overflow-x:auto;overflow-y:hidden}
+  gap:4px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);z-index:var(--z-float);overflow-x:auto;overflow-y:hidden}
+/* While a panel is open the strip goes under the scrim with everything else: its ✕ must not be
+   clickable behind a sheet, or a mis-tap closes a tab with unsaved work in it. */
+body.sheet-open #doc-tabs,body.sheet-open .doc-tabs{pointer-events:none;opacity:.5}
 #doc-tabs .doc-tab{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:112px;max-width:200px;padding:5px 8px;border:1px solid #232a33;
   border-bottom:none;border-radius:8px 8px 0 0;background:var(--panel-2);color:var(--muted);font:500 12px/1 system-ui,sans-serif;cursor:pointer}
 #doc-tabs .doc-tab.active{background:var(--panel-3);color:var(--txt);border-color:var(--line)}
 #doc-tabs .doc-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;text-align:start}
-#doc-tabs .doc-tab-x{opacity:.55;font-size:11px}
+#doc-tabs .doc-tab-x{opacity:.55;font-size:11px;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;margin-inline-start:2px;border-radius:6px}
 #doc-tabs .doc-tab-x:hover{opacity:1;color:#ff9db1}
 #doc-tabs .doc-tab-add{border:1px dashed var(--line);background:transparent;color:var(--muted);border-radius:8px 8px 0 0;
   padding:5px 10px;font:600 13px/1 system-ui,sans-serif;cursor:pointer}

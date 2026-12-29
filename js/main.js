@@ -5,7 +5,7 @@ import { CanvasView } from './ui/canvas-view.js';
 import { AppUI } from './ui/app-ui.js';
 import { Shell } from './ui/shell.js';
 import { MobileShell } from './ui/mobile.js';
-import { setLang, getLang, onLangChange } from './core/i18n.js';
+import { setLang, getLang, onLangChange, t as tRaw, n as nRaw, d as dRaw, coverage, LOCALES } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
 import * as videoEngine from './engines/video-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
@@ -59,7 +59,7 @@ try { savedLang = localStorage.getItem('pixexls:lang') || 'ar'; } catch { savedL
 setLang(savedLang);
 onLangChange((lang) => {
   try { localStorage.setItem('pixexls:lang', lang); } catch { /* private mode */ }
-  els.btnLang.textContent = lang === 'ar' ? 'EN' : 'ع';
+  els.btnLang.textContent = lang === 'ar' ? 'EN' : lang === 'fr' ? 'FR' : 'ع';
 });
 
 const ui = new AppUI({ store, bus, view, els });
@@ -233,7 +233,7 @@ async function boot() {
   markSession('open');
   window.addEventListener('beforeunload', () => markSession('clean'));
   window.addEventListener('pagehide', () => markSession('clean'));
-  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine };
+  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
   // A brief handed over by the reader tool builds the project once, after the saved document is in
   // place (before that, the restore would overwrite it), then the key is deleted.
   try {
