@@ -163,6 +163,13 @@ function showSettingsLinkBanner(payload) {
 
 async function boot() {
   let doc = null;
+  // The saved theme is applied before the first paint so the editor never flashes the wrong palette.
+  try {
+    const { applyTheme, currentTheme } = await import('./engines/theme.js');
+    applyTheme(currentTheme());
+  } catch (err) {
+    console.warn('[boot] theme', err);
+  }
   // Stored data has a version of its own (req. 273): migrate it before anything reads it, and tell
   // the person what happened instead of silently rewriting their data.
   try {

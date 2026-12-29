@@ -23,7 +23,9 @@ export const MODES = [
 // Tools that need a reason to reach for: paths, masks, cloning, the magic wand, the hand tool.
 export const ADVANCED_TOOLS = ['clone', 'lasso', 'eyedropper', 'wand', 'pen', 'hand'];
 // Menu entries that are about the machinery rather than the design.
-export const ADVANCED_SHEETS = ['a11y', 'apiKeys', 'settingsIO', 'plugins', 'aiPermissions', 'approvals', 'orchestrator'];
+// The accessibility audit stays visible in both modes on purpose: it is about the person's own
+// screen, not about the machinery behind it.
+export const ADVANCED_SHEETS = ['apiKeys', 'settingsIO', 'plugins', 'aiPermissions', 'approvals', 'orchestrator'];
 
 export function getMode() {
   try {

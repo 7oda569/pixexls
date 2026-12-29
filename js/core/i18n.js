@@ -451,3 +451,5 @@ Object.assign(dict.en, {
   modeIsBeginner: 'Beginner mode: the essentials',
   modeIsExpert: 'Expert mode: everything is shown'
 });
+Object.assign(dict.ar, { themeMenu: 'ثيمات الواجهة' });
+Object.assign(dict.en, { themeMenu: 'Editor themes' });

@@ -202,6 +202,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'themes', section: 'start', ar: 'ثيمات الواجهة', en: 'Editor themes',
+    arSteps: [
+      'القائمة → «ثيمات الواجهة»: أربعة أشكال — داكن (الافتراضي) · فاتح · أزرق ليلي · ورقي.',
+      'الاختيار بيتطبق على طول وبيتحفظ على جهازك، وبيترجع قبل أول رسم للصفحة فمفيش وميض بلون غلط.',
+      'ده شكل البرنامج مش التصميم: التصدير بيتصدّر زي ما هو مهما كان الثيم.',
+      'كل ثيم بيتقاس تباينه قبل ما يظهر (النص/الباهت/الخلفية) — لازم ٤٫٥:١ على الأقل، والقياس مكتوب في اللوحة.'
+    ],
+    enSteps: [
+      'Menu → "Editor themes": four looks — Dark (default), Light, Midnight, Paper.',
+      'The choice applies immediately and is saved on your device; it is applied before the first paint, so there is no flash of the wrong colour.',
+      'This is the app’s look, not your design: exports are exactly what you made, whatever the theme.',
+      'Every theme is contrast-checked before it ships (text, muted text, background) — 4.5:1 minimum, with the numbers shown in the panel.'
+    ]
+  },
+  {
     id: 'usage-mode', section: 'start', ar: 'وضع مبتدئ ووضع محترف', en: 'Beginner and expert mode',
     arSteps: [
       'القائمة → «وضع الاستخدام»: اختار «مبتدئ» أو «محترف». الاختيار بيتحفظ على جهازك.',
