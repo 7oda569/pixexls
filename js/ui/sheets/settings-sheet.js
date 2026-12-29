@@ -1,6 +1,6 @@
 // Settings file panel — carry your shortcuts, plugins and AI setup to another device.
 import { getLang } from '../../core/i18n.js';
-import { exportSettings, importSettings, settingsFileName } from '../../engines/settings-io.js';
+import { exportSettings, importSettings, settingsFileName, buildSettingsLink } from '../../engines/settings-io.js';
 import { exportLog, importLog, logFileName, readLog, clearLog } from '../../engines/command-log.js';
 import { PROVIDERS, readPrefs, writePrefs, modelFor, testConnection, readLog as readAiLog, clearLog as clearAiLog, providerById } from '../../engines/text-provider.js';
 import { pushState, pushStatus, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync, ensureFreshSubscription, writePushError } from '../../engines/push-engine.js';
@@ -54,6 +54,14 @@ export function settingsSheet(store, handlers = {}) {
         <input type="file" id="st-file" accept="application/json,.json" hidden>
       </div>
       <p class="small-note" id="st-note"></p>
+      <div class="row wrap" style="margin-top:8px;gap:6px">
+        <button class="btn" id="st-link">${L('لينك إعدادات (للموبايل)', 'Settings link (for the phone)')}</button>
+      </div>
+      <div class="row wrap" id="st-link-row" style="margin-top:6px;gap:6px" hidden>
+        <input id="st-link-url" class="text" readonly dir="ltr" style="flex:1;min-width:180px;font-size:11px" />
+        <button class="btn" id="st-link-copy">${L('انسخ', 'Copy')}</button>
+      </div>
+      <p class="small-note" id="st-link-note" hidden></p>
     </div>
     <div class="group">
       <h3>${L('سجل الأوامر', 'Command history')}</h3>
@@ -286,6 +294,32 @@ export function settingsSheet(store, handlers = {}) {
         if (logNote) logNote.textContent = L(`اتضاف ${r.added} أمر — السجل بقى ${r.total}.`, `Added ${r.added} commands — the log now has ${r.total}.`);
       };
       reader.readAsText(f);
+    });
+    root.querySelector('#st-link')?.addEventListener('click', async () => {
+      const row = root.querySelector('#st-link-row');
+      const noteEl = root.querySelector('#st-link-note');
+      const input = root.querySelector('#st-link-url');
+      const res = await buildSettingsLink(location.href);
+      row.hidden = false;
+      noteEl.hidden = false;
+      input.value = res.url;
+      input.select();
+      noteEl.textContent = res.tooLong
+        ? L(`اللينك طويل (${res.length} حرف، الحد ١٢٠٠٠) — بعض التطبيقات هتقصّه. استخدم الملف بدل اللينك.`,
+            `Link too long (${res.length} chars, limit 12000) — some apps will cut it. Use the file instead.`)
+        : L(`اللينك ${res.length} حرف. افتحه على الجهاز التاني وهيسألك قبل ما يطبّق.`,
+            `Link is ${res.length} chars. Open it on the other device and it asks before applying.`);
+    });
+    root.querySelector('#st-link-copy')?.addEventListener('click', async () => {
+      const input = root.querySelector('#st-link-url');
+      const noteEl = root.querySelector('#st-link-note');
+      try {
+        await navigator.clipboard.writeText(input.value);
+        noteEl.textContent = L('اتنسخ — افتحه على الجهاز التاني.', 'Copied — open it on the other device.');
+      } catch {
+        input.select();
+        noteEl.textContent = L('النسخ ممنوع من المتصفح — اللينك محدد، اضغط Ctrl+C.', 'Clipboard blocked — the link is selected, press Ctrl+C.');
+      }
     });
     root.querySelector('#st-export')?.addEventListener('click', () => {
       const data = exportSettings();

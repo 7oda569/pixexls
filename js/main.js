@@ -10,6 +10,7 @@ import { storage } from './engines/storage-engine.js';
 import * as videoEngine from './engines/video-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
 import { payloadFromHash, decodeDoc } from './engines/share-link.js';
+import { settingsPayloadFromHash, applySettingsPayload } from './engines/settings-io.js';
 
 const els = {
   stage: document.getElementById('stage'),
@@ -103,8 +104,45 @@ function showRecoveryBanner(doc) {
   });
 }
 
+
+// A settings link (#s=…) carries shortcuts and plugins, so a phone can pick them up from a link
+// instead of a file. Nothing is applied until the person says yes, and the hash is stripped either
+// way so a refresh does not ask again.
+function showSettingsLinkBanner(payload) {
+  const el = document.createElement('div');
+  el.className = 'recovery-banner';
+  el.id = 'settings-link-banner';
+  el.innerHTML = `
+    <div class="rb-text" id="sl-text">اللينك ده فيه إعدادات: اختصارات وإضافات وإعدادات مزوّد AI (بدون المفتاح). أطبّقها؟</div>
+    <div class="rb-actions">
+      <button class="rb-btn primary" id="sl-apply">طبّق الإعدادات</button>
+      <button class="rb-btn" id="sl-ignore">تجاهل</button>
+    </div>`;
+  document.body.appendChild(el);
+  const strip = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* file:// */ } };
+  el.querySelector('#sl-ignore').addEventListener('click', () => { strip(); el.remove(); });
+  el.querySelector('#sl-apply').addEventListener('click', async () => {
+    const text = el.querySelector('#sl-text');
+    const actions = el.querySelector('.rb-actions');
+    text.textContent = 'بيطبّق…';
+    const r = await applySettingsPayload(payload);
+    strip();
+    if (!r.ok) {
+      text.textContent = `اللينك مرفوض: ${r.reason}`;
+      actions.innerHTML = '<button class="rb-btn" id="sl-done">تمام</button>';
+      el.querySelector('#sl-done').addEventListener('click', () => el.remove());
+      return;
+    }
+    text.textContent = `اتطبّق: ${r.summary.bindings} اختصار · ${r.summary.plugins} إضافة${r.summary.ai ? ' · إعدادات AI' : ''}`;
+    actions.innerHTML = '<button class="rb-btn primary" id="sl-done">تمام</button>';
+    el.querySelector('#sl-done').addEventListener('click', () => el.remove());
+  });
+}
+
 async function boot() {
   let doc = null;
+  const settingsHash = settingsPayloadFromHash();
+  if (settingsHash) showSettingsLinkBanner(settingsHash);
   // A share link beats the last session: the sender meant for this design to open.
   const shared = payloadFromHash();
   if (shared) {

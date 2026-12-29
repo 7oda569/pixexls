@@ -69,6 +69,26 @@ export async function decodeDoc(payload) {
   return doc;
 }
 
+// The same codec, for any JSON payload (settings use it so a phone can pick up shortcuts
+// and plugins from a link instead of a file).
+export async function encodeJsonPayload(obj) {
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  const packed = await squeeze(raw);
+  if (packed && packed.length < raw.length) return CODEC_DEFLATE + toBase64Url(packed);
+  return CODEC_RAW + toBase64Url(raw);
+}
+
+export async function decodeJsonPayload(payload) {
+  if (typeof payload !== 'string' || payload.length < 2) throw new Error('empty payload');
+  const codec = payload[0];
+  const bytes = fromBase64Url(payload.slice(1));
+  let jsonBytes;
+  if (codec === CODEC_DEFLATE) jsonBytes = await expand(bytes);
+  else if (codec === CODEC_RAW) jsonBytes = bytes;
+  else throw new Error('unknown codec');
+  return JSON.parse(new TextDecoder().decode(jsonBytes));
+}
+
 // Full link for a document, plus what the sender needs to know about its size.
 export async function buildShareLink(doc, baseUrl = location.href) {
   const payload = await encodeDoc(doc);

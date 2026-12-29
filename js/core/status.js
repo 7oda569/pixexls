@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.139.9';
+export const VERSION = '0.140.0';
 
 export const PHASE1_FEATURES = [
   { id: 'ocr', name: 'OCR عربي على الجهاز: استخراج نص من صورة أو من طبقة (Tesseract.js، صفر مفاتيح وصفر سيرفر) + لوحة OCR جوه المحرر', state: 'verified' },
@@ -56,7 +56,7 @@ export const NOT_YET = [
   'حسابات ومزامنة سحابية وتعاون لحظي',
   'سوق إضافات عام بنشر ومشاركة من المستخدمين (الموجود: سوق محلي بـ٦ إضافات جاهزة + تثبيت من نص + تثبيت من لينك JSON)',
   'تطبيقات سطح المكتب وأندرويد الأصلية',
-  'مزامنة الاختصارات بين الأجهزة (التصدير/الاستيراد يدوي)',
+  'مزامنة تلقائية لحظية للإعدادات بين الأجهزة (الموجود: ملف إعدادات + لينك إعدادات تفتحه على الجهاز التاني ويطبّق بعد موافقتك)',
   'ترتيب السطر المخلوط عربي/لاتيني جوه PDF متجه — السطر بيطلع كمجموعة واحدة (السبب والقياس في docs/ARABIC-PDF.md)',
   'توقيع رقمي مشفّر بشهادة (PAdES) في الـPDF — محتاج شهادة توقيع من جهة تصديق؛ الموجود: توقيع مرئي بيتحط على الصفحة',
   'الجودة العالية (hyperSwap + GPEN، ٨٠-١٠٠ ثانية) متوقفة على سيرفر خارجي معطّل عندهم؛ الشغّال دلوقتي الاحتياطي (٧ ثواني، جودة أقل)'

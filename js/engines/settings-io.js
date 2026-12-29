@@ -3,6 +3,11 @@
 // yourself. The AI key is deliberately never written into that file.
 import { listPlugins, installPlugin } from './plugin-engine.js';
 import { readSettings as readAI } from './ai-engine.js';
+import { encodeJsonPayload, decodeJsonPayload, SAFE_URL_LENGTH } from './share-link.js';
+
+// A settings link is the file without the cable: the whole settings payload rides in the URL hash,
+// so a phone can pick it up by opening a link. Same codec as design share links, same length limit.
+export const SETTINGS_HASH_PREFIX = '#s=';
 
 export const SETTINGS_VERSION = 1;
 
@@ -26,6 +31,28 @@ export function exportSettings() {
     plugins: listPlugins(),
     ai: { mode: ai.mode, endpoint: ai.endpoint, model: ai.model, imageWidth: ai.imageWidth, imageHeight: ai.imageHeight }
   };
+}
+
+export async function buildSettingsLink(baseUrl = location.href) {
+  const payload = await encodeJsonPayload(exportSettings());
+  const base = String(baseUrl).split('#')[0];
+  const url = `${base}${SETTINGS_HASH_PREFIX}${payload}`;
+  return { url, length: url.length, tooLong: url.length > SAFE_URL_LENGTH };
+}
+
+export function settingsPayloadFromHash(hash = location.hash) {
+  const h = String(hash || '');
+  if (!h.startsWith(SETTINGS_HASH_PREFIX)) return null;
+  const payload = h.slice(SETTINGS_HASH_PREFIX.length);
+  return payload.length > 1 ? payload : null;
+}
+
+// Throws only when the payload itself is unreadable; a readable payload with the wrong shape comes
+// back as { ok: false, reason }, which is what the banner shows.
+export async function applySettingsPayload(payload) {
+  let data;
+  try { data = await decodeJsonPayload(payload); } catch { return { ok: false, reason: 'badLink' }; }
+  return importSettings(data);
 }
 
 export function settingsFileName() {
