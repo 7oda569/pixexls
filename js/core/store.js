@@ -8,7 +8,7 @@ import {
 } from '../engines/document-engine.js';
 import {
   createRasterLayer, createTextLayer, createShapeLayer, createPathLayer, createScene3dLayer, addLayer, removeLayer, findLayer,
-  activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName, alignLayers, distributeLayers,
+  activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName, alignLayers, distributeLayers, spaceEvenly,
   createGroup, findGroup, groupLayers, uniqueGroupName, exportLayers, importLayers
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
@@ -427,10 +427,21 @@ export class Store {
   alignSelected(mode) {
     const ids = this.selectionIds();
     if (!ids.length) return { ok: false, reason: 'noLayer' };
-    const n = alignLayers(this.doc, ids, mode);
+    // One layer aligns to the page; several align inside their own box.
+    const target = ids.length > 1 ? 'selection' : 'canvas';
+    const n = alignLayers(this.doc, ids, mode, target);
     if (!n) return { ok: false, reason: 'noLayer' };
     this.commit('align-layers', { coalesce: false });
-    return { ok: true, count: n };
+    return { ok: true, count: n, target };
+  }
+
+  spaceEvenlySelected(axis) {
+    const ids = this.selectionIds();
+    if (ids.length < 3) return { ok: false, reason: 'needThreeLayers' };
+    const res = spaceEvenly(this.doc, ids, axis);
+    if (!res.ok) return res;
+    this.commit('space-evenly', { coalesce: false });
+    return res;
   }
 
   distributeSelected(axis) {

@@ -239,19 +239,62 @@ export function groupLayers(doc, groupId) {
   return doc.layers.filter((l) => l.group === groupId);
 }
 
-// Align every listed layer against the document edges or centre.
-export function alignLayers(doc, ids, mode) {
+// The box an alignment works inside: the page for one layer, the selection's own bounding box for
+// several — aligning three layers to the page edges would just stack them on the same edge.
+export function selectionBounds(doc, ids) {
+  const layers = doc.layers.filter((l) => ids.includes(l.id));
+  if (!layers.length) return null;
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const l of layers) {
+    left = Math.min(left, l.x);
+    top = Math.min(top, l.y);
+    right = Math.max(right, l.x + l.w);
+    bottom = Math.max(bottom, l.y + l.h);
+  }
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+// Align every listed layer inside the page (one layer) or inside the selection (several).
+export function alignLayers(doc, ids, mode, target = null) {
   const layers = doc.layers.filter((l) => ids.includes(l.id));
   if (!layers.length) return 0;
+  const box = target === 'canvas' || layers.length < 2
+    ? { left: 0, top: 0, right: doc.width, bottom: doc.height, width: doc.width, height: doc.height }
+    : selectionBounds(doc, ids);
+  if (!box) return 0;
   for (const layer of layers) {
-    if (mode === 'left') layer.x = 0;
-    else if (mode === 'hcenter') layer.x = Math.round((doc.width - layer.w) / 2);
-    else if (mode === 'right') layer.x = Math.round(doc.width - layer.w);
-    else if (mode === 'top') layer.y = 0;
-    else if (mode === 'vcenter') layer.y = Math.round((doc.height - layer.h) / 2);
-    else if (mode === 'bottom') layer.y = Math.round(doc.height - layer.h);
+    if (mode === 'left') layer.x = Math.round(box.left);
+    else if (mode === 'hcenter') layer.x = Math.round(box.left + (box.width - layer.w) / 2);
+    else if (mode === 'right') layer.x = Math.round(box.right - layer.w);
+    else if (mode === 'top') layer.y = Math.round(box.top);
+    else if (mode === 'vcenter') layer.y = Math.round(box.top + (box.height - layer.h) / 2);
+    else if (mode === 'bottom') layer.y = Math.round(box.bottom - layer.h);
   }
   return layers.length;
+}
+
+// Equal GAPS between neighbours (not equal centres): the edges end up the same distance apart,
+// which is what "مسافات متساوية" means to a designer laying out a row.
+export function spaceEvenly(doc, ids, axis) {
+  const layers = doc.layers.filter((l) => ids.includes(l.id));
+  if (layers.length < 3) return { ok: false, reason: 'needThreeLayers' };
+  const horizontal = axis === 'h';
+  const sorted = [...layers].sort((a, b) => (horizontal ? a.x - b.x : a.y - b.y));
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const span = horizontal
+    ? (last.x + last.w) - first.x
+    : (last.y + last.h) - first.y;
+  const used = sorted.reduce((sum, l) => sum + (horizontal ? l.w : l.h), 0);
+  const gap = (span - used) / (sorted.length - 1);
+  let cursor = horizontal ? first.x + first.w : first.y + first.h;
+  for (let i = 1; i < sorted.length - 1; i++) {
+    cursor += gap;
+    if (horizontal) sorted[i].x = Math.round(cursor);
+    else sorted[i].y = Math.round(cursor);
+    cursor += horizontal ? sorted[i].w : sorted[i].h;
+  }
+  return { ok: true, count: sorted.length, gap: Math.round(gap) };
 }
 
 // Spread the middle layers evenly between the first and last one.

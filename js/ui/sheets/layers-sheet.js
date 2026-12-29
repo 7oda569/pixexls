@@ -129,9 +129,15 @@ export function layersSheet(store, { compact = false } = {}) {
       <p class="small-note">${t('showingLayers')}: ${doc.layers.filter(matches).length} / ${doc.layers.length}</p>
     </div>
     <p class="small-note" id="layer-kb-hint">${getLang() === 'ar' ? 'بالكيبورد: Tab للقائمة · أسهم للتنقل · Alt+سهم لترتيب الطبقة · Delete للحذف' : 'Keyboard: Tab to the list · arrows to move · Alt+arrow to reorder · Delete to remove'}</p>
-    <div class="layer-list" id="layer-list">${rows || `<p class="small-note">${filter.query || filter.kind !== 'all' ? t('noMatchingLayers') : t('noLayer')}</p>`}</div>
-    ${store.selectedLayerIds.length > 1 ? `<div class="group">
-      <h3>${t('alignDistribute')} (${store.selectedLayerIds.length})</h3>
+    <div class="layer-list" id="${compact ? 'layer-list-side' : 'layer-list'}">${rows || `<p class="small-note">${filter.query || filter.kind !== 'all' ? t('noMatchingLayers') : t('noLayer')}</p>`}</div>
+    ${(() => {
+      const picked = store.selectedLayerIds.length;
+      const targetLine = picked > 1
+        ? (getLang() === 'ar' ? `المحاذاة على <b>حدود التحديد</b> (${picked} طبقات)` : `Aligning inside the <b>selection box</b> (${picked} layers)`)
+        : (getLang() === 'ar' ? 'المحاذاة على <b>الكانفس</b> (طبقة واحدة)' : 'Aligning to the <b>canvas</b> (one layer)');
+      return `<div class="group">
+      <h3>${t('alignDistribute')}${picked > 1 ? ` (${picked})` : ''}</h3>
+      <p class="small-note" id="align-target">${targetLine}</p>
       <div class="row wrap">
         <button class="chip" data-align="left">${t('alignLeft')}</button>
         <button class="chip" data-align="hcenter">${t('alignCenterH')}</button>
@@ -141,6 +147,8 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" data-align="bottom">${t('alignBottom')}</button>
         <button class="chip" data-dist="h">${t('distributeH')}</button>
         <button class="chip" data-dist="v">${t('distributeV')}</button>
+        <button class="chip" data-space="h" title="${getLang() === 'ar' ? 'مسافات متساوية بين الطبقات (مش المراكز)' : 'Equal gaps between the layers (not equal centres)'}">${getLang() === 'ar' ? 'مسافات متساوية ↔' : 'Equal gaps ↔'}</button>
+        <button class="chip" data-space="v" title="${getLang() === 'ar' ? 'مسافات متساوية بين الطبقات (مش المراكز)' : 'Equal gaps between the layers (not equal centres)'}">${getLang() === 'ar' ? 'مسافات متساوية ↕' : 'Equal gaps ↕'}</button>
         <button class="chip" data-clip="below">قص للطبقة اللي تحتها</button>
         <button class="chip" data-clip="clear">شيل القص</button>
         <button class="chip" data-bool="union">اتحاد</button>
@@ -152,12 +160,8 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="sel-clear-layers">${t('clearSelection')}</button>
       </div>
       <p class="small-note">${t('alignHint')}</p>
-    </div>` : `<div class="group"><div class="row wrap">
-      <button class="chip" id="layers-front">${t('bringToFront')}</button>
-      <button class="chip" id="layers-back">${t('sendToBack')}</button>
-      <button class="chip" id="layer-flip-h">${t('flipLayerH')}</button>
-      <button class="chip" id="layer-flip-v">${t('flipLayerV')}</button>
-      <button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button></div></div>`}
+    </div>`;
+    })()}
     ${!compact && active && active.ops?.some((o) => o.type === 'image') ? `<div class="group">
       <h3>${t('smartObject')}</h3>
       <div class="row wrap">
@@ -354,6 +358,38 @@ export function layersSheet(store, { compact = false } = {}) {
     // Keyboard on the layer list: arrows move the selection, Alt+arrows move the layer itself,
     // Delete removes it. Without this the panel was mouse-only, which also meant a keyboard user
     // could not reach reordering at all.
+    // Touch path for a multi-selection: press and hold a layer row to add it to (or drop it from)
+    // the picked set. A plain tap still selects that one layer, as before.
+    root.querySelectorAll('.layer-item').forEach((row) => {
+      let holdTimer = 0;
+      const start = () => {
+        holdTimer = setTimeout(() => {
+          holdTimer = 0;
+          const id = row.dataset.id;
+          const entering = !store.multiSelectMode;
+          if (entering) store.setMultiSelectMode(true);
+          // Entering the mode seeds the active layer; a long press on that same row must keep it
+          // selected instead of toggling it straight back off.
+          if (!store.isLayerSelected(id)) store.toggleLayerSelection(id);
+          else if (!entering) store.toggleLayerSelection(id);
+          store.bus.emit('toast', getLang() === 'ar'
+            ? `تحديد متعدد: ${store.selectedLayerIds.length} طبقة`
+            : `Multi-selection: ${store.selectedLayerIds.length} layers`, true);
+          rerender();
+        }, 550);
+      };
+      const cancel = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } };
+      // The drag handle and the buttons own their own gestures: a hold there would re-render the
+      // list in the middle of a drag and the reorder would be lost.
+      row.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, [data-drag]')) return;
+        start();
+      });
+      row.addEventListener('pointerup', cancel);
+      row.addEventListener('pointerleave', cancel);
+      row.addEventListener('pointercancel', cancel);
+    });
+
     const focusRow = (id) => {
       const el = root.querySelector(`.layer-item[data-id="${id}"]`);
       if (el) el.focus();
@@ -439,11 +475,20 @@ export function layersSheet(store, { compact = false } = {}) {
         dragRow = row;
         row.classList.add('dragging');
         const move = (ev) => {
-          const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.layer-item');
-          if (!target || target === dragRow) return;
-          const list = root.querySelector('.layer-list');
+          // The panel can hold more than one list (the side panel and the sheet), so the drag works
+          // on the list the row actually lives in.
+          const list = dragRow.closest('.layer-list');
           if (!list) return;
           const rows = [...list.querySelectorAll('.layer-item')];
+          // Which row is under the finger, worked out from the rows' own boxes. elementFromPoint
+          // was unreliable here: anything drawn on top of the list (the filter chips row in this
+          // panel) answered instead, so the drag silently did nothing.
+          const target = rows.find((r) => {
+            if (r === dragRow) return false;
+            const b = r.getBoundingClientRect();
+            return ev.clientY >= b.top && ev.clientY <= b.bottom;
+          });
+          if (!target) return;
           const from = rows.indexOf(dragRow), to = rows.indexOf(target);
           if (from < 0 || to < 0) return;
           if (from < to) target.after(dragRow); else target.before(dragRow);
@@ -453,7 +498,7 @@ export function layersSheet(store, { compact = false } = {}) {
           window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', cancel);
           row.classList.remove('dragging');
-          const list = root.querySelector('.layer-list');
+          const list = row.closest('.layer-list');
           const newIds = [];
           for (const el of [...list.children]) {
             if (el.classList.contains('layer-item')) { newIds.push(el.dataset.id); continue; }
@@ -541,6 +586,15 @@ export function layersSheet(store, { compact = false } = {}) {
         const res = store.booleanPaths(btn.dataset.bool);
         const msg = res.ok ? `اتحاد/طرح: ${res.contours} مسار` : (res.reason === 'needTwoLayers' ? 'اختار طبقتين أو أكتر' : res.reason === 'emptyResult' ? 'النتيجة فاضية — الشكلين بيتلامسوا من غير ما يتقاطعوا، حرّك واحد شوية' : (res.reason || 'noLayer'));
         store.bus.emit('toast', msg, res.ok);
+        rerender();
+      });
+    });
+    root.querySelectorAll('[data-space]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = store.spaceEvenlySelected(btn.dataset.space);
+        store.bus.emit('toast', res.ok
+          ? (getLang() === 'ar' ? `مسافات متساوية: ${res.gap}px بين ${res.count} طبقات` : `Equal gaps: ${res.gap}px between ${res.count} layers`)
+          : (res.reason === 'needThreeLayers' ? (getLang() === 'ar' ? 'محتاج ٣ طبقات على الأقل' : 'Needs at least 3 layers') : (res.reason || 'noLayer')), res.ok);
         rerender();
       });
     });
