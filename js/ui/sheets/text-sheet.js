@@ -5,6 +5,7 @@ import { readStyles, saveStyle, removeStyle, stylePatch } from '../../engines/te
 
 // Survives the re-render that follows every action in this panel.
 let txtStyleNote = '';
+let txtFitNote = '';
 import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
 import { textAiHtml, bindTextAi } from '../text-ai-block.js';
 import { isArabic, canvasMeasurer, justifyBlock, probeMissing, toArabicDigits, toWesternDigits, isolateLtrRuns } from '../../engines/arabic-type.js';
@@ -86,6 +87,10 @@ export function textSheet(store, layerId = null) {
       ${colorField({ id: 'txt-color', label: t('color'), value: layer.color })}
     </div>
     ${slider({ id: 'txt-size', label: t('fontSize'), value: Math.round(layer.size), min: 6, max: 400, step: 1 })}
+    <div class="row wrap" style="gap:6px">
+      <button class="btn" id="txt-fit" title="يختار أكبر مقاس يخلي النص جوه الصندوق">املأ الصندوق بالنص</button>
+      <span class="small-note" id="txt-fit-note">${txtFitNote}</span>
+    </div>
     ${slider({ id: 'txt-line', label: t('lineSpacing'), value: layer.lineHeight, min: 0.8, max: 3, step: 0.05 })}
     ${slider({ id: 'txt-track', label: t('letterSpacing'), value: Math.round(layer.letterSpacing || 0), min: -20, max: 100, step: 1 })}
     ${/[\u0600-\u06FF]/.test(layer.text || '') ? `<p class="small-note" id="txt-track-note">${t('letterSpacingArabicNote')}</p>` : ''}
@@ -140,6 +145,13 @@ export function textSheet(store, layerId = null) {
 
   function bind(root) {
     bindTextStyles(root);
+    root.querySelector('#txt-fit')?.addEventListener('click', () => {
+      const res = store.fitTextToBox(layer.id);
+      txtFitNote = res.ok
+        ? `اتظبط: ${res.from} → ${res.to}px`
+        : res.reason === 'alreadyFits' ? `النص مالي الصندوق خلاص (${res.size}px)` : 'مقدرتش أظبط النص';
+      rerenderSelf();
+    });
     const value = root.querySelector('#txt-value');
     const applyRun = (style) => {
       const { start, end } = selection(root);

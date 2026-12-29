@@ -24,6 +24,7 @@ import { idb } from './idb.js';
 import { playLayer as playVideoLayer, pauseLayer as pauseVideoLayer, isPlaying as isVideoPlaying, setLayerFlags, stillFromAsset, saveVideoAsset, removeVideoAsset, forgetElement as forgetVideoElement } from '../engines/video-layer-engine.js';
 import { makeCanvas } from '../engines/canvas-factory.js';
 import { makeNode } from '../engines/path-engine.js';
+import { fitTextSize } from '../engines/text-engine.js';
 import { transformDocument, resizeDocument, cropDocument, expandDocument } from '../engines/transform-doc-engine.js';
 import { findLook } from '../engines/looks.js';
 import { defaultEffects } from '../engines/effects-engine.js';
@@ -899,6 +900,18 @@ export class Store {
   }
 
   // Same idea for a typography patch: only text layers take it, and the whole batch is one step.
+  // Make the text fill its box: one undo step, and it says what it did.
+  fitTextToBox(id = null) {
+    const layer = findLayer(this.doc, id || this.doc?.activeLayerId);
+    if (!layer || layer.type !== 'text') return { ok: false, reason: 'noText' };
+    const res = fitTextSize(layer, { min: 6, max: 400 });
+    if (!res || !Number.isFinite(res.size)) return { ok: false, reason: 'cannotFit' };
+    if (Math.round(res.size) === Math.round(layer.size)) return { ok: false, reason: 'alreadyFits', size: Math.round(layer.size) };
+    const before = Math.round(layer.size);
+    this.updateLayer(layer.id, { size: Math.round(res.size) }, { label: 'text-fit', coalesce: false });
+    return { ok: true, from: before, to: Math.round(res.size), width: res.width, height: res.height };
+  }
+
   applyTextStyleTo(ids, patch) {
     const list = (ids || [])
       .map((id) => findLayer(this.doc, id))

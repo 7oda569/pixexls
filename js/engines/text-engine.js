@@ -175,6 +175,27 @@ export function layoutText(layer) {
   return { lines, lineH, widths, textWidth: Math.max(...widths, 0), textHeight: lines.length * lineH };
 }
 
+// Largest size at which the wrapped text still fits inside the layer's box. Binary search on the
+// size, because wrapping changes with it — measuring once and scaling is wrong for multi-line text.
+export function fitTextSize(layer, { min = 6, max = 400, padding = 4 } = {}) {
+  const probe = { ...layer };
+  const fits = (size) => {
+    probe.size = size;
+    const out = layoutText(probe);
+    return out.textWidth <= Math.max(8, layer.w - padding * 2) && out.textHeight <= Math.max(8, layer.h - padding * 2);
+  };
+  if (fits(max)) return { size: max, exact: true };
+  if (!fits(min)) return { size: min, exact: false };
+  let lo = min, hi = max;
+  for (let i = 0; i < 24; i += 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (fits(mid)) lo = mid; else hi = mid - 1;
+  }
+  probe.size = lo;
+  const out = layoutText(probe);
+  return { size: lo, width: out.textWidth, height: out.textHeight, exact: true };
+}
+
 export function drawTextLayer(ctx, layer) {
   if (Array.isArray(layer.runs) && layer.runs.length) { drawRichText(ctx, layer); return; }
   const { lines, lineH } = layoutText(layer);
