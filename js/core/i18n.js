@@ -469,3 +469,6 @@ Object.assign(dict.en, {
 
 Object.assign(dict.ar, { localEditMenu: 'تعديل جزء من الصورة' });
 Object.assign(dict.en, { localEditMenu: 'Edit a part of the picture' });
+
+Object.assign(dict.ar, { colorManageMenu: 'إدارة الألوان (ICC)' });
+Object.assign(dict.en, { colorManageMenu: 'Colour management (ICC)' });

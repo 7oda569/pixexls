@@ -129,7 +129,7 @@
 | 107 | Advanced Typography System | Verified |
 | 108 | Guides and Alignment | Verified |
 | 109 | Vector Shape Engine | Verified |
-| 110 | Advanced Color Management | Not Started |
+| 110 | Advanced Color Management | In Progress |
 | 111 | Universal Document Engine | Verified |
 | 112 | Rendering Architecture | Verified |
 | 113 | GPU Compute | Not Started |

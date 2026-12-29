@@ -232,6 +232,23 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'color-manage', section: 'export', ar: 'إدارة الألوان (ICC)', en: 'Colour management (ICC)',
+    arSteps: [
+      'لما تستورد صورة، البرنامج بيقرا البروفايل اللوني اللي جواها (اللي بيحدد ألوانها الحقيقية) وبيحفظه على الطبقة.',
+      'صورة → «إدارة الألوان (ICC)»: بتشوف اسم البروفايل ومساحته ونوعه، وهل البناء ده يقدر يحوّله.',
+      '«قِس فرق الألوان» بيوريك أكبر فرق والمتوسط في أول بكسلات قبل ما تحوّل.',
+      '«حوّل الطبقة لـsRGB» بيعيد حساب بكسلات الطبقة بالتحويل الصح (مصفوفة الألوان + منحنى كل قناة)، والبروفايل بيتشال بعدها لأن الألوان بقت sRGB. تراجع واحد بيرجّع الحالة القديمة.',
+      'بروفايلات LUT/CLUT (مطابع CMYK وسكانر) مش مدعومة: محتاجة مُدخِّل جدول ثلاثي الأبعاد (٣٣×٣٣×٣٣ × ٣ ≈ ١٠٧٬٨١١ قيمة لكل اتجاه) — اللوحة بتقول ده صريح بدل ما تعرض زرار مش بيعمل حاجة.'
+    ],
+    enSteps: [
+      'When you import a picture the app reads the colour profile inside it — the thing that defines what its numbers actually mean — and keeps it on the layer.',
+      'Image → "Colour management (ICC)": the profile name, colour space and kind, and whether this build can convert it.',
+      'Measure the colour shift shows the biggest and average difference in the first pixels before you convert.',
+      'Convert the layer to sRGB recomputes the layer pixels with the real transform (colorant matrix plus a curve per channel), then drops the profile because the colours are sRGB now. One undo brings the old state back.',
+      'LUT/CLUT profiles (CMYK presses, scanners) are not supported: they need a 3D CLUT interpolator (33×33×33 × 3 ≈ 107,811 values per direction). The panel says so instead of showing a switch that does nothing.'
+    ]
+  },
+  {
     id: 'local-edit', section: 'draw', ar: 'تعديل جزء من الصورة', en: 'Editing one part of a picture',
     arSteps: [
       'اختار الطبقة، وارسم تحديد (مستطيل أو حبل) حوالين الجزء اللي عايز تعدّله.',

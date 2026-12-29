@@ -596,7 +596,7 @@ export class Store {
     return still;
   }
 
-  addImageLayer(src, naturalW, naturalH, name = 'Image') {
+  addImageLayer(src, naturalW, naturalH, name = 'Image', meta = {}) {
     if (!this.doc) return null;
     const maxW = this.doc.width, maxH = this.doc.height;
     const ratio = Math.min(maxW / naturalW, maxH / naturalH, 1);
@@ -607,6 +607,8 @@ export class Store {
     layer.x = Math.round((this.doc.width - w) / 2);
     layer.y = Math.round((this.doc.height - h) / 2);
     layer.name = uniqueName(this.doc, name);
+    // The colour profile the file came with (req. 110): stored as numbers so it survives a reload.
+    if (meta && meta.icc) layer.icc = meta.icc;
     addLayer(this.doc, layer);
     replayOps(layer);
     // If the bitmap was not decoded yet, repaint as soon as it is.
