@@ -2278,6 +2278,27 @@ export class Store {
   // Non-destructive audio edits: the file stays as it is, the export honours these.
   // Colour grading across the whole timeline: the same adjustment on every frame,
   // which is what "video effects" means when each frame is a document.
+  // A look on the whole clip: the same one-tap grade, applied to every frame and to what is
+  // on the canvas now. Only the non-destructive adjust/filter fields are touched.
+  applyLookToAllFrames(id) {
+    if (!this.doc) return { ok: false, reason: 'noDoc' };
+    const look = findLook(id);
+    if (!look) return { ok: false, reason: 'unknownLook' };
+    let touched = 0;
+    const put = (layer) => {
+      if (!layer || typeof layer !== 'object') return;
+      layer.adjust = { ...EMPTY_ADJUST, ...(layer.adjust || {}), ...look.adjust };
+      layer.filters = { ...defaultFilters(), ...(layer.filters || {}), ...look.filters };
+      touched += 1;
+    };
+    const frames = this.frames();
+    for (const frame of frames) for (const layer of (frame.snap?.layers || [])) put(layer);
+    for (const layer of this.doc.layers) put(layer);
+    this.commit('look-all-frames', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, id: look.id, frames: frames.length, layers: touched };
+  }
+
   applyAdjustToAllFrames(patch = {}) {
     if (!this.doc) return { ok: false, reason: 'noDoc' };
     const frames = this.frames();

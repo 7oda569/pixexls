@@ -6,6 +6,7 @@ import { t, getLang, onLangChange } from '../core/i18n.js';
 import { layersSheet } from './sheets/layers-sheet.js';
 import { esc } from './ui-kit.js';
 import { renderDocument } from '../engines/render-engine.js';
+import { LOOKS } from '../engines/looks.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { flatten, canvasToBlob, downloadBlob } from '../engines/export-engine.js';
 import { recordCommand, recentLabels } from '../engines/command-log.js';
@@ -818,6 +819,10 @@ export class Shell {
             <label class="small-note">${L('تشبع', 'Saturation')} <input type="number" id="tl-fx-s" style="width:62px" min="-100" max="100" value="0"></label>
             <button class="chip" id="tl-fx-apply" ${store.frames().length >= 1 ? '' : 'disabled'}>${L('طبّق', 'Apply')}</button>
             <button class="chip" id="tl-fx-reset">${L('رجّع', 'Reset')}</button>
+            <select id="tl-look" class="tl-track-num" title="${L('لوك لون جاهز على كل الإطارات', 'A ready colour look on every frame')}">
+              ${LOOKS.map((l) => `<option value="${l.id}" ${l.id === (this.timelineLookId || LOOKS[0].id) ? 'selected' : ''}>${ar ? l.ar : l.en}</option>`).join('')}
+            </select>
+            <button class="chip" id="tl-look-apply" ${store.frames().length >= 1 ? '' : 'disabled'}>${L('لوك على الكل', 'Look on all')}</button>
           </div>
           ${waveTrack ? `<canvas id="tl-wave" data-wave-track="${esc(waveTrack.id)}" width="900" height="44" style="width:100%;height:44px;display:block;border-radius:8px;background:rgba(0,0,0,.25);margin:4px 0"></canvas>` : ''}
           <div class="tl-group">
@@ -971,6 +976,14 @@ export class Shell {
     });
     host.querySelector('#tl-fx-reset')?.addEventListener('click', () => {
       store.applyAdjustToAllFrames({ brightness: 0, contrast: 0, saturation: 0 });
+      this.ui.toast('fxAllFrames');
+      this.renderBottom();
+    });
+    host.querySelector('#tl-look-apply')?.addEventListener('click', () => {
+      const id = host.querySelector('#tl-look')?.value;
+      const r = store.applyLookToAllFrames(id);
+      if (!r.ok) { this.ui.toast(r.reason || 'noAdjust'); return; }
+      this.timelineLookId = id;
       this.ui.toast('fxAllFrames');
       this.renderBottom();
     });
