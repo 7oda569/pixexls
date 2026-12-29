@@ -7,7 +7,7 @@ import { MESHES } from '../../engines/webgl3d-engine.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, geometry: null, modelName: '', textureImage: null, textureName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, envImage: null, envName: '', geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -25,8 +25,12 @@ export function scene3dSheet(store, handlers = {}) {
         <button class="chip" id="sd-normal">${L('خريطة نتوءات (normal)', 'Normal map')}</button>
         <input type="file" id="sd-norm-file" accept="image/*" hidden>
         <button class="chip" id="sd-norm-clear" hidden>${L('شيل النتوءات', 'Remove normal map')}</button>
+        <button class="chip" id="sd-envmap">${L('صورة بيئة (HDRI)', 'Environment photo')}</button>
+        <input type="file" id="sd-envmap-file" accept="image/*" hidden>
+        <button class="chip" id="sd-envmap-clear" hidden>${L('شيل صورة البيئة', 'Remove environment')}</button>
       </div>
       <p class="small-note" id="sd-norm-name"></p>
+      <p class="small-note" id="sd-envmap-name"></p>
       <p class="small-note" id="sd-tex-name"></p>
       <p class="small-note" id="sd-model">${state.geometry ? esc(state.modelName) : L('أو استورد موديل .glb من برنامج 3D تاني (هندسة وتحويلات فقط — من غير خامات).', 'Or import a .glb model from another 3D tool (geometry and transforms only — no materials).')}</p>
       <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
@@ -181,6 +185,39 @@ export function scene3dSheet(store, handlers = {}) {
       draw();
       if (normName) normName.textContent = L('مفيش نتوءات — السطح ناعم.', 'No normal map — the surface is smooth.');
       normClear.hidden = true;
+    });
+
+    const envFile = root.querySelector('#sd-envmap-file');
+    const envName = root.querySelector('#sd-envmap-name');
+    const envClear = root.querySelector('#sd-envmap-clear');
+    root.querySelector('#sd-envmap')?.addEventListener('click', () => envFile?.click());
+    envFile?.addEventListener('change', () => {
+      const f = envFile.files && envFile.files[0];
+      if (!f) return;
+      const img = new Image();
+      const url = URL.createObjectURL(f);
+      img.onload = () => {
+        state.envImage = img;
+        state.envName = f.name;
+        renderer.setEnvMap(img);
+        draw();
+        if (envName) envName.textContent = `${L('البيئة', 'Environment')}: ${f.name} · ${img.naturalWidth}×${img.naturalHeight}${img.naturalWidth < img.naturalHeight * 1.8 ? L(' (مش صورة بانورامية ٢:١ — هتبان مسطوحة)', ' (not a 2:1 panorama — it will look flat)') : ''}`;
+        if (envClear) envClear.hidden = false;
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        if (envName) envName.textContent = L('الصورة مرفوضة', 'That image could not be read');
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+    envClear?.addEventListener('click', () => {
+      state.envImage = null;
+      state.envName = '';
+      renderer.setEnvMap(null);
+      draw();
+      if (envName) envName.textContent = L('مفيش صورة بيئة — الانعكاس من تدرّج سما/أرض.', 'No environment photo — the sky/ground gradient is used.');
+      envClear.hidden = true;
     });
 
     const file = root.querySelector('#sd-file');

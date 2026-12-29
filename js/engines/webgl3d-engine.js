@@ -40,6 +40,8 @@ uniform float uMetal;    // 0 = plastic, 1 = metal
 uniform sampler2D uNormalTex;
 uniform float uUseNormal;
 uniform float uNormalScale;
+uniform sampler2D uEnvTex;      // equirectangular photo of a place, when the user brings one
+uniform float uUseEnvTex;
 void main() {
   vec3 n = normalize(vNormal);
   // Normal map: the image's red/green channels tilt the surface normal. The geometry has no
@@ -69,6 +71,11 @@ void main() {
   // is what makes the edges of a sphere pick up the sky while the middle stays matte.
   vec3 r = reflect(-v, n);
   vec3 env = mix(uGround, uSky, smoothstep(-0.45, 0.45, r.y));
+  if (uUseEnvTex > 0.5) {
+    // Equirectangular lookup: longitude from the reflected x/z angle, latitude from its height.
+    vec2 euv = vec2(atan(r.z, r.x) / 6.2831853 + 0.5, acos(clamp(r.y, -1.0, 1.0)) / 3.14159265);
+    env = texture2D(uEnvTex, euv).rgb;
+  }
   env += vec3(pow(max(dot(r, l), 0.0), 24.0) * 0.9);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 2.0) * 0.85 + 0.15;
   vec3 specTint = mix(vec3(1.0), albedo, uMetal);
@@ -234,6 +241,8 @@ export function createRenderer(canvas) {
     light: gl.getUniformLocation(program, 'uLight'),
     eye: gl.getUniformLocation(program, 'uEye'),
     env: gl.getUniformLocation(program, 'uEnv'),
+    envTex: gl.getUniformLocation(program, 'uEnvTex'),
+    useEnvTex: gl.getUniformLocation(program, 'uUseEnvTex'),
     normalTex: gl.getUniformLocation(program, 'uNormalTex'),
     useNormal: gl.getUniformLocation(program, 'uUseNormal'),
     normalScale: gl.getUniformLocation(program, 'uNormalScale'),
@@ -250,6 +259,8 @@ export function createRenderer(canvas) {
   let useTexture = false;
   let normalTexture = null;
   let useNormalMap = false;
+  let envTexture = null;
+  let useEnvMap = false;
 
   const uploadUvs = (uvs) => {
     // A mesh without UVs (an older GLB) still draws: it just cannot show a texture.
@@ -303,6 +314,23 @@ export function createRenderer(canvas) {
     return true;
   };
 
+  const setEnvMap = (source) => {
+    if (!source) { envTexture = null; useEnvMap = false; return false; }
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+    envTexture = tex;
+    useEnvMap = true;
+    return true;
+  };
+
   const setGeometry = (positions, normals, uvs) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, positions instanceof Float32Array ? positions : new Float32Array(positions), gl.STATIC_DRAW);
@@ -335,6 +363,15 @@ export function createRenderer(canvas) {
     gl.uniform3f(loc.eye, 0, 0, zoom);
     gl.uniform1f(loc.env, Math.max(0, Math.min(1, env)));
     gl.uniform1f(loc.rough, Math.max(0, Math.min(1, roughness)));
+    if (envTexture && useEnvMap) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, envTexture);
+      gl.uniform1i(loc.envTex, 2);
+      gl.uniform1f(loc.useEnvTex, 1);
+      gl.activeTexture(gl.TEXTURE0);
+    } else {
+      gl.uniform1f(loc.useEnvTex, 0);
+    }
     if (normalTexture && useNormalMap) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, normalTexture);
@@ -370,7 +407,7 @@ export function createRenderer(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, count);
   };
 
-  return { gl, canvas, setMesh, setGeometry, setTexture, setNormalMap, render };
+  return { gl, canvas, setMesh, setGeometry, setTexture, setNormalMap, setEnvMap, render };
 }
 
 export function hexToRgb(hex) {
@@ -391,6 +428,7 @@ export function renderToDataUrl(state, width, height) {
   else r.setMesh(state.mesh);
   if (state.textureImage) r.setTexture(state.textureImage);
   if (state.normalImage) r.setNormalMap(state.normalImage);
+  if (state.envImage) r.setEnvMap(state.envImage);
   r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background, env: state.env, roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale });
   return cv.toDataURL('image/png');
 }
