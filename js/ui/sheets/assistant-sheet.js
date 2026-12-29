@@ -19,7 +19,7 @@ export function assistantSheet(store, handlers = {}) {
         <button class="btn primary" id="as-run">${L('نفّذ', 'Run')}</button>
       </div>
       <div class="row wrap" id="as-quick" style="gap:4px;margin-top:6px"></div>
-      <p class="small-note">${L('المساعد بيفهم أوامر عربية محددة وبيجاوب بأرقام من التصميم نفسه — مفيش موديل ومفيش مفتاح. الأمر اللي مش قادر عليه بيقولك إنه مش قادر.', 'The assistant understands a fixed set of commands and answers with numbers from the design itself — no model, no key. A command it cannot do says so.')}</p>
+      <p class="small-note">${L('مساعد التحليل مش موديل ذكاء اصطناعي: بيفهم أوامر عربية محددة وبيجاوب بأرقام مقاسة من التصميم نفسه (ألوان، فراغات، خطوط، محاذاة) — مش تخمين، ومفيش موديل ومفيش مفتاح. الأمر اللي مش قادر عليه بيقولك إنه مش قادر بدل ما يخترع رد.', 'This is a design analyst, not an AI model: it understands a fixed set of Arabic commands and answers with numbers measured from the design itself (colour, empty space, typography, alignment) — measurements, not guesses, with no model and no key. A command it cannot do says so instead of inventing an answer.')}</p>
     </div>
     <div class="group" id="as-out-group" hidden>
       <h3 id="as-title">${L('النتيجة', 'Result')}</h3>
@@ -230,5 +230,5 @@ export function assistantSheet(store, handlers = {}) {
     paintRefState();
   };
 
-  return { title: L('المساعد', 'Assistant'), html, bind };
+  return { title: L('مساعد التحليل', 'Design analyst'), html, bind };
 }
