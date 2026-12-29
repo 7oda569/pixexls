@@ -2737,6 +2737,9 @@ export class Store {
     const doc = await storage.load(id);
     if (!doc) return false;
     this.setDocument(doc);
+    // The file came from an older build and was upgraded on the way in (req. 142/271): say so, so the
+    // user knows why a very old project may look slightly different.
+    if (doc.migration) this.bus.emit('toast', 'fileUpgraded');
     // Now that a different document is open, clips it does not use can go.
     await this.sweepOrphanVideoAssets();
     return true;

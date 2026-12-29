@@ -381,3 +381,5 @@ Object.assign(dict.en, {
 });
 Object.assign(dict.ar, { a11yAudit: 'تدقيق الوصول' });
 Object.assign(dict.en, { a11yAudit: 'Accessibility audit' });
+Object.assign(dict.ar, { fileUpgraded: 'الملف ده من إصدار أقدم واترقّى — الرسم زي ما هو' });
+Object.assign(dict.en, { fileUpgraded: 'This file came from an older version and was upgraded — the artwork is unchanged' });
