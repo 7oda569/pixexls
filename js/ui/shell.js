@@ -1661,6 +1661,7 @@ export class Shell {
     for (const [id, label] of Object.entries(toolNames)) push(label, L('أدوات', 'Tools'), () => A.setTool(id));
     push(L('لوحة الخط الزمني', 'Timeline panel'), L('لوحات', 'Panels'), () => { this.setBottomTab('timeline'); });
     push(L('معاينة كبيرة', 'Big preview'), L('خط زمني', 'Timeline'), () => openPreview(this.store));
+    push(L('فحص الأصول الناقصة', 'Check missing assets'), L('ملف', 'File'), () => this.ui.openSheet?.('assets') ?? this.openSheet?.('assets'));
     push(L('لوحة الطبقات', 'Layers panel'), L('لوحات', 'Panels'), () => this.setBottomTab('layers'));
     push(L('لوحة الخصائص', 'Properties panel'), L('لوحات', 'Panels'), () => this.setBottomTab('props'));
     push(L('لوحة الألوان', 'Colour panel'), L('لوحات', 'Panels'), () => this.setBottomTab('color'));

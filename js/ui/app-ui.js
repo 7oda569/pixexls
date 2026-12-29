@@ -30,6 +30,7 @@ import { promptSheet } from './sheets/prompt-sheet.js';
 import { scene3dSheet } from './sheets/scene3d-sheet.js';
 import { faceSwapSheet } from './sheets/face-swap-sheet.js';
 import { videoTrimSheet } from './sheets/video-trim-sheet.js';
+import { assetsSheet } from './sheets/assets-sheet.js';
 import { videoLayerSheet } from './sheets/video-layer-sheet.js';
 import { aiSheet } from './sheets/ai-sheet.js';
 import { settingsSheet } from './sheets/settings-sheet.js';
@@ -560,6 +561,7 @@ export class AppUI {
         refresh: handlers.refresh,
         addImageLayer: (src) => this.store.addImageLayer(src, 1024, 1024, t('faceSwap'))
       });
+      case 'assets': return assetsSheet(this.store, { refresh: handlers.refresh });
       case 'history': return historySheet(this.store);
       case 'versions': return versionsSheet(this.store);
       case 'export': return exportSheet(this.store, handlers);
