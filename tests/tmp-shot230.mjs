@@ -1,0 +1,24 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'], userDataDir: '/tmp/pxshot230' });
+const p = await b.newPage(); await p.setViewport({ width: 1280, height: 900 });
+await p.goto('https://7oda569.github.io/pixexls/index.html', { waitUntil: 'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.shell, { timeout: 25000 });
+await new Promise(r => setTimeout(r, 900));
+await p.evaluate(async () => {
+  const { store } = window.__pixexls;
+  store.doc.frames = []; store.addFrame(); store.addFrame(); store.addFrame();
+  store.frames().forEach(f => { f.duration = 2000; });
+  const m = await import(new URL('js/engines/export-job.js', document.baseURI).href);
+  const job = await m.jobStart({ kind: 'mp4', params: { scale: 1, crf: 26, width: 1080, height: 1080, fps: 30, total: 180, timelineMs: 6000, name: store.doc.name } });
+  for (let i = 0; i < 5; i++) await m.framePut(job.id, i, new Uint8Array(2000));
+  await m.jobPatch(job.id, { status: 'paused', done: 5 });
+  window.__pixexls.shell.setBottomTab('timeline');
+});
+await new Promise(r => setTimeout(r, 600));
+await p.reload({ waitUntil: 'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.shell, { timeout: 25000 });
+await new Promise(r => setTimeout(r, 1500));
+const chip = await p.evaluate(() => { const el = document.querySelector('#tl-mp4-resume'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); return el ? { hidden: el.hidden, text: el.textContent.trim() } : null; });
+console.log(JSON.stringify(chip));
+await p.screenshot({ path: '/tmp/e2e230-chip-live.png' });
+await b.close();

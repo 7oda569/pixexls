@@ -14,6 +14,7 @@ import { notify } from '../engines/notify-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { exportFramesGif } from '../engines/gif-engine.js';
 import { exportFramesMp4 } from '../engines/mp4-engine.js';
+import { openPreview, mountPreviewButton } from './preview.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
 
@@ -184,6 +185,7 @@ export class Shell {
     this.bus.on('doc:loaded', () => { this.renderSide(); this.renderBottom(); this.updateStatus(); });
     // A reload in the middle of an export must not look like the export vanished: open the
     // timeline, where the "resume" chip lives, when an unfinished job matches this timeline.
+    try { mountPreviewButton(this.store); } catch { /* no preview button, the menu still opens it */ }
     import('../engines/export-job.js').then(async ({ jobLatest }) => {
       const ms = Math.round(this.store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
       const job = await jobLatest({ timelineMs: ms });
@@ -896,6 +898,7 @@ export class Shell {
           <div class="tl-group">
             <span class="tl-glabel">${L('تشغيل', 'Play')}</span>
             <button class="chip primary" id="tl-play">${this.playing ? L('إيقاف', 'Stop') : L('تشغيل', 'Play')}</button>
+            <button class="chip" id="tl-preview" title="${L('معاينة كبيرة بملء الشاشة — الأنيميشن من غير واجهة', 'Big full-screen preview — the animation without the editor')}">${L('معاينة كبيرة', 'Big preview')}</button>
             <label class="tl-loop" title="${L('تشغيل متكرر', 'Loop playback')}">
               <input type="checkbox" id="tl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}
             </label>
@@ -1425,6 +1428,11 @@ export class Shell {
       rerenderKeys();
     });
 
+    const previewBtn = host.querySelector('#tl-preview');
+    if (previewBtn) previewBtn.addEventListener('click', () => {
+      if (this.playing) { clearInterval(this.playing); this.playing = null; this.renderBottom(); }
+      openPreview(store);
+    });
     const loopBox = host.querySelector('#tl-loop');
     if (loopBox) loopBox.addEventListener('change', () => { this.loopPlayback = loopBox.checked; });
     const playBtn = host.querySelector('#tl-play');
@@ -1652,6 +1660,7 @@ export class Shell {
     };
     for (const [id, label] of Object.entries(toolNames)) push(label, L('أدوات', 'Tools'), () => A.setTool(id));
     push(L('لوحة الخط الزمني', 'Timeline panel'), L('لوحات', 'Panels'), () => { this.setBottomTab('timeline'); });
+    push(L('معاينة كبيرة', 'Big preview'), L('خط زمني', 'Timeline'), () => openPreview(this.store));
     push(L('لوحة الطبقات', 'Layers panel'), L('لوحات', 'Panels'), () => this.setBottomTab('layers'));
     push(L('لوحة الخصائص', 'Properties panel'), L('لوحات', 'Panels'), () => this.setBottomTab('props'));
     push(L('لوحة الألوان', 'Colour panel'), L('لوحات', 'Panels'), () => this.setBottomTab('color'));

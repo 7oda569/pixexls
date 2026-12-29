@@ -441,6 +441,7 @@ export class MobileShell {
           <button class="chip" id="mtl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
           <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
+          <button class="chip" id="mtl-preview">${L('معاينة كبيرة', 'Preview')}</button>
         </div>
         <div class="mtl-row">
           <label class="mtl-dur">${L('مدة', 'Duration')}
@@ -510,6 +511,11 @@ export class MobileShell {
         }
         videoBtn.textContent = label;
         videoBtn.disabled = false;
+      });
+      const prevBtn = body.querySelector('#mtl-preview');
+      if (prevBtn) prevBtn.addEventListener('click', async () => {
+        const { openPreview } = await import('./preview.js');
+        openPreview(this.store);
       });
       const loopBox = body.querySelector('#mtl-loop');
       if (loopBox) loopBox.addEventListener('change', () => { this.loopPlayback = loopBox.checked; });
