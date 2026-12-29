@@ -37,6 +37,7 @@ export function referenceSheet(store) {
         <button class="btn primary" id="ref-sat">${L('قرّب التشبع من المرجع', 'Move saturation toward the reference')}</button>
         <button class="btn" id="ref-save">${L('احفظ بالِت المرجع في عيناتي', 'Save the reference palette to my swatches')}</button>
       </div>
+      <p class="small-note">${L('كل ضغطة بتقرّب خطوة محدودة (الحرارة ±٤٠ من مقياس ٢٥٥، التشبع ±٤٠٪) — اضغط تاني لو محتاج أكتر، والرقم بعد كل ضغطة هو الحكم.', 'Each press moves a bounded step (temperature ±40 on a 255 scale, saturation ±40%) — press again for more, and the number after each press is the judge.')}</p>
       <div class="small-note" id="ref-result"></div>
     </div>`;
 
