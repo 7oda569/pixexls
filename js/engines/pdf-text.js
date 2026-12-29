@@ -217,9 +217,33 @@ export async function buildTextPdf(pages) {
       const [r, g, b] = run.color || [0, 0, 0];
       parts.push(`${r} ${g} ${b} rg`);
       // Every glyph is placed explicitly, so the order of the Tj operators is free: emitting them
-      // in logical (cluster) order makes copy/paste and pdftotext read the sentence the right way
-      // round, while the positions keep the visual order on the page.
-      const order = [...run.shaped.glyphs].sort((a, b) => a.cluster - b.cluster);
+      // in logical order makes copy/paste and pdftotext read the sentence the right way round,
+      // while the positions keep the visual order on the page.
+      //
+      // Script segments are emitted in logical order. A mixed Arabic/Latin line still comes back
+      // with the Arabic reversed from poppler, because it decides direction per line and the line
+      // starts with Latin; tried a hairline y offset per segment (0.02pt and 0.6pt) and poppler
+      // still merged them into one line. That case is documented, not solved.
+      const src = String(run.text || '');
+      const scriptOf = (ch) => (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(ch) ? 'ar'
+        : (/[A-Za-z]/.test(ch) ? 'lat' : 'num'));
+      const clusterScript = new Map();
+      let lastScript = null;
+      let segment = 0;
+      for (const glyph of [...run.shaped.glyphs].sort((a, b) => a.cluster - b.cluster)) {
+        const ch = src.slice(glyph.cluster, glyph.cluster + 1);
+        const sc = scriptOf(ch || ' ');
+        if (!clusterScript.has(glyph.cluster)) {
+          if (lastScript !== null && sc !== lastScript && sc !== 'num' && lastScript !== 'num') segment += 1;
+          clusterScript.set(glyph.cluster, segment);
+          lastScript = sc;
+        }
+      }
+      const order = [...run.shaped.glyphs].sort((a, b) => {
+        const sa = clusterScript.get(a.cluster) || 0;
+        const sb = clusterScript.get(b.cluster) || 0;
+        return sa === sb ? a.cluster - b.cluster : sa - sb;
+      });
       // Alignment is applied here because the run's real width is only known after shaping.
       const boxW = Number(run.boxW) || 0;
       const align = String(run.align || '');
@@ -230,6 +254,7 @@ export async function buildTextPdf(pages) {
       }
       for (const glyph of order) {
         const x = run.x + shift + glyph.x;
+        const seg = clusterScript.get(glyph.cluster) || 0;
         const y = page.height - run.y;
         parts.push(`1 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)} Tm <${hex4(glyph.gid)}> Tj`);
       }
