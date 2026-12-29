@@ -17,7 +17,7 @@
 |---|---|---|
 | 1 | تحليل التصميم وفهم مكوناته | In Progress |
 | 2 | اكتشاف العناصر والطبقات | In Progress |
-| 3 | تحليل الألوان والإضاءة | Not Started |
+| 3 | تحليل الألوان والإضاءة | Verified |
 | 4 | تحليل الريفيرنس | Not Started |
 | 5 | محرك Raster | Verified |
 | 6 | محرك Vector | Verified |

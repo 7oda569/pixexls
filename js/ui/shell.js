@@ -359,6 +359,7 @@ export class Shell {
         { label: L('تعديلات الألوان', 'Adjustments'), run: A.openAdjust },
         { label: L('تعديل جزء من الصورة', 'Edit a part of the picture'), run: () => this.ui.openSheet('localEdit') },
         { label: L('إدارة الألوان (ICC)', 'Colour management (ICC)'), run: () => this.ui.openSheet('colorManage') },
+        { label: L('تحليل الألوان والإضاءة', 'Colour and lighting'), run: () => this.ui.openSheet('colourAnalysis') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },

@@ -249,6 +249,25 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'colour-analysis', section: 'layout', ar: 'تحليل الألوان والإضاءة', en: 'Colour and lighting',
+    arSteps: [
+      'صورة → «تحليل الألوان والإضاءة»: بيقرا بكسلات التصميم كله ويطلع البالِت اللي مستخدم فعلًا مع نسبة كل لون.',
+      'الإضاءة بتتقسم تلات درجات: ظل (تحت ٢٠٪ سطوع) · وسط · ضوء (فوق ٨٠٪) — تصميم كله «وسط» بيبان مسطّح.',
+      '«الحرارة» رقم من -٢٥٥ لـ٢٥٥: موجب دافي (أحمر أكتر)، سالب بارد (أزرق أكتر)، وقريب من الصفر محايد.',
+      '«علاقة الألوان» بتحدد: لون واحد · متجاورة · متكاملة · ثلاثية — من درجات الألوان الموجودة فعلًا، مش من نظريات.',
+      '«أقرب لونين» بيوريك أقل تباين بين ألوان البالِت — لو قريب من ١:١ يبقى اللونين بيلخبطوا في التمييز.',
+      '«احفظ البالِت في عيناتي» بيضيف الألوان لشريط العينات، و«انسخ الألوان» بياخد الـhex.'
+    ],
+    enSteps: [
+      'Image → "Colour and lighting": it reads the pixels of the whole design and lists the palette actually used, with each colour’s share.',
+      'Lighting splits into three bands: shadow (under 20% luminance) · midtone · highlight (over 80%) — an all-midtone design reads flat.',
+      'Temperature is a number from −255 to 255: positive is warm (more red), negative is cool (more blue), near zero is neutral.',
+      'Hue relationship names what the colours actually form: monochrome · analogous · complementary · triadic — measured, not asserted.',
+      'Closest two colours shows the smallest contrast inside the palette — near 1:1 means two colours that are hard to tell apart.',
+      'Save the palette to my swatches adds them to the swatch strip, and Copy the colours takes the hex list.'
+    ]
+  },
+  {
     id: 'color-manage', section: 'export', ar: 'إدارة الألوان (ICC)', en: 'Colour management (ICC)',
     arSteps: [
       'لما تستورد صورة، البرنامج بيقرا البروفايل اللوني اللي جواها (اللي بيحدد ألوانها الحقيقية) وبيحفظه على الطبقة.',
