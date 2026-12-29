@@ -80,6 +80,8 @@ async function drawWaveform(canvas, audio) {
   }
 }
 
+import { readPalette, addSwatch, removeSwatch, clearPalette, designColors } from '../engines/palette.js';
+
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
   '#1f2937', '#111827', '#78350f', '#f5f5f4'];
@@ -728,12 +730,61 @@ export class Shell {
     }
     if (this.docked.bottom === 'gradients') { this.renderGradients(host); return; }
     if (this.docked.bottom === 'swatches') {
-      host.innerHTML = `<div class="swatch-grid">${SWATCHES.map((c) => `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
-      host.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => {
-        this.store.toolSettings.brush.color = b.dataset.c;
-        this.store.toolSettings.shape.fill = b.dataset.c;
+      const ar = getLang() === 'ar';
+      const L = (a, e) => (ar ? a : e);
+      const mine = readPalette();
+      host.innerHTML = `
+        <div class="row wrap" style="gap:6px;margin-bottom:6px">
+          <button class="btn" id="sw-add" title="${L('احفظ اللون الحالي في عيناتك', 'Save the current colour')}">+ ${L('عينتي', 'My swatch')}</button>
+          <button class="btn" id="sw-design" title="${L('ألوان التصميم الحالي', 'Colours used in this design')}">${L('ألوان التصميم', 'Design colours')}</button>
+          ${mine.length ? `<button class="btn" id="sw-clear">${L('امسح عيناتي', 'Clear mine')}</button>` : ''}
+        </div>
+        ${mine.length ? `<div class="swatch-grid" id="sw-mine">${mine.map((c) => `<button class="swatch" data-c="${c}" data-mine="1" style="background:${c}" title="${c} — ${L('كليك يمين للحذف', 'right-click to remove')}"></button>`).join('')}</div>` : ''}
+        <div class="swatch-grid">${SWATCHES.map((c) => `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>
+        <p class="small-note" id="sw-note">${L(`عيناتك: ${mine.length} / ٢٤`, `Your swatches: ${mine.length} / 24`)}</p>`;
+      const pick = (hex) => {
+        this.store.toolSettings.brush.color = hex;
+        this.store.toolSettings.shape.fill = hex;
         this.ui.toast('lookApplied');
-      }));
+      };
+      host.querySelectorAll('[data-c]').forEach((b) => {
+        b.addEventListener('click', () => pick(b.dataset.c));
+        if (b.dataset.mine) {
+          b.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            removeSwatch(b.dataset.c);
+            this.renderBottom();
+          });
+        }
+      });
+      host.querySelector('#sw-add')?.addEventListener('click', () => {
+        // Read the colour at click time: the panel can outlive the colour it was rendered with.
+        const res = addSwatch(this.store.toolSettings.brush.color);
+        const note = host.querySelector('#sw-note');
+        if (note) {
+          note.textContent = res.ok ? L(`اتحفظ ${res.color} — عندك ${res.count}`, `Saved ${res.color} — ${res.count} kept`)
+            : res.reason === 'alreadyThere' ? L('اللون ده محفوظ عندك أصلًا', 'That colour is already saved')
+              : res.reason === 'full' ? L(`عيناتك وصلت الحد (${res.max}) — امسح واحدة الأول`, `Your palette is full (${res.max}) — remove one first`)
+                : L('اللون مش صالح', 'That is not a colour');
+        }
+        this.renderBottom();
+      });
+      host.querySelector('#sw-design')?.addEventListener('click', () => {
+        const colors = designColors(this.store.doc, 12);
+        if (!colors.length) {
+          host.querySelector('#sw-note').textContent = L('التصميم مفيهوش ألوان محفوظة في الطبقات', 'No colours are set on the layers');
+          return;
+        }
+        let added = 0;
+        for (const c of colors) if (addSwatch(c.hex).ok) added += 1;
+        this.renderBottom();
+        const note = host.querySelector('#sw-note');
+        if (note) note.textContent = L(`اتضاف ${added} لون من التصميم (${colors.length} لون مستخدم)`, `Added ${added} design colours (${colors.length} found)`);
+      });
+      host.querySelector('#sw-clear')?.addEventListener('click', () => {
+        clearPalette();
+        this.renderBottom();
+      });
       return;
     }
     if (this.docked.bottom === 'timeline') { this.renderTimeline(host); return; }
