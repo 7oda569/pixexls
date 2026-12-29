@@ -34,7 +34,7 @@ export function languageSheet() {
     <div class="group">
       <h3>${L('إزاي بتتضاف لغة', 'How a language gets added')}</h3>
       <p class="small-note">${L('اللغة = سجل في LOCALES (الاسم، الاتجاه، تنسيق الأرقام والتواريخ، الخط) + قاموس. مفيش مكان في الواجهة بيسأل «عربي ولا إنجليزي؟» — بيسأل اللغة عن اتجاهها وتنسيقها.', 'A language is one record in LOCALES (name, direction, number and date format, font) plus a dictionary. No screen asks “Arabic or English?” any more — it asks the locale for its direction and formats.')}</p>
-      <p class="small-note">${L('المقياس فوق بيتحسب من القواميس نفسها، فمستحيل لغة تظهر ١٠٠٪ وهي ناقصة.', 'The coverage above is counted from the dictionaries themselves, so a language cannot show 100% while it is missing strings.')}</p>
+      <p class="small-note">${L('المقياس فوق بيتحسب من القواميس نفسها، فمستحيل لغة تظهر ١٠٠٪ وهي ناقصة. واللغة الناقصة مش بتتعرض أصلًا لحد ما تكمل — لغة في القائمة بمعنى «مدعومة»، مش «فيها شوية».', 'The coverage above is counted from the dictionaries themselves, so a language cannot show 100% while it is missing strings. An unfinished language is not offered at all until it is complete — a language in this list means supported, not “partly there”.')}</p>
     </div>`;
 
   function bind(root) {

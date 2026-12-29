@@ -26,16 +26,27 @@ const panel = await page.evaluate(async () => {
     rows: [...body.querySelectorAll('#lg-list li')].length,
     coverage: i18n.coverage(),
     text: body.textContent.replace(/\s+/g, ' '),
-    buttons: body.querySelectorAll('[data-lang]').length
+    buttons: body.querySelectorAll('[data-lang]').length,
+    // the dictionary is still in the tree, but the language is not offered
+    frFallsBack: (() => { i18n.setLang('fr'); const out = i18n.getLang() === 'ar'; i18n.setLang('ar'); return out; })(),
+    frStillWritten: i18n.coverage({ includeUnavailable: true }).find((c) => c.id === 'fr')?.done || 0
   };
 });
-check('لوحة اللغة فيها ٣ لغات', panel.rows === 3 && panel.buttons === 3, String(panel.rows));
+check('لوحة اللغة فيها لغتين مدعومتين بس (العربي والإنجليزي)', panel.rows === 2 && panel.buttons === 2, String(panel.rows));
 check('ونسبة التغطية محسوبة من القواميس', panel.coverage.every((c) => typeof c.percent === 'number' && c.total > 500), JSON.stringify(panel.coverage.map((c) => `${c.id}:${c.percent}%`)));
 check('والعربي والإنجليزي ١٠٠٪', panel.coverage.find((c) => c.id === 'ar').percent === 100 && panel.coverage.find((c) => c.id === 'en').percent === 100);
-check('وفرنساوي مكتوب عليها نسبة أقل من ١٠٠', panel.coverage.find((c) => c.id === 'fr').percent < 100 && /Français/.test(panel.text));
+check('والفرنساوي مش معروض في القائمة خالص', !panel.coverage.some((c) => c.id === 'fr') && !/Français/.test(panel.text), panel.text.slice(0, 80));
+check('ومع إن القاموس موجود، اختياره بيرجع للعربي', panel.frFallsBack === true && panel.frStillWritten > 100, `${panel.frFallsBack} · ${panel.frStillWritten} مفتاح`);
 
 const french = await page.evaluate(async () => {
-  document.querySelector('.sheet-body [data-lang="fr"]').click();
+  // French is not offered in the list; the checks below prove the machinery still works the day it is
+  // finished, by switching the language directly.
+  const api = window.__pixexls.i18n;
+  // The day French is finished, flipping this one flag is all it takes — so the test flips it here,
+  // checks the machinery, and puts it back. Nothing in the shipped list offers the language.
+  const frRecord = api.LOCALES.find((l) => l.id === 'fr');
+  frRecord.available = true;
+  api.setLang('fr');
   await new Promise((r) => setTimeout(r, 900));
   const i18n = window.__pixexls.i18n;
   const menus = [...document.querySelectorAll('[data-menu]')].map((b) => b.textContent.trim());
@@ -61,18 +72,23 @@ check('والنص اللي لسه مش مترجم بيرجع إنجليزي مش
 const back = await page.evaluate(async () => {
   const i18n = window.__pixexls.i18n;
   i18n.setLang('ar');
+  const frRecord = i18n.LOCALES.find((l) => l.id === 'fr');
+  frRecord.available = false; // back to how it ships
   await new Promise((r) => setTimeout(r, 700));
   const menus = [...document.querySelectorAll('[data-menu]')].map((b) => b.textContent.trim());
-  return { dir: document.documentElement.dir, lang: i18n.getLang(), firstMenu: menus[0] || '' };
+  return { dir: document.documentElement.dir, lang: i18n.getLang(), firstMenu: menus[0] || '', frOffered: i18n.coverage().some((c) => c.id === 'fr') };
 });
-check('والرجوع للعربي بيرجّع الاتجاه والنصوص', back.dir === 'rtl' && back.lang === 'ar' && /ملف/.test(back.firstMenu), `${back.dir} · ${back.firstMenu}`);
+check('والرجوع للعربي بيرجّع الاتجاه والنصوص والفرنساوي يقفل تاني', back.dir === 'rtl' && back.lang === 'ar' && /ملف/.test(back.firstMenu) && back.frOffered === false, `${back.dir} · ${back.firstMenu} · fr offered: ${back.frOffered}`);
 
 const formats = await page.evaluate(async () => {
   const i18n = window.__pixexls.i18n;
+  const frRecord = i18n.LOCALES.find((l) => l.id === 'fr');
+  frRecord.available = true;
   i18n.setLang('fr');
   const frN = i18n.n(1234.5);
   const frD = i18n.d(new Date(2026, 11, 29));
   i18n.setLang('ar');
+  frRecord.available = false;
   const arN = i18n.n(1234.5);
   const arD = i18n.d(new Date(2026, 11, 29));
   i18n.setLang('ar');

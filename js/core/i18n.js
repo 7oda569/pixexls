@@ -95,7 +95,10 @@ export const dict = {
 export const LOCALES = [
   { id: 'ar', name: 'العربية', dir: 'rtl', intl: 'ar-EG', font: 'Cairo, "Noto Kufi Arabic", system-ui, sans-serif' },
   { id: 'en', name: 'English', dir: 'ltr', intl: 'en-GB', font: 'Cairo, system-ui, -apple-system, sans-serif' },
-  { id: 'fr', name: 'Français', dir: 'ltr', intl: 'fr-FR', font: 'Cairo, system-ui, -apple-system, sans-serif' }
+  // French is written but not finished (166 of 603 strings). A language offered at 28% is a promise
+  // the interface does not keep, so it stays out of the list until it is complete — the dictionary and
+  // the menu map stay in the tree, ready. `available: false` is what the panel and setLang honour.
+  { id: 'fr', name: 'Français', dir: 'ltr', intl: 'fr-FR', font: 'Cairo, system-ui, -apple-system, sans-serif', available: false }
 ];
 
 export function localeById(id) {
@@ -106,7 +109,8 @@ let lang = 'ar';
 const listeners = new Set();
 
 export function setLang(next) {
-  const locale = LOCALES.find((l) => l.id === next);
+  const found = LOCALES.find((l) => l.id === next);
+  const locale = found && found.available !== false ? found : null;
   lang = locale ? locale.id : 'ar';
   const active = localeById(lang);
   document.documentElement.lang = lang;
@@ -131,9 +135,9 @@ export function d(value, opts = { dateStyle: 'short' }) {
 }
 
 // How much of the interface a language really covers — counted from the dictionaries, not guessed.
-export function coverage() {
+export function coverage({ includeUnavailable = false } = {}) {
   const base = Object.keys(dict.ar);
-  return LOCALES.map((l) => {
+  return LOCALES.filter((l) => includeUnavailable || l.available !== false).map((l) => {
     const table = dict[l.id] || {};
     const done = base.filter((k) => Object.prototype.hasOwnProperty.call(table, k) && table[k]).length;
     return { id: l.id, name: l.name, dir: l.dir, total: base.length, done, percent: Math.round((done / base.length) * 100) };
