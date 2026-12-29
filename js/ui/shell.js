@@ -1685,6 +1685,7 @@ export class Shell {
     push(L('لوحة الخط الزمني', 'Timeline panel'), L('لوحات', 'Panels'), () => { this.setBottomTab('timeline'); });
     push(L('معاينة كبيرة', 'Big preview'), L('خط زمني', 'Timeline'), () => openPreview(this.store));
     push(L('فحص الأصول الناقصة', 'Check missing assets'), L('ملف', 'File'), () => this.ui.openSheet?.('assets') ?? this.openSheet?.('assets'));
+    push(L('AI — حلّل تصميمك واكتب واقترح ألوان', 'AI — read, write, suggest colours'), L('AI', 'AI'), () => this.ui.openSheet?.('aiKilo') ?? this.openSheet?.('aiKilo'));
     push(L('لوحة الطبقات', 'Layers panel'), L('لوحات', 'Panels'), () => this.setBottomTab('layers'));
     push(L('لوحة الخصائص', 'Properties panel'), L('لوحات', 'Panels'), () => this.setBottomTab('props'));
     push(L('لوحة الألوان', 'Colour panel'), L('لوحات', 'Panels'), () => this.setBottomTab('color'));
