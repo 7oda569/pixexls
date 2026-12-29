@@ -27,6 +27,13 @@ function luminance(r, g, b) {
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
 
+// Bands are a perceptual question ("does this read as shadow or as mid grey?"), so they use the
+// sRGB-weighted luma on the 0..1 scale a person sees. The linearised luminance above stays for
+// contrast ratios, where WCAG defines it — using it for bands classified mid grey as shadow.
+function luma(r, g, b) {
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
 function contrast(a, b) {
   const la = luminance(a.r, a.g, a.b);
   const lb = luminance(b.r, b.g, b.b);
@@ -81,7 +88,7 @@ export function analyseImage(canvas, { maxSamples = 24000, paletteSize = 6 } = {
       if (data[i + 3] < 8) continue;
       const r = data[i], g = data[i + 1], b = data[i + 2];
       pixels.push({ r, g, b });
-      const lum = luminance(r, g, b);
+      const lum = luma(r, g, b);
       if (lum < 0.2) shadow += 1;
       else if (lum > 0.8) highlight += 1;
       else mid += 1;

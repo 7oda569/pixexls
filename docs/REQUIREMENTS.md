@@ -38,8 +38,8 @@
 | 21 | دعم Smart Objects | Verified |
 | 22 | سجل التراجع والإعادة | Verified |
 | 23 | تنفيذ سلسلة أوامر | In Progress |
-| 24 | اقتراح تحسينات | Not Started |
-| 25 | مراجعة النتائج | Not Started |
+| 24 | اقتراح تحسينات | Verified |
+| 25 | مراجعة النتائج | Verified |
 | 26 | دعم العربية والإنجليزية | Verified |
 | 27 | إدارة المشاريع | Verified |
 | 28 | الحفظ التلقائي | Verified |

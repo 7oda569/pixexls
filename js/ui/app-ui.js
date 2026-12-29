@@ -51,6 +51,7 @@ const MENU_ITEMS = [
   { kind: 'localEdit', label: 'localEditMenu' },
   { kind: 'colorManage', label: 'colorManageMenu' },
   { kind: 'colourAnalysis', label: 'colourAnalysisMenu' },
+  { kind: 'improvements', label: 'improvementsMenu' },
   { kind: 'language', label: 'languageMenu' },
   { kind: 'filters', label: 'filters' },
   { kind: 'mask', label: 'mask' },
@@ -613,7 +614,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','language','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','language','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -623,6 +624,7 @@ export class AppUI {
       case 'chat': { const m = await import('./sheets/pack2.js'); return m.chatSheet(this.store, { openAI: () => this.openSheet('ai') }); }
       case 'a11y': { const m = await import('./sheets/a11y-sheet.js'); return m.a11ySheet(); }
       case 'colourAnalysis': { const m = await import('./sheets/colour-analysis-sheet.js'); return m.colourAnalysisSheet(this.store); }
+      case 'improvements': { const m = await import('./sheets/improvements-sheet.js'); return m.improvementsSheet(this.store); }
       case 'language': { const m = await import('./sheets/language-sheet.js'); return m.languageSheet(); }
       case 'colorManage': { const m = await import('./sheets/color-manage-sheet.js'); return m.colorManageSheet(this.store); }
       case 'localEdit': { const m = await import('./sheets/local-edit-sheet.js'); return m.localEditSheet(this.store); }
