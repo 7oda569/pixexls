@@ -61,7 +61,7 @@ export function colourAnalysisSheet(store) {
       paletteHost.innerHTML = analysis.palette.map((p) => `
         <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
           <span style="width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:${p.hex}"></span>
-          <span class="small-note" style="font-size:10px">${p.hex}</span>
+          <span class="small-note" dir="ltr" style="font-size:10px">${p.hex}</span>
           <span class="small-note" style="font-size:10px">${p.share}%</span>
         </div>`).join('');
     }

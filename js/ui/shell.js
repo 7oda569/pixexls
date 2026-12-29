@@ -361,6 +361,7 @@ export class Shell {
         { label: L('إدارة الألوان (ICC)', 'Colour management (ICC)'), run: () => this.ui.openSheet('colorManage') },
         { label: L('تحليل الألوان والإضاءة', 'Colour and lighting'), run: () => this.ui.openSheet('colourAnalysis') },
         { label: L('اقتراحات ومراجعة النتيجة', 'Suggestions and review'), run: () => this.ui.openSheet('improvements') },
+        { label: L('تحليل المرجع', 'Reference analysis'), run: () => this.ui.openSheet('reference') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
