@@ -401,3 +401,25 @@ Object.assign(dict.ar, { promptShort: 'برومبت', pluginsShort: 'إضافا�
 Object.assign(dict.en, { promptShort: 'Prompt', pluginsShort: 'Plugins' });
 Object.assign(dict.ar, { docCenter: 'مركز التوثيق', guideForUser: 'دليل المستخدم', guideForDev: 'دليل المطوّر' });
 Object.assign(dict.en, { docCenter: 'Documentation centre', guideForUser: 'User guide', guideForDev: 'Developer guide' });
+Object.assign(dict.ar, {
+  bgModelTitle: 'إزالة الخلفية بموديل (محلي)',
+  bgModelNote: 'بيشتغل على جهازك — مفيش سيرفر ومفيش مفتاح. أول مرة بس بيحمّل الموديل (~٤٫٦MB) وبيتخزن على الجهاز بعد كده.',
+  bgModelRun: 'شيل الخلفية بالموديل',
+  bgModelLoading: 'بيجهّز الموديل… (أول مرة بس)',
+  bgModelRunning: 'بيشتغل على الصورة…',
+  bgModelDone: 'الخلفية اتشالت بالموديل',
+  bgModelFail: 'الموديل مشتغلش',
+  bgModelUnsupported: 'المتصفح ده مش بيدعم WebAssembly، فالموديل مش هيشتغل. استخدم «امسح من الحواف» بدله.',
+  bgModelNoImage: 'الطبقة المفتوحة مش صورة، أو مقاسها مش معروف.'
+});
+Object.assign(dict.en, {
+  bgModelTitle: 'Background removal with a model (on device)',
+  bgModelNote: 'Runs on your device — no server, no key. The first run downloads the model (~4.6 MB) and keeps it.',
+  bgModelRun: 'Remove background (model)',
+  bgModelLoading: 'Preparing the model… (first run only)',
+  bgModelRunning: 'Working on the image…',
+  bgModelDone: 'Background removed',
+  bgModelFail: 'The model did not run',
+  bgModelUnsupported: 'This browser has no WebAssembly, so the model cannot run. Use "Remove from edges" instead.',
+  bgModelNoImage: 'The open layer is not an image, or its size is unknown.'
+});

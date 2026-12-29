@@ -172,6 +172,23 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'bg-model', section: 'ai', ar: 'شيل الخلفية بموديل على جهازك', en: 'Remove the background with an on-device model',
+    arSteps: [
+      'افتح الطبقة اللي فيها الصورة، وبعدين القائمة → «الماسك» → «شيل الخلفية بالموديل».',
+      'أول مرة بس بيحمّل الموديل (~٤٫٦MB) وبيقولك «بيجهّز الموديل» — بعد كده بيتخزن على الجهاز وبيشتغل بسرعة.',
+      'الموديل بيدور على الموضوع في الصورة وبيشيل اللي حواليه. مش بيعتمد على لون معيّن زي «امسح من الحواف»، فبيشتغل مع خلفيات متدرّجة.',
+      'النتيجة ماسك مش حذف: البكسلات الأصلية زي ما هي، وتقدر ترسم في الماسك بالفرشاة أو ترجّعها بـ«حذف الماسك».',
+      'لو الصورة معقّدة (شعر، تفاصيل رفيعة) راجع الحواف، ولو الموديل مشتغلش استخدم «امسح من الحواف» كبديل.'
+    ],
+    enSteps: [
+      'Open the layer with the picture, then Menu → Mask → "Remove background (model)".',
+      'The first run only downloads the model (~4.6 MB) and says "Preparing the model"; after that it is stored on the device and runs quickly.',
+      'The model looks for the subject and removes what surrounds it, so it also works on gradients, unlike the colour-tolerance "Remove from edges".',
+      'The result is a mask, not a deletion: the pixels stay untouched, and you can brush in the mask or undo it with "Delete mask".',
+      'For hard pictures (hair, fine detail) check the edges; if the model does not run, "Remove from edges" is the fallback.'
+    ]
+  },
+  {
     id: 'ai-kilo', section: 'ai', ar: 'المساعد الذكي', en: 'The AI assistant',
     arSteps: [
       'القائمة → «مساعد AI» فيه أربع وظايف: تحليل التصميم بأرقام، اقتراح ألوان بتباين محسوب، كتابة نص عربي كطبقة، وبناء مشروع من بريف.',

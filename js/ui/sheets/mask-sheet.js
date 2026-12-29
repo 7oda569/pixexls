@@ -3,6 +3,10 @@ import { t } from '../../core/i18n.js';
 import { slider, bindSlider } from '../ui-kit.js';
 import { maskThumbnail } from '../../engines/mask-engine.js';
 
+// The panel is rebuilt after a run (the mask thumbnail has to change), so the last result is kept
+// here: a message that vanishes the moment it is written is worse than no message.
+let lastModelState = '';
+
 export function maskSheet(store) {
   const layer = store.active;
   if (!layer) return { title: t('mask'), html: `<p class="small-note">${t('noLayer')}</p>`, bind: () => {} };
@@ -10,6 +14,14 @@ export function maskSheet(store) {
   const cfg = store.toolSettings.wand;
   const thumb = mask && mask.ops.length ? maskThumbnail(layer) : '';
   const html = `
+    <div class="group" id="bg-model-group">
+      <h3>${t('bgModelTitle')}</h3>
+      <p class="small-note">${t('bgModelNote')}</p>
+      <div class="row wrap">
+        <button class="btn primary" id="bg-model">${t('bgModelRun')}</button>
+      </div>
+      <div class="small-note" id="bg-model-state" role="status" aria-live="polite">${lastModelState ? t(lastModelState) : ''}</div>
+    </div>
     <div class="group">
       <h3>${t('bgRemove')}</h3>
       <div class="row">
@@ -35,6 +47,36 @@ export function maskSheet(store) {
       <p class="small-note">${t('maskHint')}</p>
     </div>`;
   function bind(root) {
+    // The model is the honest answer to "remove the background": it looks at the picture, not at
+    // a colour tolerance. First use downloads ~4.6 MB once and says so while it happens.
+    const modelBtn = root.querySelector('#bg-model');
+    const modelState = root.querySelector('#bg-model-state');
+    modelBtn?.addEventListener('click', async () => {
+      if (modelBtn.disabled) return;
+      modelBtn.disabled = true;
+      const say = (key) => { lastModelState = key; if (modelState) modelState.textContent = t(key); };
+      say('bgModelLoading');
+      try {
+        const res = await store.removeBackgroundWithModel({
+          onProgress: ({ status }) => {
+            if (status === 'loading') say('bgModelLoading');
+            if (status === 'preparing' || status === 'running') say('bgModelRunning');
+          }
+        });
+        if (res.ok) {
+          say('bgModelDone');
+          store.bus.emit('toast', 'bgModelDone');
+        } else {
+          say(res.reason === 'unsupported' ? 'bgModelUnsupported' : res.reason === 'noLayer' ? 'bgModelNoImage' : 'bgModelFail');
+        }
+      } catch (err) {
+        say('bgModelFail');
+        console.warn('bg model', err);
+      } finally {
+        modelBtn.disabled = false;
+        root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));
+      }
+    });
     bindSlider(root, 'bg-tol', (v) => { store.toolSettings.wand.tolerance = v; });
     bindSlider(root, 'bg-feather', (v) => { store.toolSettings.wand.feather = v; });
     root.querySelector('#bg-edges').addEventListener('click', async () => {
