@@ -20,7 +20,7 @@ export function reviewSheet(store) {
       title: L('مراجعة الاقتراحات', 'Review proposals'),
       html: `<div class="group">
         <p class="small-note">${L('مفيش اقتراح مستني. أي اقتراح من المساعد أو التحليل بيقف هنا الأول، ومابيتغيّرش في التصميم غير لما توافق.', 'Nothing is waiting. A suggestion from the analyst or the analysis lands here first, and the design does not change until you approve it.')}</p>
-        <p class="small-note">${L('عايز تجرّب؟ القائمة → «مساعد التحليل» → «حسّن المحاذاة».', 'To see it: Menu → "Design analyst" → "Improve alignment".')}</p>
+        <p class="small-note">${L('عايز تجرّب؟ القائمة → AI → «المساعد (أوامر)» → «حسّن المحاذاة».', 'To see it: Menu → AI → "Assistant (commands)" → "Improve alignment".')}</p>
         ${lastOutcome ? `<p class="small-note" id="rv-last" role="status" aria-live="polite">${lastOutcome}</p>` : ''}
       </div>`,
       bind: () => {}

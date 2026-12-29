@@ -4,8 +4,9 @@ import { slider, bindSlider } from '../ui-kit.js';
 import { maskThumbnail } from '../../engines/mask-engine.js';
 
 // The panel is rebuilt after a run (the mask thumbnail has to change), so the last result is kept
-// here: a message that vanishes the moment it is written is worse than no message.
-let lastModelState = '';
+// here — per layer. A message from one layer's run must never greet the next layer the person
+// opens; the key is the layer id, so a different layer starts blank.
+const lastModelStateByLayer = new Map();
 
 export function maskSheet(store) {
   const layer = store.active;
@@ -20,7 +21,7 @@ export function maskSheet(store) {
       <div class="row wrap">
         <button class="btn primary" id="bg-model">${t('bgModelRun')}</button>
       </div>
-      <div class="small-note" id="bg-model-state" role="status" aria-live="polite">${lastModelState ? t(lastModelState) : ''}</div>
+      <div class="small-note" id="bg-model-state" role="status" aria-live="polite">${lastModelStateByLayer.get(layer.id) ? t(lastModelStateByLayer.get(layer.id)) : ''}</div>
     </div>
     <div class="group">
       <h3>${t('bgRemove')}</h3>
@@ -54,7 +55,7 @@ export function maskSheet(store) {
     modelBtn?.addEventListener('click', async () => {
       if (modelBtn.disabled) return;
       modelBtn.disabled = true;
-      const say = (key) => { lastModelState = key; if (modelState) modelState.textContent = t(key); };
+      const say = (key) => { lastModelStateByLayer.set(layer.id, key); if (modelState) modelState.textContent = t(key); };
       say('bgModelLoading');
       try {
         const res = await store.removeBackgroundWithModel({

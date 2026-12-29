@@ -403,7 +403,7 @@ Object.assign(dict.ar, { docCenter: 'مركز التوثيق', guideForUser: 'د
 Object.assign(dict.en, { docCenter: 'Documentation centre', guideForUser: 'User guide', guideForDev: 'Developer guide' });
 Object.assign(dict.ar, {
   bgModelTitle: 'إزالة الخلفية بموديل (محلي)',
-  bgModelNote: 'بيشتغل على جهازك — مفيش سيرفر ومفيش مفتاح. أول مرة بس بيحمّل الموديل (~٤٫٦MB) وبيتخزن على الجهاز بعد كده.',
+  bgModelNote: 'بيشتغل على جهازك — مفيش سيرفر ومفيش مفتاح. أول مرة بس بيحمّل الموديل (~٤٫٦MB) وبيتخزن على الجهاز بعد كده. الحواف الرفيعة (شعر/هدب) محتاجة تنعيم يدوي بعد الإزالة.',
   bgModelRun: 'شيل الخلفية بالموديل',
   bgModelLoading: 'بيجهّز الموديل… (أول مرة بس)',
   bgModelRunning: 'بيشتغل على الصورة…',
@@ -414,7 +414,7 @@ Object.assign(dict.ar, {
 });
 Object.assign(dict.en, {
   bgModelTitle: 'Background removal with a model (on device)',
-  bgModelNote: 'Runs on your device — no server, no key. The first run downloads the model (~4.6 MB) and keeps it.',
+  bgModelNote: 'Runs on your device — no server, no key. The first run downloads the model (~4.6 MB) and keeps it. Fine edges (hair, lashes) need a manual softening pass afterwards.',
   bgModelRun: 'Remove background (model)',
   bgModelLoading: 'Preparing the model… (first run only)',
   bgModelRunning: 'Working on the image…',

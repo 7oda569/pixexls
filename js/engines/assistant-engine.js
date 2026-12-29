@@ -123,7 +123,20 @@ export function compareToReference({ doc, analysis, reference, refAnalysis }) {
 // Alignment as a proposal: move each off-grid layer to the nearest column its neighbours agree on.
 export function alignmentSuggestion(doc) {
   if (!doc) return null;
-  const layers = (doc.layers || []).filter((l) => l.visible !== false && l.w > 0 && l.h > 0 && (l.w * l.h) / (doc.width * doc.height) < 0.9);
+  const canvasArea = Math.max(1, doc.width * doc.height);
+  // A background is not an element. Moving it off the column it sits on leaves a gap and breaks the
+  // design, so the same rule the smart layout uses applies here: the bottom layer of the stack, and
+  // anything that covers half the artboard or a full edge-to-edge band, is never proposed for a move.
+  const isBackdrop = (l) => {
+    const area = (l.w * l.h) / canvasArea;
+    if (area >= 0.5) return true;
+    if (l.w >= doc.width - 1 && area >= 0.25) return true;
+    if (l.h >= doc.height - 1 && area >= 0.25) return true;
+    return false;
+  };
+  const all = (doc.layers || []).filter((l) => l.visible !== false && l.w > 0 && l.h > 0);
+  const bottom = all[0] || null; // doc.layers is bottom-first
+  const layers = all.filter((l) => l !== bottom && !isBackdrop(l));
   if (layers.length < 3) return null;
   const counts = new Map();
   for (const l of layers) {
