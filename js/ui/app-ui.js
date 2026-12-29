@@ -470,6 +470,7 @@ export class AppUI {
     this.bus.on('color:picked', ({ hex, empty }) => {
       if (empty) { this.toast('noSelection'); return; }
       this.store.toolSettings.brush.color = hex;
+      pushRecent(hex);   // eyedropper picks are "used colours" too
       if (this.store.tool === 'brush') this.renderOptions();
       this.toast(hex, true);
     });

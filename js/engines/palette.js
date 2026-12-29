@@ -64,6 +64,41 @@ export function removeSwatch(hex) {
   return { ok: true, color: value };
 }
 
+// Colours you just used, newest first. Kept apart from the saved palette: this is history, not a
+// decision, and it fills itself.
+const RECENT_KEY = 'pixexls.recentColors.v1';
+export const MAX_RECENT = 10;
+
+export function readRecent() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const c of raw) {
+      const v = norm(c);
+      if (v && !seen.has(v)) { seen.add(v); out.push(v); }
+      if (out.length >= MAX_RECENT) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function pushRecent(hex) {
+  const value = norm(hex);
+  if (!value) return readRecent();
+  const next = [value, ...readRecent().filter((c) => c !== value)].slice(0, MAX_RECENT);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  return next;
+}
+
+export function clearRecent() {
+  try { localStorage.removeItem(RECENT_KEY); } catch { /* private mode */ }
+  return [];
+}
+
 export function clearPalette() {
   const had = readPalette().length;
   write([]);

@@ -108,6 +108,29 @@ const cleared = await page.evaluate(() => ({
 }));
 check('«امسح عيناتي» بيمسح وعينات البرنامج بتفضل', cleared.mine === 0 && cleared.stock >= 20, `${cleared.mine} / ${cleared.stock}`);
 
+// recent colours: picking a stock colour puts it at the top of «آخر الألوان» and it survives a reload
+await page.evaluate(() => {
+  try { localStorage.removeItem('pixexls.recentColors.v1'); } catch {}
+});
+await openSwatches();
+const recentBefore = await page.evaluate(() => document.querySelectorAll('[data-recent]').length);
+await page.evaluate(() => document.querySelector('.swatch-grid .swatch[data-c="#22d3ee"]:not([data-mine])').click());
+await wait(400);
+await openSwatches();
+const recentAfter = await page.evaluate(() => ({
+  list: [...document.querySelectorAll('[data-recent]')].map((b) => b.dataset.c),
+  label: document.querySelector('#sw-recent')?.previousElementSibling?.textContent || ''
+}));
+check('اللون المستخدم بيدخل «آخر الألوان»', recentBefore === 0 && recentAfter.list[0] === '#22d3ee', recentAfter.list.join(','));
+check('والسطر مكتوب فوقه', /آخر الألوان/.test(recentAfter.label), recentAfter.label.trim());
+
+await page.reload({ waitUntil: 'networkidle2' });
+await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await wait(900);
+await openSwatches();
+const recentKept = await page.evaluate(() => [...document.querySelectorAll('[data-recent]')].map((b) => b.dataset.c));
+check('وآخر الألوان فضلت بعد إعادة التحميل', recentKept.includes('#22d3ee'), recentKept.join(','));
+
 await page.screenshot({ path: '/downloads/palette-207.png' });
 check('مفيش أخطاء صفحة', errors.length === 0, errors.slice(0, 2).join(' | '));
 

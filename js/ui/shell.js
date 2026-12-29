@@ -80,7 +80,7 @@ async function drawWaveform(canvas, audio) {
   }
 }
 
-import { readPalette, addSwatch, removeSwatch, clearPalette, designColors } from '../engines/palette.js';
+import { readPalette, addSwatch, removeSwatch, clearPalette, designColors, readRecent, pushRecent } from '../engines/palette.js';
 
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
@@ -733,18 +733,22 @@ export class Shell {
       const ar = getLang() === 'ar';
       const L = (a, e) => (ar ? a : e);
       const mine = readPalette();
+      const recent = readRecent();
       host.innerHTML = `
         <div class="row wrap" style="gap:6px;margin-bottom:6px">
           <button class="btn" id="sw-add" title="${L('احفظ اللون الحالي في عيناتك', 'Save the current colour')}">+ ${L('عينتي', 'My swatch')}</button>
           <button class="btn" id="sw-design" title="${L('ألوان التصميم الحالي', 'Colours used in this design')}">${L('ألوان التصميم', 'Design colours')}</button>
           ${mine.length ? `<button class="btn" id="sw-clear">${L('امسح عيناتي', 'Clear mine')}</button>` : ''}
         </div>
+        ${recent.length ? `<div class="small-note">${L('آخر الألوان', 'Recent')}</div>
+        <div class="swatch-grid" id="sw-recent">${recent.map((c) => `<button class="swatch" data-c="${c}" data-recent="1" style="background:${c}" title="${c}"></button>`).join('')}</div>` : ''}
         ${mine.length ? `<div class="swatch-grid" id="sw-mine">${mine.map((c) => `<button class="swatch" data-c="${c}" data-mine="1" style="background:${c}" title="${c} — ${L('كليك يمين للحذف', 'right-click to remove')}"></button>`).join('')}</div>` : ''}
         <div class="swatch-grid">${SWATCHES.map((c) => `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>
         <p class="small-note" id="sw-note">${L(`عيناتك: ${mine.length} / ٢٤`, `Your swatches: ${mine.length} / 24`)}</p>`;
       const pick = (hex) => {
         this.store.toolSettings.brush.color = hex;
         this.store.toolSettings.shape.fill = hex;
+        pushRecent(hex);
         this.ui.toast('lookApplied');
       };
       host.querySelectorAll('[data-c]').forEach((b) => {

@@ -5,7 +5,7 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k)
 };
-const { readPalette, addSwatch, removeSwatch, clearPalette, setPalette, designColors, MAX_SWATCHES } = await import('../js/engines/palette.js');
+const { readPalette, addSwatch, removeSwatch, clearPalette, setPalette, designColors, readRecent, pushRecent, clearRecent, MAX_SWATCHES, MAX_RECENT } = await import('../js/engines/palette.js');
 
 const results = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
@@ -50,6 +50,19 @@ check('استيراد عينات بيطبع وبيشيل التكرار والغ
 const many = Array.from({ length: MAX_SWATCHES + 10 }, (_, i) => `#${((0x200000 + i * 0x1234) & 0xffffff).toString(16).padStart(6, '0')}`);
 check('والاستيراد بيحترم الحد', setPalette(many) === MAX_SWATCHES, String(readPalette().length));
 check('استيراد قايمة مش array بيمسح', setPalette('x') === 0 && readPalette().length === 0, String(readPalette().length));
+
+// recent colours: history, not a decision — newest first, no duplicates, capped
+clearRecent();
+check('آخر الألوان فاضية في الأول', readRecent().length === 0);
+pushRecent('#E0417A');
+pushRecent('#112233');
+check('أحدث لون أول واحد', readRecent()[0] === '#112233', readRecent().join(','));
+pushRecent('#e0417a');
+check('اللون المستخدم تاني بيطلع الأول ومش بيتكرر', readRecent().join(',') === '#e0417a,#112233', readRecent().join(','));
+for (let i = 0; i < MAX_RECENT + 6; i += 1) pushRecent(`#${((0x300000 + i * 0x2711) & 0xffffff).toString(16).padStart(6, '0')}`);
+check('آخر الألوان بتحترم الحد', readRecent().length === MAX_RECENT, String(readRecent().length));
+check('لون مش صالح مش بيتسجل', (() => { const before = readRecent().join(','); pushRecent('nope'); return readRecent().join(',') === before; })());
+check('مسح آخر الألوان', clearRecent().length === 0 && readRecent().length === 0);
 
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
