@@ -385,11 +385,11 @@ Object.assign(dict.ar, { fileUpgraded: 'الملف ده من إصدار أقدم
 Object.assign(dict.en, { fileUpgraded: 'This file came from an older version and was upgraded — the artwork is unchanged' });
 Object.assign(dict.ar, {
   onState: 'مفعّل', offState: 'مقفول',
-  scaleContentOnHint: 'المحتوى هيتحجّم مع المقاس. لو نسبة الأبعاد اتغيّرت، البرنامج بيحفظ مقاسات الأصل وبيرجّعها بالبكسل لما ترجع لنفس المقاس.',
+  scaleContentOnHint: 'المحتوى هيتحجّم مع المقاس. مقاسات الأصل بتتحفظ مع المشروع (ومع كل خطوة تراجع)، فلو رجعت لمقاس الأصل بترجع بالبكسل — حتى بعد إعادة فتح المشروع.',
   scaleContentOffHint: 'المحتوى هيفضل بمقاسه الحالي، والكانفس بس هو اللي هيكبر أو يصغر.'
 });
 Object.assign(dict.en, {
   onState: 'on', offState: 'off',
-  scaleContentOnHint: 'The content scales with the canvas. If the aspect ratio changes, the original sizes are kept and restored pixel-for-pixel when you return to the same size.',
+  scaleContentOnHint: 'The content scales with the canvas. The original sizes are saved with the project and with every undo step, so returning to the original size restores it pixel-for-pixel — even after reopening the project.',
   scaleContentOffHint: 'The content keeps its current size; only the canvas grows or shrinks.'
 });

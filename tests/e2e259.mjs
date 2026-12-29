@@ -29,10 +29,10 @@ const build = (spec) => page.evaluate(async (spec) => {
   store.bus.emit('selection:changed');
   await shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 350));
-  document.querySelector(`#sl-modes [data-mode="${spec[0].mode || 'row'}"]`).click();
-  document.querySelector('#sl-gap').value = '40';
-  document.querySelector('#sl-pad').value = '40';
-  document.querySelector('#sl-apply').click();
+  document.querySelector(`#slx-modes [data-mode="${spec[0].mode || 'row'}"]`).click();
+  document.querySelector('#slx-gap').value = '40';
+  document.querySelector('#slx-pad').value = '40';
+  document.querySelector('#slx-apply').click();
   await new Promise((r) => setTimeout(r, 350));
   shell.ui.closeSheet?.();
   return ids.map((id) => { const l = store.doc.layers.find((x) => x.id === id); return { name: l.name, x: l.x, y: l.y, w: l.w, h: l.h, locked: !!l.locked }; });

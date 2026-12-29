@@ -25,7 +25,7 @@ export function smartLayoutSheet(store) {
 
   const html = `
     <div class="group">
-      <div class="row wrap" id="sl-modes">
+      <div class="row wrap" id="slx-modes">
         <button class="chip${mode === 'row' ? ' on' : ''}" data-mode="row">${t('slRow')}</button>
         <button class="chip${mode === 'column' ? ' on' : ''}" data-mode="column">${t('slColumn')}</button>
         <button class="chip${mode === 'grid' ? ' on' : ''}" data-mode="grid">${t('slGrid')}</button>
@@ -34,27 +34,27 @@ export function smartLayoutSheet(store) {
     </div>
     <div class="group">
       <div class="row"><span class="lbl">${t('slGap')}</span>
-        <input type="number" id="sl-gap" min="0" max="400" value="${gap}" style="width:80px"></div>
+        <input type="number" id="slx-gap" min="0" max="400" value="${gap}" style="width:80px"></div>
       <div class="row"><span class="lbl">${t('slPadding')}</span>
-        <input type="number" id="sl-pad" min="0" max="600" value="${padding}" style="width:80px"></div>
-      <div class="row" id="sl-cols-row"${mode === 'grid' ? '' : ' hidden'}><span class="lbl">${t('slColumns')}</span>
-        <input type="number" id="sl-cols" min="0" max="12" value="${columns}" style="width:80px">
+        <input type="number" id="slx-pad" min="0" max="600" value="${padding}" style="width:80px"></div>
+      <div class="row" id="slx-cols-row"${mode === 'grid' ? '' : ' hidden'}><span class="lbl">${t('slColumns')}</span>
+        <input type="number" id="slx-cols" min="0" max="12" value="${columns}" style="width:80px">
         <span class="hint">${t('slColumnsAuto')}</span></div>
     </div>
     <div class="group">
-      <div class="hint" id="sl-status"></div>
+      <div class="hint" id="slx-status"></div>
       <div class="row">
-        <button class="btn primary" id="sl-apply">${t('slApply')}</button>
-        <button class="btn" id="sl-clear">${t('slClear')}</button>
+        <button class="btn primary" id="slx-apply">${t('slApply')}</button>
+        <button class="btn" id="slx-clear">${t('slClear')}</button>
       </div>
     </div>`;
 
   const bind = (root) => {
-    const status = root.querySelector('#sl-status');
-    const colsRow = root.querySelector('#sl-cols-row');
-    const gapIn = root.querySelector('#sl-gap');
-    const padIn = root.querySelector('#sl-pad');
-    const colsIn = root.querySelector('#sl-cols');
+    const status = root.querySelector('#slx-status');
+    const colsRow = root.querySelector('#slx-cols-row');
+    const gapIn = root.querySelector('#slx-gap');
+    const padIn = root.querySelector('#slx-pad');
+    const colsIn = root.querySelector('#slx-cols');
     const say = (msg) => { if (status) status.textContent = msg; };
 
     const refreshCount = () => {
@@ -64,9 +64,9 @@ export function smartLayoutSheet(store) {
     };
     refreshCount();
 
-    root.querySelectorAll('#sl-modes [data-mode]').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll('#slx-modes [data-mode]').forEach((b) => b.addEventListener('click', () => {
       mode = b.dataset.mode;
-      root.querySelectorAll('#sl-modes [data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+      root.querySelectorAll('#slx-modes [data-mode]').forEach((x) => x.classList.toggle('on', x === b));
       if (colsRow) colsRow.hidden = mode !== 'grid';
     }));
 
@@ -76,7 +76,7 @@ export function smartLayoutSheet(store) {
       columns = Math.max(0, Math.min(12, Math.round(Number(colsIn.value) || 0)));
     };
 
-    root.querySelector('#sl-apply')?.addEventListener('click', () => {
+    root.querySelector('#slx-apply')?.addEventListener('click', () => {
       const layers = selected();
       if (layers.length < 2) { say(t('slNeedTwo')); return; }
       readNumbers();
@@ -108,7 +108,7 @@ export function smartLayoutSheet(store) {
       store.bus.emit('doc:changed', store.doc);
     });
 
-    root.querySelector('#sl-clear')?.addEventListener('click', () => {
+    root.querySelector('#slx-clear')?.addEventListener('click', () => {
       if (!store.doc.smartLayout) { say(t('slNoLayout')); return; }
       delete store.doc.smartLayout;
       store.commit('smart-layout-clear', { coalesce: false });

@@ -183,6 +183,9 @@ export function validateDocument(input) {
       : null,
     smartObjects: sanitizeSmartRegistry(raw.smartObjects),
     smartLayout: sanitizeSmartLayout(raw.smartLayout),
+    resizeBase: raw.resizeBase && Number(raw.resizeBase.width) > 0 && Number(raw.resizeBase.height) > 0
+      ? { width: Math.round(Number(raw.resizeBase.width)), height: Math.round(Number(raw.resizeBase.height)) }
+      : null,
     activeLayerId: null,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString()
@@ -357,10 +360,25 @@ function sanitizeScene(raw) {
   return out;
 }
 
+// The geometry a layer had before content scaling started (see resizeDocument). Saved with the layer
+// so undo/redo and a reopened project both know what "the original size" was.
+export function sanitizeLayerBase(b) {
+  if (!b || typeof b !== 'object') return null;
+  const n = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  return {
+    x: n(b.x), y: n(b.y), w: Math.max(1, n(b.w, 1)), h: Math.max(1, n(b.h, 1)),
+    size: b.size == null ? null : Math.max(1, n(b.size, 12)),
+    strokeWidth: b.strokeWidth == null ? null : Math.max(0, n(b.strokeWidth, 0)),
+    ops: Array.isArray(b.ops) ? b.ops : null,
+    maskOps: Array.isArray(b.maskOps) ? b.maskOps : null
+  };
+}
+
 function sanitizeLayer(l) {
   const type = ['raster', 'text', 'shape', 'path', 'video', 'scene3d'].includes(l.type) ? l.type : 'raster';
   const layer = {
     id: typeof l.id === 'string' && l.id ? l.id : makeId('layer'),
+    base: sanitizeLayerBase(l.base),
     name: typeof l.name === 'string' && l.name ? l.name.slice(0, 60) : type,
     type,
     visible: l.visible !== false,
@@ -592,6 +610,11 @@ export function modelDoc(doc) {
     // A smart layout is part of the document, not a transient UI state: it has to survive undo,
     // redo, save and reload, or a resize after reopening would forget the arrangement (req. 49).
     smartLayout: sanitizeSmartLayout(doc.smartLayout),
+    // The resize base has to travel with the document: undo/redo snapshots go through this model, and a
+    // saved-then-reopened project must still know what "the original size" was (review, 29 Dec).
+    resizeBase: doc.resizeBase && Number(doc.resizeBase.width) > 0 && Number(doc.resizeBase.height) > 0
+      ? { width: Math.round(Number(doc.resizeBase.width)), height: Math.round(Number(doc.resizeBase.height)) }
+      : null,
     smartObjects: doc.smartObjects || {},
     // timeline frames travel with the project (each frame keeps its own snapshot)
     frames: Array.isArray(doc.frames) ? doc.frames.map((f) => ({ id: f.id, name: f.name, snap: f.snap, duration: f.duration })) : [],

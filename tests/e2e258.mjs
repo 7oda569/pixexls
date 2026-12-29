@@ -29,10 +29,10 @@ const made = await page.evaluate(async () => {
   store.bus.emit('selection:changed');
   await shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 350));
-  document.querySelector('#sl-modes [data-mode="grid"]').click();
-  document.querySelector('#sl-gap').value = '32';
-  document.querySelector('#sl-pad').value = '48';
-  document.querySelector('#sl-apply').click();
+  document.querySelector('#slx-modes [data-mode="grid"]').click();
+  document.querySelector('#slx-gap').value = '32';
+  document.querySelector('#slx-pad').value = '48';
+  document.querySelector('#slx-apply').click();
   await new Promise((r) => setTimeout(r, 350));
   shell.ui.closeSheet?.();
   await store.saveProject();

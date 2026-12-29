@@ -37,16 +37,16 @@ const arrange = async (mode, gap, pad) => page.evaluate(async ({ mode, gap, pad 
   const { shell } = window.__pixexls;
   await shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 350));
-  document.querySelector(`#sl-modes [data-mode="${mode}"]`).click();
-  document.querySelector('#sl-gap').value = String(gap);
-  document.querySelector('#sl-pad').value = String(pad);
-  document.querySelector('#sl-apply').click();
+  document.querySelector(`#slx-modes [data-mode="${mode}"]`).click();
+  document.querySelector('#slx-gap').value = String(gap);
+  document.querySelector('#slx-pad').value = String(pad);
+  document.querySelector('#slx-apply').click();
   await new Promise((r) => setTimeout(r, 350));
   const { store } = window.__pixexls;
   const ls = store.selectionIds().map((id) => store.doc.layers.find((l) => l.id === id));
   return {
     boxes: ls.map((l) => ({ x: l.x, y: l.y, w: l.w, h: l.h, fill: l.fill })),
-    status: document.querySelector('#sl-status')?.textContent?.trim() || '',
+    status: document.querySelector('#slx-status')?.textContent?.trim() || '',
     right: Math.max(...ls.map((l) => l.x + l.w)),
     bottom: Math.max(...ls.map((l) => l.y + l.h)),
     left: Math.min(...ls.map((l) => l.x)),
@@ -94,10 +94,10 @@ const ordered = await page.evaluate(async () => {
   const preArrange = store.doc.layers.map((l) => [l.id, l.x, l.y, l.w, l.h]);
   await shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 300));
-  document.querySelector('#sl-modes [data-mode="row"]').click();
-  document.querySelector('#sl-gap').value = '40';
-  document.querySelector('#sl-pad').value = '40';
-  document.querySelector('#sl-apply').click();
+  document.querySelector('#slx-modes [data-mode="row"]').click();
+  document.querySelector('#slx-gap').value = '40';
+  document.querySelector('#slx-pad').value = '40';
+  document.querySelector('#slx-apply').click();
   await new Promise((r) => setTimeout(r, 350));
   const ls = store.selectionIds().map((id) => store.doc.layers.find((l) => l.id === id));
   const rightmost = ls.slice().sort((a, b) => (b.x + b.w) - (a.x + a.w))[0];

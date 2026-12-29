@@ -32,22 +32,22 @@ check('٤ طبقات اتحطت واتختارت', setup.ids.length === 4, `${se
 await page.evaluate(async () => {
   await window.__pixexls.shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 300));
-  document.querySelector('#sl-modes [data-mode="grid"]').click();
-  document.querySelector('#sl-gap').value = '32';
-  document.querySelector('#sl-pad').value = '48';
-  document.querySelector('#sl-cols').value = '2';
+  document.querySelector('#slx-modes [data-mode="grid"]').click();
+  document.querySelector('#slx-gap').value = '32';
+  document.querySelector('#slx-pad').value = '48';
+  document.querySelector('#slx-cols').value = '2';
 });
 await wait(200);
 const panel = await page.evaluate(() => ({
   open: !document.querySelector('#sheet')?.hidden,
   title: document.querySelector('#sheet-title')?.textContent?.trim() || '',
-  modes: document.querySelectorAll('#sl-modes [data-mode]').length,
-  status: document.querySelector('#sl-status')?.textContent?.trim() || ''
+  modes: document.querySelectorAll('#slx-modes [data-mode]').length,
+  status: document.querySelector('#slx-status')?.textContent?.trim() || ''
 }));
 check('اللوحة فتحت وعندها ٤ أوضاع', panel.open && panel.modes === 4 && panel.title.includes('تخطيط'), JSON.stringify(panel));
 
 const before = await page.evaluate(() => window.__pixexls.store.doc.layers.map((l) => [l.id, l.x, l.y]));
-await page.click('#sl-apply');
+await page.click('#slx-apply');
 await wait(300);
 const applied = await page.evaluate(() => {
   const { store } = window.__pixexls;
@@ -55,7 +55,7 @@ const applied = await page.evaluate(() => {
   const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   let bad = 0;
   for (let i = 0; i < ls.length; i += 1) for (let j = i + 1; j < ls.length; j += 1) if (overlap(ls[i], ls[j])) bad += 1;
-  return { bad, boxes: ls.map((l) => [l.x, l.y, l.w, l.h]), layout: store.doc.smartLayout, status: document.querySelector('#sl-status')?.textContent?.trim() || '' };
+  return { bad, boxes: ls.map((l) => [l.x, l.y, l.w, l.h]), layout: store.doc.smartLayout, status: document.querySelector('#slx-status')?.textContent?.trim() || '' };
 });
 check('مفيش تراكب بعد الترتيب', applied.bad === 0, JSON.stringify(applied.boxes));
 check('التخطيط اتخزن على المستند', !!applied.layout && applied.layout.mode === 'grid' && applied.layout.ids.length === 4, JSON.stringify(applied.layout && { mode: applied.layout.mode, gap: applied.layout.gap, padding: applied.layout.padding }));

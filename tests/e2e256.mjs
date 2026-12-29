@@ -47,10 +47,10 @@ const arrange = async (mode) => page.evaluate(async ({ mode, ids }) => {
   store.bus.emit('selection:changed');
   await shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 350));
-  document.querySelector(`#sl-modes [data-mode="${mode}"]`).click();
-  document.querySelector('#sl-gap').value = '40';
-  document.querySelector('#sl-pad').value = '40';
-  document.querySelector('#sl-apply').click();
+  document.querySelector(`#slx-modes [data-mode="${mode}"]`).click();
+  document.querySelector('#slx-gap').value = '40';
+  document.querySelector('#slx-pad').value = '40';
+  document.querySelector('#slx-apply').click();
   await new Promise((r) => setTimeout(r, 350));
   shell.ui.closeSheet?.();
   return ids.map((id) => { const l = store.doc.layers.find((x) => x.id === id); return { id, name: l.name, x: l.x, y: l.y, w: l.w }; });

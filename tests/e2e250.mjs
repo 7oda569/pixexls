@@ -38,10 +38,10 @@ check('١١ طبقة + خلفية اتجهزوا', setup.ids.length === 11, `${s
 await page.evaluate(async () => {
   await window.__pixexls.shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 350));
-  document.querySelector('#sl-modes [data-mode="row"]').click();
-  document.querySelector('#sl-gap').value = '40';
-  document.querySelector('#sl-pad').value = '0';
-  document.querySelector('#sl-apply').click();
+  document.querySelector('#slx-modes [data-mode="row"]').click();
+  document.querySelector('#slx-gap').value = '40';
+  document.querySelector('#slx-pad').value = '0';
+  document.querySelector('#slx-apply').click();
   await new Promise((r) => setTimeout(r, 350));
 });
 
@@ -59,7 +59,7 @@ const applied = await page.evaluate((ids) => {
     leftMost: Math.min(...ls.map((l) => l.x)),
     // The layers panel lists the stack top-first, so the top card is the LAST layer in doc.layers.
     topId: store.doc.layers.filter((l) => ids.includes(l.id)).at(-1)?.id, firstRowRightId: firstRow.sort((a, b) => b.x - a.x)[0].id,
-    status: document.querySelector('#sl-status')?.textContent?.trim() || ''
+    status: document.querySelector('#slx-status')?.textContent?.trim() || ''
   };
 }, setup.ids);
 check('مفيش طبقة بره الكانفس', applied.right <= applied.docW + 1 && applied.bottom <= applied.docH + 1, `أقصى يمين ${Math.round(applied.right)}/${applied.docW} · أقصى تحت ${Math.round(applied.bottom)}/${applied.docH}`);
