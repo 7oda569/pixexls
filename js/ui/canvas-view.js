@@ -2,6 +2,7 @@
 // It owns no document data; every change goes back through the Store.
 import { renderDocument, layerBounds } from '../engines/render-engine.js';
 import { computeSnap, drawGuides } from '../engines/guides-engine.js';
+import { zoneBands } from '../engines/safe-zones.js';
 import { drawSegment, replayOps, drawDab, snapshotCanvas } from '../engines/paint-engine.js';
 import { ensureCanvas, cloneCanvas } from '../engines/canvas-factory.js';
 import { renderMask, hasMask } from '../engines/mask-engine.js';
@@ -66,6 +67,7 @@ export class CanvasView {
     bus.on('tool:changed', () => this.requestRender());
     bus.on('grid:changed', () => this.requestRender());
     bus.on('rulers:changed', () => this.requestRender());
+    bus.on('safe-zone:changed', () => this.requestRender());
     bus.on('layer:selected', () => this.requestRender());
     window.addEventListener('resize', () => { if (this.store.view.fit) this.fit(); else this.applyTransform(); this.requestRender(); });
   }
@@ -851,6 +853,26 @@ export class CanvasView {
     }
     if (this.guides && this.guides.length) drawGuides(ctx, this.guides, doc, zoom);
     // Standing guides stay on the canvas: they are the lines the user placed, not a drag hint.
+    // Platform safe zones: translucent bands on the overlay only, so exports stay clean.
+    if (this.store.safeZone) {
+      const bands = zoneBands(this.store.safeZone, doc);
+      if (bands.length) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,77,141,.16)';
+        ctx.strokeStyle = 'rgba(255,77,141,.55)';
+        ctx.lineWidth = 2 / zoom;
+        ctx.setLineDash([8 / zoom, 6 / zoom]);
+        for (const band of bands) {
+          const x = band.x || 0;
+          const y = band.y || 0;
+          const w = band.w || doc.width;
+          const h = band.h || doc.height;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeRect(x, y, w, h);
+        }
+        ctx.restore();
+      }
+    }
     if (doc.guides && doc.guides.length) {
       drawGuides(ctx, doc.guides.map((g) => ({ axis: g.axis, value: g.pos })), doc, zoom);
     }

@@ -11,6 +11,7 @@ import * as videoEngine from './engines/video-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
 import { payloadFromHash, decodeDoc } from './engines/share-link.js';
 import { settingsPayloadFromHash, applySettingsPayload } from './engines/settings-io.js';
+import { readZone } from './engines/safe-zones.js';
 
 const els = {
   stage: document.getElementById('stage'),
@@ -141,6 +142,8 @@ function showSettingsLinkBanner(payload) {
 
 async function boot() {
   let doc = null;
+  // The safe zone is a view aid the user turned on last time; bring it back with the document.
+  store.setSafeZone(readZone());
   const settingsHash = settingsPayloadFromHash();
   if (settingsHash) showSettingsLinkBanner(settingsHash);
   // A share link beats the last session: the sender meant for this design to open.

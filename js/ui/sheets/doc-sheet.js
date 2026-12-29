@@ -1,9 +1,11 @@
 // Document panel: size info, background, import, export, save, new document.
 import { t } from '../../core/i18n.js';
 import { esc } from '../ui-kit.js';
+import { ZONE_PRESETS, readZone, saveZone, zoneShare } from '../../engines/safe-zones.js';
 
 export function docSheet(store, handlers) {
   const doc = store.doc;
+  const zone = readZone();
   const html = `
     <div class="group">
       <h3>${t('docInfo')}</h3>
@@ -37,6 +39,30 @@ export function docSheet(store, handlers) {
       <div class="row"><span class="lbl">${t('exportJpegQuality')}</span><span class="grow"></span>
         <input type="number" class="num" id="doc-jpg-q" value="92" min="30" max="100">
       </div>
+    </div>
+    <div class="group" id="doc-safezone-group">
+      <h3>مناطق أمان المنصات</h3>
+      <p class="small-note">أشرطة شفافة بتوريك الجزء اللي واجهة المنصة بتغطيه (هيدر الستوري، شريط الرد، الكابشن). الأرقام <b>تقديرية</b> وقابلة للتعديل، و<b>مابتطلعش في التصدير</b> — مرسومة على طبقة العرض بس.</p>
+      <div class="row wrap" style="gap:6px">
+        <div class="field grow" style="min-width:170px"><span class="lbl">المنصة</span>
+          <select id="zone-preset">
+            ${ZONE_PRESETS.map((z) => `<option value="${z.id}" ${(zone && zone.id === z.id) || (!zone && z.id === 'none') ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="row wrap" style="gap:6px">
+        <div class="field" style="min-width:80px"><span class="lbl">فوق (px)</span>
+          <input type="number" class="num" id="zone-top" value="${zone ? zone.top : 0}" min="0" max="2000"></div>
+        <div class="field" style="min-width:80px"><span class="lbl">تحت (px)</span>
+          <input type="number" class="num" id="zone-bottom" value="${zone ? zone.bottom : 0}" min="0" max="2000"></div>
+        <div class="field" style="min-width:80px"><span class="lbl">الحافة (px)</span>
+          <input type="number" class="num" id="zone-side" value="${zone ? zone.side : 0}" min="0" max="1000"></div>
+      </div>
+      <div class="row wrap">
+        <button class="btn primary" id="zone-apply">طبّق المناطق</button>
+        <button class="btn" id="zone-clear">شيلها</button>
+      </div>
+      <p class="small-note" id="zone-note">${zone ? `المناطق بتغطي ${Math.round(zoneShare(zone, doc) * 100)}٪ من اللوحة` : 'مفيش مناطق ظاهرة'}</p>
     </div>
     <div class="group" id="doc-guides-group">
       <h3>أدلة حرة (Guides)</h3>
@@ -115,6 +141,36 @@ export function docSheet(store, handlers) {
     root.querySelector('#doc-export-psd').addEventListener('click', () => handlers.exportAs('psd'));
     root.querySelector('#doc-export-svg').addEventListener('click', () => handlers.exportAs('svg'));
     root.querySelector('#doc-export-pdf').addEventListener('click', () => handlers.exportAs('pdf'));
+    root.querySelector('#zone-preset')?.addEventListener('change', (e) => {
+      const preset = ZONE_PRESETS.find((z) => z.id === e.target.value);
+      if (!preset) return;
+      // Picking a platform fills the numbers; "طبّق" is still what turns the bands on.
+      root.querySelector('#zone-top').value = preset.top;
+      root.querySelector('#zone-bottom').value = preset.bottom;
+      root.querySelector('#zone-side').value = preset.side;
+    });
+    root.querySelector('#zone-apply')?.addEventListener('click', () => {
+      const presetId = root.querySelector('#zone-preset')?.value || 'none';
+      const preset = ZONE_PRESETS.find((z) => z.id === presetId);
+      const zoneInput = {
+        id: presetId,
+        name: preset ? preset.name : 'مناطق أمان',
+        top: Number(root.querySelector('#zone-top')?.value),
+        bottom: Number(root.querySelector('#zone-bottom')?.value),
+        side: Number(root.querySelector('#zone-side')?.value)
+      };
+      const saved = saveZone(zoneInput);
+      store.setSafeZone(saved);
+      handlers.toast?.(saved ? 'المناطق ظاهرة' : 'مفيش مناطق', !!saved);
+      handlers.refresh?.();
+    });
+    root.querySelector('#zone-clear')?.addEventListener('click', () => {
+      saveZone(null);
+      store.setSafeZone(null);
+      handlers.toast?.('المناطق اتشالت', true);
+      handlers.refresh?.();
+    });
+
     root.querySelector('#doc-guide-add-x')?.addEventListener('click', () => {
       const v = Number(root.querySelector('#doc-guide-x')?.value);
       const g = store.addGuide('x', v);

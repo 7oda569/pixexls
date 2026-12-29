@@ -59,6 +59,8 @@ export class Store {
     this.guides = true;
     // Rulers along the stage edges; dragging out of one drops a guide.
     this.rulers = true;
+    // Platform safe zones drawn on the overlay (never exported).
+    this.safeZone = null;
     this.layersFilter = { query: '', kind: 'all' };
     this.multiSelectMode = false;
     this.selectedLayerIds = [];
@@ -284,6 +286,12 @@ export class Store {
   }
 
   // ---------- grid ----------
+  setSafeZone(zone) {
+    this.safeZone = zone || null;
+    this.bus.emit('safe-zone:changed', this.safeZone);
+    return this.safeZone;
+  }
+
   setRulers(on) {
     this.rulers = on !== false;
     this.bus.emit('rulers:changed', this.rulers);
