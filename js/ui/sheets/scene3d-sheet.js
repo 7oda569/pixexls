@@ -8,7 +8,7 @@ import { scene3dPoseAt, defaultSceneAnim } from '../../engines/scene3d-layer.js'
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, envImage: null, envName: '', timeMs: 0, playing: false, anim: defaultSceneAnim(), textureDataUrl: '', normalDataUrl: '', envDataUrl: '', geometry: null, modelName: '', textureImage: null, textureName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, envImage: null, envName: '', timeMs: 0, playing: false, keyScale: 1, anim: defaultSceneAnim(), textureDataUrl: '', normalDataUrl: '', envDataUrl: '', geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -81,6 +81,11 @@ export function scene3dSheet(store, handlers = {}) {
         <input type="range" id="sd-speed" min="0" max="180" value="${Math.round(state.anim.speedDeg)}" style="flex:1;min-width:120px">
         <span class="small-note" id="sd-speed-val">${Math.round(state.anim.speedDeg)}°/s</span>
       </div>
+      <div class="row wrap" style="gap:8px;margin-top:4px;align-items:center">
+        <label class="lbl" for="sd-keyscale">${L('مقاس المفتاح', 'Key size')}</label>
+        <input type="range" id="sd-keyscale" min="50" max="250" value="${Math.round((state.keyScale || 1) * 100)}" style="flex:1;min-width:120px">
+        <span class="small-note" id="sd-keyscale-val">${Math.round((state.keyScale || 1) * 100)}%</span>
+      </div>
       <div class="row wrap" style="gap:6px;margin-top:6px;align-items:center">
         <button class="btn" id="sd-key">${L('أضف مفتاح عند الزمن الحالي', 'Add a key at this time')}</button>
         <button class="btn" id="sd-play">${L('شغّل', 'Play')}</button>
@@ -115,8 +120,9 @@ export function scene3dSheet(store, handlers = {}) {
     const poseNow = () => scene3dPoseAt({ scene: { ...state, anim: state.anim } }, state.timeMs);
     const draw = () => {
       const pose = poseNow();
+      const sized = Math.max(0.05, Number(pose.scale) || 1);
       renderer.render({
-        rotX: pose.rotX, rotY: pose.rotY, zoom: pose.zoom, color: state.color, env: state.env,
+        rotX: pose.rotX, rotY: pose.rotY, zoom: Math.max(0.6, pose.zoom / sized), color: state.color, env: state.env,
         roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale,
         background: state.transparent ? null : [0.08, 0.08, 0.1]
       });
@@ -336,7 +342,7 @@ export function scene3dSheet(store, handlers = {}) {
       if (timeOut) timeOut.textContent = `${(state.timeMs / 1000).toFixed(2)}s · ${state.anim.keys.length} ${L('مفتاح', 'keys')}`;
       if (keysOut) {
         keysOut.textContent = state.anim.keys.length
-          ? state.anim.keys.map((k) => `${(k.t / 1000).toFixed(2)}s: Y ${(k.rotY * 180 / Math.PI).toFixed(0)}° · ${Math.round((k.zoom || 3.1) * 100) / 100}`).join('  ·  ')
+          ? state.anim.keys.map((k) => `${(k.t / 1000).toFixed(2)}s: Y ${(k.rotY * 180 / Math.PI).toFixed(0)}° · ${Math.round((k.scale || 1) * 100)}%`).join('  ·  ')
           : L('مفيش مفاتيح — الدوران التلقائي لوحده.', 'No keys — auto-rotate only.');
       }
     };
@@ -377,11 +383,16 @@ export function scene3dSheet(store, handlers = {}) {
     });
     root.querySelector('#sd-key')?.addEventListener('click', () => {
       const pose = poseNow();
-      state.anim.keys.push({ t: Math.round(state.timeMs), rotX: pose.rotX, rotY: pose.rotY, zoom: pose.zoom, scale: 1 });
+      state.anim.keys.push({ t: Math.round(state.timeMs), rotX: pose.rotX, rotY: pose.rotY, zoom: pose.zoom, scale: state.keyScale || 1 });
       state.anim.keys.sort((a, b) => a.t - b.t);
       state.anim.durationMs = Math.max(500, state.anim.keys[state.anim.keys.length - 1].t);
       showTime();
       draw();
+    });
+    root.querySelector('#sd-keyscale')?.addEventListener('input', (e) => {
+      state.keyScale = Math.max(0.5, Math.min(2.5, (Number(e.target.value) || 100) / 100));
+      const out = root.querySelector('#sd-keyscale-val');
+      if (out) out.textContent = `${Math.round(state.keyScale * 100)}%`;
     });
     root.querySelector('#sd-keys-clear')?.addEventListener('click', () => { state.anim.keys = []; showTime(); draw(); });
     showTime();

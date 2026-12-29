@@ -131,10 +131,12 @@ export function scene3dCanvas(layer, timeMs = 0, size = null) {
   renderer.setNormalMap(tex.normal || null);
   renderer.setEnvMap(tex.env || null);
   const pose = scene3dPoseAt(layer, timeMs);
+  // The renderer's only size control is the camera distance, so a key's scale becomes zoom/scale.
+  const sized = Math.max(0.05, Number(pose.scale) || 1);
   renderer.render({
     rotX: pose.rotX,
     rotY: pose.rotY,
-    zoom: pose.zoom,
+    zoom: Math.max(0.6, pose.zoom / sized),
     color: scene.color || '#7c5cff',
     env: scene.env == null ? 0.45 : scene.env,
     roughness: scene.roughness == null ? 0.35 : scene.roughness,
