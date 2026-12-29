@@ -57,6 +57,8 @@ export class Store {
     // Smart guides: align a dragged layer to other layers and the canvas. On by default, off when
     // the user turns on grid snapping (one snapping rule at a time).
     this.guides = true;
+    // Rulers along the stage edges; dragging out of one drops a guide.
+    this.rulers = true;
     this.layersFilter = { query: '', kind: 'all' };
     this.multiSelectMode = false;
     this.selectedLayerIds = [];
@@ -282,6 +284,12 @@ export class Store {
   }
 
   // ---------- grid ----------
+  setRulers(on) {
+    this.rulers = on !== false;
+    this.bus.emit('rulers:changed', this.rulers);
+    return this.rulers;
+  }
+
   setGrid(patch = {}) {
     this.grid = { ...this.grid, ...patch };
     if (this.grid.size) this.grid.size = Math.max(8, Math.min(400, Math.round(this.grid.size)));

@@ -30,6 +30,24 @@ export class CanvasView {
     this.frame = 0;
     this.antsPhase = 0;
 
+    // Rulers: numbers along the top and left edge, and dragging out of one drops a guide.
+    this.rulerH = document.getElementById('ruler-h');
+    this.rulerV = document.getElementById('ruler-v');
+    const startFromRuler = (axis) => (e) => {
+      e.preventDefault();
+      if (!this.store.doc) return;
+      const pt = this.toDoc(e.clientX, e.clientY);
+      const guide = this.store.addGuide(axis, axis === 'x' ? pt.x : pt.y);
+      if (!guide) return;
+      this.guideDrag = { id: guide.id, axis, moved: false };
+      this.stage.style.cursor = axis === 'x' ? 'ew-resize' : 'ns-resize';
+      this._guideUp = (ev) => this.finishGuideDrag(ev.clientX, ev.clientY);
+      window.addEventListener('pointerup', this._guideUp, { once: true });
+      this.requestRender();
+    };
+    this.rulerH?.addEventListener('pointerdown', startFromRuler('y'));
+    this.rulerV?.addEventListener('pointerdown', startFromRuler('x'));
+
     stage.addEventListener('pointerdown', (e) => this.onDown(e));
     stage.addEventListener('pointermove', (e) => this.onMove(e));
     stage.addEventListener('pointerup', (e) => this.onUp(e));
@@ -42,6 +60,7 @@ export class CanvasView {
     bus.on('selection:changed', () => this.requestRender());
     bus.on('tool:changed', () => this.requestRender());
     bus.on('grid:changed', () => this.requestRender());
+    bus.on('rulers:changed', () => this.requestRender());
     bus.on('layer:selected', () => this.requestRender());
     window.addEventListener('resize', () => { if (this.store.view.fit) this.fit(); else this.applyTransform(); this.requestRender(); });
   }
@@ -74,6 +93,9 @@ export class CanvasView {
   applyTransform() {
     const { zoom, panX, panY } = this.store.view;
     this.wrap.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    // The rulers live in stage space, so panning or zooming has to repaint them; without this the
+    // numbers stayed on the old transform until the next unrelated redraw.
+    this.requestRender();
   }
 
   zoomAt(factor, clientX = null, clientY = null) {
@@ -700,6 +722,76 @@ export class CanvasView {
     }
     renderDocument(doc, this.vctx, { scale: 1 });
     this.renderOverlay();
+    this.drawRulers();
+  }
+
+  // Tick spacing that keeps labels readable at any zoom.
+  rulerStep(zoom) {
+    const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
+    for (const s of steps) if (s * zoom >= 64) return s;
+    return 5000;
+  }
+
+  drawRulers() {
+    const h = this.rulerH, v = this.rulerV;
+    if (!h || !v) return;
+    const show = this.store.rulers !== false;
+    h.classList.toggle('hidden', !show);
+    v.classList.toggle('hidden', !show);
+    const doc = this.store.doc;
+    if (!show || !doc) return;
+    const sr = this.stage.getBoundingClientRect();
+    const wr = this.wrap.getBoundingClientRect();
+    const zoom = this.store.view.zoom;
+    const ox = wr.left - sr.left;
+    const oy = wr.top - sr.top;
+    const dpr = window.devicePixelRatio || 1;
+    const step = this.rulerStep(zoom);
+    const label = (n) => (n >= 1000 ? `${Math.round(n / 100) / 10}k` : String(n));
+    const paint = (cv, w, hgt, horizontal) => {
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(hgt * dpr)) {
+        cv.width = Math.round(w * dpr);
+        cv.height = Math.round(hgt * dpr);
+      }
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, hgt);
+      ctx.fillStyle = '#141110';
+      ctx.fillRect(0, 0, w, hgt);
+      ctx.strokeStyle = 'rgba(255,255,255,.28)';
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.font = '9px system-ui, sans-serif';
+      ctx.lineWidth = 1;
+      const len = horizontal ? w : hgt;
+      const offset = horizontal ? ox : oy;
+      const first = Math.floor((-offset / zoom) / step) * step;
+      const last = Math.ceil(((len - offset) / zoom) / step) * step + step;
+      for (let d = first; d <= last; d += step) {
+        const p = Math.round(offset + d * zoom) + 0.5;
+        if (p < -20 || p > len + 20) continue;
+        ctx.beginPath();
+        if (horizontal) { ctx.moveTo(p, hgt - 6); ctx.lineTo(p, hgt); } else { ctx.moveTo(w - 6, p); ctx.lineTo(w, p); }
+        ctx.stroke();
+        if (horizontal) ctx.fillText(label(d), p + 2, 9);
+        else {
+          ctx.save();
+          ctx.translate(9, p + 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(label(d), 0, 0);
+          ctx.restore();
+        }
+      }
+      // where the document sits, so it is obvious what part of the ruler is the artwork
+      const start = Math.round(offset) + 0.5;
+      const end = Math.round(offset + (horizontal ? doc.width : doc.height) * zoom) + 0.5;
+      ctx.strokeStyle = 'rgba(232,180,100,.75)';
+      ctx.beginPath();
+      if (horizontal) { ctx.moveTo(start, 0); ctx.lineTo(start, hgt); ctx.moveTo(end, 0); ctx.lineTo(end, hgt); }
+      else { ctx.moveTo(0, start); ctx.lineTo(w, start); ctx.moveTo(0, end); ctx.lineTo(w, end); }
+      ctx.stroke();
+    };
+    paint(h, sr.width, 18, true);
+    paint(v, 18, sr.height, false);
   }
 
   renderOverlay() {

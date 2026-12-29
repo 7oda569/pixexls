@@ -56,6 +56,7 @@ export function docSheet(store, handlers) {
       </div>
       <div class="row wrap">
         <button class="btn" id="doc-guide-clear">امسح كل الأدلة</button>
+        <button class="chip ${store.rulers !== false ? 'on' : ''}" id="doc-rulers">مساطر</button>
       </div>
     </div>
     <div class="group">
@@ -131,6 +132,11 @@ export function docSheet(store, handlers) {
         store.removeGuide(btn.dataset.guideDel);
         handlers.refresh?.();
       });
+    });
+    root.querySelector('#doc-rulers')?.addEventListener('click', () => {
+      const on = store.setRulers(store.rulers === false);
+      handlers.toast?.(on ? 'المساطر ظاهرة' : 'المساطر اتخفت', on);
+      handlers.refresh?.();
     });
     root.querySelector('#doc-guide-clear')?.addEventListener('click', () => {
       const had = store.clearGuides();
