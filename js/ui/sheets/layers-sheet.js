@@ -1,5 +1,5 @@
 // Layers panel: add / select / reorder / hide / lock / opacity / blend / rename / delete.
-import { t } from '../../core/i18n.js';
+import { t, getLang } from '../../core/i18n.js';
 import { esc, slider, bindSlider, select } from '../ui-kit.js';
 import { BLEND_MODES } from '../../engines/layer-engine.js';
 import { layerBitmap } from '../../engines/render-engine.js';
@@ -115,6 +115,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="layers-hide-all">${t('hideAll')}</button>
         <button class="chip" id="layers-show-all">${t('showAll')}</button>
         <button class="chip" id="layers-ocr" title="${t('ocrHonest')}">${t('ocrPanel')}</button>
+        <button class="chip" id="layers-bg-model" title="${getLang() === 'ar' ? 'موديل على الجهاز (u2netp، ٤٫٤MB) — أول مرة بيحمّل ١٥MB، وبعدها من الكاش. مفيش صورة بتطلع من المتصفح.' : 'On-device model (u2netp, 4.4MB) - the first run loads 15MB, then it comes from the cache. Nothing leaves the browser.'}">${getLang() === 'ar' ? 'شيل الخلفية (موديل)' : 'Remove background (model)'}</button>
       </div>
     </div>`}
     <div class="group">
@@ -397,6 +398,26 @@ export function layersSheet(store, { compact = false } = {}) {
 
     root.querySelector('#layers-ocr')?.addEventListener('click', () => {
       window.__pixexls?.ui?.openSheet('ocr');
+    });
+    root.querySelector('#layers-bg-model')?.addEventListener('click', async () => {
+      const btn = root.querySelector('#layers-bg-model');
+      const store = window.__pixexls?.store;
+      const ui = window.__pixexls?.ui;
+      if (!store) return;
+      btn.disabled = true;
+      const started = Date.now();
+      try {
+        const r = await store.removeBackgroundWithModel({
+          onProgress: (p) => { if (p?.status) btn.textContent = p.status === 'running' ? 'بيشتغل…' : 'بيحمّل…'; }
+        });
+        if (!r.ok) ui?.toast(r.reason || 'bgNothing');
+        else ui?.toast(`${getLang() === 'ar' ? 'الخلفية اتشالت' : 'Background removed'}: ${r.ms}ms`, true);
+      } catch (err) {
+        ui?.toast('bgNothing');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = getLang() === 'ar' ? 'شيل الخلفية (موديل)' : 'Remove background (model)';
+      }
     });
 
     const search = root.querySelector('#layer-search');

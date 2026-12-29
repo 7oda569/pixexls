@@ -1234,6 +1234,38 @@ export class Store {
     return { ok: true, removed };
   }
 
+  // Background removal with a real model (u2netp, on the device). Same non-destructive path as
+  // the flood-fill version: the answer becomes a mask op, the pixels stay untouched.
+  async removeBackgroundWithModel({ onProgress = null } = {}) {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (layer.locked) return { ok: false, reason: 'lockedLayer' };
+    const bitmap = layerBitmap(layer);
+    if (!bitmap) return { ok: false, reason: 'noLayer' };
+    const { removeBackgroundModel } = await import('../engines/bg-model-engine.js');
+    const res = await removeBackgroundModel(bitmap, { onProgress });
+    if (!res.ok) return res;
+    // The mask op reads the ALPHA channel: opaque where the background should disappear.
+    const cv = document.createElement('canvas');
+    cv.width = res.width; cv.height = res.height;
+    const ctx = cv.getContext('2d');
+    const img = ctx.createImageData(res.width, res.height);
+    for (let i = 0; i < res.width * res.height; i += 1) {
+      const o = i * 4;
+      // u2netp returns "this pixel is the subject"; the mask op wants "hide this pixel",
+      // so the value is flipped: the background goes, the subject stays.
+      const a = Math.round((1 - res.mask[i]) * 255);
+      img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255; img.data[o + 3] = a;
+    }
+    ctx.putImageData(img, 0, 0);
+    ensureMask(layer);
+    layer.mask.ops.push({ type: 'image', mode: 'hide', src: cv.toDataURL('image/png') });
+    layer.mask.enabled = true;
+    layer.mask.rev = (layer.mask.rev || 0) + 1;
+    this.commit('bg-remove-model');
+    return { ok: true, ms: res.ms, width: res.width, height: res.height };
+  }
+
   // Smart layer detection: read the flattened design (or one raster layer), find its elements,
   // and turn them into layers that keep their original coordinates. An extracted layer is an
   // approximation and carries that flag; the source is hidden, never deleted.
