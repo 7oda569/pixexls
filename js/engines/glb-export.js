@@ -33,7 +33,7 @@ export function hexToLinearRgba(hex) {
  * positions/normals/uvs are plain arrays or typed arrays of floats, matching lengths.
  * texturePng is the raw bytes of a PNG (or null); baseColorHex is used when there is none.
  */
-export function buildGlb({ positions, normals, uvs, texturePng = null, baseColorHex = '#7c5cff', name = 'Pixexls' } = {}) {
+export function buildGlb({ positions, normals, uvs, texturePng = null, baseColorHex = '#7c5cff', roughnessFactor = 0.6, metallicFactor = 0.1, name = 'Pixexls' } = {}) {
   const pos = Float32Array.from(positions || []);
   const vertexCount = Math.floor(pos.length / 3);
   if (!vertexCount) throw new Error('noGeometry');
@@ -86,8 +86,8 @@ export function buildGlb({ positions, normals, uvs, texturePng = null, baseColor
     name: 'Pixexls material',
     pbrMetallicRoughness: {
       baseColorFactor: hexToLinearRgba(baseColorHex),
-      metallicFactor: 0.1,
-      roughnessFactor: 0.6
+      metallicFactor: Math.max(0, Math.min(1, Number(metallicFactor) || 0)),
+      roughnessFactor: Math.max(0, Math.min(1, Number(roughnessFactor) || 0))
     },
     doubleSided: true
   };

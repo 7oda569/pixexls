@@ -35,16 +35,21 @@ uniform vec3 uEye;
 uniform float uEnv;      // 0 = no environment, 1 = full reflection
 uniform vec3 uSky;
 uniform vec3 uGround;
+uniform float uRough;    // 0 = mirror-smooth, 1 = matte
+uniform float uMetal;    // 0 = plastic, 1 = metal
 void main() {
   vec3 n = normalize(vNormal);
   vec3 l = normalize(uLight);
   float diff = max(dot(n, l), 0.0);
   vec3 v = normalize(uEye - vWorld);
   vec3 h = normalize(l + v);
-  float spec = pow(max(dot(n, h), 0.0), 48.0) * 0.6;
+  // Roughness widens the highlight and dims it; a smooth surface keeps a tight bright spot.
+  float shininess = mix(120.0, 6.0, uRough);
+  float spec = pow(max(dot(n, h), 0.0), shininess) * mix(0.9, 0.12, uRough);
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.35;
   vec3 albedo = uUseTex > 0.5 ? texture2D(uTex, vUV).rgb : uColor;
-  vec3 base = albedo * (0.18 + 0.82 * diff);
+  // Metal loses its diffuse colour and takes its colour into the reflection instead.
+  vec3 base = albedo * (0.18 + 0.82 * diff) * (1.0 - 0.85 * uMetal);
   // Environment reflection: a procedural sky (bright above, dark below) sampled along the
   // reflected view ray, plus a soft sun spot where that ray meets the light. The Fresnel term
   // is what makes the edges of a sphere pick up the sky while the middle stays matte.
@@ -52,8 +57,9 @@ void main() {
   vec3 env = mix(uGround, uSky, smoothstep(-0.45, 0.45, r.y));
   env += vec3(pow(max(dot(r, l), 0.0), 24.0) * 0.9);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 2.0) * 0.85 + 0.15;
-  vec3 refl = env * uEnv * fres;
-  gl_FragColor = vec4(base + vec3(spec) + albedo * rim + refl, 1.0);
+  vec3 specTint = mix(vec3(1.0), albedo, uMetal);
+  vec3 refl = env * uEnv * fres * mix(1.0, 0.35, uRough) * specTint;
+  gl_FragColor = vec4(base + specTint * spec + albedo * rim * (1.0 - 0.6 * uMetal) + refl, 1.0);
 }`;
 
 // ---------- small matrix helpers (column-major, like WebGL wants) ----------
@@ -214,6 +220,8 @@ export function createRenderer(canvas) {
     light: gl.getUniformLocation(program, 'uLight'),
     eye: gl.getUniformLocation(program, 'uEye'),
     env: gl.getUniformLocation(program, 'uEnv'),
+    rough: gl.getUniformLocation(program, 'uRough'),
+    metal: gl.getUniformLocation(program, 'uMetal'),
     sky: gl.getUniformLocation(program, 'uSky'),
     ground: gl.getUniformLocation(program, 'uGround')
   };
@@ -268,7 +276,7 @@ export function createRenderer(canvas) {
     uploadUvs(uvs);
   };
 
-  const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null, env = 0.45 } = {}) => {
+  const render = ({ rotX = 0.35, rotY = 0.6, zoom = 3.1, color = '#7c5cff', background = null, env = 0.45, roughness = 0.35, metalness = 0 } = {}) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     if (background) {
       gl.clearColor(background[0], background[1], background[2], 1);
@@ -290,6 +298,8 @@ export function createRenderer(canvas) {
     gl.uniform3f(loc.light, 0.6, 0.9, 0.8);
     gl.uniform3f(loc.eye, 0, 0, zoom);
     gl.uniform1f(loc.env, Math.max(0, Math.min(1, env)));
+    gl.uniform1f(loc.rough, Math.max(0, Math.min(1, roughness)));
+    gl.uniform1f(loc.metal, Math.max(0, Math.min(1, metalness)));
     gl.uniform3f(loc.sky, 0.55, 0.66, 0.95);
     gl.uniform3f(loc.ground, 0.07, 0.06, 0.10);
     const rgb = hexToRgb(color);
@@ -334,6 +344,6 @@ export function renderToDataUrl(state, width, height) {
   if (state.geometry && state.geometry.positions) r.setGeometry(state.geometry.positions, state.geometry.normals, state.geometry.uvs);
   else r.setMesh(state.mesh);
   if (state.textureImage) r.setTexture(state.textureImage);
-  r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background, env: state.env });
+  r.render({ rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, background: state.background, env: state.env, roughness: state.roughness, metalness: state.metalness });
   return cv.toDataURL('image/png');
 }

@@ -7,7 +7,7 @@ import { MESHES } from '../../engines/webgl3d-engine.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, geometry: null, modelName: '', textureImage: null, textureName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -38,6 +38,16 @@ export function scene3dSheet(store, handlers = {}) {
         <input type="range" id="sd-env" min="0" max="100" value="${Math.round(state.env * 100)}" style="flex:1;min-width:120px">
         <span class="small-note" id="sd-env-val">${Math.round(state.env * 100)}%</span>
       </div>
+      <div class="row wrap" style="gap:8px;margin-top:4px;align-items:center">
+        <label class="lbl" for="sd-rough">${L('خشونة السطح', 'Surface roughness')}</label>
+        <input type="range" id="sd-rough" min="0" max="100" value="${Math.round(state.roughness * 100)}" style="flex:1;min-width:120px">
+        <span class="small-note" id="sd-rough-val">${Math.round(state.roughness * 100)}%</span>
+      </div>
+      <div class="row wrap" style="gap:8px;margin-top:4px;align-items:center">
+        <label class="lbl" for="sd-metal">${L('معدن', 'Metal')}</label>
+        <input type="range" id="sd-metal" min="0" max="100" value="${Math.round(state.metalness * 100)}" style="flex:1;min-width:120px">
+        <span class="small-note" id="sd-metal-val">${Math.round(state.metalness * 100)}%</span>
+      </div>
     </div>
     <div class="group">
       <canvas id="sd-view" width="520" height="360" style="width:100%;max-width:520px;border-radius:10px;background:
@@ -63,6 +73,7 @@ export function scene3dSheet(store, handlers = {}) {
     renderer.setMesh(state.mesh);
     const draw = () => renderer.render({
       rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, env: state.env,
+      roughness: state.roughness, metalness: state.metalness,
       background: state.transparent ? null : [0.08, 0.08, 0.1]
     });
     draw();
@@ -149,6 +160,16 @@ export function scene3dSheet(store, handlers = {}) {
       }
     });
 
+    const wireSlider = (id, key) => {
+      root.querySelector(`#${id}`)?.addEventListener('input', (e) => {
+        state[key] = Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100;
+        const out = root.querySelector(`#${id}-val`);
+        if (out) out.textContent = `${Math.round(state[key] * 100)}%`;
+        draw();
+      });
+    };
+    wireSlider('sd-rough', 'roughness');
+    wireSlider('sd-metal', 'metalness');
     root.querySelector('#sd-env')?.addEventListener('input', (e) => {
       state.env = Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100;
       const out = root.querySelector('#sd-env-val');
@@ -175,6 +196,8 @@ export function scene3dSheet(store, handlers = {}) {
           uvs: geo.uvs,
           texturePng: png,
           baseColorHex: state.color,
+          roughnessFactor: state.roughness,
+          metallicFactor: state.metalness,
           name: state.geometry ? (state.modelName || 'Pixexls model') : `Pixexls ${state.mesh}`
         });
         const blob = new Blob([buffer], { type: 'model/gltf-binary' });
