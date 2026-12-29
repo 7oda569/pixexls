@@ -27,6 +27,8 @@ export function layersSheet(store, { compact = false } = {}) {
   const active = store.active;
   const groups = doc.groups || [];
   const filter = store.layersFilter || { query: '', kind: 'all' };
+  // The dock and the layers sheet can both be on screen; ids are scoped so neither steals the other's.
+  const pid = compact ? 'dock-' : '';
   const counts = store.layerFilterCounts();
   const matches = (layer) => store.layerMatchesFilter(layer, filter);
   const findGroup = (id) => groups.find((g) => g.id === id) || null;
@@ -121,14 +123,14 @@ export function layersSheet(store, { compact = false } = {}) {
       </div>
     </div>`}
     <div class="group">
-      <input type="text" id="layer-search" class="grow" placeholder="${t('searchLayers')}" value="${esc(filter.query || '')}">
+      <input type="text" id="${pid}layer-search" class="grow" placeholder="${t('searchLayers')}" value="${esc(filter.query || '')}">
       <div class="row wrap" style="margin-top:8px">
         ${[['all', 'allLayers'], ['hidden', 'hiddenLayers'], ['locked', 'lockedLayers'], ['text', 'textLayers'], ['shape', 'shapeLayers'], ['image', 'imageLayers'], ['smart', 'smartLayers']]
           .map(([kind, label]) => `<button class="chip ${filter.kind === kind ? 'on' : ''}" data-filter="${kind}">${t(label)} (${counts[kind]})</button>`).join('')}
       </div>
       <p class="small-note">${t('showingLayers')}: ${doc.layers.filter(matches).length} / ${doc.layers.length}</p>
     </div>
-    <p class="small-note" id="layer-kb-hint">${getLang() === 'ar' ? 'بالكيبورد: Tab للقائمة · أسهم للتنقل · Alt+سهم لترتيب الطبقة · Delete للحذف' : 'Keyboard: Tab to the list · arrows to move · Alt+arrow to reorder · Delete to remove'}</p>
+    <p class="small-note" id="${pid}layer-kb-hint">${getLang() === 'ar' ? 'بالكيبورد: Tab للقائمة · أسهم للتنقل · Alt+سهم لترتيب الطبقة · Delete للحذف' : 'Keyboard: Tab to the list · arrows to move · Alt+arrow to reorder · Delete to remove'}</p>
     <div class="layer-list" id="${compact ? 'layer-list-side' : 'layer-list'}">${rows || `<p class="small-note">${filter.query || filter.kind !== 'all' ? t('noMatchingLayers') : t('noLayer')}</p>`}</div>
     ${(() => {
       const picked = store.selectedLayerIds.length;
@@ -137,7 +139,7 @@ export function layersSheet(store, { compact = false } = {}) {
         : (getLang() === 'ar' ? 'المحاذاة على <b>الكانفس</b> (طبقة واحدة)' : 'Aligning to the <b>canvas</b> (one layer)');
       return `<div class="group">
       <h3>${t('alignDistribute')}${picked > 1 ? ` (${picked})` : ''}</h3>
-      <p class="small-note" id="align-target">${targetLine}</p>
+      <p class="small-note" id="${pid}align-target">${targetLine}</p>
       <div class="row wrap">
         <button class="chip" data-align="left">${t('alignLeft')}</button>
         <button class="chip" data-align="hcenter">${t('alignCenterH')}</button>
@@ -154,10 +156,10 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" data-bool="union">اتحاد</button>
         <button class="chip" data-bool="subtract">طرح</button>
         <button class="chip" data-bool="intersect">تقاطع</button>
-        <button class="chip" id="layers-front">${t('bringToFront')}</button>
-        <button class="chip" id="layers-back">${t('sendToBack')}</button>
-        <button class="chip" id="sel-all-layers">${t('selectAllLayers')}</button>
-        <button class="chip" id="sel-clear-layers">${t('clearSelection')}</button>
+        <button class="chip" id="${pid}layers-front">${t('bringToFront')}</button>
+        <button class="chip" id="${pid}layers-back">${t('sendToBack')}</button>
+        <button class="chip" id="${pid}sel-all-layers">${t('selectAllLayers')}</button>
+        <button class="chip" id="${pid}sel-clear-layers">${t('clearSelection')}</button>
       </div>
       <p class="small-note">${t('alignHint')}</p>
     </div>`;
@@ -285,8 +287,8 @@ export function layersSheet(store, { compact = false } = {}) {
     const flipV = root.querySelector('#layer-flip-v');
     if (flipH) flipH.addEventListener('click', () => { const r = store.flipLayer(null, 'h'); store.bus.emit('toast', r.ok ? 'layerFlipped' : (r.reason || 'noLayer'), r.ok); rerender(); });
     if (flipV) flipV.addEventListener('click', () => { const r = store.flipLayer(null, 'v'); store.bus.emit('toast', r.ok ? 'layerFlipped' : (r.reason || 'noLayer'), r.ok); rerender(); });
-    edgeBtn('#layers-front', 'front', 'movedToFront');
-    edgeBtn('#layers-back', 'back', 'movedToBack');
+    edgeBtn(`#${pid}layers-front`, 'front', 'movedToFront');
+    edgeBtn(`#${pid}layers-back`, 'back', 'movedToBack');
     const bulk = (id, flag, value, toastKey) => {
       const btn = root.querySelector(id);
       if (!btn) return;
@@ -547,12 +549,12 @@ export function layersSheet(store, { compact = false } = {}) {
     });
 
 
-    const search = root.querySelector('#layer-search');
+    const search = root.querySelector(`#${pid}layer-search`);
     if (search) {
       search.addEventListener('input', () => {
         store.setLayersFilter({ query: search.value });
         rerender();
-        const again = document.querySelector('#layer-search');
+        const again = document.querySelector(`#${pid}layer-search`);
         if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
       });
     }
@@ -605,9 +607,9 @@ export function layersSheet(store, { compact = false } = {}) {
         rerender();
       });
     });
-    const selAll = root.querySelector('#sel-all-layers');
+    const selAll = root.querySelector(`#${pid}sel-all-layers`);
     if (selAll) selAll.addEventListener('click', () => { store.selectAllLayers(); rerender(); });
-    const selClear = root.querySelector('#sel-clear-layers');
+    const selClear = root.querySelector(`#${pid}sel-clear-layers`);
     if (selClear) selClear.addEventListener('click', () => { store.clearLayerSelection(); rerender(); });
 
     const newGroupBtn = root.querySelector('#layer-group-new');

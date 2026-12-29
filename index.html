@@ -104,13 +104,15 @@
     <nav class="toolrail" id="toolbar" aria-label="tools"></nav>
 
     <section class="center">
-      <div class="doc-tabs">
+      <div class="doc-tabs" id="doc-tabs-host">
         <div class="doc-tab active">
           <span class="doc-dot"></span>
           <input id="doc-name" class="doc-name" value="Untitled" spellcheck="false" aria-label="اسم المستند">
           <span class="doc-tab-close" data-soon="close-tab" title="إغلاق">×</span>
         </div>
-        <button class="doc-tab-add" id="doc-tab-add" title="مستند جديد">+</button>
+        <!-- The dynamic strip (js/ui/doc-tabs.js) owns #doc-tab-add; this fallback button must not
+             reuse that id, or a click lands on a different element than the one that is wired. -->
+        <button class="doc-tab-add" id="doc-tab-add-fallback" title="مستند جديد">+</button>
       </div>
 
       <main class="stage" id="stage">
