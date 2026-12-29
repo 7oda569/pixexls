@@ -735,6 +735,10 @@ export class Shell {
   renderTimeline(host) {
     const store = this.store;
     const audioTracks = store.audioTracks();
+    // The big waveform shows one track: whichever one was last picked in the track list.
+    // Every track has its own mini wave, and clicking a mini wave promotes it here.
+    const waveTrack = audioTracks.find((t) => t.id === this.waveTrackId) || audioTracks[0] || null;
+    if (waveTrack) this.waveTrackId = waveTrack.id;
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
     const frames = store.frames();
@@ -815,7 +819,7 @@ export class Shell {
             <button class="chip" id="tl-fx-apply" ${store.frames().length >= 1 ? '' : 'disabled'}>${L('طبّق', 'Apply')}</button>
             <button class="chip" id="tl-fx-reset">${L('رجّع', 'Reset')}</button>
           </div>
-          ${store.doc.audio ? `<canvas id="tl-wave" width="900" height="44" style="width:100%;height:44px;display:block;border-radius:8px;background:rgba(0,0,0,.25);margin:4px 0"></canvas>` : ''}
+          ${waveTrack ? `<canvas id="tl-wave" data-wave-track="${esc(waveTrack.id)}" width="900" height="44" style="width:100%;height:44px;display:block;border-radius:8px;background:rgba(0,0,0,.25);margin:4px 0"></canvas>` : ''}
           <div class="tl-group">
             <span class="tl-glabel">${L('الصوت', 'Audio')}</span>
             ${audioTracks.length ? audioTracks.map((t, i) => `
@@ -971,11 +975,25 @@ export class Shell {
       this.renderBottom();
     });
     const wave = host.querySelector('#tl-wave');
-    if (wave && store.doc.audio) {
+    if (wave && waveTrack) {
       const cv = wave;
       const fit = () => { cv.width = Math.max(320, Math.round(cv.clientWidth || 900)); };
       fit();
-      drawWaveform(cv, store.doc.audio);
+      const liveWaveTrack = () => store.audioTracks().find((t) => t.id === this.waveTrackId) || null;
+      // Name the track on the canvas itself: a second row would shift the whole panel.
+      const drawBig = (audio) => {
+        drawWaveform(cv, audio).then(() => {
+          const c = cv.getContext('2d');
+          c.save();
+          c.fillStyle = 'rgba(255,255,255,.55)';
+          c.font = '11px sans-serif';
+          c.textAlign = 'left';
+          c.textBaseline = 'top';
+          c.fillText(String(audio.name || ''), 6, 4);
+          c.restore();
+        });
+      };
+      drawBig(waveTrack);
       // Drag the trim handles on the waveform. The store is only touched on pointerup:
       // committing on every move would re-render the dock and replace this canvas
       // mid-drag, which is exactly how a drag loses its element.
@@ -986,24 +1004,24 @@ export class Shell {
         return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
       };
       const preview = () => {
-        const a = store.doc.audio;
+        const a = liveWaveTrack();
         if (!a || !drag) return;
-        const total = a.duration || 0;
+        const total = Number(a.duration) || 0;
         if (!total) return;
         const ms = Math.round(fractionAt(drag.last) * total);
         if (drag.handle === 'start') drag.trimStart = Math.max(0, Math.min(ms, (drag.trimEnd ?? total) - 100));
         else drag.trimEnd = Math.max(Math.min(ms, total), (drag.trimStart || 0) + 100);
-        const inputs = host.querySelectorAll('#tl-audio-t0, #tl-audio-t1');
+        const inputs = host.querySelectorAll(`[data-track-t0="${a.id}"], [data-track-t1="${a.id}"]`);
         if (inputs[0]) inputs[0].value = (drag.trimStart / 1000).toFixed(1);
         if (inputs[1]) inputs[1].value = (drag.trimEnd / 1000).toFixed(1);
-        drawWaveform(cv, { ...a, trimStart: drag.trimStart, trimEnd: drag.trimEnd });
+        drawBig({ ...a, trimStart: drag.trimStart, trimEnd: drag.trimEnd });
       };
       cv.style.cursor = 'ew-resize';
       cv.style.touchAction = 'none';
       cv.addEventListener('pointerdown', (e) => {
-        const a = store.doc.audio;
+        const a = liveWaveTrack();
         if (!a) return;
-        const total = a.duration || 1;
+        const total = Number(a.duration) || 1;
         const f = fractionAt(e);
         const startF = (a.trimStart || 0) / total;
         const endF = a.trimEnd == null ? 1 : a.trimEnd / total;
@@ -1020,8 +1038,9 @@ export class Shell {
       const commit = () => {
         if (!drag) return;
         const pending = { trimStart: drag.trimStart, trimEnd: drag.trimEnd };
+        const id = this.waveTrackId;
         drag = null;
-        const r = store.setAudioEdits(pending);
+        const r = store.setAudioEdits(pending, id);
         if (!r.ok) this.ui.toast(r.reason || 'noAudio');
         this.renderBottom();
       };
@@ -1091,6 +1110,22 @@ export class Shell {
       cv.addEventListener('pointerdown', (e) => {
         const live = store.audioTracks().find((t) => t.id === trackId);
         if (!live) return;
+        // Picking a track here is what puts it on the big waveform (no extra row in the panel).
+        if (this.waveTrackId !== trackId) {
+          this.waveTrackId = trackId;
+          const big = host.querySelector('#tl-wave');
+          if (big) {
+            drawWaveform(big, live).then(() => {
+              const c = big.getContext('2d');
+              c.save();
+              c.fillStyle = 'rgba(255,255,255,.55)';
+              c.font = '11px sans-serif';
+              c.textBaseline = 'top';
+              c.fillText(String(live.name || ''), 6, 4);
+              c.restore();
+            });
+          }
+        }
         const total = Number(live.duration) || 1;
         const f = fractionAt(e);
         const startF = (live.trimStart || 0) / total;
