@@ -110,9 +110,8 @@
           <input id="doc-name" class="doc-name" value="Untitled" spellcheck="false" aria-label="اسم المستند">
           <span class="doc-tab-close" data-soon="close-tab" title="إغلاق">×</span>
         </div>
-        <!-- The dynamic strip (js/ui/doc-tabs.js) owns #doc-tab-add; this fallback button must not
-             reuse that id, or a click lands on a different element than the one that is wired. -->
-        <button class="doc-tab-add" id="doc-tab-add-fallback" title="مستند جديد">+</button>
+        <!-- The + button lives in the dynamic strip (js/ui/doc-tabs.js) only: two "+" buttons in the
+             same row looked like one control and each opened something different. -->
       </div>
 
       <main class="stage" id="stage">

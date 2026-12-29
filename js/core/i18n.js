@@ -393,3 +393,5 @@ Object.assign(dict.en, {
   scaleContentOnHint: 'The content scales with the canvas. The original sizes are saved with the project and with every undo step, so returning to the original size restores it pixel-for-pixel — even after reopening the project.',
   scaleContentOffHint: 'The content keeps its current size; only the canvas grows or shrinks.'
 });
+Object.assign(dict.ar, { clearFilter: 'شيل الفلتر' });
+Object.assign(dict.en, { clearFilter: 'Clear the filter' });

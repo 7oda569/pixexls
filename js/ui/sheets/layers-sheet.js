@@ -131,7 +131,7 @@ export function layersSheet(store, { compact = false } = {}) {
       <p class="small-note">${t('showingLayers')}: ${doc.layers.filter(matches).length} / ${doc.layers.length}</p>
     </div>
     <p class="small-note" id="${pid}layer-kb-hint">${getLang() === 'ar' ? 'بالكيبورد: Tab للقائمة · أسهم للتنقل · Alt+سهم لترتيب الطبقة · Delete للحذف' : 'Keyboard: Tab to the list · arrows to move · Alt+arrow to reorder · Delete to remove'}</p>
-    <div class="layer-list" id="${compact ? 'layer-list-side' : 'layer-list'}">${rows || `<p class="small-note">${filter.query || filter.kind !== 'all' ? t('noMatchingLayers') : t('noLayer')}</p>`}</div>
+    <div class="layer-list" id="${compact ? 'layer-list-side' : 'layer-list'}">${rows || `<p class="small-note">${filter.query || filter.kind !== 'all' ? t('noMatchingLayers') : t('noLayer')}</p>${!rows && (filter.query || filter.kind !== 'all') ? `<button class="chip" id="${pid}clear-filter">${t('clearFilter')}</button>` : ''}`}</div>
     ${(() => {
       const picked = store.selectedLayerIds.length;
       const targetLine = picked > 1
@@ -549,6 +549,12 @@ export function layersSheet(store, { compact = false } = {}) {
     });
 
 
+    root.querySelector(`#${pid}clear-filter`)?.addEventListener('click', () => {
+      // An empty list under a filter must offer the way out, not just say "nothing matches".
+      store.layersFilter = { query: '', kind: 'all' };
+      store.bus.emit('layers:filter');
+      if (typeof rerender === 'function') rerender();
+    });
     const search = root.querySelector(`#${pid}layer-search`);
     if (search) {
       search.addEventListener('input', () => {
