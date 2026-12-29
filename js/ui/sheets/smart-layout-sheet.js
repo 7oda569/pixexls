@@ -13,7 +13,14 @@ export function smartLayoutSheet(store) {
   let padding = saved?.padding ?? Math.round(Math.min(doc?.width || 1080, doc?.height || 1920) * 0.04);
   let columns = saved?.columns ?? 0;
 
-  const selected = () => store.selectionIds().map((id) => findLayer(store.doc, id)).filter((l) => l && !l.locked);
+  // A backdrop (a layer that already covers the whole artboard) is not part of the arrangement: moving
+  // it would drag the background off-centre, which is what happened on the first version.
+  const isBackdrop = (l) => l && l.x <= 0 && l.y <= 0 && l.w >= (store.doc.width - 1) && l.h >= (store.doc.height - 1);
+  const selected = () => {
+    const ids = new Set(store.selectionIds());
+    // Panel order: the top layer in the layers panel is the rightmost item in a row.
+    return store.doc.layers.filter((l) => ids.has(l.id) && !l.locked && !isBackdrop(l));
+  };
 
   const html = `
     <div class="group">
@@ -73,19 +80,27 @@ export function smartLayoutSheet(store) {
       if (layers.length < 2) { say(t('slNeedTwo')); return; }
       readNumbers();
       const rects = layers.map((l) => ({ id: l.id, x: l.x, y: l.y, w: l.w, h: l.h }));
+      const order = layers.map((l) => l.id);
       const opts = {
         mode: mode === 'distribute' ? 'row' : mode,
         distribute: mode === 'distribute',
-        gap, padding, columns,
+        gap, padding, columns, order,
         width: store.doc.width, height: store.doc.height, rtl: true, align: 'center'
       };
       const planned = plan(rects, opts);
-      planned.forEach((r) => store.updateLayer(r.id, { x: r.x, y: r.y }, { commit: false, label: 'smart-layout' }));
-      store.doc.smartLayout = layoutFrom({ rects, ...opts });
-      store.commit('smart-layout', { coalesce: false });
       const over = overflow(planned, { width: store.doc.width, height: store.doc.height });
-      say(over.overX || over.overY
-        ? t('slOverflow').replace('{x}', String(Math.round(over.overX))).replace('{y}', String(Math.round(over.overY)))
+      if (over.overX > 0 || over.overY > 0) {
+        // Nothing is applied when it would leave the artboard: the panel says what to change instead.
+        say(t('slStillOver').replace('{x}', String(Math.round(over.overX))).replace('{y}', String(Math.round(over.overY))));
+        return;
+      }
+      const scale = planned.find((r) => r.scaled)?.scaled || 1;
+      planned.forEach((r) => store.updateLayer(r.id, { x: r.x, y: r.y, ...(r.scaled ? { w: r.w, h: r.h } : {}) }, { commit: false, label: 'smart-layout' }));
+      // The layout remembers the sizes it was arranged at, so a resize replays the same arrangement.
+      store.doc.smartLayout = layoutFrom({ rects: planned.map((r) => ({ id: r.id, w: r.w, h: r.h })), ...opts });
+      store.commit('smart-layout', { coalesce: false });
+      say(scale < 1
+        ? t('slScaled').replace('{n}', String(planned.length)).replace('{p}', String(Math.round(scale * 100)))
         : t('slDone').replace('{n}', String(planned.length)));
       store.bus.emit('doc:changed', store.doc);
     });

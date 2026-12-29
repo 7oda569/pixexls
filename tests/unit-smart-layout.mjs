@@ -16,8 +16,9 @@ check('صف: مفيش تراكب', !overlaps(row));
 check('صف: الترتيب من اليمين لليسار', row.map((r) => r.id).join('') === 'abc', JSON.stringify(row.map((r) => r.id)));
 const ltr = plan(three, { mode: 'row', gap: 20, padding: 30, width: 1080, rtl: false });
 check('صف: الترتيب من الشمال لليمين', ltr.map((r) => r.id).join('') === 'bac', JSON.stringify(ltr.map((r) => r.id)));
-check('صف: بيبدأ من الهامش', row[0].x === 30);
-check('صف: المسافة بين العناصر ٢٠', row[1].x === row[0].x + row[0].w + 20, `${row[1].x} vs ${row[0].x + row[0].w + 20}`);
+// Right-to-left: the first item in reading order sits at the right edge of the line.
+check('صف: أول عنصر على اليمين', row[0].x === 30 + (1080 - 60) - row[0].w, `${row[0].x} vs ${30 + (1080 - 60) - row[0].w}`);
+check('صف: المسافة بين العناصر ٢٠', row[0].x - (row[1].x + row[1].w) === 20, `${row[0].x - (row[1].x + row[1].w)}`);
 
 const col = plan(three, { mode: 'column', gap: 12, padding: 10, width: 1080 });
 check('عمودي: مفيش تراكب', !overlaps(col));
@@ -39,9 +40,20 @@ check('إعادة التوزيع بعد التصغير: مفيش تراكب', !o
 check('الأحجام بتفضل زي ما هي', big.every((r) => layout.sizes.find((s) => s.id === r.id).w === r.w));
 
 const dist = plan(three, { mode: 'row', gap: 4, padding: 0, width: 1080, distribute: true });
-const gaps = [dist[1].x - (dist[0].x + dist[0].w), dist[2].x - (dist[1].x + dist[1].w)];
+const gaps = [dist[0].x - (dist[1].x + dist[1].w), dist[1].x - (dist[2].x + dist[2].w)];
 check('توزيع متساوي: المسافات متساوية', Math.abs(gaps[0] - gaps[1]) <= 1, JSON.stringify(gaps));
 check('قراءة: الأعلى الأول', readingOrder(three)[0].id === 'a', JSON.stringify(readingOrder(three).map((r) => r.id)));
+
+// The exact case the reviewer hit: 11 layers of 900/648 px on a 1080-wide artboard.
+const many = Array.from({ length: 11 }, (_, i) => ({ id: `m${i}`, x: 0, y: 0, w: i < 4 ? 900 : 648, h: 200 }));
+const packed = plan(many, { mode: 'row', gap: 40, padding: 0, width: 1080, height: 1920, order: many.map((r) => r.id) });
+const packedOver = overflow(packed, { width: 1080, height: 1920 });
+check('١١ طبقة في صف: مفيش حد بره اللوحة', packedOver.overX === 0 && packedOver.overY === 0, JSON.stringify(packedOver));
+check('١١ طبقة: مفيش تراكب بعد اللف', !overlaps(packed), JSON.stringify(packed.slice(0, 3)));
+const tall = Array.from({ length: 4 }, (_, i) => ({ id: `t${i}`, x: 0, y: 0, w: 300, h: 300 }));
+const widened = plan(tall, { mode: 'row', gap: 20, padding: 0, width: 1600, height: 900, order: tall.map((r) => r.id) });
+const narrowed = plan(tall, { mode: 'row', gap: 20, padding: 0, width: 500, height: 900, order: tall.map((r) => r.id) });
+check('العرض بيغيّر التخطيط فعلاً', JSON.stringify(widened.map((r) => r.y)) !== JSON.stringify(narrowed.map((r) => r.y)), `${widened.length}/${narrowed.length}`);
 
 console.log(`\n${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

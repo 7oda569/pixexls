@@ -361,3 +361,21 @@ Object.assign(dict.en, {
   guideAll: 'All sections', guideOpen: 'Open panel', guideUse: 'Use tool',
   guideCount: '{n} topics', guideEmpty: 'No topic matches that — try another word'
 });
+Object.assign(dict.ar, {
+  panelErrorTitle: 'اللوحة دي ما فتحتش',
+  panelErrorBody: 'حصل خطأ وإحنا بنجهّز اللوحة — شغلك محفوظ على الجهاز زي ما هو. جرّب تفتحها تاني، أو افتح دليل المستخدم.',
+  panelErrorWhich: 'اللوحة', panelErrorRetry: 'حاول تاني', panelErrorGuide: 'افتح دليل المستخدم'
+});
+Object.assign(dict.en, {
+  panelErrorTitle: 'This panel did not open',
+  panelErrorBody: 'Something went wrong while preparing the panel. Your work is saved on this device. Try again, or open the user guide.',
+  panelErrorWhich: 'Panel', panelErrorRetry: 'Try again', panelErrorGuide: 'Open the user guide'
+});
+Object.assign(dict.ar, {
+  slScaled: 'اتظبطت {n} طبقة — واتصغّرت لـ{p}% عشان تدخل كلها جوه اللوحة',
+  slStillOver: 'مش داخل حتى بعد اللف: {x}px زيادة عرض و{y}px زيادة طول — قلّل المسافة أو الهامش أو العدد'
+});
+Object.assign(dict.en, {
+  slScaled: '{n} layers arranged — scaled to {p}% so everything fits the artboard',
+  slStillOver: 'Still does not fit after wrapping: {x}px too wide and {y}px too tall — lower the gap, padding or count'
+});

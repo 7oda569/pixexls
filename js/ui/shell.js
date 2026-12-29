@@ -454,15 +454,27 @@ export class Shell {
   }
 
   // ---------- docked side panel ----------
+  // The highlight has to follow the stored panel, not only the last click: after a reload the content
+  // came back as «القنوات» while the lit tab still said «الطبقات» (found in review, 29 Dec).
+  syncSideTabs() {
+    const tabs = document.getElementById('side-tabs');
+    if (!tabs) return;
+    tabs.querySelectorAll('[data-stab]').forEach((b) => b.classList.toggle('active', b.dataset.stab === this.docked.side));
+  }
+
   bindSideTabs() {
     const tabs = document.getElementById('side-tabs');
     if (!tabs) return;
+    this.syncSideTabs();
     tabs.querySelectorAll('[data-stab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.dataset.soon) { this.ui.toast('comingSoon'); return; }
         tabs.querySelectorAll('.ptab').forEach((b) => b.classList.toggle('active', b === btn));
         this.docked.side = btn.dataset.stab;
+        // The chosen panel survives a reload, and the highlight is restored with it.
+        saveLayout({ side: this.docked.side, bottom: this.docked.bottom });
         this.renderSide();
+        this.syncSideTabs();
       });
     });
   }
@@ -470,6 +482,7 @@ export class Shell {
   renderSide() {
     const host = this.els.sideBody;
     if (!host) return;
+    this.syncSideTabs();
     // on phones the layers live in a sheet, so the dock stays empty (no duplicate ids)
     if (!this.isDesktop() || !this.store.doc) { host.innerHTML = ''; return; }
     if (this.docked.side === 'channels') { this.renderChannels(host); return; }

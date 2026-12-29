@@ -573,7 +573,16 @@ export class AppUI {
 
   async openSheet(kind, opts = {}) {
     this.hideToast();
-    const sheet = await this.sheetFor(kind, opts);
+    // Error boundary per panel (req. 274): a panel that throws must say so inside the panel and offer
+    // a way out, instead of leaving an empty sheet — or taking the whole app down with it.
+    let sheet;
+    try {
+      sheet = await this.sheetFor(kind, opts);
+      if (!sheet || typeof sheet.html !== 'string') throw new Error(`panel ${kind} returned nothing`);
+    } catch (err) {
+      this.showPanelError(kind, opts, err);
+      return;
+    }
     this.currentSheet = { kind, opts };
     this.els.sheetTitle.textContent = sheet.title;
     this.els.sheetBody.innerHTML = sheet.html;
@@ -581,7 +590,13 @@ export class AppUI {
     this.els.scrim.hidden = false;
     document.body.classList.add('sheet-open');
     this.els.sheetBody.scrollTop = 0;
-    sheet.bind(this.els.sheetBody, () => this.openSheet(kind, opts));
+    try {
+      sheet.bind(this.els.sheetBody, () => this.openSheet(kind, opts));
+    } catch (err) {
+      // The panel drew but its wiring failed: same boundary, same way out.
+      this.showPanelError(kind, opts, err);
+      return;
+    }
     this.els.sheetBody.addEventListener('sheet:refresh', () => this.openSheet(kind, opts));
     this.els.sheetBody.addEventListener('pick-image', (e) => {
       this.importMode = e.detail?.mode === 'replace' ? 'replace' : 'add';
@@ -606,6 +621,32 @@ export class AppUI {
       this.openSheet('layers', this.currentSheet.opts);
       this.els.sheetBody.scrollTop = scroll;
     }, 300);
+  }
+
+  // What a user sees when a panel fails: what happened, that their work is safe, and three ways on.
+  showPanelError(kind, opts, err) {
+    const message = String((err && (err.message || err)) || 'unknown');
+    this.currentSheet = { kind, opts };
+    this.els.sheetTitle.textContent = t('panelErrorTitle');
+    this.els.sheetBody.innerHTML = `
+      <div class="group">
+        <p class="small-note">${t('panelErrorBody')}</p>
+        <p class="small-note" style="opacity:.65">${t('panelErrorWhich')}: ${esc(String(kind))}</p>
+        <div class="row wrap">
+          <button class="btn primary" id="pe-retry">${t('panelErrorRetry')}</button>
+          <button class="btn" id="pe-guide">${t('panelErrorGuide')}</button>
+          <button class="btn" id="pe-close">${t('close')}</button>
+        </div>
+      </div>`;
+    this.els.sheet.hidden = false;
+    this.els.scrim.hidden = false;
+    document.body.classList.add('sheet-open');
+    this.els.sheetBody.querySelector('#pe-retry')?.addEventListener('click', () => this.openSheet(kind, opts));
+    this.els.sheetBody.querySelector('#pe-guide')?.addEventListener('click', () => this.openSheet('guide'));
+    this.els.sheetBody.querySelector('#pe-close')?.addEventListener('click', () => this.closeSheet());
+    // The crash is still a crash: the app-wide bar records it, and the work is already saved.
+    import('../engines/app-health.js').then((m) => m.reportError(new Error(`${kind}: ${message}`))).catch(() => {});
+    this.bus.emit('panel:error', { kind, message });
   }
 
   closeSheet() {
