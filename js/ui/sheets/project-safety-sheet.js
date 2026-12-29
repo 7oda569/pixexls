@@ -41,9 +41,14 @@ export function projectSafetySheet(store) {
     const el = root.querySelector('#ps-lock-state');
     if (!el) return;
     const st = lockStatus();
-    el.textContent = st.held
-      ? L(`القفل محتجز (${st.id || 'تاب'}) لحد ${new Date(st.until || Date.now()).toLocaleTimeString()}.`, `Lock held (${st.id || 'tab'}) until ${new Date(st.until || Date.now()).toLocaleTimeString()}.`)
-      : L('مفيش قفل حاليًا — التاب ده يقدر يكتب.', 'No lock held — this tab can write.');
+    if (!st.held) {
+      el.textContent = L('مفيش قفل حاليًا — التاب ده يقدر يكتب.', 'No lock held — this tab can write.');
+      return;
+    }
+    // A Web Lock has no expiry time, so it must not show one: the lease does, and says when.
+    el.textContent = st.via === 'web-locks'
+      ? L(`القفل محتجز للتاب ${st.id || 'ده'} (Web Locks — بيتساب بالزرار، ومش بيقفل لوحده).`, `Lock held for tab ${st.id || 'this one'} (Web Locks — released by the button, it does not expire on its own).`)
+      : L(`القفل محتجز (${st.id || 'تاب'}) لحد ${new Date(st.until || Date.now()).toLocaleTimeString()} — lease بينتهي لوحده.`, `Lock held (${st.id || 'tab'}) until ${new Date(st.until || Date.now()).toLocaleTimeString()} — a lease that expires on its own.`);
   }
 
   function bind(root) {

@@ -3,7 +3,7 @@
 // fallback: a new release is picked up on the next load instead of waiting for a
 // cache version bump. Images and icons stay cache-first (they rarely change).
 // Keep VERSION in step with the app version in js/core/status.js (e2e98 checks it).
-const VERSION = 'pixexls-0.147.31';
+const VERSION = 'pixexls-0.147.32';
 const SHELL = [
   './',
   './index.html',
