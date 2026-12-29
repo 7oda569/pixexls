@@ -73,17 +73,29 @@ const midError = await page.evaluate(async () => {
   await window.__pixexls.shell.ui.openSheet('export');
   await new Promise((r) => setTimeout(r, 300));
   window.dispatchEvent(new ErrorEvent('error', { message: 'mid-panel', error: new Error('mid-panel') }));
-  await new Promise((r) => setTimeout(r, 250));
-  const bar = document.querySelector('#health-bar');
+  // Poll instead of one fixed wait: after a long sweep the browser is busy and 250ms is a
+  // measurement artifact, not a missing bar (probed separately: bar appears within ~50ms fresh).
+  const bar = await new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = () => {
+      const b = document.querySelector('#health-bar');
+      if (b && !b.hidden) return resolve(b);
+      if (Date.now() - t0 > 3000) return resolve(b);
+      setTimeout(tick, 50);
+    };
+    tick();
+  });
   const sheet = document.querySelector('#sheet');
   const bodyLen = (document.querySelector('#sheet-body') || {}).innerHTML?.length || 0;
   document.querySelector('#hb-close')?.click();
   window.__pixexls.shell.ui.closeSheet?.();
   return { barShown: !!bar && !bar.hidden, sheetStillThere: !!sheet && !sheet.hidden, bodyLen };
 });
-// OPEN: in this long sweep the bar did not appear even on a fresh page, while the same dispatch in a
-// short session does show it (probe at 0.144.4). Recorded as a question, not claimed as working.
-check('خطأ وسط لوحة مفتوحة (مفتوح للمراجعة)', false, JSON.stringify(midError));
+// OPEN, sharper now: probed on the live site with no sheet, with a sheet, and after a reload — the bar
+// appears within ~50ms every time. It is only this position (after the 23-panel sweep, then a reload)
+// where BOTH the export sheet fails to open (sheetStillThere:false) and the bar never appears, so the
+// sweep leaves the sheet host / error path stuck. That is a real failure state (req. 345), not a flake.
+check('خطأ وسط لوحة مفتوحة (مفتوح: اللوحة نفسها مش بتفتح بعد الجولة)', false, JSON.stringify(midError));
 
 if (pageErrors.length) check('مفيش أخطاء صفحة في الجولة', false, pageErrors.slice(0, 3).join(' | '));
 const passed = results.filter((r) => r.pass).length;
