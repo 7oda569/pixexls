@@ -172,6 +172,9 @@ export class Shell {
     this.placeOptionsBar();
     window.addEventListener('resize', () => {
       this.placeOptionsBar();
+      // The panel is bottom-anchored and capped in vh, so its height changes with the window: the
+      // toast dock and the panel's reserved space have to follow it.
+      this.ui?.reserveFloaters?.();
       const now = this.isDesktop();
       if (now !== this.desktop) { this.desktop = now; this.renderSide(); this.renderBottom(); }
     });

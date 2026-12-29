@@ -612,6 +612,13 @@ export class AppUI {
     this.els.scrim.hidden = false;
     document.body.classList.add('sheet-open');
     this.els.sheetBody.scrollTop = 0;
+    // The panel's height follows its content and the window, so its top edge is watched rather than
+    // assumed: the toast docks to it and the reserved space is measured against it.
+    if (!this.sheetSizeObserver && typeof ResizeObserver === 'function') {
+      this.sheetSizeObserver = new ResizeObserver(() => this.reserveFloaters());
+      this.sheetSizeObserver.observe(this.els.sheet);
+    }
+    this.reserveFloaters();
     try {
       sheet.bind(this.els.sheetBody, () => this.openSheet(kind, opts));
     } catch (err) {
@@ -663,6 +670,7 @@ export class AppUI {
     this.els.sheet.hidden = false;
     this.els.scrim.hidden = false;
     document.body.classList.add('sheet-open');
+    this.reserveFloaters();
     this.els.sheetBody.querySelector('#pe-retry')?.addEventListener('click', () => this.openSheet(kind, opts));
     this.els.sheetBody.querySelector('#pe-guide')?.addEventListener('click', () => this.openSheet('guide'));
     this.els.sheetBody.querySelector('#pe-close')?.addEventListener('click', () => this.closeSheet());
@@ -676,6 +684,52 @@ export class AppUI {
     this.els.scrim.hidden = true;
     this.currentSheet = null;
     document.body.classList.remove('sheet-open');
+    this.reserveFloaters();
+  }
+
+  // Nothing that floats may cover a panel. Two things happen here:
+  //   · --sheet-h tells the toast where the panel's top edge is, so the toast parks above it;
+  //   · --float-h reserves room inside the panel for any notice that still renders above it, so the
+  //     last row of the panel is never the thing hidden underneath a banner.
+  reserveFloaters() {
+    const root = document.documentElement;
+    const sheet = this.els.sheet;
+    const sheetOpen = !!(sheet && !sheet.hidden);
+    const sr = sheetOpen ? sheet.getBoundingClientRect() : null;
+    const sheetZ = sheetOpen ? (Number(getComputedStyle(sheet).zIndex) || 0) : 0;
+    // Every fixed overlay is a direct child of body, so one pass over body.children finds any notice,
+    // including ones added later by other modules. Full-screen takeovers (a modal, the first-run tour,
+    // the big preview) are deliberately not notices: they own the screen and bring their own way out.
+    let reserve = 0;
+    let noticeH = 0;
+    for (const el of document.body.children) {
+      if (el === sheet || el === this.els.scrim || el === this.els.toast) continue;
+      if (el.id === 'big-preview' || el.id === 'first-run') continue;
+      if (el.classList.contains('modal') || el.classList.contains('cp-scrim')) continue;
+      if (el.hidden) continue;
+      const cs = getComputedStyle(el);
+      if (cs.position !== 'fixed') continue;
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.height || r.height > window.innerHeight * 0.5) continue; // a takeover, not a notice
+      const z = Number(cs.zIndex) || 0;
+      // A notice parked on the bottom edge pushes the toast up, so the two never sit on each other.
+      if (r.bottom >= window.innerHeight - 40) noticeH = Math.max(noticeH, Math.round(window.innerHeight - r.top));
+      if (!sheetOpen || z <= sheetZ) continue; // behind the panel: it cannot cover anything
+      const overlapX = Math.min(r.right, sr.right) - Math.max(r.left, sr.left);
+      const overlapY = Math.min(r.bottom, sr.bottom) - Math.max(r.top, sr.top);
+      if (overlapX > 0 && overlapY > 0) reserve = Math.max(reserve, Math.round(overlapY));
+    }
+    if (noticeH > 0) root.style.setProperty('--notice-h', `${noticeH}px`);
+    else root.style.removeProperty('--notice-h');
+    if (!sheetOpen) {
+      root.style.removeProperty('--sheet-h');
+      root.style.removeProperty('--float-h');
+      return;
+    }
+    root.style.setProperty('--sheet-h', `${Math.round(sr.height)}px`);
+    if (reserve > 0) root.style.setProperty('--float-h', `${reserve}px`);
+    else root.style.removeProperty('--float-h');
   }
 
   // ---------- new document modal ----------

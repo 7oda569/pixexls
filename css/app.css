@@ -147,15 +147,21 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 .swatch{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);flex:0 0 auto}
 
 /* ---------- sheet ---------- */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:var(--z-scrim)}
 .sheet{
-  position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:76vh;display:flex;flex-direction:column;
+  position:fixed;left:0;right:0;bottom:0;z-index:var(--z-sheet);max-height:76vh;display:flex;flex-direction:column;
   background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
   box-shadow:0 -12px 40px rgba(0,0,0,.5);padding-bottom:var(--safe-b);
 }
 .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
 .sheet-head h2{margin:0;font-size:14px;font-weight:700}
-.sheet-body{overflow-y:auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:12px}
+.sheet-body{
+  overflow-y:auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:12px;
+  /* --float-h is set by the app when something still floats above the panel: its height is reserved
+     at the end of the scroll, so the last row of the panel is never the thing hidden behind it.
+     It sits on the scrolling body, not on the panel, so reserving can never change the panel's size. */
+  padding-bottom:calc(20px + var(--float-h,0px));
+}
 .group{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;background:#1d1916}
 .group h3{margin:0;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}
 
@@ -181,7 +187,7 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 .curves-wrap canvas{width:100%;height:100%;display:block}
 
 /* modal */
-.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.65);padding:16px}
+.modal{position:fixed;inset:0;z-index:var(--z-modal);display:grid;place-items:center;background:rgba(0,0,0,.65);padding:16px}
 .modal-card{width:100%;max-width:420px;max-height:86vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .modal-card h2{margin:0;font-size:16px}
 .preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -191,10 +197,12 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 
 /* toast */
 .toast{
-  position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);
+  position:fixed;left:50%;bottom:calc(96px + var(--safe-b) + var(--notice-h,0px));transform:translateX(-50%);
   background:#2b2521;border:1px solid var(--line);color:var(--txt);padding:9px 14px;border-radius:999px;
-  font-size:12px;z-index:70;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:88vw;text-align:center;
+  font-size:12px;z-index:var(--z-toast);box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:88vw;text-align:center;
 }
+/* A panel is open: the toast parks just above it, so the message is readable and the panel stays clean. */
+body.sheet-open .toast{bottom:calc(var(--sheet-h,40vh) + 10px)}
 .list-plain{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .list-plain li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:8px;border-radius:9px;background:#221e1b;border:1px solid var(--line)}
 .small-note{font-size:11px;color:var(--muted);line-height:1.5}
@@ -354,11 +362,15 @@ body{background:var(--bg);color:var(--txt)}
 .status-sep{width:1px;height:12px;background:var(--line)}
 .status-meta{color:var(--muted)}
 .zoom-slider{width:110px;accent-color:var(--purple)}
-#toast{z-index:60}
+/* Layering, one place: scrim 40 · floating notices 45 (under panels) · panel 50 · toast 55
+   (docked above the panel, see .sheet-open .toast) · modal 60 · menu 70. Nothing that floats may
+   cover panel content: the panel reserves --float-h for anything that still renders above it. */
+:root{--z-scrim:40;--z-float:45;--z-sheet:50;--z-toast:55;--z-modal:60;--z-menu:70}
+#toast{z-index:var(--z-toast)}
 
 /* ---------- menu popover ---------- */
 .menu-pop{
-  position:fixed;z-index:70;min-width:210px;background:#171226;border:1px solid var(--line);
+  position:fixed;z-index:var(--z-menu);min-width:210px;background:#171226;border:1px solid var(--line);
   border-radius:12px;padding:6px;box-shadow:0 18px 50px rgba(0,0,0,.55);direction:rtl;
 }
 .menu-pop .mi{
@@ -687,7 +699,7 @@ body{background:var(--bg);color:var(--txt)}
 /* crash recovery banner (req. 122) */
 .recovery-banner{
   position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));
-  z-index:60;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
+  z-index:var(--z-float);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
   max-width:min(560px,calc(100vw - 24px));padding:10px 14px;border-radius:14px;
   background:#171128;border:1px solid rgba(139,92,246,.5);box-shadow:0 12px 30px rgba(0,0,0,.45);
 }
@@ -863,7 +875,7 @@ h3, .sheet h3 { text-wrap: balance }
 #big-preview .chip:hover{background:#232a33}
 #big-preview .chip[aria-pressed="true"]{border-color:#5b8def;color:#bfd4ff}
 @media (max-width:600px){#big-preview{padding:10px;gap:10px}#big-preview .bp-note{display:none}}
-#bp-open{position:fixed;inset-inline-end:16px;bottom:74px;z-index:8000;display:flex;align-items:center;gap:6px;
+#bp-open{position:fixed;inset-inline-end:16px;bottom:74px;z-index:var(--z-float);display:flex;align-items:center;gap:6px;
   padding:9px 14px;border-radius:999px;border:1px solid #2c333d;background:#161b22;color:#e6edf3;
   font:600 13px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #bp-open:hover{background:#1f2630}
@@ -872,10 +884,10 @@ h3, .sheet h3 { text-wrap: balance }
 body.sheet-open #bp-open, body.sheet-open #task-pill, body.sheet-open #net-pill{display:none}
 #bp-open span[aria-hidden]{color:#7ee2b8}
 @media (max-width:600px){#bp-open{bottom:88px;padding:8px 12px;font-size:12px}}
-#task-pill{position:fixed;top:56px;inset-inline-end:18px;z-index:8500;padding:7px 12px;border-radius:999px;
+#task-pill{position:fixed;top:56px;inset-inline-end:18px;z-index:var(--z-float);padding:7px 12px;border-radius:999px;
   background:#15261f;border:1px solid #2f6b4f;color:#a7f3d0;font:600 12px/1 system-ui,sans-serif;
   box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#net-pill{position:fixed;top:14px;inset-inline-start:50%;transform:translateX(-50%);z-index:8600;
+#net-pill{position:fixed;top:14px;inset-inline-start:50%;transform:translateX(-50%);z-index:var(--z-float);
   padding:6px 14px;border-radius:999px;background:#3a2a12;border:1px solid #7a5a1f;color:#ffd9a0;
   font:600 12px/1 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
 #net-pill.on{background:#12281f;border-color:#2f6b4f;color:#a7f3d0}
@@ -891,7 +903,7 @@ body.sheet-open #bp-open, body.sheet-open #task-pill, body.sheet-open #net-pill{
   padding:5px 10px;font:600 13px/1 system-ui,sans-serif;cursor:pointer}
 #doc-tabs .doc-tab-add:hover{color:#eaf1f8;border-color:#3b4859}
 body{padding-top:34px}
-#health-bar{position:fixed;bottom:0;inset-inline:0;z-index:8900;display:flex;align-items:center;gap:12px;
+#health-bar{position:fixed;bottom:0;inset-inline:0;z-index:var(--z-float);display:flex;align-items:center;gap:12px;
   padding:10px 16px;font:600 13px/1.3 system-ui,sans-serif}
 #health-bar[data-kind="error"]{background:#3a1f1c;border-top:1px solid #7a3a30;color:#ffd7cf}
 #health-bar[data-kind="update"]{background:#12281f;border-top:1px solid #2f6b4f;color:#a7f3d0}

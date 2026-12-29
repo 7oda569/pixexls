@@ -96,12 +96,17 @@ function showRecoveryBanner(doc) {
       <button class="rb-btn" id="rb-fresh">بداية جديدة</button>
     </div>`;
   document.body.appendChild(el);
-  el.querySelector('#rb-restore').addEventListener('click', () => el.remove());
+  // The banner is docked on the bottom edge: the toast moves up so the two never cover each other,
+  // and a panel that is open reserves the banner's height at the end of its scroll.
+  const refreshFloats = () => window.__pixexls?.ui?.reserveFloaters?.();
+  refreshFloats();
+  el.querySelector('#rb-restore').addEventListener('click', () => { el.remove(); refreshFloats(); });
   el.querySelector('#rb-fresh').addEventListener('click', () => {
     store.newDocument({ name: 'تصميم جديد', width: 1080, height: 1080, background: 'transparent' });
     view.setDocument(store.doc);
     view.fit();
     el.remove();
+    refreshFloats();
   });
 }
 
