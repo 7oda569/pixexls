@@ -21,15 +21,16 @@ const boot = async (p) => {
 };
 await boot(page);
 
-// 1080x1080, three 2 s frames = a 6 s timeline, 180 output frames at 30 fps.
+// 1080x1080, eight 3 s frames = a 24 s timeline, 720 output frames at 30 fps: long enough that a
+// reload lands in the middle of it.
 const setup = await page.evaluate(() => {
   const { store } = window.__pixexls;
   for (const l of [...store.doc.layers]) store.deleteLayer(l.id);
   store.resizeCanvas(1080, 1080);
   store.updateLayer(store.addLayer('shape', { name: 'bg', shape: 'rect' }).id, { x: 0, y: 0, w: 1080, h: 1080, fill: '#1d2b45' }, { label: 'bg', coalesce: false });
   store.doc.frames = [];
-  for (let i = 0; i < 3; i++) store.addFrame();
-  store.frames().forEach((f) => { f.duration = 2000; });
+  for (let i = 0; i < 8; i++) store.addFrame();
+  store.frames().forEach((f) => { f.duration = 3000; });
   // a probe button: the input latency we measure is a real click on the page
   const b = document.createElement('button');
   b.id = 'e2e-probe'; b.textContent = 'probe';
@@ -37,7 +38,7 @@ const setup = await page.evaluate(() => {
   document.body.appendChild(b);
   return { frames: store.frames().length, w: store.doc.width, h: store.doc.height };
 });
-check('٦ ثانية تايم لاين (٣ إطارات × ٢ ثانية)', setup.frames === 3 && setup.w === 1080, JSON.stringify(setup));
+check('٢٤ ثانية تايم لاين (٨ إطارات × ٣ ثواني)', setup.frames === 8 && setup.w === 1080, JSON.stringify(setup));
 
 // Baseline: how fast does a click land with nothing running?
 const clickLatency = async () => { const t = Date.now(); await page.click('#e2e-probe'); return Date.now() - t; };
@@ -104,23 +105,24 @@ const resumed = await page.evaluate(async () => {
   if (!job) return { ok: false, reason: 'noJob' };
   const frames = await jobMod.jobFrames(job.id);
   const r = await eng.exportFramesMp4(store, { scale: Number(job.params.scale) || 1, crf: Number(job.params.crf) || 26, resumeJob: job });
+  if (r.ok) window.__resumeMeta = { persisted: r.persisted, resumedFrom: r.resumedFrom, jobError: r.jobError };
   if (!r.ok) return { ok: false, reason: r.reason, message: r.message || '' };
   const buf = new Uint8Array(await r.blob.arrayBuffer());
   let bin = '';
   for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-  return { ok: true, b64: btoa(bin), bytes: r.bytes, frames: r.frames, resumedFrom: r.resumedFrom, saved: frames.length };
+  return { ok: true, b64: btoa(bin), bytes: r.bytes, frames: r.frames, resumedFrom: r.resumedFrom, saved: frames.length, jobError: r.jobError || '', persisted: r.persisted };
 });
 if (!resumed.ok) {
   check('كمّل التصدير من النقطة اللي وقف عندها', false, `${resumed.reason} ${resumed.message || ''}`.slice(0, 140));
 } else {
-  check('كمّل التصدير من النقطة اللي وقف عندها', resumed.resumedFrom > 0, `بدأ من إطار ${resumed.resumedFrom} · ${resumed.saved} إطار محفوظ · ${resumed.frames} إجمالي`);
+  check('كمّل التصدير من النقطة اللي وقف عندها', resumed.resumedFrom > 0 && resumed.saved > 0, `بدأ من إطار ${resumed.resumedFrom} · ${resumed.saved} إطار محفوظ · ${resumed.frames} إجمالي · checkpoint خطأ: ${resumed.jobError || 'مفيش'}`);
   fs.writeFileSync('/tmp/e2e230.mp4', Buffer.from(resumed.b64, 'base64'));
   const meta = JSON.parse(execFileSync('/opt/instinct/media/bin/ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_name,width,height,nb_frames', '-of', 'json', '/tmp/e2e230.mp4']).toString());
   const dur = Number(meta.format.duration);
-  check('الملف المكمّل MP4 سليم وطوله ٦ ثواني', meta.streams[0].codec_name === 'h264' && Math.abs(dur - 6) < 0.6, `${dur.toFixed(2)}s · ${meta.streams[0].width}×${meta.streams[0].height} · ${(resumed.bytes / 1024).toFixed(0)} KB`);
+  check('الملف المكمّل MP4 سليم وطوله ٢٤ ثانية', meta.streams[0].codec_name === 'h264' && Math.abs(dur - 24) < 1.6, `${dur.toFixed(2)}s · ${meta.streams[0].width}×${meta.streams[0].height} · ${(resumed.bytes / 1024).toFixed(0)} KB`);
   const leftover = await page.evaluate(async () => {
     const jobMod = await import(new URL('js/engines/export-job.js', document.baseURI).href);
-    return !!(await jobMod.jobLatest({}));
+    return !!(await jobMod.jobLatest({ timelineMs: 24000 }));
   });
   check('الوظيفة اتمسحت بعد النجاح (مفيش زرار كمّل عالق)', leftover === false, `jobLatest=${leftover}`);
 }
@@ -128,6 +130,16 @@ if (!resumed.ok) {
 // WebP: the number that was unacceptable was the freeze, so measure the longest main-thread gap.
 const enc = await page.evaluate(async () => {
   const { store } = window.__pixexls;
+  // A real design, not a flat rectangle: gradient background, several shapes, text and a shadow.
+  for (const l of [...store.doc.layers]) store.deleteLayer(l.id);
+  store.resizeCanvas(1080, 1080);
+  store.doc.background = 'gradient';
+  for (let i = 0; i < 4; i++) {
+    const l = store.addLayer('shape', { name: `s${i}`, shape: i % 2 ? 'circle' : 'rect' });
+    store.updateLayer(l.id, { x: 80 + i * 180, y: 120 + i * 90, w: 320, h: 260, fill: ['#e2603a', '#2b6cb0', '#f0c040', '#4fd1c5'][i] }, { label: `s${i}`, coalesce: false });
+  }
+  const t = store.addLayer('text', { name: 'txt' });
+  store.updateLayer(t.id, { x: 90, y: 700, w: 900, h: 220, text: 'بيكسلز — معاينة التصدير 1080', fontSize: 92, fill: '#ffffff' }, { label: 'txt', coalesce: false });
   const { exportImage } = await import(new URL('js/engines/export-engine.js', document.baseURI).href);
   const measure = async (fmt, q) => {
     const gaps = []; let last = performance.now();
@@ -139,11 +151,12 @@ const enc = await page.evaluate(async () => {
     return { total, maxGap: Math.max(...gaps, 0), bytes: img.blob.size, type: img.blob.type };
   };
   const png = await measure('png');
+  const jpg = await measure('jpg', 0.92);
   const webp = await measure('webp', 0.92);
   const webp85 = await measure('webp', 0.85);
-  return { png, webp, webp85 };
+  return { png, jpg, webp, webp85, layers: store.doc.layers.length };
 });
-check('WebP مش بيجمّد الواجهة (أطول توقف < ٦٠ms)', enc.webp.maxGap < 60, `أطول توقف ${enc.webp.maxGap.toFixed(0)}ms · الزمن الكلي ${enc.webp.total.toFixed(0)}ms · ${(enc.webp.bytes / 1024).toFixed(1)}KB · PNG ${enc.png.total.toFixed(0)}ms/${enc.png.maxGap.toFixed(0)}ms`);
+check('WebP مش بيجمّد الواجهة (أطول توقف < ٦٠ms)', enc.webp.maxGap < 60, `تصميم حقيقي ${enc.layers} طبقات 1080²: WebP ${enc.webp.total.toFixed(0)}ms/${(enc.webp.bytes / 1024).toFixed(1)}KB · PNG ${enc.png.total.toFixed(0)}ms/${(enc.png.bytes / 1024).toFixed(1)}KB · JPG ${enc.jpg.total.toFixed(0)}ms · أطول توقف ${enc.webp.maxGap.toFixed(0)}ms`);
 check('WebP بجودة ٠٫٨٥ أسرع/أصغر', enc.webp85.bytes <= enc.webp.bytes, `${enc.webp85.total.toFixed(0)}ms · ${(enc.webp85.bytes / 1024).toFixed(1)}KB مقابل ${enc.webp.total.toFixed(0)}ms · ${(enc.webp.bytes / 1024).toFixed(1)}KB`);
 
 if (errors.length) check('مفيش أخطاء صفحة', false, errors.slice(0, 2).join(' | '));

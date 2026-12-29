@@ -10,6 +10,10 @@
 const DB_NAME = 'pixexls-export';
 const DB_VER = 1;
 
+// The last IndexedDB failure, so an export can say why its checkpoint did not land instead of
+// quietly claiming one.
+export let lastError = null;
+
 function openDb() {
   return new Promise((resolve) => {
     if (typeof indexedDB === 'undefined') return resolve(null);
@@ -21,8 +25,8 @@ function openDb() {
       if (!db.objectStoreNames.contains('frames')) db.createObjectStore('frames', { keyPath: ['jobId', 'index'] });
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-    req.onblocked = () => resolve(null);
+    req.onerror = () => { lastError = `open: ${req.error && req.error.message}`; resolve(null); };
+    req.onblocked = () => { lastError = 'open: blocked'; resolve(null); };
   });
 }
 
@@ -35,9 +39,9 @@ async function withStore(name, mode, run) {
       try { t = db.transaction(name, mode); } catch { return resolve(null); }
       let out = null;
       t.oncomplete = () => resolve(out);
-      t.onerror = () => resolve(null);
-      t.onabort = () => resolve(null);
-      try { out = run(t.objectStore(name)); } catch { out = null; }
+      t.onerror = () => { lastError = `${name}: ${(t.error && t.error.message) || 'tx error'}`; resolve(null); };
+      t.onabort = () => { lastError = `${name}: aborted`; resolve(null); };
+      try { out = run(t.objectStore(name)); } catch (err) { lastError = `${name}: ${err && err.message}`; out = null; }
     });
   } finally {
     try { db.close(); } catch { /* ignore */ }

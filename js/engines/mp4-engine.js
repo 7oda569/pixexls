@@ -4,7 +4,7 @@
 // exports an MP4, then cached by the browser. WebM (no download) stays the default.
 // The ffmpeg.wasm wrapper (MIT, © Jerome Wu) is vendored in js/vendor/ffmpeg so its
 // worker is same-origin; only the 33 MB core and wasm are fetched from the CDN.
-import { jobStart, jobPatch, jobClear, framesClear, jobFrames, framePut, yieldToUi } from './export-job.js';
+import { jobStart, jobPatch, jobClear, framesClear, jobFrames, framePut, yieldToUi, lastError } from './export-job.js';
 
 const FFMPEG_ESM = new URL('../vendor/ffmpeg/index.js', import.meta.url).href;
 const FFMPEG_WORKER = new URL('../vendor/ffmpeg/worker.js', import.meta.url).href;
@@ -98,6 +98,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
   const { renderDocument } = await import('./render-engine.js');
   const { validateDocument } = await import('./document-engine.js');
   let done = startIndex;
+  let persisted = 0;
   let first = 0;
   for (const fr of plan.perFrame) {
     const firstIndex = first;
@@ -130,15 +131,17 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       }
       const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
       const bytes = new Uint8Array(await blob.arrayBuffer());
+      // Checkpoint first, ffmpeg second: writeFile transfers the buffer to its worker, and a
+      // transferred ArrayBuffer is detached, so a clone for IndexedDB afterwards comes back empty.
+      if (jobId) { await framePut(jobId, idx, bytes); persisted += 1; }
       await ffmpeg.writeFile(frameName(idx), bytes);
-      if (jobId) await framePut(jobId, idx, bytes);
       done = idx + 1;
       onProgress?.(done, plan.total);
       // The turn that keeps the page alive: a click lands here instead of after the export.
       await yieldToUi();
     }
   }
-  return done;
+  return { done, persisted };
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
@@ -178,8 +181,11 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     onProgress?.(startIndex, plan.total);
   }
   let paintedCount;
+  let persistedFrames = 0;
   try {
-    paintedCount = await renderFrames(ffmpeg, store, plan, { onProgress, jobId, startIndex, signal });
+    const rendered = await renderFrames(ffmpeg, store, plan, { onProgress, jobId, startIndex, signal });
+    paintedCount = rendered.done;
+    persistedFrames = rendered.persisted;
   } catch (err) {
     const aborted = String(err && err.message) === 'aborted';
     await jobPatch(job && job.id, { status: aborted ? 'paused' : 'failed', done: startIndex, error: String(err && err.message || err).slice(0, 200) });
@@ -273,6 +279,8 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
       frames: plan.delays.length,
       resumedFrom: startIndex,
       rendered: paintedCount,
+      persisted: persistedFrames,
+      jobError: lastError || '',
       fps: rate
     };
   } catch (err) {
