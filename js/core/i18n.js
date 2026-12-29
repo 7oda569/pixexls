@@ -383,3 +383,13 @@ Object.assign(dict.ar, { a11yAudit: 'تدقيق الوصول' });
 Object.assign(dict.en, { a11yAudit: 'Accessibility audit' });
 Object.assign(dict.ar, { fileUpgraded: 'الملف ده من إصدار أقدم واترقّى — الرسم زي ما هو' });
 Object.assign(dict.en, { fileUpgraded: 'This file came from an older version and was upgraded — the artwork is unchanged' });
+Object.assign(dict.ar, {
+  onState: 'مفعّل', offState: 'مقفول',
+  scaleContentOnHint: 'المحتوى هيتحجّم مع المقاس. لو نسبة الأبعاد اتغيّرت، البرنامج بيحفظ مقاسات الأصل وبيرجّعها بالبكسل لما ترجع لنفس المقاس.',
+  scaleContentOffHint: 'المحتوى هيفضل بمقاسه الحالي، والكانفس بس هو اللي هيكبر أو يصغر.'
+});
+Object.assign(dict.en, {
+  onState: 'on', offState: 'off',
+  scaleContentOnHint: 'The content scales with the canvas. If the aspect ratio changes, the original sizes are kept and restored pixel-for-pixel when you return to the same size.',
+  scaleContentOffHint: 'The content keeps its current size; only the canvas grows or shrinks.'
+});

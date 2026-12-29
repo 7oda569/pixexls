@@ -92,9 +92,12 @@ export function docSheet(store, handlers) {
           <input type="number" class="num" id="doc-w" value="${doc.width}" min="16" max="5000"></div>
         <div class="field" style="min-width:100px"><span class="lbl">${t('height')}</span>
           <input type="number" class="num" id="doc-h" value="${doc.height}" min="16" max="5000"></div>
-        <button class="chip ${store.resizeScaleContent ? 'on' : ''}" id="doc-scale-toggle">${t('scaleContent')}</button>
+        <button class="chip ${store.resizeScaleContent ? 'on' : ''}" id="doc-scale-toggle">${t('scaleContent')}: ${store.resizeScaleContent ? t('onState') : t('offState')}</button>
         <button class="btn" id="doc-resize">${t('applyResize')}</button>
       </div>
+      <p class="small-note" id="doc-scale-note">${store.resizeScaleContent
+        ? t('scaleContentOnHint')
+        : t('scaleContentOffHint')}</p>
       <div class="row wrap">
         <button class="chip" id="doc-rot-cw">${t('rotateCw')}</button>
         <button class="chip" id="doc-rot-ccw">${t('rotateCcw')}</button>
@@ -209,7 +212,13 @@ export function docSheet(store, handlers) {
     };
     root.querySelector('#doc-scale-toggle').addEventListener('click', (e) => {
       store.resizeScaleContent = !store.resizeScaleContent;
-      e.currentTarget.classList.toggle('on', store.resizeScaleContent);
+      const on = store.resizeScaleContent;
+      e.currentTarget.classList.toggle('on', on);
+      // The button says which state it is in, and the note says what that means: a toggle whose text
+      // never changes leaves the user guessing whether scaling is on (review, 29 Dec).
+      e.currentTarget.textContent = `${t('scaleContent')}: ${on ? t('onState') : t('offState')}`;
+      const note = root.querySelector('#doc-scale-note');
+      if (note) note.textContent = on ? t('scaleContentOnHint') : t('scaleContentOffHint');
     });
     root.querySelector('#doc-resize').addEventListener('click', applyResize);
     root.querySelector('#doc-rot-cw').addEventListener('click', () => {

@@ -130,51 +130,92 @@ export function resizeDocument(doc, width, height, { scaleContent = false } = {}
   const oldH = doc.height;
   if (nw === oldW && nh === oldH) return { doc, changed: false };
   if (scaleContent) {
-    const sx = nw / oldW;
-    const sy = nh / oldH;
-    const s = Math.min(sx, sy);
+    // Scaling the content is lossy when the aspect ratio changes, so it is computed from a saved
+    // ORIGINAL every time, never from the current (already scaled) state. Scaling from the current
+    // state made every round-trip multiply by a different factor — 1080 → 600×1600 → 1080 came back at
+    // 67% of the artwork (review, 29 Dec). One base, one factor, both axes from the same number.
+    if (!doc.resizeBase) {
+      doc.resizeBase = { width: oldW, height: oldH };
+      for (const layer of doc.layers) captureBase(layer);
+    }
+    const baseW = doc.resizeBase.width;
+    const baseH = doc.resizeBase.height;
+    const s = Math.min(nw / baseW, nh / baseH);
     for (const layer of doc.layers) {
-      if (layer.type === 'raster') {
-        layer.ops = (layer.ops || []).map((op) => {
-          const next = { ...op };
-          if (Array.isArray(op.points)) next.points = op.points.map((p) => ({ x: p.x * s, y: p.y * s }));
-          next.size = Math.max(1, (op.size || 1) * s);
-          if (op.type === 'clone' || op.type === 'heal') {
-            next.offsetX = (op.offsetX || 0) * s;
-            next.offsetY = (op.offsetY || 0) * s;
-          }
-          if (op.type === 'image') {
-            next.x = (op.x || 0) * s; next.y = (op.y || 0) * s;
-            next.w = (op.w || 0) * s; next.h = (op.h || 0) * s;
-          }
-          return next;
-        });
-        layer.w = Math.round(layer.w * s);
-        layer.h = Math.round(layer.h * s);
-        layer.canvas = null;
-        layer.rev = 0;
-        if (layer.mask && Array.isArray(layer.mask.ops)) {
-          layer.mask.ops = layer.mask.ops.map((op) => ({
-            ...op,
-            size: Math.max(1, (op.size || 1) * s),
-            points: (op.points || []).map((p) => ({ x: p.x * s, y: p.y * s }))
-          }));
-          layer.mask.rev = (layer.mask.rev || 0) + 1;
-        }
-      } else {
-        layer.x = Math.round(layer.x * s);
-        layer.y = Math.round(layer.y * s);
-        layer.w = Math.max(4, Math.round(layer.w * s));
-        layer.h = Math.max(4, Math.round(layer.h * s));
-        if (layer.type === 'text') layer.size = Math.max(6, (layer.size || 12) * s);
-        if (layer.type === 'shape' || layer.type === 'path') layer.strokeWidth = (layer.strokeWidth || 0) * s;
-      }
+      if (!layer.base) captureBase(layer);
+      applyBase(layer, s);
       for (const key of ['_adjKey', '_adjCanvas', '_filterKey', '_filteredCanvas', '_maskKey', '_maskCanvas', '_textKey', '_textCanvas', '_shapeKey', '_shapeCanvas', '_pathKey', '_pathCanvas']) {
         layer[key] = undefined;
       }
     }
+    // Back at the original size: the artwork is exactly what it was, so the base is no longer needed.
+    if (nw === baseW && nh === baseH) {
+      for (const layer of doc.layers) {
+        applyBase(layer, 1);
+        delete layer.base;
+      }
+      delete doc.resizeBase;
+    }
+  } else if (doc.resizeBase) {
+    // A plain resize keeps pixels where they are, so whatever base was saved is now the new truth.
+    delete doc.resizeBase;
+    for (const layer of doc.layers) delete layer.base;
   }
   doc.width = nw;
   doc.height = nh;
   return { doc, changed: true };
+}
+
+// The geometry a layer had before any content scaling started.
+function captureBase(layer) {
+  layer.base = {
+    x: layer.x, y: layer.y, w: layer.w, h: layer.h,
+    size: layer.size, strokeWidth: layer.strokeWidth,
+    ops: layer.type === 'raster' ? JSON.parse(JSON.stringify(layer.ops || [])) : null,
+    maskOps: layer.mask && Array.isArray(layer.mask.ops) ? JSON.parse(JSON.stringify(layer.mask.ops)) : null
+  };
+}
+
+// Put the layer back at the base, scaled by one factor for both axes.
+function applyBase(layer, s) {
+  const b = layer.base;
+  if (!b) return;
+  if (layer.type === 'raster') {
+    layer.ops = (b.ops || []).map((op) => {
+      const next = { ...op };
+      if (Array.isArray(op.points)) next.points = op.points.map((p) => ({ x: p.x * s, y: p.y * s }));
+      next.size = Math.max(1, (op.size || 1) * s);
+      if (op.type === 'clone' || op.type === 'heal') {
+        next.offsetX = (op.offsetX || 0) * s;
+        next.offsetY = (op.offsetY || 0) * s;
+      }
+      if (op.type === 'image') {
+        next.x = (op.x || 0) * s; next.y = (op.y || 0) * s;
+        next.w = (op.w || 0) * s; next.h = (op.h || 0) * s;
+      }
+      return next;
+    });
+    layer.x = Math.round(b.x * s);
+    layer.y = Math.round(b.y * s);
+    layer.w = Math.round(b.w * s);
+    layer.h = Math.round(b.h * s);
+    layer.canvas = null;
+    layer.rev = 0;
+    if (b.maskOps) {
+      layer.mask = layer.mask || {};
+      layer.mask.ops = b.maskOps.map((op) => ({
+        ...op,
+        size: Math.max(1, (op.size || 1) * s),
+        points: (op.points || []).map((p) => ({ x: p.x * s, y: p.y * s }))
+      }));
+      layer.mask.rev = (layer.mask.rev || 0) + 1;
+    }
+    return;
+  }
+  layer.x = Math.round(b.x * s);
+  layer.y = Math.round(b.y * s);
+  layer.w = Math.max(4, Math.round(b.w * s));
+  layer.h = Math.max(4, Math.round(b.h * s));
+  if (layer.type === 'text' && b.size != null) layer.size = Math.max(6, b.size * s);
+  if ((layer.type === 'shape' || layer.type === 'path') && b.strokeWidth != null) layer.strokeWidth = b.strokeWidth * s;
 }
