@@ -111,7 +111,7 @@ const search = await page.evaluate(async () => {
     return { q, labels, empty };
   };
   const out = [];
-  for (const q of ['ثيم', 'رسوم', 'تدقيق', 'جدول', 'طبقة', 'ماسك', 'مقارنة', 'تخطيط']) out.push(await run(q));
+  for (const q of ['ثيم', 'رسوم', 'تدقيق', 'جدول', 'طبقة', 'ماسك', 'مقارنة', 'تخطيط', 'استيراد', 'خط عربي', 'حفظ', 'تصدير', 'تحديد', 'قص', 'تدوير', 'شفافية', 'قفل', 'عكس', 'نسخ']) out.push(await run(q));
   window.__pixexls.shell.closePalette?.();
   return out;
 });
@@ -125,7 +125,12 @@ check('بحث «تدقيق» بيلاقي تدقيق الاتساق', find('تد
 check('بحث «جدول» بيلاقي رسوم وجداول', find('جدول', 'رسوم'), (search.find((r) => r.q === 'جدول') || {}).labels.join(' | '));
 check('بحث «ماسك» بيلاقي الأقنعة', find('ماسك', 'أقنعة'), (search.find((r) => r.q === 'ماسك') || {}).labels.join(' | '));
 check('بحث «مقارنة» بيلاقي قبل/بعد', find('مقارنة', 'مقارنة'), (search.find((r) => r.q === 'مقارنة') || {}).labels.join(' | '));
-check('مفيش بحث بيرجع فاضي لأمر موجود', search.every((r) => !r.empty && r.labels.length > 0), JSON.stringify(search.map((r) => `${r.q}:${r.labels.length}`)));
+check('مفيش بحث بيرجع فاضي لأمر موجود', search.every((r) => !r.empty && r.labels.length > 0), JSON.stringify(search.filter((r) => r.empty || !r.labels.length).map((r) => r.q)));
+check('«استيراد» بيلاقي فتح صورة', find('استيراد', 'فتح صورة'), (search.find((r) => r.q === 'استيراد') || {}).labels.join(' | '));
+check('«خط عربي» بيلاقي الخط والنص', find('خط عربي', 'الخط'), (search.find((r) => r.q === 'خط عربي') || {}).labels.join(' | '));
+check('«قفل» بيلاقي لوحة الطبقات', find('قفل', 'الطبقات'), (search.find((r) => r.q === 'قفل') || {}).labels.join(' | '));
+check('«قص» بيلاقي قص على التحديد', find('قص', 'قص على التحديد'), (search.find((r) => r.q === 'قص') || {}).labels.join(' | '));
+check('«تدوير» بيلاقي التحويلات', find('تدوير', 'التحويلات'), (search.find((r) => r.q === 'تدوير') || {}).labels.join(' | '));
 
 // ---------- 3. beginner / expert: a real difference, with numbers ----------
 const modes = await page.evaluate(async () => {

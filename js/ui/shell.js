@@ -88,7 +88,7 @@ async function drawWaveform(canvas, audio) {
 import { readPalette, addSwatch, removeSwatch, clearPalette, designColors, readRecent, pushRecent } from '../engines/palette.js';
 import { matchesQuery, normaliseArabic } from '../engines/user-guide.js';
 import { isBeginner, showsSheet, showsTool } from '../engines/usage-mode.js';
-import { SHEET_COMMANDS, TOOL_COMMANDS, sheetIsAdvanced } from '../engines/command-index.js';
+import { SHEET_COMMANDS, TOOL_COMMANDS, MENU_SYNONYMS, sheetIsAdvanced } from '../engines/command-index.js';
 import { readStyles, stylePatch } from '../engines/text-styles.js';
 import { allPresets, presetPatch } from '../engines/effect-presets.js';
 
@@ -1746,10 +1746,14 @@ export class Shell {
       seen.add(label);
       cmds.push({ label, group, run, syn });
     };
+    const synFor = (label) => {
+      const row = MENU_SYNONYMS.find((s) => s.ar === label || s.en === label);
+      return row ? row.syn.join(' ') : '';
+    };
     for (const menu of this.menuDefs()) {
       for (const item of menu.items) {
         if (item.sep || !item.run) continue;
-        push(item.label, menu.label, item.run);
+        push(item.label, menu.label, item.run, synFor(item.label));
       }
     }
     // Panels that do not live in a menu are still commands, and «ثيم» has to find «ثيمات الواجهة».

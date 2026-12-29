@@ -10,7 +10,7 @@ export const SHEET_COMMANDS = [
   { kind: 'guide', ar: 'مركز التوثيق', en: 'Document centre', group: { ar: 'مساعدة', en: 'Help' }, syn: ['دليل', 'شرح', 'توثيق', 'مساعدة', 'guide', 'docs', 'help', 'manual'] },
   { kind: 'a11y', ar: 'تدقيق الوصول', en: 'Accessibility audit', group: { ar: 'مساعدة', en: 'Help' }, syn: ['وصول', 'تباين', 'قراءة', 'a11y', 'accessibility', 'contrast'] },
   { kind: 'consistency', ar: 'تدقيق الاتساق', en: 'Consistency audit', group: { ar: 'مساعدة', en: 'Help' }, syn: ['تدقيق', 'اتساق', 'فحص', 'أخطاء', 'audit', 'consistency', 'check'] },
-  { kind: 'layers', ar: 'لوحة الطبقات', en: 'Layers panel', group: { ar: 'لوحات', en: 'Panels' }, syn: ['طبقة', 'طبقات', 'لاير', 'ترتيب', 'layers', 'layer'] },
+  { kind: 'layers', ar: 'لوحة الطبقات', en: 'Layers panel', group: { ar: 'لوحات', en: 'Panels' }, syn: ['طبقة', 'طبقات', 'لاير', 'ترتيب', 'قفل', 'قفل الطبقة', 'إخفاء', 'عرض', 'layers', 'layer', 'lock', 'hide'] },
   { kind: 'adjust', ar: 'تعديلات الألوان', en: 'Adjustments', group: { ar: 'صورة', en: 'Image' }, syn: ['سطوع', 'تباين', 'تشبع', 'ألوان', 'adjust', 'brightness', 'contrast', 'saturation'] },
   { kind: 'localEdit', ar: 'تعديل جزء من الصورة', en: 'Edit a part of the picture', group: { ar: 'صورة', en: 'Image' }, syn: ['جزء', 'منطقة', 'تحديد', 'محلي', 'تعديل جزء', 'local', 'region', 'part', 'partial'] },
   { kind: 'filters', ar: 'الفلاتر واللوكات', en: 'Filters and looks', group: { ar: 'صورة', en: 'Image' }, syn: ['فلتر', 'فلاتر', 'لوك', 'ستايل صورة', 'filter', 'filters', 'look', 'looks'] },
@@ -50,11 +50,48 @@ export const SHEET_COMMANDS = [
   { kind: 'review', ar: 'مراجعة التصميم', en: 'Design review', group: { ar: 'تصميم', en: 'Design' }, syn: ['مراجعة', 'review'] },
   { kind: 'compare', ar: 'مقارنة قبل/بعد', en: 'Before / after', group: { ar: 'تصميم', en: 'Design' }, syn: ['مقارنة', 'قبل بعد', 'compare', 'before after'] },
   { kind: 'theme', ar: 'ثيمات الواجهة', en: 'Editor themes', group: { ar: 'عرض', en: 'View' }, syn: ['ثيم', 'ثيمات', 'مظهر', 'ألوان الواجهة', 'دارك', 'فاتح', 'ليلي', 'ورقي', 'theme', 'themes', 'dark', 'light', 'midnight', 'paper', 'palette'] },
+  { kind: 'text', ar: 'الخط والنص', en: 'Text and fonts', group: { ar: 'نص', en: 'Text' }, syn: ['خط', 'خطوط', 'خط عربي', 'نوع الخط', 'حجم الخط', 'نص', 'كتابة', 'font', 'fonts', 'type', 'typography'] },
   { kind: 'chart', ar: 'رسوم وجداول', en: 'Charts and tables', group: { ar: 'تصميم', en: 'Design' }, syn: ['رسم', 'رسوم', 'جدول', 'جداول', 'بيانات', 'chart', 'charts', 'table', 'graph', 'data'] },
   { kind: 'about', ar: 'عن البرنامج', en: 'About Pixexls', group: { ar: 'مساعدة', en: 'Help' }, syn: ['عن', 'إصدار', 'نسخة', 'about', 'version'] },
   { kind: 'shortcuts', ar: 'الاختصارات', en: 'Keyboard shortcuts', group: { ar: 'مساعدة', en: 'Help' }, syn: ['اختصارات', 'كيبورد', 'shortcuts', 'keys'] },
   { kind: 'issue', ar: 'الإبلاغ عن مشكلة', en: 'Report an issue', group: { ar: 'مساعدة', en: 'Help' }, syn: ['مشكلة', 'بلاغ', 'إبلاغ', 'بق', 'خطأ', 'عطل', 'شكوى', 'اقتراح', 'report', 'issue', 'bug', 'feedback', 'complaint'] },
   { kind: 'menu', ar: 'كل الأوامر', en: 'All commands', group: { ar: 'مساعدة', en: 'Help' }, syn: ['أوامر', 'قائمة', 'commands', 'menu'] }
+];
+
+// Menu rows are commands too, and the palette has to find them by the word a person has in mind —
+// «استيراد» for «فتح صورة», «خط عربي» for the font panel. Keyed by the label the menu uses.
+export const MENU_SYNONYMS = [
+  { ar: 'فتح صورة', en: 'Open image', syn: ['استيراد', 'استورد', 'صورة', 'فتح', 'import', 'open', 'image', 'upload'] },
+  { ar: 'فتح ملف مشروع', en: 'Open project file', syn: ['استيراد', 'مشروع', 'فتح', 'import', 'open', 'project'] },
+  { ar: 'مستند جديد', en: 'New document', syn: ['جديد', 'مستند', 'تصميم جديد', 'new', 'document'] },
+  { ar: 'حفظ', en: 'Save', syn: ['احفظ', 'تخزين', 'save', 'store'] },
+  { ar: 'حفظ ملف المشروع', en: 'Save project file', syn: ['احفظ', 'مشروع', 'save', 'project'] },
+  { ar: 'تصدير PNG', en: 'Export PNG', syn: ['تصدير', 'تنزيل', 'export', 'download', 'png'] },
+  { ar: 'تصدير JPG', en: 'Export JPG', syn: ['تصدير', 'تنزيل', 'export', 'download', 'jpg'] },
+  { ar: 'تصدير PDF', en: 'Export PDF', syn: ['تصدير', 'تنزيل', 'export', 'download', 'pdf'] },
+  { ar: 'تصدير PSD', en: 'Export PSD', syn: ['تصدير', 'تنزيل', 'export', 'download', 'psd'] },
+  { ar: 'تصدير SVG', en: 'Export SVG', syn: ['تصدير', 'تنزيل', 'export', 'download', 'svg'] },
+  { ar: 'تكرار الطبقة', en: 'Duplicate layer', syn: ['نسخ', 'تكرار', 'duplicate', 'copy'] },
+  { ar: 'حذف الطبقة', en: 'Delete layer', syn: ['مسح', 'حذف', 'delete', 'remove'] },
+  { ar: 'دمج لأسفل', en: 'Merge down', syn: ['دمج', 'merge'] },
+  { ar: 'تسطيح الكل', en: 'Flatten', syn: ['تسطيح', 'دمج', 'flatten', 'merge'] },
+  { ar: 'تحديد الكل', en: 'Select all', syn: ['تحديد', 'select', 'all'] },
+  { ar: 'إلغاء التحديد', en: 'Deselect', syn: ['تحديد', 'إلغاء', 'deselect'] },
+  { ar: 'عكس التحديد', en: 'Invert selection', syn: ['عكس', 'تحديد', 'invert', 'selection'] },
+  { ar: 'قص على التحديد', en: 'Crop to selection', syn: ['قص', 'قص الصورة', 'crop', 'trim'] },
+  { ar: 'توسيع التحديد (+8)', en: 'Expand selection (+8)', syn: ['توسيع', 'تحديد', 'expand'] },
+  { ar: 'تضييق التحديد (−8)', en: 'Contract selection (−8)', syn: ['تضييق', 'تحديد', 'contract'] },
+  { ar: 'طبقة نص', en: 'Text layer', syn: ['نص', 'كتابة', 'text', 'type'] },
+  { ar: 'طبقة رسم', en: 'Paint layer', syn: ['رسم', 'طبقة', 'paint', 'raster'] },
+  { ar: 'طبقة شكل', en: 'Shape layer', syn: ['شكل', 'shape'] },
+  { ar: 'مقاس اللوحة والتحويلات', en: 'Canvas size & transforms', syn: ['مقاس', 'لوحة', 'كانفس', 'تدوير', 'شفافية', 'دوران', 'canvas', 'size', 'rotate', 'opacity'] },
+  { ar: 'الفلاتر واللوكات', en: 'Filters & looks', syn: ['فلتر', 'لوك', 'filter', 'look'] },
+  { ar: 'إزالة الخلفية', en: 'Remove background', syn: ['خلفية', 'شيل الخلفية', 'background', 'remove'] },
+  { ar: 'الشبكة', en: 'Grid', syn: ['شبكة', 'grid'] },
+  { ar: 'ملاءمة الشاشة', en: 'Fit to screen', syn: ['ملاءمة', 'تكبير', 'fit', 'zoom'] },
+  { ar: 'الصفحات', en: 'Pages', syn: ['صفحة', 'صفحات', 'page', 'pages'] },
+  { ar: 'الاختصارات', en: 'Keyboard shortcuts', syn: ['اختصارات', 'كيبورد', 'shortcuts'] },
+  { ar: 'عن البرنامج', en: 'About Pixexls', syn: ['عن', 'إصدار', 'about', 'version'] }
 ];
 
 export const TOOL_COMMANDS = [
