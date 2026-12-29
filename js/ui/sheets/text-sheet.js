@@ -2,6 +2,9 @@
 import { t } from '../../core/i18n.js';
 import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from '../ui-kit.js';
 import { readStyles, saveStyle, removeStyle, stylePatch } from '../../engines/text-styles.js';
+
+// Survives the re-render that follows every action in this panel.
+let txtStyleNote = '';
 import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
 import { textAiHtml, bindTextAi } from '../text-ai-block.js';
 import { isArabic, canvasMeasurer, justifyBlock, probeMissing, toArabicDigits, toWesternDigits, isolateLtrRuns } from '../../engines/arabic-type.js';
@@ -27,6 +30,7 @@ export function textSheet(store, layerId = null) {
       return;
     }
     store.bus.emit('toast', `اتحفظ الستايل: ${res.name}`);
+    txtStyleNote = `اتحفظ «${res.name}»`;
     rerenderSelf();
   });
   root.querySelectorAll('[data-style-apply]').forEach((btn) => {
@@ -34,10 +38,12 @@ export function textSheet(store, layerId = null) {
       const st = readStyles().find((x) => x.id === btn.dataset.styleApply);
       if (!st) return;
       const patch = stylePatch(st.style);
-      const target = store.active && store.active.type === 'text' ? store.active : layer;
-      store.updateLayer(target.id, patch, { label: 'text-style' });
-      const note = root.querySelector('#txt-style-note');
-      if (note) note.textContent = `اتطبّق «${st.name}» على «${target.name}»`;
+      // Every selected text layer takes the style; the rest of the selection is left alone.
+      const ids = store.selectionIds();
+      const res = store.applyTextStyleTo(ids.length ? ids : [layer.id], patch);
+      txtStyleNote = res.ok
+        ? `اتطبّق «${st.name}» على ${res.count} ${res.count === 1 ? 'طبقة نص' : 'طبقات نص'}`
+        : 'مفيش طبقة نص محددة';
       rerenderSelf();
     });
   });
@@ -111,7 +117,7 @@ export function textSheet(store, layerId = null) {
             </span>`).join('')
           : '<span class="small-note">مفيش ستايلات محفوظة لسه.</span>'}
       </div>
-      <p class="small-note" id="txt-style-note"></p>
+      <p class="small-note" id="txt-style-note">${txtStyleNote}</p>
     </div>
     <div class="group">
       <h3>${t('inlineStyle')}</h3>

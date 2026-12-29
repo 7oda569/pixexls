@@ -1,6 +1,9 @@
 // Layers panel: add / select / reorder / hide / lock / opacity / blend / rename / delete.
 import { t, getLang } from '../../core/i18n.js';
 import { allPresets, savePreset, removePreset, findPreset, presetPatch } from '../../engines/effect-presets.js';
+
+// The panel rebuilds itself after every action, so the last result message lives outside the render.
+let fxPresetNote = '';
 import { esc, slider, bindSlider, select } from '../ui-kit.js';
 import { BLEND_MODES } from '../../engines/layer-engine.js';
 import { layerBitmap } from '../../engines/render-engine.js';
@@ -229,7 +232,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <input class="text" id="fx-preset-name" placeholder="اسم ستايل التأثيرات" style="flex:1;min-width:140px" maxlength="40" />
         <button class="btn" id="fx-preset-save">احفظ التأثيرات كستايل</button>
       </div>
-      <p class="small-note" id="fx-preset-note"></p>
+      <p class="small-note" id="fx-preset-note">${fxPresetNote}</p>
       <p class="small-note">${t('effectsHint')}</p>
     </div>` : ''}`;
 
@@ -605,9 +608,12 @@ export function layersSheet(store, { compact = false } = {}) {
           const preset = findPreset(btn.dataset.fxPreset);
           const patch = presetPatch(preset);
           if (!patch) return;
-          store.updateLayer(active.id, patch, { label: 'fx-preset' });
-          const note = root.querySelector('#fx-preset-note');
-          if (note) note.textContent = `اتطبّق «${preset.name}» على «${active.name}»`;
+          // Multi-select works here too: the preset lands on every selected layer in one undo step.
+          const ids = store.selectionIds();
+          const res = store.applyEffectsTo(ids, patch.effects);
+          fxPresetNote = res.ok
+            ? `اتطبّق «${preset.name}» على ${res.count} ${res.count === 1 ? 'طبقة' : 'طبقات'}`
+            : 'مفيش طبقة محددة';
           rerender();
         });
       });
@@ -619,11 +625,12 @@ export function layersSheet(store, { compact = false } = {}) {
       });
       root.querySelector('#fx-preset-save')?.addEventListener('click', () => {
         const res = savePreset(root.querySelector('#fx-preset-name')?.value, active);
-        const note = root.querySelector('#fx-preset-note');
-        if (note) {
-          note.textContent = res.ok ? `اتحفظ «${res.name}»` : res.reason === 'noName' ? 'اكتب اسم للستايل' : 'الطبقة مفيهاش تأثيرات';
-        }
+        fxPresetNote = res.ok ? `اتحفظ «${res.name}»` : res.reason === 'noName' ? 'اكتب اسم للستايل' : 'الطبقة مفيهاش تأثيرات';
         if (res.ok) rerender();
+        else {
+          const note = root.querySelector('#fx-preset-note');
+          if (note) note.textContent = fxPresetNote;
+        }
       });
       const resetFx = root.querySelector('#fx-reset');
       if (resetFx) resetFx.addEventListener('click', () => { store.resetLayerEffects(active.id); rerender(); });

@@ -877,6 +877,31 @@ export class Store {
     return true;
   }
 
+  // Apply one effects patch to every target layer as a single undo step (multi-select friendly).
+  applyEffectsTo(ids, effects) {
+    const list = (ids || []).map((id) => findLayer(this.doc, id)).filter(Boolean);
+    const clean = effects && typeof effects === 'object' ? effects : null;
+    if (!list.length || !clean) return { ok: false, reason: 'noLayers' };
+    for (const layer of list) {
+      layer.effects = { ...(layer.effects || {}), ...clean };
+    }
+    this.commit('fx-preset-batch', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, count: list.length };
+  }
+
+  // Same idea for a typography patch: only text layers take it, and the whole batch is one step.
+  applyTextStyleTo(ids, patch) {
+    const list = (ids || [])
+      .map((id) => findLayer(this.doc, id))
+      .filter((l) => l && l.type === 'text');
+    if (!list.length || !patch || !Object.keys(patch).length) return { ok: false, reason: 'noTextLayers' };
+    for (const layer of list) Object.assign(layer, patch);
+    this.commit('text-style-batch', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, count: list.length };
+  }
+
   resetLayerEffects(layerId) {
     const layer = findLayer(this.doc, layerId);
     if (!layer) return false;
