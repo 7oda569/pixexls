@@ -46,7 +46,7 @@ export class Store {
     this.selection = new SelectionEngine();
     this.tool = 'brush';
     this.toolSettings = {
-      brush: { size: 28, hardness: 0.8, opacity: 1, color: '#e8b464' },
+      brush: { size: 28, hardness: 0.8, opacity: 1, color: '#e8b464', head: 'round' },
       eraser: { size: 40, hardness: 0.85, opacity: 1 },
       shape: { shape: 'rect', fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0, radius: 24 },
       pen: { fill: '#e8b464', stroke: '#ffffff', strokeWidth: 0 },

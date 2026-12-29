@@ -330,7 +330,15 @@ export class MobileShell {
         <button class="mep-act" id="mea-flip"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7L4 12l4 5z"/><path d="M16 7l4 5-4 5z"/></svg><span>${L('قلب', 'Flip')}</span></button>
         <button class="mep-act" id="mea-more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${L('المزيد', 'More')}</span></button>
       </div>`;
-    if (optionsBar) host.insertBefore(optionsBar, host.firstChild);
+    // Only on a phone does the options bar belong inside this panel. On desktop the panel is
+    // display:none, so moving the bar into it made every brush setting unreachable (found while
+    // adding the brush-head picker, req. 101) — the bar goes back to the centre column instead.
+    const mobileNow = window.matchMedia('(max-width: 760px)').matches;
+    if (optionsBar && mobileNow) host.insertBefore(optionsBar, host.firstChild);
+    else if (optionsBar && optionsBar.parentElement === host) {
+      const center = document.querySelector('.center');
+      if (center) center.insertBefore(optionsBar, host);
+    }
     this.renderSuggestions();
     host.querySelectorAll('[data-mtab]').forEach((b) => {
       b.addEventListener('click', () => {

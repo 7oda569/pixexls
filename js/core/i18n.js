@@ -349,3 +349,5 @@ Object.assign(dict.en, {
   slCleared: 'Layout cleared — layers stay where they are',
   slNoLayout: 'This document has no saved layout'
 });
+Object.assign(dict.ar, { brushHead: 'رأس الفرشاة' });
+Object.assign(dict.en, { brushHead: 'Brush head' });

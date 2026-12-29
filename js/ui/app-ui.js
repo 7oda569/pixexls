@@ -5,6 +5,7 @@ import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } 
 import { queueSave, readQueue, clearQueue, requestBackgroundSync } from '../engines/push-engine.js';
 import { PRESETS } from '../engines/document-engine.js';
 import { ARABIC_FONTS } from '../engines/text-engine.js';
+import { BRUSH_HEADS } from '../engines/brush-heads.js';
 import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
 
@@ -151,6 +152,9 @@ export class AppUI {
         <div style="min-width:130px">${slider({ id: 'opt-brush-size', label: t('size'), value: cfg.size, min: 1, max: 200 })}</div>
         <div style="min-width:130px">${slider({ id: 'opt-brush-hard', label: t('hardness'), value: Math.round(cfg.hardness * 100), min: 0, max: 100 })}</div>
         <div style="min-width:130px">${slider({ id: 'opt-brush-op', label: t('opacity'), value: Math.round(cfg.opacity * 100), min: 1, max: 100 })}</div>
+        <div class="field" style="min-width:110px"><span class="lbl">${t('brushHead')}</span>
+          ${select({ id: 'opt-brush-head', options: BRUSH_HEADS.map((h) => ({ value: h.id, label: getLang() === 'ar' ? h.ar : h.en })), value: cfg.head || 'round' })}
+        </div>
       </div>`;
     } else if (tool === 'eraser') {
       const cfg = s.eraser;
@@ -232,6 +236,8 @@ export class AppUI {
       bindSlider(bar, 'opt-brush-size', (v) => { this.store.toolSettings.brush.size = v; });
       bindSlider(bar, 'opt-brush-hard', (v) => { this.store.toolSettings.brush.hardness = v / 100; });
       bindSlider(bar, 'opt-brush-op', (v) => { this.store.toolSettings.brush.opacity = v / 100; });
+      const headSel = bar.querySelector('#opt-brush-head');
+      headSel?.addEventListener('change', () => { this.store.toolSettings.brush.head = headSel.value; });
     } else if (tool === 'eraser') {
       bindSlider(bar, 'opt-er-size', (v) => { this.store.toolSettings.eraser.size = v; });
       bindSlider(bar, 'opt-er-hard', (v) => { this.store.toolSettings.eraser.hardness = v / 100; });

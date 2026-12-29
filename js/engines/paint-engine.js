@@ -1,6 +1,7 @@
 // Paint Engine — raster layers are a replayable list of ops (non-destructive, req. 287).
 // Replaying ops rebuilds any layer bitmap, which is what makes undo cheap and safe.
 import { ensureCanvas, makeCanvas, cloneCanvas } from './canvas-factory.js';
+import { STAMPED_HEADS, stampStroke, stampSegment } from './brush-heads.js';
 
 const imageCache = new Map();
 const pending = new Set();
@@ -29,6 +30,15 @@ export function drawStroke(ctx, op, selectionPath) {
   const pts = op.points || [];
   if (!pts.length) return;
   ctx.save();
+  if (STAMPED_HEADS.has(op.head)) {
+    // A real brush head (flat / bristle / spray / charcoal) paints a tip, not a line (req. 101).
+    if (selectionPath) ctx.clip(selectionPath, 'evenodd');
+    ctx.globalCompositeOperation = op.type === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity ?? 1));
+    stampStroke(ctx, op, pts, 0);
+    ctx.restore();
+    return;
+  }
   if (selectionPath) ctx.clip(selectionPath, 'evenodd');
   ctx.globalCompositeOperation = op.type === 'eraser' ? 'destination-out' : 'source-over';
   ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity));
@@ -62,6 +72,14 @@ export function drawStroke(ctx, op, selectionPath) {
 // Live drawing: paint only the newest segment so a finger move stays instant.
 export function drawSegment(ctx, op, from, to, selectionPath) {
   ctx.save();
+  if (STAMPED_HEADS.has(op.head)) {
+    if (selectionPath) ctx.clip(selectionPath, 'evenodd');
+    ctx.globalCompositeOperation = op.type === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity ?? 1));
+    stampSegment(ctx, op, from, to, 0);
+    ctx.restore();
+    return;
+  }
   if (selectionPath) ctx.clip(selectionPath, 'evenodd');
   ctx.globalCompositeOperation = op.type === 'eraser' ? 'destination-out' : 'source-over';
   ctx.globalAlpha = Math.max(0, Math.min(1, op.opacity));

@@ -280,6 +280,8 @@ export class CanvasView {
         size: cfg.size,
         hardness: cfg.hardness,
         opacity: cfg.opacity,
+        // A real brush head travels with the stroke, so replay paints the same tip (req. 101).
+        head: cfg.head || 'round',
         points: [{ x: pt.x, y: pt.y }]
       };
       ensureCanvas(layer);
