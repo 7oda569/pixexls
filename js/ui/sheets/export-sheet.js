@@ -1,5 +1,6 @@
 // Export panel — every format the editor can really write, in one place.
 import { t, getLang } from '../../core/i18n.js';
+import { layersInBands } from '../../engines/safe-zones.js';
 import { readSignature, saveSignature, clearSignature, trimToInk, strokesToCanvas, CORNERS, placeBox, stampBox } from '../../engines/signature-engine.js';
 
 function outSize(doc, scale, withBleed) {
@@ -31,6 +32,14 @@ export function exportSheet(store, handlers) {
         <input type="checkbox" id="ex-transparent" ${opts.transparent ? 'checked' : ''}>
         <span class="lbl">${t('exportTransparent')}</span>
       </label>
+      ${(() => {
+        const zone = store.safeZone;
+        if (!zone) return '';
+        const hit = layersInBands(store.doc, zone);
+        if (!hit.length) return `<p class="small-note" id="ex-zone-ok">✅ مفيش طبقة تحت أشرطة «${zone.name}».</p>`;
+        const names = hit.slice(0, 4).map((h) => h.name).join(' · ');
+        return `<p class="small-note" id="ex-zone-warn" style="color:#ff9db8">⚠️ ${hit.length} ${hit.length === 1 ? 'طبقة' : 'طبقات'} تحت أشرطة «${zone.name}»: ${names}${hit.length > 4 ? ' …' : ''} — المنصة ممكن تغطيها.</p>`;
+      })()}
       <p class="small-note">${t('exportTransparentHint')}</p>
       <div class="row" style="gap:8px;margin-top:10px;align-items:center">
         <span class="lbl">هوامش الطباعة (bleed)</span>

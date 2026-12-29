@@ -74,3 +74,39 @@ export function zoneShare(zone, doc) {
   const area = bands.reduce((sum, b) => sum + (b.w || doc.width) * (b.h || doc.height), 0);
   return Math.max(0, Math.min(1, area / (doc.width * doc.height)));
 }
+
+// Layers whose box overlaps a platform band, with how much of the layer is covered. Used to warn
+// before an export instead of letting a headline ship under the platform's UI.
+export function layersInBands(doc, zone) {
+  const bands = zoneBands(zone, doc);
+  if (!bands.length || !doc) return [];
+  const out = [];
+  for (const layer of doc.layers || []) {
+    if (!layer || layer.visible === false) continue;
+    const lx = Number(layer.x) || 0;
+    const ly = Number(layer.y) || 0;
+    const lw = Math.max(1, Number(layer.w) || 1);
+    const lh = Math.max(1, Number(layer.h) || 1);
+    // A layer that covers the whole frame is the background, not content: it always overlaps the
+    // bands and warning about it would train the user to ignore the warning.
+    if ((lw * lh) >= doc.width * doc.height * 0.9) continue;
+    for (const band of bands) {
+      const bx = band.x || 0;
+      const by = band.y || 0;
+      const bw = band.w || doc.width;
+      const bh = band.h || doc.height;
+      const overlapW = Math.max(0, Math.min(lx + lw, bx + bw) - Math.max(lx, bx));
+      const overlapH = Math.max(0, Math.min(ly + lh, by + bh) - Math.max(ly, by));
+      const area = overlapW * overlapH;
+      if (area <= 0) continue;
+      out.push({
+        layerId: layer.id,
+        name: layer.name || 'طبقة',
+        band: band.id,
+        share: Math.min(1, area / (lw * lh))
+      });
+      break;
+    }
+  }
+  return out;
+}

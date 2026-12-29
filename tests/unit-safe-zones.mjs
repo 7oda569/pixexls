@@ -5,7 +5,7 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k)
 };
-const { ZONE_PRESETS, sanitizeZone, readZone, saveZone, zoneBands, zoneShare } = await import('../js/engines/safe-zones.js');
+const { ZONE_PRESETS, sanitizeZone, readZone, saveZone, zoneBands, zoneShare, layersInBands } = await import('../js/engines/safe-zones.js');
 
 const results = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
@@ -37,6 +37,23 @@ saveZone(story);
 check('الحفظ والقراءة', readZone() && readZone().top === 250 && readZone().bottom === 340, JSON.stringify(readZone()));
 saveZone(null);
 check('الحفظ بـnull بيمسح', readZone() === null);
+
+// which layers would ship under the platform UI
+const d2 = { width: 1080, height: 1920, layers: [
+  { id: 'a', name: 'عنوان', x: 100, y: 100, w: 400, h: 100, visible: true },     // inside the top band
+  { id: 'b', name: 'نص', x: 100, y: 900, w: 400, h: 100, visible: true },        // safe
+  { id: 'c', name: 'مخفي', x: 100, y: 100, w: 400, h: 100, visible: false },     // hidden: ignored
+  { id: 'd', name: 'تحت', x: 100, y: 1700, w: 400, h: 100, visible: true }       // inside the bottom band
+] };
+const hits = layersInBands(d2, story);
+check('بيمسك اللي تحت الشريط العلوي والسفلي', hits.length === 2 && hits.map((h) => h.name).join(',') === 'عنوان,تحت', hits.map((h) => h.name).join(','));
+check('الطبقة المخفية مش داخلة', !hits.some((h) => h.name === 'مخفي'));
+check('الخلفية اللي بتغطي اللوحة مش داخلة', layersInBands({ width: 1080, height: 1920, layers: [
+  { id: 'bg', name: 'Background', x: 0, y: 0, w: 1080, h: 1920, visible: true }
+] }, story).length === 0);
+check('ونسبة التغطية محسوبة', hits[0].share > 0.9 && hits[0].share <= 1, String(hits[0].share));
+check('من غير مناطق مفيش تحذير', layersInBands(d2, null).length === 0);
+check('طبقة في النص الآمن مش داخلة', layersInBands({ width: 1080, height: 1920, layers: [{ id: 'x', name: 'وسط', x: 100, y: 800, w: 400, h: 200, visible: true }] }, story).length === 0);
 
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
