@@ -180,6 +180,18 @@ async function boot() {
     view.fit();
     ui.updateZoomLabel();
   });
+  // First visit: one short card with three real actions, shown once.
+  try {
+    const { needsFirstRun, showFirstRun } = await import('./ui/first-run.js');
+    if (needsFirstRun()) {
+      showFirstRun({
+        store,
+        ui,
+        onPickTemplate: () => ui.openSheet('templates'),
+        onPreview: () => import('./ui/preview.js').then((m) => m.openPreview(store))
+      });
+    }
+  } catch { /* onboarding is a bonus, never a blocker */ }
   if (doc && sessionWasUnclean()) showRecoveryBanner(doc);
   markSession('open');
   window.addEventListener('beforeunload', () => markSession('clean'));

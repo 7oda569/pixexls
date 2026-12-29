@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'], userDataDir: '/tmp/px243b' });
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+await p.goto('http://127.0.0.1:8123/index.html', { waitUntil: 'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await p.evaluate(() => localStorage.removeItem('pixexls.onboarded'));
+await p.reload({ waitUntil: 'networkidle2' });
+await p.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await new Promise(r=>setTimeout(r,1500));
+console.log(await p.evaluate(() => !!document.querySelector('#first-run')));
+await p.screenshot({ path: '/tmp/firstrun-card.png' });
+await b.close();

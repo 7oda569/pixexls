@@ -892,3 +892,15 @@ body{padding-top:34px}
 #health-bar .hb-action{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;
   padding:6px 14px;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
 #health-bar .hb-close{border:none;background:transparent;color:inherit;font-size:14px;cursor:pointer;opacity:.7}
+#first-run{position:fixed;inset:0;z-index:8950;display:flex;align-items:center;justify-content:center;
+  background:rgba(6,8,11,.72);padding:18px}
+#first-run .fr-card{max-width:560px;width:100%;background:#12161c;border:1px solid #232a33;border-radius:16px;
+  padding:20px 22px;color:#e6edf3;box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:88vh;overflow:auto}
+#first-run h2{margin:0 0 14px;font-size:18px}
+#first-run .fr-steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px}
+#first-run .fr-steps li{display:flex;flex-direction:column;gap:8px}
+#first-run .fr-row{display:flex;gap:8px;flex-wrap:wrap}
+#first-run .chip{background:#1b2027;color:#e6edf3;border:1px solid #2c333d;border-radius:999px;padding:7px 13px;
+  font:600 12px/1 system-ui,sans-serif;cursor:pointer}
+#first-run .chip.on{border-color:#5b8def;color:#bfd4ff}
+#first-run .fr-foot{justify-content:flex-end;margin-top:16px}

@@ -57,7 +57,13 @@ export function reportError(err, { saveFirst = null } = {}) {
   seen.push({ message, at: Date.now() });
   if (seen.length > 20) seen.shift();
   const now = Date.now();
-  if (now - lastShown < 4000) { repeats += 1; return; }
+  if (now - lastShown < 4000) {
+    // A second crash in quick succession must not be swallowed: keep the bar up even when the
+    // message is not rewritten (the dedupe is about DOM churn, not about hiding the fact).
+    repeats += 1;
+    if (bar) bar.hidden = false;
+    return;
+  }
   lastShown = now;
   repeats = 0;
   render({
