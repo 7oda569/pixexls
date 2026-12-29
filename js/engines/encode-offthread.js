@@ -11,7 +11,7 @@ export function offThreadEncodeSupported() {
 
 function ensureWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL('./encode-worker.js', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('js/engines/encode-worker.js', document.baseURI), { type: 'module' });
   worker.onmessage = (e) => {
     const { id } = e.data || {};
     const job = pending.get(id);

@@ -1,0 +1,23 @@
+import{a as d,b,c as g,d as S,e as E,f as $,i as q,j as y,k as B,l as x}from"./chunk-PBNXXXXG.js";import{b as L,c as h}from"./chunk-J3TSBIVK.js";import"./chunk-M7AD2PUT.js";function j(){let v=L()==="ar",i=(t,n)=>v?t:n,_=[{title:i("\u0627\u0644\u0645\u0644\u0641","File"),ids:["save","palette"]},{title:i("\u0627\u0644\u062A\u0631\u0627\u062C\u0639 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644","Undo and editing"),ids:["undo","redo","copy","cut","paste"]},{title:i("\u0627\u0644\u062A\u062D\u062F\u064A\u062F \u0648\u0627\u0644\u0637\u0628\u0642\u0627\u062A","Selection and layers"),ids:["invert","selectionToLayer","fill","duplicateLayer","deleteLayer","deleteLayerBack"]},{title:i("\u0627\u0644\u0641\u0631\u0634\u0627\u0629","Brush"),ids:["brushSmaller","brushBigger"]},{title:i("\u062A\u062D\u0631\u064A\u0643 \u0627\u0644\u0637\u0628\u0642\u0629","Nudging the layer"),ids:["nudgeLeft","nudgeRight","nudgeUp","nudgeDown"]}],k=t=>v?t.ar:t.en,A=(t,n)=>`
+    <li data-row="${t.id}">
+      <span>${k(t)}</span>
+      <span class="kb-cell">
+        <span class="kbd" data-kbd="${t.id}">${y(n[t.id])}</span>
+        ${t.fixed?`<span class="kb-fixed">${i("\u062B\u0627\u0628\u062A","Fixed")}</span>`:`<button class="kb-btn" data-edit="${t.id}">${i("\u0639\u062F\u0651\u0644","Change")}</button>`}
+        <button class="kb-btn kb-reset" data-reset="${t.id}" ${$(t.id)?"":"hidden"}>${i("\u0627\u0641\u062A\u0631\u0627\u0636\u064A","Default")}</button>
+      </span>
+    </li>`,D=b(),F=`
+    <div class="group">
+      <p class="small-note">${h("shortcutsHint")} ${i("\u0627\u0636\u063A\u0637 \xAB\u0639\u062F\u0651\u0644\xBB \u0648\u0628\u0639\u062F\u0647\u0627 \u0627\u0636\u063A\u0637 \u0627\u0644\u0627\u062E\u062A\u0635\u0627\u0631 \u0627\u0644\u062C\u062F\u064A\u062F \u2014 Esc \u0628\u064A\u0644\u063A\u064A. \u0644\u0648 \u0627\u0644\u0627\u062E\u062A\u0635\u0627\u0631 \u0645\u0633\u062A\u062E\u062F\u0645 \u0641\u064A \u0623\u0645\u0631 \u062A\u0627\u0646\u064A\u060C \u0647\u064A\u062A\u0634\u0627\u0644 \u0645\u0646 \u0627\u0644\u0623\u0645\u0631 \u0627\u0644\u062A\u0627\u0646\u064A.",'Press "Change", then press the new combination \u2014 Esc cancels. If the combo is already taken, it is removed from the other action.')}</p>
+    </div>
+    ${_.map(t=>`
+      <div class="group">
+        <h3>${t.title}</h3>
+        <ul class="list-plain">
+          ${t.ids.map(n=>d.find(s=>s.id===n)).filter(Boolean).map(n=>A(n,D)).join("")}
+        </ul>
+      </div>`).join("")}
+    <div class="group">
+      <p class="small-note" id="kb-note"></p>
+      <button class="dock-btn" id="kb-reset-all">${i("\u0631\u062C\u0651\u0639 \u0643\u0644 \u0627\u0644\u0627\u062E\u062A\u0635\u0627\u0631\u0627\u062A \u0644\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A","Reset every shortcut to default")}</button>
+    </div>`,P=t=>{let n=t||document,s=null,c=e=>{let o=b(),r=n.querySelector(`[data-kbd="${e}"]`);r&&(r.textContent=y(o[e]));let p=n.querySelector(`[data-reset="${e}"]`);p&&(p.hidden=!$(e))},u=()=>{if(s){let e=n.querySelector(`[data-kbd="${s}"]`);e&&e.classList.remove("capturing")}s=null},m=e=>{if(!s)return;if(e.preventDefault(),e.stopPropagation(),e.key==="Escape"){u();return}let o=q(e);if(!o)return;if(B(o)){let a=n.querySelector(`[data-kbd="${s}"]`);a&&(a.textContent=i("\u0645\u062A\u0635\u0641\u062D \u0645\u062D\u062C\u0648\u0632 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A","Browser reserved \u2014 try again"));return}let r=b(),p=r[s],f=x(s,o,r);if(g(s,o),f){g(f,p),c(f);let a=d.find(l=>l.id===f),C=n.querySelector("#kb-note");a&&C&&(C.textContent=i(`\u0627\u0644\u0627\u062E\u062A\u0635\u0627\u0631\u064A\u0646 \u0627\u062A\u0628\u062F\u0651\u0644\u0648\u0627 \u0628\u064A\u0646 \xAB${k(d.find(l=>l.id===s))}\xBB \u0648\xAB${a.ar}\xBB.`,`The two shortcuts were swapped between "${k(d.find(l=>l.id===s))}" and "${a.en}".`))}c(s),u()};window.__kbCaptureCleanup&&window.__kbCaptureCleanup(),window.addEventListener("keydown",m,!0),window.__kbCaptureCleanup=()=>window.removeEventListener("keydown",m,!0),n.querySelectorAll("[data-edit]").forEach(e=>e.addEventListener("click",()=>{let o=e.dataset.edit;if(s===o){u();return}u(),s=o;let r=n.querySelector(`[data-kbd="${o}"]`);r&&(r.classList.add("capturing"),r.textContent=i("\u0627\u0636\u063A\u0637 \u0627\u0644\u0627\u062E\u062A\u0635\u0627\u0631\u2026","Press keys\u2026"))})),n.querySelectorAll("[data-reset]").forEach(e=>e.addEventListener("click",()=>{S(e.dataset.reset),c(e.dataset.reset)}));let w=n.querySelector("#kb-reset-all");w&&w.addEventListener("click",()=>{E(),d.forEach(e=>c(e.id))})};return{title:h("shortcuts"),html:F,bind:P}}export{j as shortcutsSheet};

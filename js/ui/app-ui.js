@@ -5,43 +5,8 @@ import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } 
 import { queueSave, readQueue, clearQueue, requestBackgroundSync } from '../engines/push-engine.js';
 import { PRESETS } from '../engines/document-engine.js';
 import { ARABIC_FONTS } from '../engines/text-engine.js';
-import { layersSheet } from './sheets/layers-sheet.js';
-import { textSheet } from './sheets/text-sheet.js';
-import { adjustSheet } from './sheets/adjust-sheet.js';
-import { transformSheet } from './sheets/transform-sheet.js';
-import { docSheet } from './sheets/doc-sheet.js';
-import { projectsSheet } from './sheets/projects-sheet.js';
-import { aboutSheet } from './sheets/about-sheet.js';
-import { shortcutsSheet } from './sheets/shortcuts-sheet.js';
 import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
-import { filtersSheet } from './sheets/filters-sheet.js';
-import { maskSheet } from './sheets/mask-sheet.js';
-import { shapesSheet } from './sheets/shapes-sheet.js';
-import { templatesSheet } from './sheets/templates-sheet.js';
-import { perspectiveSheet } from './sheets/perspective-sheet.js';
-import { versionsSheet } from './sheets/versions-sheet.js';
-import { historySheet } from './sheets/history-sheet.js';
-import { exportSheet } from './sheets/export-sheet.js';
-import { shareSheet } from './sheets/share-sheet.js';
-import { pluginsSheet } from './sheets/plugins-sheet.js';
-import { ocrSheet } from './sheets/ocr-sheet.js';
-import { promptSheet } from './sheets/prompt-sheet.js';
-import { scene3dSheet } from './sheets/scene3d-sheet.js';
-import { faceSwapSheet } from './sheets/face-swap-sheet.js';
-import { videoTrimSheet } from './sheets/video-trim-sheet.js';
-import { assetsSheet } from './sheets/assets-sheet.js';
-import { aiKiloSheet } from './sheets/ai-kilo-sheet.js';
-import { videoLayerSheet } from './sheets/video-layer-sheet.js';
-import { aiSheet } from './sheets/ai-sheet.js';
-import { settingsSheet } from './sheets/settings-sheet.js';
-import { analysisSheet } from './sheets/analysis-sheet.js';
-import { extractSheet } from './sheets/extract-sheet.js';
-import { assistantSheet } from './sheets/assistant-sheet.js';
-import { workflowSheet } from './sheets/workflow-sheet.js';
-import { apiKeysSheet } from './sheets/api-keys-sheet.js';
-import { pagesSheet } from './sheets/pages-sheet.js';
-import { chatSheet } from './sheets/chat-sheet.js';
 
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
@@ -513,7 +478,7 @@ export class AppUI {
   }
 
   // ---------- sheets ----------
-  sheetFor(kind, opts = {}) {
+  async sheetFor(kind, opts = {}) {
     const handlers = {
       // Sheets show their own result messages through this, in the user's language.
       // Sheets pass finished Arabic sentences, so they go through the raw path; `ok` is accepted
@@ -538,51 +503,51 @@ export class AppUI {
       refresh: () => { this.updateZoomLabel(); if (this.currentSheet) this.openSheet(this.currentSheet.kind, this.currentSheet.opts); }
     };
     switch (kind) {
-      case 'layers': return layersSheet(this.store);
-      case 'text': return textSheet(this.store, opts.layerId);
-      case 'adjust': return adjustSheet(this.store);
-      case 'transform': return transformSheet(this.store);
-      case 'doc': return docSheet(this.store, handlers);
-      case 'projects': return projectsSheet(this.store, handlers);
-      case 'filters': return filtersSheet(this.store);
-      case 'mask': return maskSheet(this.store);
-      case 'shapes': return shapesSheet(this.store);
-      case 'templates': return templatesSheet(this.store, { onLoad: () => this.closeSheet() });
-      case 'perspective': return perspectiveSheet(this.store);
-      case 'videoLayer': return videoLayerSheet(this.store, {
+      case 'layers': { const m = await import('./sheets/layers-sheet.js'); return m.layersSheet(this.store); }
+      case 'text': { const m = await import('./sheets/text-sheet.js'); return m.textSheet(this.store, opts.layerId); }
+      case 'adjust': { const m = await import('./sheets/adjust-sheet.js'); return m.adjustSheet(this.store); }
+      case 'transform': { const m = await import('./sheets/transform-sheet.js'); return m.transformSheet(this.store); }
+      case 'doc': { const m = await import('./sheets/doc-sheet.js'); return m.docSheet(this.store, handlers); }
+      case 'projects': { const m = await import('./sheets/projects-sheet.js'); return m.projectsSheet(this.store, handlers); }
+      case 'filters': { const m = await import('./sheets/filters-sheet.js'); return m.filtersSheet(this.store); }
+      case 'mask': { const m = await import('./sheets/mask-sheet.js'); return m.maskSheet(this.store); }
+      case 'shapes': { const m = await import('./sheets/shapes-sheet.js'); return m.shapesSheet(this.store); }
+      case 'templates': { const m = await import('./sheets/templates-sheet.js'); return m.templatesSheet(this.store, { onLoad: () => this.closeSheet() }); }
+      case 'perspective': { const m = await import('./sheets/perspective-sheet.js'); return m.perspectiveSheet(this.store); }
+      case 'videoLayer': { const m = await import('./sheets/video-layer-sheet.js'); return m.videoLayerSheet(this.store, {
         refresh: handlers.refresh,
         openTrim: () => this.openSheet('videoTrim'),
         addImageLayer: (src, w, h) => this.store.addImageLayer(src, w || 1024, h || 1024, 'فريم فيديو')
-      });
-      case 'videoTrim': return videoTrimSheet(this.store, {
+      }); }
+      case 'videoTrim': { const m = await import('./sheets/video-trim-sheet.js'); return m.videoTrimSheet(this.store, {
         openLayerSheet: () => this.openSheet('videoLayer'),
         addImageLayer: (src, w, h) => this.store.addImageLayer(src, w || 1024, h || 1024, 'فريم فيديو')
-      });
-      case 'faceSwap': return faceSwapSheet(this.store, {
+      }); }
+      case 'faceSwap': { const m = await import('./sheets/face-swap-sheet.js'); return m.faceSwapSheet(this.store, {
         refresh: handlers.refresh,
         addImageLayer: (src) => this.store.addImageLayer(src, 1024, 1024, t('faceSwap'))
-      });
-      case 'assets': return assetsSheet(this.store, { refresh: handlers.refresh });
-      case 'aiKilo': return aiKiloSheet(this.store, { refresh: handlers.refresh });
-      case 'history': return historySheet(this.store);
-      case 'versions': return versionsSheet(this.store);
-      case 'export': return exportSheet(this.store, handlers);
-      case 'share': return shareSheet(this.store, { sharePng: handlers.sharePng });
-      case 'plugins': return pluginsSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) });
-      case 'ocr': return ocrSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) });
-      case 'prompt': return promptSheet(this.store, { toast: (key) => this.toast(key), openSheet: (id) => this.openSheet(id) });
-      case 'scene3d': return scene3dSheet(this.store, { refresh: handlers.refresh });
-      case 'ai': return aiSheet(this.store, { openPrompt: () => this.openSheet('prompt') });
-      case 'analysis': return analysisSheet(this.store, {});
-      case 'extract': return extractSheet(this.store, { toast: (key) => this.toast(key) });
-      case 'assistant': return assistantSheet(this.store, { openSheet: (id) => this.openSheet(id) });
-      case 'workflow': return workflowSheet(this.store, { openImport: () => handlers.importImage() });
-      case 'apiKeys': return apiKeysSheet(this.store, {});
-      case 'pages': return pagesSheet(this.store);
-      case 'settingsIO': return settingsSheet(this.store, { refresh: handlers.refresh });
-      case 'chat': return chatSheet(this.store, { openAI: () => this.openSheet('ai') });
-      case 'about': return aboutSheet();
-      case 'shortcuts': return shortcutsSheet();
+      }); }
+      case 'assets': { const m = await import('./sheets/assets-sheet.js'); return m.assetsSheet(this.store, { refresh: handlers.refresh }); }
+      case 'aiKilo': { const m = await import('./sheets/ai-kilo-sheet.js'); return m.aiKiloSheet(this.store, { refresh: handlers.refresh }); }
+      case 'history': { const m = await import('./sheets/history-sheet.js'); return m.historySheet(this.store); }
+      case 'versions': { const m = await import('./sheets/versions-sheet.js'); return m.versionsSheet(this.store); }
+      case 'export': { const m = await import('./sheets/export-sheet.js'); return m.exportSheet(this.store, handlers); }
+      case 'share': { const m = await import('./sheets/share-sheet.js'); return m.shareSheet(this.store, { sharePng: handlers.sharePng }); }
+      case 'plugins': { const m = await import('./sheets/plugins-sheet.js'); return m.pluginsSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) }); }
+      case 'ocr': { const m = await import('./sheets/ocr-sheet.js'); return m.ocrSheet(this.store, { refresh: handlers.refresh, toast: (key) => this.toast(key) }); }
+      case 'prompt': { const m = await import('./sheets/prompt-sheet.js'); return m.promptSheet(this.store, { toast: (key) => this.toast(key), openSheet: (id) => this.openSheet(id) }); }
+      case 'scene3d': { const m = await import('./sheets/scene3d-sheet.js'); return m.scene3dSheet(this.store, { refresh: handlers.refresh }); }
+      case 'ai': { const m = await import('./sheets/ai-sheet.js'); return m.aiSheet(this.store, { openPrompt: () => this.openSheet('prompt') }); }
+      case 'analysis': { const m = await import('./sheets/analysis-sheet.js'); return m.analysisSheet(this.store, {}); }
+      case 'extract': { const m = await import('./sheets/extract-sheet.js'); return m.extractSheet(this.store, { toast: (key) => this.toast(key) }); }
+      case 'assistant': { const m = await import('./sheets/assistant-sheet.js'); return m.assistantSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
+      case 'workflow': { const m = await import('./sheets/workflow-sheet.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
+      case 'apiKeys': { const m = await import('./sheets/api-keys-sheet.js'); return m.apiKeysSheet(this.store, {}); }
+      case 'pages': { const m = await import('./sheets/pages-sheet.js'); return m.pagesSheet(this.store); }
+      case 'settingsIO': { const m = await import('./sheets/settings-sheet.js'); return m.settingsSheet(this.store, { refresh: handlers.refresh }); }
+      case 'chat': { const m = await import('./sheets/chat-sheet.js'); return m.chatSheet(this.store, { openAI: () => this.openSheet('ai') }); }
+      case 'about': { const m = await import('./sheets/about-sheet.js'); return m.aboutSheet(); }
+      case 'shortcuts': { const m = await import('./sheets/shortcuts-sheet.js'); return m.shortcutsSheet(); }
       case 'menu':
       default:
         return {
@@ -596,9 +561,9 @@ export class AppUI {
     }
   }
 
-  openSheet(kind, opts = {}) {
+  async openSheet(kind, opts = {}) {
     this.hideToast();
-    const sheet = this.sheetFor(kind, opts);
+    const sheet = await this.sheetFor(kind, opts);
     this.currentSheet = { kind, opts };
     this.els.sheetTitle.textContent = sheet.title;
     this.els.sheetBody.innerHTML = sheet.html;

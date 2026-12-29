@@ -1,0 +1,1 @@
+function h(n,t){let a=document.createElement("canvas");return a.width=Math.max(1,Math.round(n)),a.height=Math.max(1,Math.round(t)),a}function o(n){return(!n.canvas||n.canvas.width!==n.w||n.canvas.height!==n.h)&&(n.canvas=h(n.w,n.h),n.rev=0),n.canvas}function c(n){let t=h(n.width,n.height);return t.getContext("2d").drawImage(n,0,0),t}export{h as a,o as b,c};

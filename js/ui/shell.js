@@ -921,6 +921,11 @@ export class Shell {
             </select>
             <button class="chip" id="tl-video" ${store.frames().length >= 2 && videoSupported() ? '' : 'disabled'}
               title="${videoSupported() ? L('بيسجّل الإطارات كفيديو WebM من غير صوت', 'Records the frames as a WebM video, no audio') : L('المتصفح ده مش بيدعم تسجيل الفيديو', 'This browser cannot record video')}">${L('فيديو WebM', 'WebM video')}</button>
+            <select class="tl-ease" id="tl-mp4-q" title="${L('جودة الـMP4 (رقم أعلى = ملف أصغر)', 'MP4 quality (higher number = smaller file)')}">
+              <option value="20">${L('عالي', 'High')}</option>
+              <option value="26" selected>${L('متوسط', 'Balanced')}</option>
+              <option value="32">${L('صغير', 'Small')}</option>
+            </select>
             <button class="chip" id="tl-mp4" ${store.frames().length >= 1 ? '' : 'disabled'}
               title="${L('MP4 حقيقي (H.264) — أول مرة بينزّل محرّك ٣٣MB', 'Real MP4 (H.264) — the first run downloads a 33 MB engine')}">MP4</button>
             <button class="chip" id="tl-mp4-resume" hidden
@@ -1306,6 +1311,13 @@ export class Shell {
     bindTrackEdit('off', 'offsetMs');
     const mp4Btn = host.querySelector('#tl-mp4');
     const mp4Resume = host.querySelector('#tl-mp4-resume');
+    const mp4Q = host.querySelector('#tl-mp4-q');
+    if (mp4Q) {
+      try { mp4Q.value = String(Math.max(12, Math.min(40, Number(localStorage.getItem('pixexls.mp4Crf')) || 26))); } catch { /* private mode */ }
+      mp4Q.addEventListener('change', () => {
+        try { localStorage.setItem('pixexls.mp4Crf', String(Number(mp4Q.value) || 26)); } catch { /* private mode */ }
+      });
+    }
     const timelineMs = () => Math.round(store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
     // The export runs on its own turn budget (see export-job.js): the page keeps answering
     // clicks, the progress lands in the note, and a job that stopped is picked up here.

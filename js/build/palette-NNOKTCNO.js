@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j,k}from"./chunk-DDNTVTPQ.js";import"./chunk-M7AD2PUT.js";export{f as MAX_RECENT,a as MAX_SWATCHES,c as addSwatch,j as clearPalette,i as clearRecent,k as designColors,h as pushRecent,b as readPalette,g as readRecent,e as removeSwatch,d as setPalette};

@@ -6,8 +6,10 @@
 // worker is same-origin; only the 33 MB core and wasm are fetched from the CDN.
 import { jobStart, jobPatch, jobClear, framesClear, jobFrames, framePut, yieldToUi, lastError } from './export-job.js';
 
-const FFMPEG_ESM = new URL('../vendor/ffmpeg/index.js', import.meta.url).href;
-const FFMPEG_WORKER = new URL('../vendor/ffmpeg/worker.js', import.meta.url).href;
+// Resolved against the page, not the module: the same code has to work unbundled and inside the
+// single-file build, where import.meta.url points at the bundle.
+const FFMPEG_ESM = new URL('js/vendor/ffmpeg/index.js', document.baseURI).href;
+const FFMPEG_WORKER = new URL('js/vendor/ffmpeg/worker.js', document.baseURI).href;
 const CORE_ESM = 'https://unpkg.com/@ffmpeg/core@0.13.0/dist/esm';
 const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.13.0/dist/esm';
 

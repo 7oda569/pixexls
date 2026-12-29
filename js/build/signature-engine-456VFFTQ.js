@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i}from"./chunk-BMJKNUAS.js";import"./chunk-M7AD2PUT.js";export{f as CORNERS,c as clearSignature,h as placeBox,a as readSignature,b as saveSignature,g as stampBox,i as stampSignature,e as strokesToCanvas,d as trimToInk};
