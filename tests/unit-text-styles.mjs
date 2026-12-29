@@ -5,7 +5,7 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k)
 };
-const { readStyles, saveStyle, removeStyle, clearStyles, styleFromLayer, stylePatch, MAX_STYLES } = await import('../js/engines/text-styles.js');
+const { readStyles, saveStyle, removeStyle, clearStyles, setStyles, styleFromLayer, stylePatch, MAX_STYLES } = await import('../js/engines/text-styles.js');
 
 const results = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
@@ -46,6 +46,14 @@ check('الحذف شغال', removeStyle(first).ok && !readStyles().some((s) => 
 check('حذف ستايل مش موجود بيرجع سبب', removeStyle('nope').reason === 'notFound');
 const cleared = clearStyles();
 check('المسح الكامل', cleared.removed === MAX_STYLES - 1 && readStyles().length === 0, `${cleared.removed} ستايل (بعد ما واحد اتحذف)`);
+
+// setStyles is the settings-import path
+clearStyles();
+check('استيراد ستايلات بيسقط الغلط', setStyles([{ name: 'أ', style: { size: 10 } }, { nope: 1 }, null, { name: 'ب', style: {} }]) === 2,
+  String(readStyles().length));
+const manyStyles = Array.from({ length: MAX_STYLES + 5 }, (_, i) => ({ name: `s${i}`, style: { size: 10 + i } }));
+check('والاستيراد بيحترم الحد', setStyles(manyStyles) === MAX_STYLES, String(readStyles().length));
+check('استيراد مش array بيمسح', setStyles('x') === 0 && readStyles().length === 0);
 
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

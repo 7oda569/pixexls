@@ -56,6 +56,16 @@ export function saveStyle(name, layer) {
   return { ok: true, id, name: clean, count: Math.min(list.length, MAX_STYLES), replaced: at >= 0 };
 }
 
+// Replace all styles (settings import / link). Returns how many were kept.
+export function setStyles(list) {
+  const clean = (Array.isArray(list) ? list : [])
+    .filter((s) => s && typeof s === 'object' && s.name && s.style && typeof s.style === 'object')
+    .slice(0, MAX_STYLES)
+    .map((s) => ({ id: String(s.id || `style-${s.name}`), name: String(s.name).slice(0, 40), style: s.style }));
+  write(clean);
+  return clean.length;
+}
+
 export function removeStyle(id) {
   const list = readStyles();
   const next = list.filter((s) => s.id !== id);

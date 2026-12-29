@@ -31,6 +31,16 @@ await page.evaluate(async () => {
   pal.clearPalette();
   pal.addSwatch('#c81e5a');
   pal.addSwatch('#2f6fed');
+  // text styles and effect presets ride along too
+  const ts = await import(new URL('js/engines/text-styles.js', document.baseURI).href);
+  ts.clearStyles();
+  ts.saveStyle('عنوان', { font: 'Amiri', size: 96, color: '#e8b464' });
+  const ep = await import(new URL('js/engines/effect-presets.js', document.baseURI).href);
+  setPresetsOnly(ep);
+  function setPresetsOnly(mod) {
+    // only the saved presets travel; the three built-ins are code
+    mod.setPresets([{ name: 'ظلي', effects: { shadow: { on: true, blur: 20 } } }]);
+  }
 });
 await page.evaluate(() => window.__pixexls.ui.openSheet('settingsIO'));
 await wait(700);
@@ -83,6 +93,13 @@ const palette = await other.evaluate(async () => {
 });
 check('وعينات الألوان وصلت معاهم', palette.includes('#c81e5a') && palette.includes('#2f6fed'), palette.join(',') || 'مفيش');
 check('والسطر بيعدّ الألوان', /٢|2/.test(applied.text), applied.text.slice(0, 70));
+const carried = await other.evaluate(async () => {
+  const ts = await import(new URL('js/engines/text-styles.js', document.baseURI).href);
+  const ep = await import(new URL('js/engines/effect-presets.js', document.baseURI).href);
+  return { styles: ts.readStyles().map((x) => x.name), presets: ep.readPresets().map((x) => x.name) };
+});
+check('وستايلات النص والتأثيرات وصلت معاهم', carried.styles.includes('عنوان') && carried.presets.includes('ظلي'),
+  `${carried.styles.join(',')} · ${carried.presets.join(',')}`);
 check('الهاش اتشال بعد التطبيق', applied.hash === '', applied.hash || 'نضيف');
 
 // a reload must not ask again

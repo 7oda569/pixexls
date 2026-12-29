@@ -5,7 +5,7 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k)
 };
-const { readPresets, savePreset, removePreset, allPresets, findPreset, presetPatch, effectsFromLayer, sanitizeEffects, BUILTIN_PRESETS, MAX_PRESETS } = await import('../js/engines/effect-presets.js');
+const { readPresets, savePreset, removePreset, setPresets, allPresets, findPreset, presetPatch, effectsFromLayer, sanitizeEffects, BUILTIN_PRESETS, MAX_PRESETS } = await import('../js/engines/effect-presets.js');
 
 const results = [];
 const check = (n, p, d = '') => { results.push({ name: n, pass: p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
@@ -50,6 +50,15 @@ check('الحذف شغال', removePreset(first).ok && !readPresets().some((p) =
 check('حذف مش موجود بيرجع سبب', removePreset('nope').reason === 'notFound');
 check('ستايل مش موجود = null', findPreset('nope') === null);
 check('presetPatch لستايل فاضي = null', presetPatch(null) === null);
+
+// setPresets is the settings-import path
+check('استيراد ستايلات تأثيرات بيسقط الغلط', setPresets([{ name: 'أ', effects: { shadow: { on: true } } }, { nope: 1 }, null]) === 1,
+  String(readPresets().length));
+check('والاستيراد بينضّف الأرقام', readPresets()[0].effects.shadow.blur === 18 && readPresets()[0].effects.shadow.color === '#000000',
+  JSON.stringify(readPresets()[0].effects.shadow));
+check('والاستيراد بيحترم الحد', setPresets(Array.from({ length: MAX_PRESETS + 3 }, (_, i) => ({ name: `p${i}`, effects: { glow: { on: true } } }))) === MAX_PRESETS,
+  String(readPresets().length));
+check('استيراد مش array بيمسح', setPresets(0) === 0 && readPresets().length === 0);
 
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

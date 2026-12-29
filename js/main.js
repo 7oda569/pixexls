@@ -133,7 +133,7 @@ function showSettingsLinkBanner(payload) {
       el.querySelector('#sl-done').addEventListener('click', () => el.remove());
       return;
     }
-    text.textContent = `اتطبّق: ${r.summary.bindings} اختصار · ${r.summary.plugins} إضافة · ${r.summary.palette || 0} لون${r.summary.ai ? ' · إعدادات AI' : ''}`;
+    text.textContent = `اتطبّق: ${r.summary.bindings} اختصار · ${r.summary.plugins} إضافة · ${r.summary.palette || 0} لون · ${r.summary.textStyles || 0} ستايل نص · ${r.summary.effectPresets || 0} ستايل تأثير${r.summary.ai ? ' · إعدادات AI' : ''}`;
     actions.innerHTML = '<button class="rb-btn primary" id="sl-done">تمام</button>';
     el.querySelector('#sl-done').addEventListener('click', () => el.remove());
   });

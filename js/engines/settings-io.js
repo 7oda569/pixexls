@@ -5,6 +5,8 @@ import { listPlugins, installPlugin } from './plugin-engine.js';
 import { readSettings as readAI } from './ai-engine.js';
 import { encodeJsonPayload, decodeJsonPayload, SAFE_URL_LENGTH } from './share-link.js';
 import { readPalette, setPalette } from './palette.js';
+import { readStyles, setStyles } from './text-styles.js';
+import { readPresets, setPresets } from './effect-presets.js';
 
 // A settings link is the file without the cable: the whole settings payload rides in the URL hash,
 // so a phone can pick it up by opening a link. Same codec as design share links, same length limit.
@@ -30,8 +32,10 @@ export function exportSettings() {
     lang: (() => { try { return localStorage.getItem(LANG_KEY) || 'ar'; } catch { return 'ar'; } })(),
     bindings: readJson(BINDINGS_KEY) || {},
     plugins: listPlugins(),
-    // Colours are part of "how I work", so they travel with the rest of the settings.
+    // Colours and styles are part of "how I work", so they travel with the rest of the settings.
     palette: readPalette(),
+    textStyles: readStyles(),
+    effectPresets: readPresets(),
     ai: { mode: ai.mode, endpoint: ai.endpoint, model: ai.model, imageWidth: ai.imageWidth, imageHeight: ai.imageHeight }
   };
 }
@@ -71,7 +75,7 @@ export function importSettings(raw) {
     try { data = JSON.parse(raw); } catch { return { ok: false, reason: 'notJson' }; }
   }
   if (!data || data.kind !== 'pixexls-settings') return { ok: false, reason: 'notSettings' };
-  const summary = { bindings: 0, plugins: 0, palette: 0, ai: false };
+  const summary = { bindings: 0, plugins: 0, palette: 0, textStyles: 0, effectPresets: 0, ai: false };
   try {
     if (data.bindings && typeof data.bindings === 'object') {
       const clean = {};
@@ -84,6 +88,8 @@ export function importSettings(raw) {
       summary.bindings = Object.keys(clean).length;
     }
     if (Array.isArray(data.palette)) summary.palette = setPalette(data.palette);
+    if (Array.isArray(data.textStyles)) summary.textStyles = setStyles(data.textStyles);
+    if (Array.isArray(data.effectPresets)) summary.effectPresets = setPresets(data.effectPresets);
     if (Array.isArray(data.plugins)) {
       for (const plugin of data.plugins) {
         if (plugin && typeof plugin.code === 'string') { installPlugin(plugin); summary.plugins += 1; }

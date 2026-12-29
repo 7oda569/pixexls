@@ -100,6 +100,16 @@ export function savePreset(name, layer) {
   return { ok: true, id, name: clean, count: Math.min(list.length, MAX_PRESETS), replaced: at >= 0 };
 }
 
+// Replace all saved presets (settings import / link). Built-ins are code, not storage.
+export function setPresets(list) {
+  const clean = (Array.isArray(list) ? list : [])
+    .filter((p) => p && typeof p === 'object' && p.name && p.effects)
+    .slice(0, MAX_PRESETS)
+    .map((p) => ({ id: String(p.id || `preset-${p.name}`), name: String(p.name).slice(0, 40), effects: sanitizeEffects(p.effects) }));
+  write(clean);
+  return clean.length;
+}
+
 export function removePreset(id) {
   const list = readPresets();
   const next = list.filter((p) => p.id !== id);
