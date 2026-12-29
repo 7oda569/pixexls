@@ -28,9 +28,12 @@ export function ocrSheet(store, handlers = {}) {
         : `<p class="small-note">${L('افتح طبقة الأول (صورة أو نص أو شكل) وبعدين اضغط استخرج.', 'Open a layer first (image, text or shape), then extract.')}</p>`}
       <div class="row wrap" style="margin-top:8px">
         <button class="dock-btn primary" id="ocr-run" ${ready && supported ? '' : 'disabled'}>${t('ocrRun')}</button>
+        <button class="dock-btn" id="ocr-pick" ${ready ? '' : 'disabled'}>${L('استخرج من صورة مرفوعة', 'Extract from an image')}</button>
         <button class="dock-btn" id="ocr-copy" ${LAST.text ? '' : 'disabled'}>${t('ocrCopy')}</button>
         <button class="dock-btn" id="ocr-layer" ${LAST.text ? '' : 'disabled'}>${t('ocrAsLayer')}</button>
       </div>
+      <input type="file" id="ocr-file" accept="image/*" hidden>
+      <p class="small-note">${L('الصفحة المستقلة', 'Standalone page')}: <a href="ocr.html" target="_blank" rel="noopener">ocr.html</a> ${L('— نفس المحرّك من غير ما تفتح المحرر.', '- the same engine without opening the editor.')}</p>
       <p class="small-note" id="ocr-status">${LAST.ms ? `${L('آخر مرة', 'Last run')}: ${LAST.ms}ms · ${L('ثقة', 'confidence')} ${LAST.confidence}%` : ''}</p>
     </div>
     <div class="group">
@@ -75,6 +78,44 @@ export function ocrSheet(store, handlers = {}) {
         status.textContent = L('فشل: ', 'Failed: ') + String(err && err.message || err).slice(0, 100);
       } finally {
         btn.disabled = false;
+      }
+    });
+
+    // A photo the user has on the phone but has not added to the design: OCR it without
+    // touching the canvas. The result still lands through the same box and the same button.
+    const pickBtn = host.querySelector('#ocr-pick');
+    const fileInput = host.querySelector('#ocr-file');
+    pickBtn?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result || ''));
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+      pickBtn.disabled = true;
+      status.textContent = L('بيشتغل…', 'Working…');
+      try {
+        const res = await recognizeImage(dataUrl, {
+          lang: 'ara',
+          onProgress: (p) => { status.textContent = `${p.status}${p.progress != null ? ' · ' + Math.round(p.progress * 100) + '%' : ''}`; }
+        });
+        if (!res.ok) { status.textContent = L('فشل: ', 'Failed: ') + res.reason; return; }
+        LAST.text = res.text;
+        LAST.confidence = res.confidence;
+        LAST.ms = res.ms;
+        LAST.layerId = '';
+        textEl.value = res.text;
+        copyBtn.disabled = !res.text;
+        layerBtn.disabled = !res.text;
+        const words = res.text.split(/\s+/).filter(Boolean).length;
+        status.textContent = `${file.name} · ${res.ms}ms · ${L('ثقة', 'confidence')} ${res.confidence}% · ${words} ${L('كلمة', 'words')}`;
+      } catch (err) {
+        status.textContent = L('فشل: ', 'Failed: ') + String(err && err.message || err).slice(0, 100);
+      } finally {
+        pickBtn.disabled = false;
       }
     });
 
