@@ -193,3 +193,6 @@ export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = 
   for (const c of chunks) { out.set(c, o); o += c.length; }
   return new Blob([out], { type: 'application/pdf' });
 }
+
+// The vector-text export reuses the exact same page rendering, so the background matches.
+export { renderPage };

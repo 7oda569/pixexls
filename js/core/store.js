@@ -12,7 +12,7 @@ import {
 } from '../engines/layer-engine.js';
 import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave, versions } from '../engines/storage-engine.js';
-import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf, exportProject, parseProjectFile, flatten } from '../engines/export-engine.js';
+import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf, exportVectorPdf, exportProject, parseProjectFile, flatten } from '../engines/export-engine.js';
 import { segmentImage, elementToDataUrl, backgroundToDataUrl } from '../engines/layer-extraction.js';
 import { makeEditSession, stageSuggestion, clearSession, applySession, isStaged, stagedRows } from '../engines/edit-engine.js';
 import { replayOps } from '../engines/paint-engine.js';
@@ -2509,6 +2509,7 @@ export class Store {
     if (format === 'psd') result = await exportPsd(this.doc);
     else if (format === 'svg') result = await exportSvg(this.doc);
     else if (format === 'pdf') result = await exportPdf(this.doc, quality, opts);
+    else if (format === 'pdf-text') result = await exportVectorPdf(this.doc, quality, opts);
     else result = await exportImage(this.doc, format, quality, opts);
     downloadBlob(result.blob, result.fileName);
     return result.fileName;

@@ -120,6 +120,18 @@ export async function shapeText(text, { size = 24 } = {}) {
   };
 }
 
+// The font is 422KB raw and the same bytes every time: Flate takes a big bite out of that
+// without touching the glyph data (a real subset is the next step, not this one).
+async function deflate(bytes) {
+  if (typeof CompressionStream !== 'function') return null;
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch (err) {
+    return null;
+  }
+}
+
 const hex4 = (n) => n.toString(16).padStart(4, '0').toUpperCase();
 const utf16Hex = (str) => [...str].map((ch) => ch.codePointAt(0)).map((cp) => {
   if (cp > 0xFFFF) {
@@ -155,7 +167,9 @@ end`;
 
 // Build a PDF whose pages draw real text. `pages` = [{ width, height, runs: [{ text, x, y, size, color }] }]
 export async function buildTextPdf(pages) {
-  const { bytes: fontBytes, metrics } = await ensureShaper();
+  const { bytes: fontBytesRaw, metrics } = await ensureShaper();
+  const fontPacked = await deflate(fontBytesRaw);
+  const fontBytes = fontPacked || fontBytesRaw;
   const usedGlyphs = new Map();   // gid -> characters
   const widths = new Map();       // gid -> advance in 1000/em
   const shapedPages = [];
@@ -188,8 +202,10 @@ export async function buildTextPdf(pages) {
     .map(([gid, w]) => `${gid} [${w}]`).join(' ');
   const cmap = toUnicodeCMap(usedGlyphs, 'Amiri');
 
-  const contentFor = (page) => {
-    const parts = ['BT'];
+  const contentFor = (page, bg) => {
+    const parts = [];
+    if (bg) parts.push(`q ${page.width} 0 0 ${page.height} 0 0 cm /Im0 Do Q`);
+    parts.push('BT');
     for (const run of page.runs) {
       const size = run.size || 24;
       parts.push(`/F1 ${size} Tf`);
@@ -209,37 +225,42 @@ export async function buildTextPdf(pages) {
     return parts.join('\n');
   };
 
-  // object numbers: 1 catalog, 2 pages, 3 font, 4 descendant, 5 descriptor, 6 fontfile,
-  // 7 tounicode, then per page: content + page
-  const firstPageObj = 8;
-  // per page: the content stream comes first, the page object right after it
-  const pageObjs = shapedPages.map((_, i) => firstPageObj + 1 + i * 2);
-
+  // Fixed objects: 1 catalog, 2 pages tree, 3 Type0 font, 4 CIDFont, 5 descriptor,
+  // 6 font file, 7 ToUnicode. Then three per page: content stream, page, background image.
   obj('<< /Type /Catalog /Pages 2 0 R >>');
-  obj(`<< /Type /Pages /Count ${shapedPages.length} /Kids [${pageObjs.map((n) => `${n} 0 R`).join(' ')}] >>`);
+  obj('<< /Type /Pages /Count PAGECOUNT /Kids [KIDS] >>');
   obj('<< /Type /Font /Subtype /Type0 /BaseFont /Amiri /Encoding /Identity-H /DescendantFonts [4 0 R] /ToUnicode 7 0 R >>');
   obj(`<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Amiri /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 5 0 R /DW 1000 /W [${widthEntries}] /CIDToGIDMap /Identity >>`);
   obj(`<< /Type /FontDescriptor /FontName /Amiri /Flags 4 /FontBBox [${metrics.xMin} ${metrics.yMin} ${metrics.xMax} ${metrics.yMax}] /ItalicAngle 0 /Ascent ${metrics.ascender} /Descent ${metrics.descender} /CapHeight ${metrics.capHeight} /StemV 80 /FontFile2 6 0 R >>`);
-  obj(`<< /Length ${fontBytes.length} /Length1 ${fontBytes.length} >>\nstream\nFONTBYTES\nendstream`);
+  obj(`<< /Length ${fontBytes.length} /Length1 ${fontBytesRaw.length}${fontPacked ? ' /Filter /FlateDecode' : ''} >>\nstream\nFONTBYTES\nendstream`);
   obj(`<< /Length ${enc.encode(cmap).length} >>\nstream\n${cmap}\nendstream`);
 
-  shapedPages.forEach((page, i) => {
-    const content = contentFor(page);
+  const kids = [];
+  const bgQueue = [];
+  for (const page of shapedPages) {
+    const bg = page.background && page.background.jpeg ? page.background : null;
+    const contentId = objects.length + 1;
+    const content = contentFor(page, bg);
     obj(`<< /Length ${enc.encode(content).length} >>\nstream\n${content}\nendstream`);
-    obj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${pageObjs[i] - 1} 0 R >>`);
-  });
+    const pageId = objects.length + 1;
+    const imageId = bg ? pageId + 1 : null;
+    obj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /Font << /F1 3 0 R >>${bg ? ` /XObject << /Im0 ${imageId} 0 R >>` : ''} >> /Contents ${contentId} 0 R >>`);
+    if (bg) { bgQueue.push(bg.jpeg); obj(`<< /Type /XObject /Subtype /Image /Width ${bg.pxW} /Height ${bg.pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bg.jpeg.length} >>\nstream\nJPEGBYTES\nendstream`); }
+    kids.push(pageId);
+  }
+  objects[1] = `<< /Type /Pages /Count ${shapedPages.length} /Kids [${kids.map((n) => `${n} 0 R`).join(' ')}] >>`;
 
-  // write it out
   push('%PDF-1.7\n%\u00E2\u00E3\u00CF\u00D3\n');
   const xref = [0];
   objects.forEach((body, i) => {
     xref.push(length);
     push(`${i + 1} 0 obj\n`);
-    if (body.startsWith('<< /Length') && body.includes('FONTBYTES')) {
-      const [head, rest] = body.split('FONTBYTES');
-      push(head);
-      push(fontBytes);
-      push(rest);
+    if (body.includes('FONTBYTES')) {
+      const [before, after] = body.split('FONTBYTES');
+      push(before); push(fontBytes); push(after);
+    } else if (body.includes('JPEGBYTES')) {
+      const [before, after] = body.split('JPEGBYTES');
+      push(before); push(bgQueue.shift()); push(after);
     } else {
       push(body);
     }

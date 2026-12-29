@@ -60,6 +60,7 @@ export function exportSheet(store, handlers) {
         <button class="btn" id="ex-psd">${t('exportPsd')}</button>
         <button class="btn" id="ex-svg">${t('exportSvg')}</button>
         <button class="btn" id="ex-pdf">${t('exportPdf')}</button>
+        <button class="btn" id="ex-pdf-text" title="${getLang() === 'ar' ? 'النص في الـPDF يبقى خط متجه قابل للتحديد والبحث — بخط Amiri المضمّن' : 'Text in the PDF stays vector and selectable, set in the embedded Amiri'}">PDF نص متجه</button>
       </div>
       <label class="row" style="gap:6px;margin-top:8px">
         <input type="checkbox" id="ex-marks" ${opts.marks ? 'checked' : ''}>
@@ -418,6 +419,14 @@ export function exportSheet(store, handlers) {
     });
     root.querySelector('#ex-psd').addEventListener('click', () => handlers.exportAs('psd'));
     root.querySelector('#ex-svg').addEventListener('click', () => handlers.exportAs('svg'));
+    root.querySelector('#ex-pdf-text')?.addEventListener('click', () => {
+      const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q')?.value) || 92)) / 100;
+      handlers.exportAs('pdf-text', q, {
+        allPages: !!root.querySelector('#ex-all-pages')?.checked,
+        pageRange: root.querySelector('#ex-page-range')?.value || '',
+        marks: !!root.querySelector('#ex-marks')?.checked
+      });
+    });
     root.querySelector('#ex-pdf').addEventListener('click', () => {
       // The same quality number drives JPG and the JPEG inside the PDF — one control, both formats.
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q')?.value) || 92)) / 100;

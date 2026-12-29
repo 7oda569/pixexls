@@ -110,6 +110,44 @@ export async function exportSvg(doc) {
   return { blob, fileName: safeFileName(doc.name, 'svg') };
 }
 
+// A PDF whose text is real text: HarfBuzz shapes every visible text layer, the font is embedded,
+// and the artwork underneath stays exactly the page render it always was.
+export async function exportVectorPdf(doc, quality = 0.92, { allPages = true, pageRange = '', marks = false, watermark = null } = {}) {
+  const { docPages, parsePageRange, renderPage } = await import('./pdf-writer.js');
+  const { buildTextPdf } = await import('./pdf-text.js');
+  const every = docPages(doc, true);
+  const wanted = parsePageRange(pageRange, every.length);
+  const pages = wanted ? wanted.map((i) => every[i]) : docPages(doc, allPages);
+  const built = [];
+  for (const page of pages) {
+    const rendered = await renderPage(page, quality, marks, null, watermark);
+    const runs = [];
+    for (const layer of page.layers || []) {
+      if (layer.visible === false || layer.type !== 'text' || !String(layer.text || '').trim()) continue;
+      const size = Number(layer.size) || 72;
+      const lineHeight = (Number(layer.lineHeight) || 1.35) * size;
+      const lines = String(layer.text).split('\n');
+      const hex = String(layer.color || '#ffffff').replace('#', '');
+      const color = hex.length === 6
+        ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        : [0, 0, 0];
+      lines.forEach((line, i) => {
+        if (!line.trim()) return;
+        runs.push({ text: line, x: layer.x, y: layer.y + size * 0.92 + lineHeight * i, size, color, align: layer.align || 'center', boxW: layer.w });
+      });
+    }
+    built.push({
+      width: rendered.w,
+      height: rendered.h,
+      background: { jpeg: rendered.jpeg, pxW: rendered.pxW, pxH: rendered.pxH },
+      runs
+    });
+  }
+  const bytes = await buildTextPdf(built);
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  return { blob, fileName: safeFileName(doc.name, 'pdf'), pages: built.length, runs: built.reduce((n, p) => n + p.runs.length, 0) };
+}
+
 export async function exportPdf(doc, quality = 0.92, { marks = false, allPages = false, pageRange = '', watermark = null } = {}) {
   const { buildPdf } = await import('./pdf-writer.js');
   const blob = await buildPdf(doc, quality, { marks, allPages, pageRange, watermark });
