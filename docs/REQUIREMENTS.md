@@ -68,7 +68,7 @@
 | 51 | Smart Guides | Not Started |
 | 52 | Grid System | Verified |
 | 53 | Responsive Design | Not Started |
-| 54 | Design Tokens | Not Started |
+| 54 | Design Tokens | Verified |
 | 55 | إزالة التشويش | Verified |
 | 56 | تحسين دقة الصور | Verified |
 | 57 | استعادة الصور القديمة | Not Started |
