@@ -455,3 +455,5 @@ Object.assign(dict.ar, { themeMenu: 'ثيمات الواجهة' });
 Object.assign(dict.en, { themeMenu: 'Editor themes' });
 Object.assign(dict.ar, { chartMenu: 'رسوم وجداول' });
 Object.assign(dict.en, { chartMenu: 'Charts and tables' });
+Object.assign(dict.ar, { consistencyMenu: 'تدقيق الاتساق' });
+Object.assign(dict.en, { consistencyMenu: 'Consistency audit' });

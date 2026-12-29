@@ -385,8 +385,8 @@ export class MobileShell {
       body.innerHTML = rows.map(([key, label, val, min, max]) => `
         <div class="madjust">
           <span class="madjust-lbl">${label}</span>
-          <input type="range" class="madjust-range" data-adj="${key}" min="${min}" max="${max}" value="${val}">
-          <input type="number" class="madjust-num" data-adjnum="${key}" value="${val}">
+          <input type="range" class="madjust-range" data-adj="${key}" min="${min}" max="${max}" value="${val}" aria-label="${label}">
+          <input type="number" class="madjust-num" data-adjnum="${key}" value="${val}" aria-label="${label}">
         </div>`).join('');
       body.querySelectorAll('[data-adj]').forEach((sl) => {
         sl.addEventListener('input', () => {

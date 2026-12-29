@@ -202,6 +202,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'consistency', section: 'help', ar: 'تدقيق الاتساق', en: 'Consistency audit',
+    arSteps: [
+      'القائمة → «تدقيق الاتساق»: البرنامج بيفحص واجهته بنفسه وبيعرض النتيجة بأرقام.',
+      'بيفحص خمس حاجات: معرّفات DOM مكررة · صفوف قائمة بتفتح لا شيء · نصوص مش مترجمة · عناصر من غير اسم · وكلمة واحدة بأكتر من شكل.',
+      'الفحص بيقرا اللي على الشاشة دلوقتي، فلو عايز تفحص لوحة معينة افتحها الأول وبعدين دوس «افحص دلوقتي».',
+      'ده تدقيق خفيف للاتساق؛ التدقيق الصارم للتسميات والتباين في «تدقيق الوصول».'
+    ],
+    enSteps: [
+      'Menu → "Consistency audit": the app checks its own surface and shows the result with counts.',
+      'Five checks: duplicate DOM ids, menu rows that open nothing, untranslated strings, controls without a name, and one idea written two ways.',
+      'It reads what is on screen now, so to audit a panel open it first and press "Run the audit".',
+      'This is the light consistency pass; the strict labelling and contrast check is in "Accessibility audit".'
+    ]
+  },
+  {
     id: 'charts', section: 'draw', ar: 'رسوم وجداول جوّه التصميم', en: 'Charts and tables inside the design',
     arSteps: [
       'القائمة → «رسوم وجداول»: الصق أرقامك، سطر لكل صف — «يناير, 12» أو رقم لوحده. بيقبل اللصق من جدول بفواصل أو تاب.',

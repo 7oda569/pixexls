@@ -58,6 +58,7 @@ const MENU_ITEMS = [
   { kind: 'compare', label: 'compareMenu' },
   { kind: 'theme', label: 'themeMenu' },
   { kind: 'chart', label: 'chartMenu' },
+  { kind: 'consistency', label: 'consistencyMenu' },
   { kind: 'about', label: 'about' }
 ];
 
@@ -588,6 +589,12 @@ export class AppUI {
       case 'compare': { const m = await import('./sheets/compare-sheet.js'); return m.compareSheet(this.store); }
       case 'theme': { const m = await import('./sheets/theme-sheet.js'); return m.themeSheet(); }
       case 'chart': { const m = await import('./sheets/chart-sheet.js'); return m.chartSheet(this.store); }
+      case 'consistency': {
+        const m = await import('./sheets/consistency-sheet.js');
+        // Every sheet kind this build can open, so a menu row that points nowhere is caught.
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','menu'];
+        return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
+      }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
       case 'apiKeys': { const m = await import('./sheets/pack2.js'); return m.apiKeysSheet(this.store, {}); }
       case 'pages': { const m = await import('./sheets/pack2.js'); return m.pagesSheet(this.store); }
