@@ -40,7 +40,7 @@ export function docSheet(store, handlers) {
     </div>
     <div class="group" id="doc-guides-group">
       <h3>أدلة حرة (Guides)</h3>
-      <p class="small-note">دليل = خط بتحدده بنفسك، بيفضل مرسوم على اللوحة والطبقات بتلزق فيه وقت السحب (زي حواف اللوحة والطبقات).</p>
+      <p class="small-note">دليل = خط بتحدده بنفسك، بيفضل مرسوم على اللوحة والطبقات بتلزق فيه وقت السحب (زي حواف اللوحة والطبقات). بأداة التحريك: اسحب الدليل نفسه لتغيير مكانه، واسحبه برّه اللوحة عشان تحذفه.</p>
       <div class="row wrap">
         <div class="field" style="min-width:90px"><span class="lbl">رأسي (x)</span>
           <input type="number" class="num" id="doc-guide-x" value="${Math.round(doc.width / 2)}" min="0" max="${doc.width}"></div>

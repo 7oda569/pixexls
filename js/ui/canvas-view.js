@@ -135,6 +135,26 @@ export class CanvasView {
     const pt = this.toDoc(e.clientX, e.clientY);
     const tool = store.tool;
 
+    // A guide is grabbable with the move tool: within 6 screen px of the line.
+    if (tool === 'move' && Array.isArray(doc.guides) && doc.guides.length) {
+      const tol = 6 / this.store.view.zoom;
+      let hit = null, best = tol;
+      for (const g of doc.guides) {
+        const d = g.axis === 'x' ? Math.abs(pt.x - g.pos) : Math.abs(pt.y - g.pos);
+        if (d <= best) { best = d; hit = g; }
+      }
+      if (hit) {
+        this.guideDrag = { id: hit.id, axis: hit.axis, moved: false };
+        this.stage.style.cursor = hit.axis === 'x' ? 'ew-resize' : 'ns-resize';
+        // The release can land outside the stage (that is how a guide gets deleted), so the end of
+        // the drag is also watched on the window. Without this the drag stayed stuck and the next
+        // gesture was swallowed.
+        this._guideUp = (ev) => this.finishGuideDrag(ev.clientX, ev.clientY);
+        window.addEventListener('pointerup', this._guideUp, { once: true });
+        return;
+      }
+    }
+
     if (tool === 'persp') {
       const persp = store.persp;
       if (!persp) return;
@@ -323,7 +343,36 @@ export class CanvasView {
     }
   }
 
+  finishGuideDrag(clientX, clientY) {
+    const drag = this.guideDrag;
+    if (!drag) return;
+    this.guideDrag = null;
+    this.stage.style.cursor = '';
+    if (this._guideUp) {
+      window.removeEventListener('pointerup', this._guideUp);
+      this._guideUp = null;
+    }
+    const pt = this.toDoc(clientX, clientY);
+    // Dropping a guide outside the artwork removes it, like a ruler drag back to the ruler.
+    const outside = pt.x < -8 || pt.y < -8
+      || pt.x > this.store.doc.width + 8 || pt.y > this.store.doc.height + 8;
+    if (outside) {
+      this.store.removeGuide(drag.id);
+      this.bus.emit('toast', 'اتشال الدليل');
+    }
+    this.requestRender();
+  }
+
   onMove(e) {
+    if (this.guideDrag) {
+      const store = this.store;
+      const pt = this.toDoc(e.clientX, e.clientY);
+      const raw = this.guideDrag.axis === 'x' ? pt.x : pt.y;
+      store.moveGuide(this.guideDrag.id, raw);
+      this.guideDrag.moved = true;
+      this.requestRender();
+      return;
+    }
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -346,6 +395,11 @@ export class CanvasView {
 
     const store = this.store;
     const pt = this.toDoc(e.clientX, e.clientY);
+
+    if (this.guideDrag) {
+      this.finishGuideDrag(e.clientX, e.clientY);
+      return;
+    }
 
     if (this.maskOp && this.maskLayer) {
       const pts = this.maskOp.points;

@@ -1479,6 +1479,19 @@ export class Store {
     return guide;
   }
 
+  moveGuide(id, pos) {
+    if (!this.doc || !Array.isArray(this.doc.guides)) return false;
+    const guide = this.doc.guides.find((g) => g.id === id);
+    if (!guide) return false;
+    const max = guide.axis === 'y' ? this.doc.height : this.doc.width;
+    const value = Math.max(0, Math.min(max, Math.round(Number(pos))));
+    if (!Number.isFinite(value) || value === guide.pos) return false;
+    guide.pos = value;
+    this.commit('guide-move', { coalesce: true });
+    this.bus.emit('doc:changed', this.doc);
+    return true;
+  }
+
   removeGuide(id) {
     if (!this.doc || !Array.isArray(this.doc.guides)) return false;
     const before = this.doc.guides.length;
