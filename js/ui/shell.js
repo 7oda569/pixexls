@@ -338,6 +338,14 @@ export class Shell {
       ] },
       { id: 'plugins', label: L('إضافات', 'Plugins'), items: [
         { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins') },
+        { label: L('استخرج النص من صورة (OCR)', 'Extract text from an image (OCR)'), run: () => this.ui.openSheet('ocr') },
+        { label: L('شيل الخلفية بموديل (على الجهاز)', 'Remove background with a model (on device)'), run: async () => {
+          const btnLabel = 'bg-model';
+          const r = await this.store.removeBackgroundWithModel({ onProgress: () => {} });
+          if (!r.ok) this.ui.toast(r.reason || 'bgNothing');
+          else this.ui.toast(`${L('الخلفية اتشالت', 'Background removed')}: ${r.ms}ms`, true);
+          void btnLabel;
+        } },
         { label: L('نقل الإعدادات', 'Move settings'), run: () => this.ui.openSheet('settingsIO') }
       ] },
       { id: 'ai', label: L('AI', 'AI'), items: [

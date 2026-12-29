@@ -37,11 +37,8 @@ const setup = await page.evaluate(async () => {
 });
 check('طبقة صورة فيها نص جاهزة', setup.w > 200 && setup.active === 'صورة فيها نص', `${setup.w}×${setup.h}`);
 
-// the button lives in the layers panel and opens the OCR panel
-await page.evaluate(() => window.__pixexls.ui.openSheet('layers'));
-await wait(600);
-check('زرار «استخرج النص» موجود في لوحة الطبقات', await page.$('#layers-ocr') !== null, '');
-await page.click('#layers-ocr');
+// the OCR panel opens from the app menu (the layers row stays a fixed-height drag target)
+await page.evaluate(() => window.__pixexls.ui.openSheet('ocr'));
 await wait(700);
 check('لوحة OCR بتفتح جوه المحرر', await page.$('#ocr-run') !== null && await page.$('#ocr-text') !== null, '');
 

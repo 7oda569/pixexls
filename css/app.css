@@ -810,3 +810,12 @@ h3, .sheet h3 { text-wrap: balance }
   .sheet input[type=checkbox], .sheet input[type=radio] { width: 20px; height: 20px }
   .layer-btns { gap: 3px }
 }
+
+/* The layers panel's quick-action row scrolls sideways instead of wrapping: its height must not
+   change when a button is added, because the layer list below it is a drag target (e2e2). */
+.layers-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+}
