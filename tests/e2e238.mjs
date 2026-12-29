@@ -12,6 +12,7 @@ page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
 await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await page.evaluate(() => document.querySelector('#fr-skip')?.click()); // first-run card, fresh profile
 await wait(900);
 
 // A poster-sized document: the case that was clipped.

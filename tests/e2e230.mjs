@@ -85,6 +85,7 @@ await page.bringToFront();
 const beforeReload = await page.evaluate(() => window.__mp4.done);
 await page.reload({ waitUntil: 'networkidle2' });
 await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await page.evaluate(() => document.querySelector('#fr-skip')?.click()); // first-run card, fresh profile
 await wait(1200);
 await page.evaluate(() => { window.__pixexls.shell.setBottomTab?.('timeline'); });
 await wait(400);

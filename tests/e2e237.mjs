@@ -12,6 +12,7 @@ page.on('pageerror', (e) => { const m = String(e).slice(0, 200); if (!/rejected|
 await page.setViewport({ width: 1280, height: 860 });
 await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
 await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await page.evaluate(() => document.querySelector('#fr-skip')?.click()); // first-run card, fresh profile
 await wait(700);
 
 // The app is still usable: a layer can be added while the error bar is up.

@@ -14,6 +14,7 @@ page.on('pageerror', (e) => pageErrors.push(String(e).slice(0, 160)));
 await page.setViewport({ width: 1280, height: 900 });
 await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
 await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await page.evaluate(() => document.querySelector('#fr-skip')?.click()); // first-run card, fresh profile
 await wait(900);
 
 const kinds = await page.evaluate(async () => {

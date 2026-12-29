@@ -12,6 +12,7 @@ page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
 await page.setViewport({ width: 1280, height: 900 });
 await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
 await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
+await page.evaluate(() => document.querySelector('#fr-skip')?.click()); // first-run card, fresh profile
 await wait(800);
 
 // 1) New document: the doc sheet's action must replace the document, not just close.
