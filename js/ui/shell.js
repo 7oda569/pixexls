@@ -86,6 +86,7 @@ async function drawWaveform(canvas, audio) {
 }
 
 import { readPalette, addSwatch, removeSwatch, clearPalette, designColors, readRecent, pushRecent } from '../engines/palette.js';
+import { matchesQuery } from '../engines/user-guide.js';
 import { readStyles, stylePatch } from '../engines/text-styles.js';
 import { allPresets, presetPatch } from '../engines/effect-presets.js';
 
@@ -1811,11 +1812,44 @@ export class Shell {
     recordCommand(label, group);
   }
 
+  // Smart search (req. 242/243): the palette searches what the person actually has — the layers of
+  // the open design and the saved projects — not just the menu. Every row runs a real action.
+  paletteDynamic() {
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    const out = [];
+    const layers = (this.store?.doc?.layers || []).slice().reverse();
+    for (const layer of layers) {
+      out.push({
+        label: layer.name || layer.id,
+        group: L('طبقة في التصميم', 'Layer in the design'),
+        run: () => {
+          this.store.select?.(layer.id);
+          this.bus?.emit('layer:selected', layer);
+          this.ui?.toast?.(L(`اتختارت «${layer.name || layer.id}»`, `Selected “${layer.name || layer.id}”`), true);
+        }
+      });
+    }
+    return out;
+  }
+
+  async paletteProjects() {
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    let items = [];
+    try { items = await this.store.listProjects(); } catch { items = []; }
+    return (items || []).slice(0, 40).map((p) => ({
+      label: p.name || p.id,
+      group: L('مشروع محفوظ', 'Saved project'),
+      run: () => this.ui?.openProject?.(p.id)
+    }));
+  }
+
   openPalette() {
     if (this.paletteEl) { this.closePalette(); return; }
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
-    const all = this.paletteCommands();
+    let all = this.paletteCommands().concat(this.paletteDynamic());
     const el = document.createElement('div');
     el.className = 'cp-scrim';
     el.innerHTML = `
@@ -1846,9 +1880,10 @@ export class Shell {
       cmd.run();
     };
     const filter = () => {
-      const q = input.value.trim().toLowerCase();
+      const q = input.value.trim();
       const pool = q ? all : (recents.length ? recents.concat(all.filter((c) => !recent.includes(c.label))) : all);
-      shown = (q ? pool.filter((c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)) : pool).slice(0, 12);
+      // Arabic matching has to survive the definite article and the harakat, so «الطبقة» finds «طبقة».
+      shown = (q ? pool.filter((c) => matchesQuery(`${c.label} ${c.group}`, q)) : pool).slice(0, 12);
       cursor = 0;
       paint();
     };
@@ -1862,6 +1897,13 @@ export class Shell {
     el.addEventListener('mousedown', (e) => { if (e.target === el) this.closePalette(); });
     paint();
     input.focus();
+    // Saved projects are read from storage: they land a moment later and repaint only if the palette
+    // is still open and the person has not typed something that would replace the list.
+    this.paletteProjects().then((rows) => {
+      if (!this.paletteEl || !rows.length) return;
+      all = all.concat(rows);
+      filter();
+    });
   }
 
   closePalette() {
@@ -1874,17 +1916,18 @@ export class Shell {
   bindSearch() {
     const input = document.getElementById('cmd-search');
     if (!input) return;
-    input.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      const q = input.value.trim().toLowerCase();
-      if (!q) return;
-      for (const menu of this.menuDefs()) {
-        for (const item of menu.items) {
-          if (item.sep || !item.run) continue;
-          if (item.label.toLowerCase().includes(q)) { item.run(); input.value = ''; return; }
-        }
-      }
-      this.ui.toast('comingSoon');
-    });
+    // One search, one behaviour: the box in the top bar opens the same palette as Ctrl/Cmd+K, with
+    // its text already in the field. Two different searches gave two different answers.
+    const open = () => {
+      if (this.paletteEl) return;
+      const typed = input.value.trim();
+      this.openPalette();
+      const field = this.paletteEl?.querySelector('#cp-input');
+      if (field && typed) { field.value = typed; field.dispatchEvent(new Event('input', { bubbles: true })); }
+      input.value = '';
+    };
+    input.addEventListener('focus', open);
+    input.addEventListener('click', open);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); open(); } });
   }
 }

@@ -202,6 +202,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'search', section: 'start', ar: 'البحث في كل حاجة', en: 'Search across everything',
+    arSteps: [
+      'اضغط في مربع البحث اللي في الشريط فوق، أو Ctrl/Cmd + K — الاتنين بيفتحوا نفس لوحة البحث.',
+      'البحث بيلاقي: طبقات التصميم المفتوح · مشاريعك المحفوظة · أوامر البرنامج (أدوات، لوحات، تصدير…).',
+      'بيفهم العربي بالـ«ال»: «الشعار» بيلاقي «شعار الشركة»، وبيتجاهل التشكيل.',
+      'اختار أي نتيجة وبتنفّذ فعلًا: الطبقة بتتختار، المشروع بيفتح، والأمر بيشتغل — مفيش صف بيعمل حاجة نصّية.'
+    ],
+    enSteps: [
+      'Tap the search box in the top bar, or press Ctrl/Cmd + K — both open the same search panel.',
+      'It searches: layers of the open design, your saved projects, and the app commands (tools, panels, export…).',
+      'Arabic matches with or without the article: «الشعار» finds «شعار الشركة», and harakat are ignored.',
+      'Picking a result does the real thing: the layer is selected, the project opens, the command runs — no decorative rows.'
+    ]
+  },
+  {
     id: 'compare', section: 'files', ar: 'مقارنة قبل/بعد', en: 'Before / after comparison',
     arSteps: [
       'القائمة → «مقارنة قبل/بعد»: اختار إصدار محفوظ (أو الصورة المرجع) وشوف الاتنين جنب بعض بنفس المقاس.',
