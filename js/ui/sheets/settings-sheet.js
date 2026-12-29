@@ -6,6 +6,7 @@ import { PROVIDERS, readPrefs, writePrefs, modelFor, testConnection, readLog as 
 import { pushState, pushStatus, enablePush, disablePush, currentSubscription, enqueueNotification, requestBackgroundSync, ensureFreshSubscription, writePushError } from '../../engines/push-engine.js';
 import { readSpacePrefs, saveSpacePrefs, resetSpacePrefs, FACE_SPACES } from '../../engines/face-swap-engine.js';
 import { supported as notifySupported, permission as notifyPermission, requestPermission, enabled as notifyEnabled, setEnabled as setNotifyEnabled } from '../../engines/notify-engine.js';
+import { migrationReport, migrateData } from '../../engines/data-migrations.js';
 
 // Codes come from push-engine; the panel says them in words a person can act on.
 const PUSH_REASONS = {
@@ -28,10 +29,32 @@ export function pushReasonText(reason, ar) {
   return ar ? `حصل خطأ (${reason})` : `something went wrong (${reason})`;
 }
 
+// The panel rebuilds after the run, so the outcome is kept here: a message that vanishes the moment
+// it is written reads as if nothing happened.
+let lastMigrateState = '';
+
 export function settingsSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
+  const report = migrationReport(ar ? 'ar' : 'en');
+  const last = report.last;
+  const when = last ? new Date(last.at) : null;
+  const pad = (n) => String(n).padStart(2, '0');
   const html = `
+    <div class="group">
+      <h3>${L('نسخة البيانات المحفوظة', 'Saved data version')}</h3>
+      <p class="small-note">${L(`نسخة البيانات على الجهاز: ${report.version} · أحدث نسخة يفهمها البرنامج: ${report.target}. الترقية بتحصل لوحدها عند الفتح وبتقولك، ومابتمسحش حاجة.`, `Data version on this device: ${report.version} · newest this build understands: ${report.target}. It upgrades itself on open, tells you, and deletes nothing.`)}</p>
+      <p class="small-note">${last && when
+        ? L(`آخر ترحيل: من ${last.from} لـ${last.to} — ${pad(when.getHours())}:${pad(when.getMinutes())}.`, `Last migration: ${last.from} to ${last.to} — ${pad(when.getHours())}:${pad(when.getMinutes())}.`)
+        : L('مفيش ترحيل حصل على الجهاز ده لسه.', 'No migration has run on this device yet.')}</p>
+      <ul class="small-note" style="margin:6px 0;padding-inline-start:16px">
+        ${report.steps.map((st) => `<li>${L('لنسخة', 'to version')} ${st.to}: ${st.text}</li>`).join('')}
+      </ul>
+      <div class="row wrap">
+        <button class="btn" id="st-migrate">${L('شغّل الترحيل دلوقتي', 'Run the migration now')}</button>
+      </div>
+      <div class="small-note" id="st-migrate-state" role="status" aria-live="polite">${lastMigrateState}</div>
+    </div>
     <div class="group">
       <h3>${L('سيرفرات تبديل الوش', 'Face swap servers')}</h3>
       <p class="small-note">${L('البرنامج بيجرّب الأساسي الأول وبيقع على الاحتياطي. لو غيّرت اللينك، البرنامج بيسأل السيرفر الجديد عن نقطته ووسائطه بنفسه (بدون كود). الأساسي الحالي معطّل عندهم — التفاصيل في «لسه».', 'The app tries the primary first and falls back to the backup. Change a link and the app asks the new server for its own endpoint and arguments by itself (no code). The current primary is broken on their side — see the not-yet list.')}</p>
@@ -116,6 +139,18 @@ export function settingsSheet(store, handlers = {}) {
     </div>`;
 
   const bind = (root) => {
+    // The migration runs by itself on open; this button is for "show me it happening now".
+    root.querySelector('#st-migrate')?.addEventListener('click', () => {
+      const state = root.querySelector('#st-migrate-state');
+      const out = migrateData();
+      lastMigrateState = out.ok
+        ? out.changed
+          ? L(`اترقّت من ${out.from} لـ${out.to} — مفيش حاجة اتمسحت.`, `Moved from ${out.from} to ${out.to} — nothing was deleted.`)
+          : L(`البيانات عند النسخة ${out.to} خلاص — مفيش حاجة محتاجة ترحيل.`, `The data is already at version ${out.to} — nothing needed migrating.`)
+        : L('الترحيل مش قادر يشتغل على المتصفح ده (مفيش تخزين محلي).', 'The migration cannot run in this browser (no local storage).');
+      if (state) state.textContent = lastMigrateState;
+      root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));
+    });
     // Face swap servers: two links, saved on the device; a new link is discovered by the engine.
     const fsPrimary = root.querySelector('#st-fs-primary');
     const fsBackup = root.querySelector('#st-fs-backup');

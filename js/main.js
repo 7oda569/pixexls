@@ -82,6 +82,22 @@ const SESSION_KEY = 'pixexls:session';
 function sessionWasUnclean() {
   try { return localStorage.getItem(SESSION_KEY) === 'open'; } catch { return false; }
 }
+// A one-time note that the saved data moved to a newer version. It sits with the other notices
+// (under the panels) and can be dismissed; the details stay in «نقل الإعدادات».
+function showMigrationNotice(mig) {
+  const el = document.createElement('div');
+  el.className = 'recovery-banner';
+  el.id = 'migration-banner';
+  const ar = document.documentElement.lang !== 'en';
+  el.innerHTML = `
+    <div class="rb-text">${ar ? `بياناتك المحفوظة اتحدّثت من نسخة ${mig.from} لنسخة ${mig.to}. مفيش حاجة اتمسحت.` : `Your saved data moved from version ${mig.from} to ${mig.to}. Nothing was deleted.`}</div>
+    <div class="rb-actions"><button class="rb-btn primary" id="mig-ok">${ar ? 'تمام' : 'Got it'}</button></div>`;
+  document.body.appendChild(el);
+  const refresh = () => window.__pixexls?.ui?.reserveFloaters?.();
+  refresh();
+  el.querySelector('#mig-ok').addEventListener('click', () => { el.remove(); refresh(); });
+}
+
 function markSession(state) {
   try { localStorage.setItem(SESSION_KEY, state); } catch { /* private mode */ }
 }
@@ -147,6 +163,15 @@ function showSettingsLinkBanner(payload) {
 
 async function boot() {
   let doc = null;
+  // Stored data has a version of its own (req. 273): migrate it before anything reads it, and tell
+  // the person what happened instead of silently rewriting their data.
+  try {
+    const { migrateData } = await import('./engines/data-migrations.js');
+    const mig = migrateData();
+    if (mig.changed) showMigrationNotice(mig);
+  } catch (err) {
+    console.warn('[boot] data migration', err);
+  }
   // The safe zone is a view aid the user turned on last time; bring it back with the document.
   store.setSafeZone(readZone());
   const settingsHash = settingsPayloadFromHash();
