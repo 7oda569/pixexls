@@ -54,6 +54,7 @@ const MENU_ITEMS = [
   { kind: 'improvements', label: 'improvementsMenu' },
   { kind: 'reference', label: 'referenceMenu' },
   { kind: 'tokens', label: 'tokensMenu' },
+  { kind: 'responsive', label: 'responsiveMenu' },
   { kind: 'language', label: 'languageMenu' },
   { kind: 'filters', label: 'filters' },
   { kind: 'mask', label: 'mask' },
@@ -616,7 +617,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','language','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','language','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -629,6 +630,7 @@ export class AppUI {
       case 'improvements': { const m = await import('./sheets/improvements-sheet.js'); return m.improvementsSheet(this.store); }
       case 'reference': { const m = await import('./sheets/reference-sheet.js'); return m.referenceSheet(this.store); }
       case 'tokens': { const m = await import('./sheets/tokens-sheet.js'); return m.tokensSheet(this.store); }
+      case 'responsive': { const m = await import('./sheets/responsive-sheet.js'); return m.responsiveSheet(this.store); }
       case 'language': { const m = await import('./sheets/language-sheet.js'); return m.languageSheet(); }
       case 'colorManage': { const m = await import('./sheets/color-manage-sheet.js'); return m.colorManageSheet(this.store); }
       case 'localEdit': { const m = await import('./sheets/local-edit-sheet.js'); return m.localEditSheet(this.store); }

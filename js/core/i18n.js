@@ -691,6 +691,6 @@ Object.assign(dict.ar, { languageMenu: 'لغة الواجهة' });
 Object.assign(dict.en, { languageMenu: 'Interface language' });
 Object.assign(dict.fr, { languageMenu: 'Langue de l’interface' });
 
-Object.assign(dict.ar, { colourAnalysisMenu: 'تحليل الألوان والإضاءة', improvementsMenu: 'اقتراحات ومراجعة', referenceMenu: 'تحليل المرجع', tokensMenu: 'توكنز التصميم' });
-Object.assign(dict.en, { colourAnalysisMenu: 'Colour and lighting', improvementsMenu: 'Suggestions and review', referenceMenu: 'Reference analysis', tokensMenu: 'Design tokens' });
-Object.assign(dict.fr, { colourAnalysisMenu: 'Couleurs et lumière', improvementsMenu: 'Suggestions et revue', referenceMenu: 'Analyse de référence', tokensMenu: 'Jetons de design' });
+Object.assign(dict.ar, { colourAnalysisMenu: 'تحليل الألوان والإضاءة', improvementsMenu: 'اقتراحات ومراجعة', referenceMenu: 'تحليل المرجع', tokensMenu: 'توكنز التصميم', responsiveMenu: 'التصميم المتجاوب' });
+Object.assign(dict.en, { colourAnalysisMenu: 'Colour and lighting', improvementsMenu: 'Suggestions and review', referenceMenu: 'Reference analysis', tokensMenu: 'Design tokens', responsiveMenu: 'Responsive design' });
+Object.assign(dict.fr, { colourAnalysisMenu: 'Couleurs et lumière', improvementsMenu: 'Suggestions et revue', referenceMenu: 'Analyse de référence', tokensMenu: 'Jetons de design', responsiveMenu: 'Design responsive' });
