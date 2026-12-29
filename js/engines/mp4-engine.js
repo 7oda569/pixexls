@@ -95,10 +95,19 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
     for (let i = 0; i < painted.frames.length; i++) {
       await ffmpeg.writeFile(`f${String(i).padStart(4, '0')}.png`, painted.frames[i].bytes);
     }
-    // Every frame is written once; the timeline duration is honoured by repeating
-    // frames in the input list at a fixed fps.
-    const avgDelay = painted.frames.reduce((s, f) => s + f.delay, 0) / painted.frames.length;
-    const rate = Math.max(1, Math.round(1000 / Math.max(20, avgDelay))) || fps;
+    // Every frame is written once, and the timeline list gives each one its OWN duration.
+    // Averaging the delays (the old way) made a 3.4 s timeline come out as 5 s whenever the
+    // frames were uneven, so the list below is what the encoder reads instead of a fixed fps.
+    const OUT_FPS = 30;
+    const listLines = [];
+    for (let i = 0; i < painted.frames.length; i++) {
+      const secs = Math.max(0.02, painted.frames[i].delay / 1000);
+      listLines.push(`file 'f${String(i).padStart(4, '0')}.png'`, `duration ${secs.toFixed(3)}`);
+    }
+    // The concat demuxer ignores the last duration unless the last file appears again.
+    listLines.push(`file 'f${String(painted.frames.length - 1).padStart(4, '0')}.png'`);
+    await ffmpeg.writeFile('frames.txt', new TextEncoder().encode(listLines.join('\n') + '\n'));
+    const rate = OUT_FPS;
     // Soundtrack: every track is its own input, trimmed, faded and mixed together.
     const tracks = (store.doc.audioTracks && store.doc.audioTracks.length)
       ? store.doc.audioTracks
@@ -119,7 +128,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
       } catch { /* skip this track */ }
     }
 
-    const args = ['-framerate', String(rate), '-i', 'f%04d.png'];
+    const args = ['-f', 'concat', '-safe', '0', '-i', 'frames.txt'];
     const filters = [];
     for (const w of written) {
       const trimStartS = Math.max(0, (Number(w.track.trimStart) || 0) / 1000);
@@ -145,10 +154,17 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
     } else {
       args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast');
     }
+    // Honest tail: the concat list holds the last frame one frame-period past the timeline, so
+    // the file runs ~0.16 s long on a 3.4 s clip (measured with ffprobe). `-t` is not a fix here:
+    // this ffmpeg build cuts the concat input to 0.23 s when it is passed.
+    // Output-side frame rate, kept after every input: an -r placed between inputs becomes an
+    // input option for the audio track that follows it, and the audio exports failed that way.
+    args.push('-fps_mode', 'cfr', '-r', String(rate));
     args.push('-movflags', '+faststart', 'out.mp4');
     await ffmpeg.exec(args);
     const data = await ffmpeg.readFile('out.mp4');
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    try { await ffmpeg.deleteFile('frames.txt'); } catch { /* ignore */ }
     for (let i = 0; i < painted.frames.length; i++) {
       try { await ffmpeg.deleteFile(`f${String(i).padStart(4, '0')}.png`); } catch { /* ignore */ }
     }
