@@ -1,4 +1,5 @@
 // Selection Engine — rectangle + freehand lasso, stored as a Path2D in document space.
+import { morphPath } from './selection-morph.js';
 
 // Outward normal of the edge a->b (90° clockwise), used to grow/shrink a polygon.
 function norm(a, b) {
@@ -79,12 +80,31 @@ export class SelectionEngine {
   }
 
 
-  // Grow (delta > 0) or shrink (delta < 0) the selection. Rect selections grow by
-  // their bounds; polygon selections move every vertex along its outward bisector.
+  // Grow (delta > 0) or shrink (delta < 0) the selection.
+  // A plain rectangle grows exactly by its bounds. Everything else (lasso, combined selections,
+  // the whole canvas) goes through exact pixel morphology: rasterise, Euclidean distance
+  // transform, threshold, chain the boundary back. Moving vertices along their bisector is only
+  // right for convex shapes — at a reflex corner it loses area the user asked to keep.
   expand(delta) {
     if (!this.active) return false;
     const d = Number(delta) || 0;
     if (!d) return true;
+    const simpleRect = this.mode === 'rect' && this.bounds && !this.previous;
+    if (!simpleRect && this.path && this.bounds) {
+      const res = morphPath(this.path, this.bounds, d);
+      if (res) {
+        this.path = res.path;
+        this.bounds = res.bounds;
+        this.points = [];
+        this.rev += 1;
+        return true;
+      }
+      // Shrinking can consume a selection; growing never can.
+      if (d < 0) {
+        this.clear();
+        return false;
+      }
+    }
     if (this.mode === 'rect' && this.bounds) {
       const b = this.bounds;
       const nb = {
