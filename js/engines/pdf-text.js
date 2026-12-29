@@ -169,9 +169,7 @@ end`;
 
 // Build a PDF whose pages draw real text. `pages` = [{ width, height, runs: [{ text, x, y, size, color }] }]
 export async function buildTextPdf(pages) {
-  const { bytes: fontBytesRaw, metrics } = await ensureShaper();
-  const fontPacked = await deflate(fontBytesRaw);
-  const fontBytes = fontPacked || fontBytesRaw;
+  const { bytes: fontBytesFull, metrics } = await ensureShaper();
   const usedGlyphs = new Map();   // gid -> characters
   const widths = new Map();       // gid -> advance in 1000/em
   const shapedPages = [];
@@ -200,6 +198,11 @@ export async function buildTextPdf(pages) {
   const objects = [];
   const obj = (body) => { objects.push(body); return objects.length; };
 
+  // Now that every page is shaped, keep only the glyphs this document actually draws.
+  const fontBytesRaw = subsetFont(fontBytesFull, [...usedGlyphs.keys()]) || fontBytesFull;
+  const fontPacked = await deflate(fontBytesRaw);
+  const fontBytes = fontPacked || fontBytesRaw;
+
   const widthEntries = [...widths.entries()].sort((a, b) => a[0] - b[0])
     .map(([gid, w]) => `${gid} [${w}]`).join(' ');
   const cmap = toUnicodeCMap(usedGlyphs, 'Amiri');
@@ -217,8 +220,16 @@ export async function buildTextPdf(pages) {
       // in logical (cluster) order makes copy/paste and pdftotext read the sentence the right way
       // round, while the positions keep the visual order on the page.
       const order = [...run.shaped.glyphs].sort((a, b) => a.cluster - b.cluster);
+      // Alignment is applied here because the run's real width is only known after shaping.
+      const boxW = Number(run.boxW) || 0;
+      const align = String(run.align || '');
+      let shift = 0;
+      if (boxW > 0) {
+        if (align === 'center') shift = (boxW - run.shaped.width) / 2;
+        else if (align === 'right' || align === 'end') shift = boxW - run.shaped.width;
+      }
       for (const glyph of order) {
-        const x = run.x + glyph.x;
+        const x = run.x + shift + glyph.x;
         const y = page.height - run.y;
         parts.push(`1 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)} Tm <${hex4(glyph.gid)}> Tj`);
       }
@@ -278,4 +289,164 @@ export async function buildTextPdf(pages) {
   let at = 0;
   for (const c of chunks) { total.set(c, at); at += c.length; }
   return total;
+}
+
+// ---------- subsetting the embedded font ----------
+// The PDF only ever draws glyphs that already went through shaping, so the file does not need the
+// other outlines, nor the GSUB/GPOS tables that did the shaping. Keeping the glyph *indices* and
+// emptying the rest means CIDToGIDMap stays /Identity and nothing else in the file changes.
+function tableList(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+  const n = dv.getUint16(4);
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const rec = 12 + i * 16;
+    out.push({ tag: tag(rec), checksum: dv.getUint32(rec + 4), offset: dv.getUint32(rec + 8), length: dv.getUint32(rec + 12) });
+  }
+  return out;
+}
+
+function checksum(bytes) {
+  let sum = 0;
+  const padded = bytes.length % 4 === 0 ? bytes : (() => {
+    const p = new Uint8Array(bytes.length + (4 - (bytes.length % 4)));
+    p.set(bytes); return p;
+  })();
+  for (let i = 0; i < padded.length; i += 4) {
+    sum = (sum + ((padded[i] << 24) >>> 0) + (padded[i + 1] << 16) + (padded[i + 2] << 8) + padded[i + 3]) >>> 0;
+  }
+  return sum >>> 0;
+}
+
+export function subsetFont(bytes, usedGids) {
+  try {
+    const tables = tableList(bytes);
+    const find = (tag) => tables.find((t) => t.tag === tag);
+    const head = find('head');
+    const loca = find('loca');
+    const glyf = find('glyf');
+    const maxp = find('maxp');
+    if (!head || !loca || !glyf || !maxp) return null;
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const numGlyphs = dv.getUint16(maxp.offset + 4);
+    const longLoca = dv.getInt16(head.offset + 50) !== 0;
+    const locaAt = (i) => (longLoca ? dv.getUint32(loca.offset + i * 4) : dv.getUint16(loca.offset + i * 2) * 2);
+
+    const keep = new Set([0, ...usedGids.filter((g) => g >= 0 && g < numGlyphs)]);
+
+    // Arabic glyphs are mostly composites: a base letter plus its dots and marks. Emptying a
+    // component would leave the composite drawing nothing, so every referenced component is kept
+    // too — and components can reference components, hence the loop.
+    const componentsOf = (gid) => {
+      const start = locaAt(gid);
+      const end = locaAt(gid + 1);
+      if (end <= start) return [];
+      const base = glyf.offset + start;
+      const contours = dv.getInt16(base);
+      if (contours >= 0) return [];
+      const out = [];
+      let at = base + 10;
+      for (let guard = 0; guard < 64; guard += 1) {
+        const flags = dv.getUint16(at);
+        const index = dv.getUint16(at + 2);
+        out.push(index);
+        let step = 4;
+        step += (flags & 0x0001) ? 4 : 2;              // args as words or bytes
+        if (flags & 0x0008) step += 2;                 // one scale
+        else if (flags & 0x0040) step += 4;            // x/y scale
+        else if (flags & 0x0080) step += 8;            // two by two
+        at += step;
+        if (!(flags & 0x0020)) break;                  // more components
+        if (at > glyf.offset + glyf.length) break;
+      }
+      return out;
+    };
+    for (let pass = 0; pass < 8; pass += 1) {
+      let added = 0;
+      for (const gid of [...keep]) {
+        for (const comp of componentsOf(gid)) {
+          if (!keep.has(comp)) { keep.add(comp); added += 1; }
+        }
+      }
+      if (!added) break;
+    }
+    // Rebuild glyf with only the kept outlines, in index order, and a long loca to match.
+    const pieces = [];
+    const newLoca = new Uint32Array(numGlyphs + 1);
+    let at = 0;
+    for (let gid = 0; gid < numGlyphs; gid += 1) {
+      newLoca[gid] = at;
+      if (!keep.has(gid)) continue;
+      const start = locaAt(gid);
+      const end = locaAt(gid + 1);
+      if (end > start) {
+        const slice = bytes.subarray(glyf.offset + start, glyf.offset + end);
+        pieces.push(slice);
+        at += slice.length;
+        while (at % 4 !== 0) { pieces.push(new Uint8Array([0])); at += 1; }
+      }
+    }
+    newLoca[numGlyphs] = at;
+    const newGlyf = new Uint8Array(at);
+    let cursor = 0;
+    for (const piece of pieces) { newGlyf.set(piece, cursor); cursor += piece.length; }
+    const newLocaBytes = new Uint8Array((numGlyphs + 1) * 4);
+    const ldv = new DataView(newLocaBytes.buffer);
+    for (let i = 0; i <= numGlyphs; i += 1) ldv.setUint32(i * 4, newLoca[i]);
+
+    // head must say "long loca" now, and its checksum adjustment is recomputed at the end.
+    const newHead = Uint8Array.from(bytes.subarray(head.offset, head.offset + head.length));
+    new DataView(newHead.buffer).setInt16(50, 1);
+    new DataView(newHead.buffer).setUint32(8, 0);
+
+    const wanted = [
+      { tag: 'head', data: newHead },
+      { tag: 'hhea', data: Uint8Array.from(bytes.subarray(find('hhea').offset, find('hhea').offset + find('hhea').length)) },
+      { tag: 'maxp', data: Uint8Array.from(bytes.subarray(maxp.offset, maxp.offset + maxp.length)) },
+      { tag: 'hmtx', data: Uint8Array.from(bytes.subarray(find('hmtx').offset, find('hmtx').offset + find('hmtx').length)) },
+      { tag: 'loca', data: newLocaBytes },
+      { tag: 'glyf', data: newGlyf }
+    ].filter((t) => t.data && t.data.length);
+
+    const numTables = wanted.length;
+    let offset = 12 + numTables * 16;
+    const parts = [];
+    const records = [];
+    for (const t of wanted) {
+      const padded = t.data.length % 4 === 0 ? t.data : (() => {
+        const p = new Uint8Array(t.data.length + (4 - (t.data.length % 4)));
+        p.set(t.data); return p;
+      })();
+      records.push({ tag: t.tag, checksum: checksum(t.data), offset, length: t.data.length });
+      parts.push(padded);
+      offset += padded.length;
+    }
+    const out = new Uint8Array(offset);
+    const odv = new DataView(out.buffer);
+    odv.setUint32(0, 0x00010000);
+    odv.setUint16(4, numTables);
+    let pow = 1, log = 0;
+    while (pow * 2 <= numTables) { pow *= 2; log += 1; }
+    odv.setUint16(6, pow * 16);
+    odv.setUint16(8, log);
+    odv.setUint16(10, numTables * 16 - pow * 16);
+    records.forEach((r, i) => {
+      const rec = 12 + i * 16;
+      for (let k = 0; k < 4; k += 1) out[rec + k] = r.tag.charCodeAt(k);
+      odv.setUint32(rec + 4, r.checksum);
+      odv.setUint32(rec + 8, r.offset);
+      odv.setUint32(rec + 12, r.length);
+    });
+    let at2 = 12 + numTables * 16;
+    for (const p of parts) { out.set(p, at2); at2 += p.length; }
+    // The whole-font checksum adjustment lives in head; the PDF reader does not verify it, but a
+    // correct value costs nothing.
+    const total = checksum(out);
+    const headRec = records.find((r) => r.tag === 'head');
+    new DataView(out.buffer).setUint32(headRec.offset + 8, (0xB1B0AFBA - total) >>> 0);
+    return out;
+  } catch (err) {
+    return null;
+  }
 }

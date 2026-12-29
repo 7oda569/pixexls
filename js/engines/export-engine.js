@@ -120,7 +120,19 @@ export async function exportVectorPdf(doc, quality = 0.92, { allPages = true, pa
   const pages = wanted ? wanted.map((i) => every[i]) : docPages(doc, allPages);
   const built = [];
   for (const page of pages) {
-    const rendered = await renderPage(page, quality, marks, null, watermark);
+    // Text layers are drawn as vector text below, so the background render must not paint them
+    // too — otherwise every word appears twice, once raster and once vector.
+    const textLayers = (page.layers || []).filter((l) => l.type === 'text' && l.visible !== false);
+    for (const l of textLayers) l.visible = false;
+    let rendered;
+    try {
+      rendered = await renderPage(page, quality, marks, null, watermark);
+    } finally {
+      for (const l of textLayers) l.visible = true;
+    }
+    // Layer coordinates are document pixels; the PDF page is in points. One scale factor and the
+    // flip in buildTextPdf keep the text exactly over the artwork it belongs to.
+    const scale = rendered.w / Math.max(1, page.width || rendered.pxW || 1);
     const runs = [];
     for (const layer of page.layers || []) {
       if (layer.visible === false || layer.type !== 'text' || !String(layer.text || '').trim()) continue;
@@ -133,7 +145,15 @@ export async function exportVectorPdf(doc, quality = 0.92, { allPages = true, pa
         : [0, 0, 0];
       lines.forEach((line, i) => {
         if (!line.trim()) return;
-        runs.push({ text: line, x: layer.x, y: layer.y + size * 0.92 + lineHeight * i, size, color, align: layer.align || 'center', boxW: layer.w });
+        runs.push({
+          text: line,
+          x: layer.x * scale,
+          y: (layer.y + size * 0.92 + lineHeight * i) * scale,
+          size: size * scale,
+          color,
+          align: layer.align || 'center',
+          boxW: layer.w * scale
+        });
       });
     }
     built.push({
