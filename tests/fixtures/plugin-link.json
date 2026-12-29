@@ -1,0 +1,8 @@
+{
+  "id": "link-demo",
+  "name": "إضافة من لينك",
+  "version": "1.2",
+  "description": "إضافة بتتثبت من ملف JSON على الشبكة — بتضيف طبقة وتقول رسالة.",
+  "permissions": ["doc:read", "doc:write"],
+  "code": "pixexls.addLayer({ type: 'shape', name: 'من اللينك', x: 40, y: 40, w: 220, h: 120 }); pixexls.notify('الإضافة من اللينك اشتغلت');"
+}

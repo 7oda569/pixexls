@@ -177,6 +177,35 @@ function writePlugins(list) {
   return list;
 }
 
+// Install a plugin straight from a link. The file has to be JSON (the same shape the text box
+// takes), the host has to allow browser fetches (CORS), and it is capped so a stray link cannot
+// push a huge file through. Every failure comes back with its own reason, never a silent no-op.
+export async function fetchPlugin(url, opts = {}) {
+  const timeoutMs = Number(opts.timeoutMs) || 8000;
+  const maxBytes = Number(opts.maxBytes) || 65536;
+  let u;
+  try { u = new URL(String(url || ''), location.href); } catch { return { ok: false, reason: 'badUrl' }; }
+  if (!/^https?:$/.test(u.protocol)) return { ok: false, reason: 'badUrl' };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(u.href, { signal: ctrl.signal, credentials: 'omit', mode: 'cors' });
+    if (!res.ok) return { ok: false, reason: 'http', status: res.status };
+    const text = await res.text();
+    if (text.length > maxBytes) return { ok: false, reason: 'tooBig', bytes: text.length };
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { return { ok: false, reason: 'notJson', bytes: text.length }; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false, reason: 'notPlugin' };
+    if (!parsed.code && !parsed.name) return { ok: false, reason: 'notPlugin' };
+    return { ok: true, plugin: parsed, bytes: text.length, url: u.href };
+  } catch (err) {
+    const aborted = String(err?.name || '') === 'AbortError';
+    return { ok: false, reason: aborted ? 'timeout' : 'network' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function installPlugin(plugin) {
   const list = listPlugins();
   const clean = {

@@ -2,7 +2,7 @@
 // never runs here: it goes to the worker sandbox and comes back as operations.
 import { t, getLang } from '../../core/i18n.js';
 import {
-  listPlugins, installPlugin, uninstallPlugin, runPlugin, applyPluginOps,
+  listPlugins, installPlugin, uninstallPlugin, runPlugin, applyPluginOps, fetchPlugin,
   grantsFor, grantPlugin, revokeGrant, missingPermissions, permissionLabel, SAMPLE_PLUGIN, PLUGIN_GALLERY
 } from '../../engines/plugin-engine.js';
 
@@ -63,6 +63,12 @@ export function pluginsSheet(store, handlers = {}) {
         <button class="btn primary" id="pl-install">${L('تثبيت من النص', 'Install from text')}</button>
         <button class="btn" id="pl-sample">${L('جرّب المثال الجاهز', 'Install the example')}</button>
       </div>
+      <div class="row wrap" style="margin-top:8px;gap:6px">
+        <input id="pl-url" class="text" type="url" dir="ltr" placeholder="https://…/plugin.json"
+          style="flex:1;min-width:180px;font-family:monospace;font-size:11px" />
+        <button class="btn" id="pl-fetch">${L('تثبيت من لينك', 'Install from a link')}</button>
+      </div>
+      <p class="small-note" id="pl-url-note">${L('اللينك لازم يرجّع ملف JSON (مش صفحة HTML)، والسيرفر لازم يسمح للمتصفح يقراه (CORS). الحد ٦٤KB ومهلة ٨ ثواني.', 'The link has to return a JSON file (not an HTML page), and the host has to allow browser fetches (CORS). Cap 64KB, 8s timeout.')}</p>
     </div>
     <div class="group">
       <h3>${L('سجل التشغيل', 'Run log')}</h3>
@@ -150,6 +156,35 @@ export function pluginsSheet(store, handlers = {}) {
       } catch (err) {
         log(`${L('النص مش JSON سليم', 'Not valid JSON')}: ${String(err.message).slice(0, 60)}`);
       }
+    });
+
+    const urlReason = (r) => ({
+      badUrl: L('اللينك مش صالح (لازم http/https)', 'Not a valid link (http/https only)'),
+      http: L(`السيرفر رجّع خطأ ${r.status || ''}`, `Server returned ${r.status || 'an error'}`),
+      notJson: L('اللي رجع مش JSON — يمكن اللينك صفحة مش ملف', 'That is not JSON — the link may be a page, not a file'),
+      notPlugin: L('الـJSON مش شكل إضافة (محتاج name أو code)', 'That JSON is not a plugin (needs name or code)'),
+      tooBig: L(`الملف كبير: ${r.bytes} بايت (الحد ٦٥٥٣٦)`, `File too big: ${r.bytes} bytes (cap 65536)`),
+      timeout: L('السيرفر ماردّش في ٨ ثواني', 'No answer within 8s'),
+      network: L('مفيش وصول للّينك (شبكة أو CORS)', 'Could not reach the link (network or CORS)')
+    }[r.reason] || r.reason);
+
+    root.querySelector('#pl-fetch')?.addEventListener('click', async () => {
+      const btn = root.querySelector('#pl-fetch');
+      const raw = (root.querySelector('#pl-url')?.value || '').trim();
+      if (!raw) { log(L('حط لينك الأول.', 'Paste a link first.')); return; }
+      btn.disabled = true;
+      log(L(`بيحمّل ${raw} …`, `Fetching ${raw} …`));
+      const res = await fetchPlugin(raw);
+      btn.disabled = false;
+      if (!res.ok) {
+        log(`${L('فشل التحميل', 'Fetch failed')}: ${urlReason(res)}`);
+        store.bus.emit('toast', urlReason(res), false);
+        return;
+      }
+      const clean = installPlugin(res.plugin);
+      log(`${L('اتثبتت من لينك', 'Installed from link')}: ${clean.name} v${clean.version} (${res.bytes} بايت)`);
+      store.bus.emit('toast', `اتثبتت: ${clean.name}`, true);
+      handlers.refresh?.();
     });
 
     root.querySelectorAll('[data-gallery]').forEach((btn) => {
