@@ -47,6 +47,14 @@ export function wrapLines(ctx, text, maxWidth) {
       } else {
         current = test;
       }
+      // A single word wider than the box used to run straight out of it. Break it by character so
+      // the text stays inside its own bounds, which is what a poster needs.
+      while (ctx.measureText(current).width > maxWidth && current.length > 1) {
+        let cut = current.length - 1;
+        while (cut > 1 && ctx.measureText(current.slice(0, cut)).width > maxWidth) cut -= 1;
+        lines.push(current.slice(0, cut));
+        current = current.slice(cut);
+      }
     }
     if (current) lines.push(current);
   }
@@ -101,18 +109,40 @@ export function layoutRich(layer) {
   const maxWidth = Math.max(20, layer.w - 8);
   const lines = [];
   let current = { segments: [], width: 0, height: 0 };
-  const pushLine = () => { lines.push(current); current = { segments: [], width: 0, height: 0 }; };
+  // A line's height never drops below the layer's own line height: an empty line used to come out
+  // 0 tall, and the line after it was drawn on the same baseline (the overlap the audit found).
+  const minLineH = Math.max(1, (Number(layer.size) || 12) * (Number(layer.lineHeight) || 1.35));
+  const pushLine = () => {
+    current.height = Math.max(current.height, minLineH);
+    lines.push(current);
+    current = { segments: [], width: 0, height: 0 };
+  };
   for (const seg of parseSegments(layer)) {
     const parts = seg.text.split('\n');
     parts.forEach((part, index) => {
       if (index > 0) pushLine();
       for (const token of tokenize(part)) {
         ctx.font = fontString(seg, layer);
-        const width = ctx.measureText(token).width;
-        if (current.width + width > maxWidth && current.segments.length) pushLine();
-        current.segments.push({ text: token, width, style: seg });
-        current.width += width;
-        current.height = Math.max(current.height, seg.size * layer.lineHeight);
+        let rest = token;
+        // Break a token that cannot fit on a line of its own, one character at a time.
+        while (rest) {
+          const width = ctx.measureText(rest).width;
+          if (current.width + width <= maxWidth) {
+            current.segments.push({ text: rest, width, style: seg });
+            current.width += width;
+            current.height = Math.max(current.height, seg.size * layer.lineHeight);
+            break;
+          }
+          if (current.segments.length) { pushLine(); continue; }
+          let cut = rest.length - 1;
+          while (cut > 1 && ctx.measureText(rest.slice(0, cut)).width > maxWidth) cut -= 1;
+          const head = rest.slice(0, cut);
+          current.segments.push({ text: head, width: ctx.measureText(head).width, style: seg });
+          current.width += ctx.measureText(head).width;
+          current.height = Math.max(current.height, seg.size * layer.lineHeight);
+          pushLine();
+          rest = rest.slice(cut);
+        }
       }
     });
   }
@@ -123,13 +153,24 @@ export function layoutRich(layer) {
 export function drawRichText(ctx, layer) {
   const { lines } = layoutRich(layer);
   // A gradient on the layer paints the whole rich-text block with that fill.
-  const richGradient = gradientStyle(ctx, layer, layer.w, layer.h);
+  // Only a layer that actually carries a gradient gets one: asking for a gradient on a plain layer
+  // used to hand back a paint the canvas rejects, and the text came out invisible.
+  const richGradient = layer.gradient ? gradientStyle(ctx, layer, layer.w, layer.h) : null;
   const total = lines.reduce((sum, line) => sum + (line.height || layer.size * layer.lineHeight), 0);
   ctx.save();
+  // Nothing paints outside the layer's own box: a poster can never have one layer's words sitting
+  // on top of the layer below it.
+  ctx.beginPath();
+  ctx.rect(0, 0, Math.max(1, layer.w), Math.max(1, layer.h));
+  ctx.clip();
   applyLetterSpacing(ctx, layer);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.direction = layer.direction === 'ltr' ? 'ltr' : 'rtl';
+  // If the block is taller than the box, shrink it to fit instead of letting the last lines get
+  // clipped away — a poster headline that silently loses a line is worse than a smaller one.
+  const fitScale = total > layer.h - 8 ? Math.max(0.35, (layer.h - 8) / Math.max(1, total)) : 1;
+  if (fitScale < 1) ctx.scale(fitScale, fitScale);
   let y = verticalStart(layer, total);
   for (const line of lines) {
     const height = line.height || layer.size * layer.lineHeight;
@@ -141,7 +182,9 @@ export function drawRichText(ctx, layer) {
     const order = layer.direction === 'ltr' ? line.segments : [...line.segments].reverse();
     for (const seg of order) {
       ctx.font = fontString(seg.style, layer);
-      ctx.fillStyle = richGradient || seg.style.color;
+      // A segment without its own colour takes the layer's fill. Leaving it undefined kept whatever
+      // fillStyle was last set, which painted the text in the wrong colour (or invisible on white).
+      ctx.fillStyle = richGradient || seg.style.color || layer.fill || '#000000';
       if (layer.direction === 'ltr') {
         ctx.fillText(seg.text, x, cy);
         x += seg.width;

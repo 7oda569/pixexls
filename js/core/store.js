@@ -796,6 +796,15 @@ export class Store {
   }
 
   updateLayer(id, patch, { commit = true, label = 'layer-props', coalesce = true } = {}) {
+    // A text layer's colour lives in `color` and its size in `size`. Callers that say `fill` or
+    // `fontSize` used to be ignored, which painted white text on white and looked like a crash.
+    if (patch && typeof patch === 'object') {
+      const layer = findLayer(this.doc, id);
+      if (layer && layer.type === 'text') {
+        if (patch.fill != null && patch.color == null) patch = { ...patch, color: patch.fill };
+        if (patch.fontSize != null && patch.size == null) patch = { ...patch, size: patch.fontSize };
+      }
+    }
     const layer = findLayer(this.doc, id);
     if (!layer) return null;
     Object.assign(layer, patch);

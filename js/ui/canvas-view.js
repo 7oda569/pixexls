@@ -71,7 +71,10 @@ export class CanvasView {
     bus.on('rulers:changed', () => this.requestRender());
     bus.on('safe-zone:changed', () => this.requestRender());
     bus.on('layer:selected', () => this.requestRender());
-    window.addEventListener('resize', () => { if (this.store.view.fit) this.fit(); else this.applyTransform(); this.requestRender(); });
+    window.addEventListener('resize', () => { if (this.store.view.fit) this.fit(); else { this.ensureVisible(); this.applyTransform(); } this.requestRender(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => this.ensureVisible(), 250));
+    // Opening or creating a document on a phone must land on something visible, not on a corner.
+    this.bus.on('doc:loaded', () => setTimeout(() => this.ensureVisible(), 60));
   }
 
   setDocument(doc) {
@@ -83,6 +86,27 @@ export class CanvasView {
     this.wrap.style.height = `${doc.height}px`;
     this.fit();
     this.requestRender();
+  }
+
+  // Keep the design reachable on a small screen: if the canvas no longer fits the stage (a phone
+  // in portrait, an orientation change, a document opened at another size), fit it; if it is only
+  // panned away, pull it back so a corner is always on screen.
+  ensureVisible() {
+    const doc = this.store.doc;
+    if (!doc || !this.stage) return;
+    const rect = this.stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const v = this.store.view;
+    const w = doc.width * v.zoom;
+    const h = doc.height * v.zoom;
+    if (w > rect.width - 4 || h > rect.height - 4) { this.fit(); return; }
+    const margin = 80;
+    let changed = false;
+    if (v.panX > rect.width - margin) { v.panX = rect.width - margin; changed = true; }
+    if (v.panX + w < margin) { v.panX = margin - w; changed = true; }
+    if (v.panY > rect.height - margin) { v.panY = rect.height - margin; changed = true; }
+    if (v.panY + h < margin) { v.panY = margin - h; changed = true; }
+    if (changed) { this.applyTransform(); this.bus.emit('view:changed', v); }
   }
 
   fit() {

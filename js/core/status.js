@@ -1,7 +1,7 @@
 // Single source of truth for what the app ships right now, mirrored in docs/STATUS.md.
 // Keep this honest: the About sheet reads it, and the golden rule is that nothing
 // here may claim a feature we do not have (or hide one we do).
-export const VERSION = '0.143.9';
+export const VERSION = '0.144.0';
 
 export const PHASE1_FEATURES = [
   { id: 'ocr', name: 'OCR عربي على الجهاز: استخراج نص من صورة أو من طبقة (Tesseract.js، صفر مفاتيح وصفر سيرفر) + لوحة OCR جوه المحرر', state: 'verified' },

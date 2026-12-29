@@ -57,7 +57,7 @@ export function videoLayerSheet(store, deps = {}) {
     </div>
     <div class="group">
       <h3>${L('تصدير الحركة', 'Export the motion')}</h3>
-      <p class="small-note">${L('التصدير بيطلع من غير صوت: الكانفس بيتسجّل لوحده، وصوت الكليب مش جواه.', 'The export carries no sound: the canvas is recorded on its own, without the clip audio.')}</p>
+      <p class="small-note" style="color:#e0b072">${L('ده تسجيل سريع للكانفس: لحد ١٠ إطار/ثانية وبدون صوت. للفيديو الكامل (٣٠ إطار + مسارات الصوت + ffmpeg) استخدم زرار MP4 في اللوحة الزمنية.', 'This is a quick canvas recording: up to 10 fps and no sound. For the full video (30 fps + audio tracks + ffmpeg) use the MP4 button in the timeline.')}</p>
       <p class="small-note">${L('التصدير العادي (PNG/JPG/PDF) بياخد فريم واحد بس — البوستر أو الفريم الحالي. لو عايز الحركة، صدّرها من هنا: المتصفح بيسجّل الكانفس وهو شغّال، فالمدة قد طول الجزء.', 'The normal export (PNG/JPG/PDF) carries a single frame — the poster or the current one. For motion, export it here: the browser records the canvas while it plays, so it takes about the length of the piece.')}</p>
       <label class="small-note">${L('حجم التصدير', 'Export size')}</label>
       <select id="vl-scale" class="input">
@@ -72,7 +72,7 @@ export function videoLayerSheet(store, deps = {}) {
         <option value="10">10 ${L('إطار/ثانية', 'fps')}</option>
       </select>
       <div class="row wrap">
-        <button class="btn primary" id="vl-mp4">${L('صدّر حركة (فيديو)', 'Export motion (video)')}</button>
+        <button class="btn" id="vl-mp4">${L('تسجيل سريع (بدون صوت · لحد ١٠ إطار/ثانية)', 'Quick recording (no sound · up to 10 fps)')}</button>
         <button class="btn" id="vl-gif">${L('صدّر حركة (GIF)', 'Export motion (GIF)')}</button>
       </div>
       <div id="vl-progress-wrap" hidden style="margin-top:8px">

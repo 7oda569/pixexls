@@ -211,7 +211,7 @@ export function applyCopy(store, copy) {
     const l = store.addLayer('text', { name: text.slice(0, 20) });
     store.updateLayer(l.id, {
       x: margin, y: Math.round(doc.height * dy), w: doc.width - margin * 2, h: Math.round(size * 1.6),
-      text, fontSize: size, fill: '#FFFFFF'
+      text, size, color: '#FFFFFF'
     }, { label: 'ai-copy', coalesce: false });
     added += 1;
   };

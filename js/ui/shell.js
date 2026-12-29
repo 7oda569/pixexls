@@ -18,6 +18,7 @@ import { openPreview, mountPreviewButton } from './preview.js';
 import { mountTaskPill, runQueued } from '../engines/task-queue.js';
 import { startNetWatch, mountNetPill, isOnline, retryOnReconnect } from '../engines/net-state.js';
 import { mountDocTabs } from './doc-tabs.js';
+import { installErrorBoundary, installUpdateWatcher, showUpdate, applyUpdate } from '../engines/app-health.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
 
@@ -192,6 +193,11 @@ export class Shell {
     try { mountTaskPill(); } catch { /* no queue pill */ }
     try { startNetWatch(); mountNetPill(); } catch { /* no network pill */ }
     try { this.docTabs = mountDocTabs(this.store, { openProjects: () => this.ui.openSheet?.('projects') }); } catch { /* no tabs */ }
+    // A crash gets one clear bar instead of a silent freeze, and a new version announces itself.
+    try {
+      installErrorBoundary({ saveFirst: () => this.store.saveProject?.() });
+      installUpdateWatcher({ onUpdate: (reg) => showUpdate({ onApply: () => applyUpdate(reg) }) });
+    } catch { /* the app still runs without these */ }
     import('../engines/export-job.js').then(async ({ jobLatest }) => {
       const ms = Math.round(this.store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
       const job = await jobLatest({ timelineMs: ms });
@@ -225,12 +231,12 @@ export class Shell {
       deleteLayer: () => { if (store.doc.activeLayerId) store.deleteLayer(store.doc.activeLayerId); },
       selectAll: () => store.selectAll(),
       deselect: () => store.deselect(),
-      expandSelection: (d) => () => { const r = store.expandSelection(d); ui.toast(r.ok ? `sel ${d > 0 ? '+' : ''}${d}px` : (r.reason || 'noSelection'), true); },
+      expandSelection: (d) => () => { const r = store.expandSelection(d); ui.toast(r.ok ? `${L('التحديد', 'Selection')} ${d > 0 ? '+' : ''}${d}px` : (r.reason || 'noSelection'), r.ok); },
       invertSelection: () => { const r = store.invertSelection(); ui.toast(r.ok ? (r.inverted ? 'selectionInverted' : 'selectionRestored') : (r.reason || 'noSelection')); },
       fillSelection: () => { const r = store.fillSelection({ feather: store.fillFeather || 0 }); ui.toast(r.ok ? 'filledSelection' : (r.reason || 'noSelection')); },
       selectionToLayer: () => { const r = store.selectionToLayer(); ui.toast(r.ok ? 'selectionToLayerDone' : (r.reason || 'noSelection')); },
-      featherMore: () => { store.fillFeather = Math.min(60, (store.fillFeather || 0) + 4); ui.toast(`feather: ${store.fillFeather}px`, true); },
-      featherLess: () => { store.fillFeather = Math.max(0, (store.fillFeather || 0) - 4); ui.toast(`feather: ${store.fillFeather}px`, true); },
+      featherMore: () => { store.fillFeather = Math.min(60, (store.fillFeather || 0) + 4); ui.toast(`${L('نعومة الحواف', 'Feather')}: ${store.fillFeather}px`, true); },
+      featherLess: () => { store.fillFeather = Math.max(0, (store.fillFeather || 0) - 4); ui.toast(`${L('نعومة الحواف', 'Feather')}: ${store.fillFeather}px`, true); },
       cropToSelection: () => { const r = store.cropToSelection(); ui.toast(r.ok ? 'cropped' : (r.reason || 'noSelectionCrop')); if (r.ok) this.view.setDocument(store.doc); },
       addRaster: () => store.addLayer('raster'),
       addText: () => store.addLayer('text'),
