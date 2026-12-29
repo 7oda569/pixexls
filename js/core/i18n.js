@@ -433,3 +433,21 @@ Object.assign(dict.ar, { aiPermissionsTitle: 'صلاحيات الـAI', aiPermis
 Object.assign(dict.en, { aiPermissionsTitle: 'AI permissions', aiPermissionsMenu: 'AI permissions' });
 Object.assign(dict.ar, { compareMenu: 'مقارنة قبل/بعد' });
 Object.assign(dict.en, { compareMenu: 'Before / after' });
+Object.assign(dict.ar, {
+  usageMode: 'وضع الاستخدام',
+  modeBeginner: 'مبتدئ',
+  modeExpert: 'محترف',
+  modeBeginnerHint: 'الأدوات الأساسية بس، واللوحات المتقدمة والقوائم الطويلة مخفية. مفيش حاجة اتشالت — بدّل لـ«محترف» في أي وقت.',
+  modeExpertHint: 'كل الأدوات واللوحات ظاهرة.',
+  modeIsBeginner: 'وضع المبتدئ: الأساسيات بس',
+  modeIsExpert: 'وضع المحترف: كل حاجة ظاهرة'
+});
+Object.assign(dict.en, {
+  usageMode: 'Usage mode',
+  modeBeginner: 'Beginner',
+  modeExpert: 'Expert',
+  modeBeginnerHint: 'Only the essentials; advanced panels and long menus are hidden. Nothing is removed — switch to Expert any time.',
+  modeExpertHint: 'Every tool and panel is shown.',
+  modeIsBeginner: 'Beginner mode: the essentials',
+  modeIsExpert: 'Expert mode: everything is shown'
+});

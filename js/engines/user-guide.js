@@ -202,6 +202,21 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'usage-mode', section: 'start', ar: 'وضع مبتدئ ووضع محترف', en: 'Beginner and expert mode',
+    arSteps: [
+      'القائمة → «وضع الاستخدام»: اختار «مبتدئ» أو «محترف». الاختيار بيتحفظ على جهازك.',
+      '«مبتدئ» بيخلي الأدوات الأساسية بس (تحريك، فرشاة، ممحاة، تحديد، نص، شكل) وبيخبي القلم والعصا السحرية والاستنساخ واليد والحبل، وكمان القوائم اللي عن المحرّك (الإضافات، الصلاحيات، الموافقات، نقل الإعدادات).',
+      'مفيش حاجة اتشالت أو اتقفلت: بدّل لـ«محترف» في أي وقت وكل حاجة ترجع زي ما كانت.',
+      'لو بتشتغل على الموبايل، وضع المبتدئ بيقلل الزحمة في الشريط الجانبي والقائمة.'
+    ],
+    enSteps: [
+      'Menu → "Usage mode": pick Beginner or Expert. The choice is remembered on your device.',
+      'Beginner keeps the essentials (move, brush, eraser, selection, text, shape) and hides the pen, magic wand, clone, hand and lasso tools, plus the machinery menus (plugins, permissions, approvals, settings).',
+      'Nothing is removed or disabled: switch to Expert any time and everything comes back as it was.',
+      'On a phone, beginner mode cuts the clutter in the side rail and the menu.'
+    ]
+  },
+  {
     id: 'search', section: 'start', ar: 'البحث في كل حاجة', en: 'Search across everything',
     arSteps: [
       'اضغط في مربع البحث اللي في الشريط فوق، أو Ctrl/Cmd + K — الاتنين بيفتحوا نفس لوحة البحث.',

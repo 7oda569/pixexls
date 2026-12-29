@@ -5,6 +5,7 @@ import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } 
 import { queueSave, readQueue, clearQueue, requestBackgroundSync } from '../engines/push-engine.js';
 import { PRESETS } from '../engines/document-engine.js';
 import { ARABIC_FONTS } from '../engines/text-engine.js';
+import { showsTool, showsSheet, getMode, setMode, MODES } from '../engines/usage-mode.js';
 import { BRUSH_HEADS } from '../engines/brush-heads.js';
 import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
@@ -143,7 +144,7 @@ export class AppUI {
         <span>${t(a.short || a.label)}</span>
       </button>`).join('')
       + '<div class="tool-sep" role="separator"></div>'
-      + TOOLS.map((tool) => `
+      + TOOLS.filter((tool) => showsTool(tool.id)).map((tool) => `
       <button class="tool ${tool.id === this.store.tool ? 'active' : ''}" data-tool="${tool.id}" title="${t(tool.id === 'select-rect' ? 'selectRect' : tool.id)}">
         <svg viewBox="0 0 24 24">${tool.icon}</svg>
         <span>${t(tool.id === 'select-rect' ? 'selectRect' : tool.id)}</span>
@@ -593,15 +594,31 @@ export class AppUI {
       case 'about': { const m = await import('./sheets/pack3.js'); return m.aboutSheet(); }
       case 'shortcuts': { const m = await import('./sheets/pack4.js'); return m.shortcutsSheet(); }
       case 'menu':
-      default:
+      default: {
+        // Beginner mode hides the machinery, not the design tools: the rows stay one switch away.
+        const items = MENU_ITEMS.filter((m) => showsSheet(m.kind));
+        const mode = getMode();
         return {
           title: t('menu'),
-          html: `<div class="group"><div class="row wrap">${MENU_ITEMS.map((m) =>
-            `<button class="chip" data-open-sheet="${m.kind}">${t(m.label)}</button>`).join('')}</div></div>`,
+          html: `<div class="group">
+            <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
+              <strong style="flex:1;min-width:110px;font-size:12px">${t('usageMode')}</strong>
+              ${MODES.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" data-mode="${m.id}">${t(m.id === 'beginner' ? 'modeBeginner' : 'modeExpert')}</button>`).join('')}
+            </div>
+            <p class="small-note" id="mode-hint">${t(mode === 'beginner' ? 'modeBeginnerHint' : 'modeExpertHint')}</p>
+            <div class="row wrap">${items.map((m) => `<button class="chip" data-open-sheet="${m.kind}">${t(m.label)}</button>`).join('')}</div>
+          </div>`,
           bind: (root) => {
             root.querySelectorAll('[data-open-sheet]').forEach((b) => b.addEventListener('click', () => this.openSheet(b.dataset.openSheet)));
+            root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+              const next = setMode(b.dataset.mode);
+              this.buildToolbar();
+              this.toast(next === 'beginner' ? 'modeIsBeginner' : 'modeIsExpert');
+              this.openSheet('menu');
+            }));
           }
         };
+      }
     }
   }
 
