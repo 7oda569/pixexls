@@ -29,6 +29,7 @@ const MENU_ITEMS = [
   { kind: 'filters', label: 'filters' },
   { kind: 'mask', label: 'mask' },
   { kind: 'shapes', label: 'shapeLibrary' },
+  { kind: 'smartLayout', label: 'smartLayout' },
   { kind: 'templates', label: 'templates' },
   { kind: 'perspective', label: 'perspective' },
   { kind: 'faceSwap', label: 'faceSwap' },
@@ -512,6 +513,7 @@ export class AppUI {
       case 'filters': { const m = await import('./sheets/pack4.js'); return m.filtersSheet(this.store); }
       case 'mask': { const m = await import('./sheets/pack3.js'); return m.maskSheet(this.store); }
       case 'shapes': { const m = await import('./sheets/pack1.js'); return m.shapesSheet(this.store); }
+      case 'smartLayout': { const m = await import('./sheets/pack1.js'); return m.smartLayoutSheet(this.store); }
       case 'templates': { const m = await import('./sheets/pack2.js'); return m.templatesSheet(this.store, { onLoad: () => this.closeSheet() }); }
       case 'perspective': { const m = await import('./sheets/pack4.js'); return m.perspectiveSheet(this.store); }
       case 'videoLayer': { const m = await import('./sheets/pack2.js'); return m.videoLayerSheet(this.store, {
@@ -569,6 +571,7 @@ export class AppUI {
     this.els.sheetBody.innerHTML = sheet.html;
     this.els.sheet.hidden = false;
     this.els.scrim.hidden = false;
+    document.body.classList.add('sheet-open');
     this.els.sheetBody.scrollTop = 0;
     sheet.bind(this.els.sheetBody, () => this.openSheet(kind, opts));
     this.els.sheetBody.addEventListener('sheet:refresh', () => this.openSheet(kind, opts));
@@ -601,6 +604,7 @@ export class AppUI {
     this.els.sheet.hidden = true;
     this.els.scrim.hidden = true;
     this.currentSheet = null;
+    document.body.classList.remove('sheet-open');
   }
 
   // ---------- new document modal ----------

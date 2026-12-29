@@ -326,3 +326,26 @@ Object.assign(dict.en, { saveQueued: 'No connection — the save is queued and w
 
 Object.assign(dict.ar, { smartLayerBg: 'الخلفية', smartLayerElement: 'عنصر', smartLayersDone: 'الطبقات اتكشفت واتحوّلت — تقريبية ومعلّمة' });
 Object.assign(dict.en, { smartLayerBg: 'Background', smartLayerElement: 'Element', smartLayersDone: 'Layers detected and converted — approximate, and marked' });
+
+Object.assign(dict.ar, {
+  smartLayout: 'تخطيط ذكي', slRow: 'صف', slColumn: 'عمود', slGrid: 'شبكة', slDistribute: 'توزيع متساوي',
+  slGap: 'المسافة بين العناصر', slPadding: 'الهامش من الحواف', slColumns: 'عدد الأعمدة', slColumnsAuto: '٠ = حسب العرض',
+  slApply: 'رتّب التحديد', slClear: 'شيل التخطيط',
+  slSelectedCount: 'مختار {n} طبقة — الترتيب من اليمين لليسار ومن فوق لتحت',
+  slNeedTwo: 'اختار طبقتين على الأقل (Shift + ضغطة على الطبقة)',
+  slDone: 'اتظبطت {n} طبقة في تخطيط واحد — تراجع واحد بيرجّعها',
+  slOverflow: 'التخطيط طالع بره اللوحة: {x}px عرض و{y}px طول — قلّل المسافة أو الهامش',
+  slCleared: 'التخطيط اتشال — الطبقات في مكانها الحالي',
+  slNoLayout: 'مفيش تخطيط محفوظ على المستند ده'
+});
+Object.assign(dict.en, {
+  smartLayout: 'Smart layout', slRow: 'Row', slColumn: 'Column', slGrid: 'Grid', slDistribute: 'Equal gaps',
+  slGap: 'Gap', slPadding: 'Padding', slColumns: 'Columns', slColumnsAuto: '0 = fit width',
+  slApply: 'Arrange selection', slClear: 'Clear layout',
+  slSelectedCount: '{n} layers selected — right-to-left, top to bottom',
+  slNeedTwo: 'Select at least two layers (Shift + click a layer)',
+  slDone: '{n} layers arranged in one layout — one undo restores them',
+  slOverflow: 'The layout runs off the artboard: {x}px across, {y}px down — lower the gap or padding',
+  slCleared: 'Layout cleared — layers stay where they are',
+  slNoLayout: 'This document has no saved layout'
+});

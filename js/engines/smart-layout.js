@@ -70,20 +70,32 @@ export function plan(rects, {
     });
   }
 
-  // Grid: column widths are per-column maxima, so nothing overlaps and columns line up.
-  const colW = [];
-  const rowH = [];
-  ordered.forEach((r, i) => {
-    const c = i % cols;
-    const rw = Math.floor(i / cols);
-    colW[c] = Math.max(colW[c] || 0, num(r.w, 1));
-    rowH[rw] = Math.max(rowH[rw] || 0, num(r.h, 1));
-  });
-  const gridW = colW.reduce((s, w) => s + w, 0) + g * (cols - 1);
-  const startX = pad + (align === 'center' ? Math.max(0, (num(width) - pad * 2 - gridW) / 2) : 0);
+  // Grid: column widths are per-column maxima, so nothing overlaps and columns line up. When the
+  // requested column count does not fit the artboard, fewer columns are used rather than pushing
+  // artwork off the edge — a resize replays the layout, and it must still land inside the canvas.
+  const usable = Math.max(0, num(width) - pad * 2);
+  let colsFit = cols;
+  let colW = [];
+  let rowH = [];
+  const measure = (n) => {
+    colW = []; rowH = [];
+    ordered.forEach((r, i) => {
+      const c = i % n;
+      const rw = Math.floor(i / n);
+      colW[c] = Math.max(colW[c] || 0, num(r.w, 1));
+      rowH[rw] = Math.max(rowH[rw] || 0, num(r.h, 1));
+    });
+    return colW.reduce((acc, w) => acc + w, 0) + g * (n - 1);
+  };
+  let gridW = measure(colsFit);
+  while (gridW > usable && colsFit > 1) {
+    colsFit -= 1;
+    gridW = measure(colsFit);
+  }
+  const startX = pad + (align === 'center' ? Math.max(0, (usable - gridW) / 2) : 0);
   return ordered.map((r, i) => {
-    const c = i % cols;
-    const rw = Math.floor(i / cols);
+    const c = i % colsFit;
+    const rw = Math.floor(i / colsFit);
     let x = startX;
     for (let k = 0; k < c; k += 1) x += colW[k] + g;
     let y = pad;

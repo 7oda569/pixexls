@@ -177,6 +177,7 @@ export function validateDocument(raw) {
       }
       : null,
     smartObjects: sanitizeSmartRegistry(raw.smartObjects),
+    smartLayout: sanitizeSmartLayout(raw.smartLayout),
     activeLayerId: null,
     createdAt: raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updatedAt || new Date().toISOString()
@@ -530,6 +531,26 @@ export function sanitizeAdjust(a) {
 }
 
 // Strip runtime-only fields (canvases, caches) so snapshots stay JSON and small.
+// A smart layout description (req. 49): the arrangement, not coordinates. Sanitised on the way in and
+// out so a hand-edited project file cannot push artwork off the artboard with a bad number.
+export function sanitizeSmartLayout(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.sizes) || !v.sizes.length) return null;
+  const mode = ['row', 'column', 'grid', 'stack'].includes(v.mode) ? v.mode : 'row';
+  return {
+    mode,
+    gap: Math.max(0, Math.min(2000, Number(v.gap) || 0)),
+    padding: Math.max(0, Math.min(2000, Number(v.padding) || 0)),
+    columns: Math.max(0, Math.min(12, Number(v.columns) || 0)),
+    align: ['start', 'center', 'end'].includes(v.align) ? v.align : 'center',
+    rtl: v.rtl !== false,
+    distribute: !!v.distribute,
+    ids: (Array.isArray(v.ids) ? v.ids : []).slice(0, 500).map((x) => String(x)),
+    sizes: v.sizes.slice(0, 500).filter((x) => x && x.id != null).map((x) => ({
+      id: String(x.id), w: Math.max(1, Number(x.w) || 1), h: Math.max(1, Number(x.h) || 1)
+    }))
+  };
+}
+
 export function modelDoc(doc) {
   const snap = {
     version: DOC_VERSION,
@@ -561,6 +582,9 @@ export function modelDoc(doc) {
       : null,
     reference: doc.reference || null,
     activeLayerId: doc.activeLayerId,
+    // A smart layout is part of the document, not a transient UI state: it has to survive undo,
+    // redo, save and reload, or a resize after reopening would forget the arrangement (req. 49).
+    smartLayout: sanitizeSmartLayout(doc.smartLayout),
     smartObjects: doc.smartObjects || {},
     // timeline frames travel with the project (each frame keeps its own snapshot)
     frames: Array.isArray(doc.frames) ? doc.frames.map((f) => ({ id: f.id, name: f.name, snap: f.snap, duration: f.duration })) : [],

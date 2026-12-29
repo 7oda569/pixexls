@@ -7,3 +7,4 @@ export { shareSheet } from './share-sheet.js';
 export { textSheet } from './text-sheet.js';
 export { versionsSheet } from './versions-sheet.js';
 export { workflowSheet } from './workflow-sheet.js';
+export { smartLayoutSheet } from './smart-layout-sheet.js';

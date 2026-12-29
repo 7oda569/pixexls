@@ -27,6 +27,7 @@ import { makeCanvas } from '../engines/canvas-factory.js';
 import { makeNode } from '../engines/path-engine.js';
 import { fitTextSize } from '../engines/text-engine.js';
 import { transformDocument, resizeDocument, cropDocument, expandDocument } from '../engines/transform-doc-engine.js';
+import { reflow } from '../engines/smart-layout.js';
 import { findLook } from '../engines/looks.js';
 import { defaultEffects } from '../engines/effects-engine.js';
 import { presetNodes } from '../engines/shapes-library.js';
@@ -908,6 +909,14 @@ export class Store {
     if (!this.doc) return { ok: false, reason: 'noDoc' };
     const res = resizeDocument(this.doc, width, height, { scaleContent });
     if (!res.changed) return { ok: false, reason: 'sameSize' };
+    // A smart layout is a description, not coordinates: replay it on the new artboard so the
+    // arrangement survives a resize instead of drifting off the edge (req. 49).
+    if (this.doc.smartLayout && !scaleContent) {
+      for (const r of reflow(this.doc.smartLayout, { width: this.doc.width, height: this.doc.height })) {
+        const l = findLayer(this.doc, r.id);
+        if (l) { l.x = r.x; l.y = r.y; }
+      }
+    }
     this.deselect();
     this.commit('doc-resize', { coalesce: false });
     this.bus.emit('doc:loaded', this.doc);
