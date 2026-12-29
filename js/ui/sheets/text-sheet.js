@@ -1,6 +1,7 @@
 // Text panel: edit the active text layer — content, font, size, colour, alignment, direction.
 import { t } from '../../core/i18n.js';
 import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from '../ui-kit.js';
+import { readStyles, saveStyle, removeStyle, stylePatch } from '../../engines/text-styles.js';
 import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
 import { textAiHtml, bindTextAi } from '../text-ai-block.js';
 import { isArabic, canvasMeasurer, justifyBlock, probeMissing, toArabicDigits, toWesternDigits, isolateLtrRuns } from '../../engines/arabic-type.js';
@@ -8,9 +9,46 @@ import { isArabic, canvasMeasurer, justifyBlock, probeMissing, toArabicDigits, t
 export function textSheet(store, layerId = null) {
   const layer = store.doc.layers.find((l) => l.id === (layerId || store.doc.activeLayerId));
   if (!layer || layer.type !== 'text') {
-    return { title: t('text'), html: `<p class="small-note">${t('noLayer')}</p>`, bind: () => {} };
+  return { title: t('text'), html: `<p class="small-note">${t('noLayer')}</p>`, bind: () => {} };
   }
   const fonts = [...ARABIC_FONTS, ...LATIN_FONTS.filter((f) => !ARABIC_FONTS.some((a) => a.family === f.family))];
+  const styles = readStyles();
+  // Re-render this panel after the list changes: the sheet has no refresh handler of its own.
+  const rerenderSelf = () => {
+    if (typeof window !== 'undefined' && window.__pixexls?.ui) window.__pixexls.ui.openSheet('text', { layerId: layer.id });
+  };
+  const bindTextStyles = (root) => {
+  root.querySelector('#txt-style-save')?.addEventListener('click', () => {
+    const nameEl = root.querySelector('#txt-style-name');
+    const note = root.querySelector('#txt-style-note');
+    const res = saveStyle(nameEl?.value, layer);
+    if (!res.ok) {
+      if (note) note.textContent = res.reason === 'noName' ? 'اكتب اسم للستايل الأول' : 'الطبقة مفيهاش خصائص نص';
+      return;
+    }
+    store.bus.emit('toast', `اتحفظ الستايل: ${res.name}`);
+    rerenderSelf();
+  });
+  root.querySelectorAll('[data-style-apply]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const st = readStyles().find((x) => x.id === btn.dataset.styleApply);
+      if (!st) return;
+      const patch = stylePatch(st.style);
+      const target = store.active && store.active.type === 'text' ? store.active : layer;
+      store.updateLayer(target.id, patch, { label: 'text-style' });
+      const note = root.querySelector('#txt-style-note');
+      if (note) note.textContent = `اتطبّق «${st.name}» على «${target.name}»`;
+      rerenderSelf();
+    });
+  });
+  root.querySelectorAll('[data-style-del]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      removeStyle(btn.dataset.styleDel);
+      rerenderSelf();
+    });
+  });
+  };
+
   const html = `
     ${textAiHtml({ ar: (t('text') === 'نص') })}
     <div class="group" id="ar-type">
@@ -58,6 +96,23 @@ export function textSheet(store, layerId = null) {
         ${seg({ id: 'txt-dir', value: layer.direction, options: [{ value: 'rtl', label: 'RTL' }, { value: 'ltr', label: 'LTR' }] })}
       </div>
     </div>
+    <div class="group" id="txt-styles">
+      <h3>ستايلات النص</h3>
+      <p class="small-note">احفظ شكل النص (خط/مقاس/لون/محاذاة/تباعد/اتجاه) وطبّقه على أي طبقة نص تانية — المحتوى والمكان مش جزء من الستايل.</p>
+      <div class="row wrap" style="gap:6px">
+        <input class="text" id="txt-style-name" placeholder="اسم الستايل (مثال: عنوان رئيسي)" style="flex:1;min-width:150px" maxlength="40" />
+        <button class="btn primary" id="txt-style-save">احفظ الستايل</button>
+      </div>
+      <div class="row wrap" id="txt-style-list" style="gap:4px;margin-top:6px">
+        ${styles.length
+          ? styles.map((st) => `<span class="row" style="gap:2px;align-items:center">
+              <button class="chip" data-style-apply="${st.id}" title="طبّق ${esc(st.name)}">${esc(st.name)}</button>
+              <button class="chip" data-style-del="${st.id}" title="احذف">✕</button>
+            </span>`).join('')
+          : '<span class="small-note">مفيش ستايلات محفوظة لسه.</span>'}
+      </div>
+      <p class="small-note" id="txt-style-note"></p>
+    </div>
     <div class="group">
       <h3>${t('inlineStyle')}</h3>
       <p class="small-note">${t('inlineHint')}</p>
@@ -78,6 +133,7 @@ export function textSheet(store, layerId = null) {
   }
 
   function bind(root) {
+    bindTextStyles(root);
     const value = root.querySelector('#txt-value');
     const applyRun = (style) => {
       const { start, end } = selection(root);
@@ -185,5 +241,5 @@ export function textSheet(store, layerId = null) {
       if (arOut) arOut.textContent = ok ? (t('text') === 'نص' ? 'اتعزلت المقاطع اللاتينية بعلامات عزل bidi.' : 'Latin runs wrapped in bidi isolates.') : (t('text') === 'نص' ? 'مفيش مقاطع لاتينية.' : 'No Latin runs.');
     });
   }
-  return { title: t('text'), html, bind };
+    return { title: t('text'), html, bind };
 }
