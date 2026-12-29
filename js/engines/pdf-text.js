@@ -2,7 +2,9 @@
 // text can be selected, searched and copied back out. HarfBuzz (wasm, local) does the shaping:
 // joining, ligatures, marks and kashida. Nothing here needs a key, a server or a CDN.
 const HB = new URL('../../vendor/harfbuzz/', import.meta.url).href;
-const FONT_URL = new URL('../../vendor/fonts/Amiri-Regular.ttf', import.meta.url).href;
+// The shipped font is Amiri subset offline with pyftsubset: Arabic + Latin + digits + the
+// punctuation a design needs, with the shaping features Arabic relies on kept (421KB -> 228KB).
+const FONT_URL = new URL('../../vendor/fonts/Amiri-Arabic.ttf', import.meta.url).href;
 
 let shaperPromise = null;
 
