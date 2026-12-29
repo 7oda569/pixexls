@@ -272,6 +272,22 @@ export function sanitizeEffects(raw) {
 
 // A scene keeps geometry arrays and image data URLs, so every part is bounded here: a hostile or
 // broken project must not be able to freeze the renderer.
+function sanitizeKeys(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 400)
+    .filter((k) => k && Number.isFinite(Number(k.t)))
+    .map((k) => ({
+      t: Math.max(0, Math.round(num(k.t, 0))),
+      x: num(k.x, 0),
+      y: num(k.y, 0),
+      rotation: num(k.rotation, 0),
+      opacity: Math.min(1, Math.max(0, num(k.opacity, 1))),
+      scaleX: Math.min(20, Math.max(0.01, num(k.scaleX, 1))),
+      scaleY: Math.min(20, Math.max(0.01, num(k.scaleY, 1)))
+    }))
+    .sort((a, b) => a.t - b.t);
+}
+
 function sanitizeScene(raw) {
   const s = (raw && typeof raw === 'object') ? raw : {};
   const out = {
@@ -349,7 +365,9 @@ function sanitizeLayer(l) {
     groupHidden: l.groupHidden === true,
     // Clipped to another layer's shape; the id must survive save/load or the clip silently vanishes.
     clipTo: typeof l.clipTo === 'string' && l.clipTo ? l.clipTo : null,
-    effects: sanitizeEffects(l.effects)
+    effects: sanitizeEffects(l.effects),
+    // Keys on any layer type: bounded, sorted, and only the properties that move.
+    keys: sanitizeKeys(l.keys)
   };
   if (type === 'raster') {
     layer.w = clampDim(l.w) ?? 1080;

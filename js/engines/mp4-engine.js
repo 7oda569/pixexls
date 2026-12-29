@@ -64,6 +64,7 @@ async function framePngBytes(store, scale, onProgress) {
   const ctx = cv.getContext('2d');
   const out = [];
   const { preloadSceneImages } = await import('./scene3d-layer.js');
+  const { carryLayerMotion } = await import('./keyframe-engine.js');
   const totalMs = frames.reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0);
   const fps = Math.max(1, Math.min(OUT_FPS, Math.floor((MAX_OUT_FRAMES * 1000) / Math.max(1, totalMs))));
   let clockMs = 0; // where the sample sits on the timeline
@@ -76,6 +77,9 @@ async function framePngBytes(store, scale, onProgress) {
     try {
       const { validateDocument } = await import('./document-engine.js');
       doc = validateDocument(JSON.parse(JSON.stringify(frames[i].snap)));
+      // Keys (and a 3D layer's motion) live on the live document, so carry them onto this
+      // snapshot — otherwise a frame saved before the keys existed would export as a still.
+      carryLayerMotion(store.doc.layers, doc);
       // A 3D layer's textures are data URLs: decode them once for this frame's snapshot.
       await preloadSceneImages(doc.layers || []);
     } catch { doc = null; }

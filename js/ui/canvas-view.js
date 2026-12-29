@@ -8,6 +8,7 @@ import { ensureCanvas, cloneCanvas } from '../engines/canvas-factory.js';
 import { renderMask, hasMask } from '../engines/mask-engine.js';
 import { nodeHitTest } from '../engines/path-engine.js';
 import { docHasAnimatedScene } from '../engines/scene3d-layer.js';
+import { docHasAnimatedLayers } from '../engines/keyframe-engine.js';
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
@@ -748,11 +749,12 @@ export class CanvasView {
   // clock only runs while such a layer exists, and it is capped at ~24fps so a small machine
   // is not asked to render WebGL 60 times a second.
   tickAnimatedScene() {
-    if (this.sceneTicking || !docHasAnimatedScene(this.store.doc)) return;
+    const moving = () => docHasAnimatedScene(this.store.doc) || docHasAnimatedLayers(this.store.doc);
+    if (this.sceneTicking || !moving()) return;
     this.sceneTicking = true;
     let last = 0;
     const step = (now) => {
-      if (!docHasAnimatedScene(this.store.doc)) { this.sceneTicking = false; return; }
+      if (!moving()) { this.sceneTicking = false; return; }
       if (!last) last = now;
       const dt = Math.min(120, now - last);
       if (dt >= 40) {

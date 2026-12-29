@@ -2,6 +2,7 @@
 // Mutations go through here so history, autosave and repaint stay in sync (req. 202/203).
 import { History } from './history.js';
 import { interpolateFrames, keysFor } from '../engines/animation-engine.js';
+import { upsertKey, layerAnimated, sortKeys } from '../engines/keyframe-engine.js';
 import {
   createDocument, validateDocument, modelDoc, touch, duplicateDocument, makeId
 } from '../engines/document-engine.js';
@@ -616,6 +617,43 @@ export class Store {
     this.commit('add-scene3d');
     this.bus.emit('layer:selected', layer.id);
     return layer;
+  }
+
+  // ---------- keyframes on any layer ----------
+  // Where a frame starts on the timeline, in milliseconds.
+  frameStartMs(index = null) {
+    const frames = this.frames();
+    const stop = index == null ? frames.length : Math.max(0, Math.min(index, frames.length));
+    let sum = 0;
+    for (let i = 0; i < stop; i++) sum += Math.max(20, Number(frames[i].duration) || 200);
+    return sum;
+  }
+
+  addLayerKey(id = null, timeMs = null) {
+    const layer = findLayer(this.doc, id || this.doc?.activeLayerId);
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (layer.locked) return { ok: false, reason: 'locked' };
+    const t = timeMs == null ? this.frameStartMs(this.activeFrame ?? 0) : timeMs;
+    layer.keys = upsertKey(layer.keys, t, layer);
+    this.commit('layer-key', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, time: Math.round(t), count: layer.keys.length, name: layer.name };
+  }
+
+  clearLayerKeys(id = null) {
+    const layer = findLayer(this.doc, id || this.doc?.activeLayerId);
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    layer.keys = [];
+    this.commit('layer-keys-clear', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true };
+  }
+
+  layerKeyInfo(id = null) {
+    const layer = findLayer(this.doc, id || this.doc?.activeLayerId);
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const keys = sortKeys(layer.keys || []);
+    return { ok: true, name: layer.name, count: keys.length, animated: layerAnimated(layer), keys: keys.map((k) => Math.round(k.t)) };
   }
 
   // Re-render the 3D layers on the canvas while the timeline plays.
@@ -2569,9 +2607,19 @@ export class Store {
     if (!frame) return { ok: false, reason: 'noFrame' };
     const keepFrames = frames;
     const keepId = this.doc.id;
+    // Keys belong to the layer, not to one frame's state: carry them across the switch, or a
+    // moving layer would stop moving the moment the user picks another frame.
+    const carry = new Map();
+    for (const l of (this.doc?.layers || [])) {
+      if (Array.isArray(l.keys) && l.keys.length) carry.set(l.id, l.keys.map((k) => ({ ...k })));
+    }
     const next = validateDocument(JSON.parse(JSON.stringify(frame.snap)));
     next.id = keepId;
     next.frames = keepFrames;
+    for (const l of next.layers) {
+      const kept = carry.get(l.id);
+      if (kept) l.keys = kept;
+    }
     this.doc = next;
     for (const layer of this.doc.layers) if (layer.type === 'raster') replayOps(layer);
     this.selection.clear();

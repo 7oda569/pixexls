@@ -827,6 +827,15 @@ export class Shell {
             <button class="chip" id="tl-move-l" title="${L('قدّم الإطار', 'Move frame earlier')}" ${active > 0 ? '' : 'disabled'}>◀</button>
             <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
             <button class="chip" id="tl-save">${L('حفظ الحالة', 'Save state')}</button>
+            <button class="chip" id="tl-key" title="${L('يحفظ مكان ومقاس ودوران وشفافية الطبقة المحددة في اللحظة دي', 'Key this layer\'s position, size, rotation and opacity at this moment')}">${L('مفتاح للطبقة', 'Key layer')}</button>
+            <button class="chip" id="tl-key-clear">${L('امسح مفاتيحها', 'Clear keys')}</button>
+            <span class="small-note" id="tl-key-note">${(() => {
+              const info = store.layerKeyInfo();
+              if (!info.ok) return L('اختار طبقة الأول', 'Select a layer first');
+              return info.count
+                ? `${esc(info.name)}: ${info.count} ${L('مفتاح', 'keys')} — ${info.keys.map((t) => `${(t / 1000).toFixed(2)}s`).join(' · ')}`
+                : L('الطبقة دي مالهاش مفاتيح', 'This layer has no keys');
+            })()}</span>
             <label class="tl-field" title="${L('اسم الإطار', 'Frame name')}">
               <span>${L('اسم', 'Name')}</span>
               <input type="text" id="tl-name" maxlength="40" value="${esc(store.frames()[active]?.name || '')}" />
@@ -1280,6 +1289,27 @@ export class Shell {
       }
       mp4Btn.disabled = false;
     });
+    const keyNote = host.querySelector('#tl-key-note');
+    const showKeys = () => {
+      if (!keyNote) return;
+      const info = store.layerKeyInfo();
+      if (!info.ok) { keyNote.textContent = ar ? 'اختار طبقة الأول' : 'Select a layer first'; return; }
+      const times = info.keys.map((t) => `${(t / 1000).toFixed(2)}s`).join(' · ');
+      keyNote.textContent = info.count
+        ? `${info.name}: ${info.count} ${ar ? 'مفتاح' : 'keys'} — ${times}`
+        : (ar ? 'الطبقة دي مالهاش مفاتيح' : 'This layer has no keys');
+    };
+    host.querySelector('#tl-key')?.addEventListener('click', () => {
+      const r = store.addLayerKey();
+      if (!r.ok) { if (keyNote) keyNote.textContent = r.reason === 'locked' ? (ar ? 'الطبقة مقفولة' : 'That layer is locked') : (ar ? 'اختار طبقة الأول' : 'Select a layer first'); return; }
+      showKeys();
+      this.ui.toast?.(`${ar ? 'مفتاح عند' : 'Key at'} ${(r.time / 1000).toFixed(2)}s`);
+    });
+    host.querySelector('#tl-key-clear')?.addEventListener('click', () => {
+      store.clearLayerKeys();
+      showKeys();
+    });
+
     const loopBox = host.querySelector('#tl-loop');
     if (loopBox) loopBox.addEventListener('change', () => { this.loopPlayback = loopBox.checked; });
     const playBtn = host.querySelector('#tl-play');

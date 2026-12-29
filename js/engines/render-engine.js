@@ -15,6 +15,7 @@ import { gradientStyle } from './shape-engine.js';
 import { drawLayerClipped } from './clip-engine.js';
 import { videoFrameCanvas } from './video-layer-engine.js';
 import { scene3dCanvas } from './scene3d-layer.js';
+import { layerPoseAt, layerAnimated } from './keyframe-engine.js';
 
 // The moment being drawn. The canvas sets it once per paint; the MP4 exporter sets it per frame,
 // which is what turns an animated 3D layer into a moving video.
@@ -72,12 +73,20 @@ export function drawLayer(ctx, layer, scale = 1) {
   if (!bitmap) return;
   const w = layer.w, h = layer.h;
   const pad = bitmap._effectsPad || 0;
+  // A layer with keys is drawn at its pose for this moment; everything else uses its own values.
+  const pose = layerAnimated(layer) ? layerPoseAt(layer, renderTimeMs) : null;
+  const px = pose ? pose.x : layer.x;
+  const py = pose ? pose.y : layer.y;
+  const rot = pose ? pose.rotation : layer.rotation;
+  const sx = pose ? pose.scaleX : (layer.scaleX || 1);
+  const sy = pose ? pose.scaleY : (layer.scaleY || 1);
+  const alpha = pose ? pose.opacity : layer.opacity;
   ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   ctx.globalCompositeOperation = layer.blend === 'normal' ? 'source-over' : layer.blend;
-  ctx.translate(layer.x + w / 2, layer.y + h / 2);
-  if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
-  ctx.scale(layer.scaleX || 1, layer.scaleY || 1);
+  ctx.translate(px + w / 2, py + h / 2);
+  if (rot) ctx.rotate((rot * Math.PI) / 180);
+  ctx.scale(sx, sy);
   ctx.drawImage(bitmap, -w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2);
   ctx.restore();
 }
