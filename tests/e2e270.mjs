@@ -63,7 +63,7 @@ const levels = await page.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 300));
   const saved = JSON.parse(localStorage.getItem('pixexls.approvals.v1') || '{}');
   const state = document.querySelector('#ap-state')?.textContent?.trim() || '';
-  const { needsReview } = await import('/js/engines/approvals.js');
+  const { needsReview } = await import(new URL('js/engines/approvals.js', location.href).href);
   return {
     level: saved.levels?.geometry,
     on: document.querySelector('[data-cat="geometry"][data-level="risky"]')?.classList.contains('on'),
