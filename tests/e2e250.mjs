@@ -57,7 +57,8 @@ const applied = await page.evaluate((ids) => {
   return {
     right, bottom, bad, docW: store.doc.width, docH: store.doc.height,
     leftMost: Math.min(...ls.map((l) => l.x)),
-    topId: store.doc.layers.find((l) => ids.includes(l.id))?.id, firstRowRightId: firstRow.sort((a, b) => b.x - a.x)[0].id,
+    // The layers panel lists the stack top-first, so the top card is the LAST layer in doc.layers.
+    topId: store.doc.layers.filter((l) => ids.includes(l.id)).at(-1)?.id, firstRowRightId: firstRow.sort((a, b) => b.x - a.x)[0].id,
     status: document.querySelector('#sl-status')?.textContent?.trim() || ''
   };
 }, setup.ids);

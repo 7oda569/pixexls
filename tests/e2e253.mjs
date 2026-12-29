@@ -89,7 +89,8 @@ check('١١ طبقة شبكة: كله جوه اللوحة', bigGrid.right <= 108
 await setup(3, 300, 200);
 const ordered = await page.evaluate(async () => {
   const { store, shell } = window.__pixexls;
-  const topId = store.doc.layers.find((l) => store.selectedLayerIds.includes(l.id)).id;
+  // Panel order is top-first: the top card is the last layer in doc.layers.
+  const topId = store.doc.layers.filter((l) => store.selectedLayerIds.includes(l.id)).at(-1).id;
   const preArrange = store.doc.layers.map((l) => [l.id, l.x, l.y, l.w, l.h]);
   await shell.ui.openSheet('smartLayout');
   await new Promise((r) => setTimeout(r, 300));

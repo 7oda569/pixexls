@@ -18,8 +18,9 @@ export function smartLayoutSheet(store) {
   const isBackdrop = (l) => l && l.x <= 0 && l.y <= 0 && l.w >= (store.doc.width - 1) && l.h >= (store.doc.height - 1);
   const selected = () => {
     const ids = new Set(store.selectionIds());
-    // Panel order: the top layer in the layers panel is the rightmost item in a row.
-    return store.doc.layers.filter((l) => ids.has(l.id) && !l.locked && !isBackdrop(l));
+    // Panel order, exactly as the layers panel draws it: it lists the stack top-first, so the first
+    // card the user sees is the first item of the arrangement (the rightmost in a row).
+    return [...store.doc.layers].reverse().filter((l) => ids.has(l.id) && !l.locked && !isBackdrop(l));
   };
 
   const html = `

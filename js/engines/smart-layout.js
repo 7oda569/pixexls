@@ -105,9 +105,10 @@ export function plan(rects, {
       const cellH = rowH[rw] * scale;
       // A grid keeps its columns aligned inside each cell; a single line just follows the cursor.
       const left = mode === 'grid' ? cursor + (cellW - w) / 2 : cursor;
+      // Grid reads right-to-left too: the first item of each row is the rightmost cell of that row.
       const dy = align === 'start' ? 0 : align === 'end' ? cellH - h : (cellH - h) / 2;
       // Right-to-left mirrors the finished line around its own centre, so the first item ends on the right.
-      const px = rtl && mode !== 'grid' ? 2 * lineCenter - (left + w) : left;
+      const px = rtl ? 2 * lineCenter - (left + w) : left;
       out.push({
         id: r.id,
         x: Math.round(px),
