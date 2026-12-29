@@ -466,3 +466,6 @@ Object.assign(dict.en, {
   issueMenu: 'Report an issue',
   panelErrorReport: 'Report this'
 });
+
+Object.assign(dict.ar, { localEditMenu: 'تعديل جزء من الصورة' });
+Object.assign(dict.en, { localEditMenu: 'Edit a part of the picture' });

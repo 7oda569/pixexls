@@ -12,6 +12,7 @@ export const SHEET_COMMANDS = [
   { kind: 'consistency', ar: 'تدقيق الاتساق', en: 'Consistency audit', group: { ar: 'مساعدة', en: 'Help' }, syn: ['تدقيق', 'اتساق', 'فحص', 'أخطاء', 'audit', 'consistency', 'check'] },
   { kind: 'layers', ar: 'لوحة الطبقات', en: 'Layers panel', group: { ar: 'لوحات', en: 'Panels' }, syn: ['طبقة', 'طبقات', 'لاير', 'ترتيب', 'layers', 'layer'] },
   { kind: 'adjust', ar: 'تعديلات الألوان', en: 'Adjustments', group: { ar: 'صورة', en: 'Image' }, syn: ['سطوع', 'تباين', 'تشبع', 'ألوان', 'adjust', 'brightness', 'contrast', 'saturation'] },
+  { kind: 'localEdit', ar: 'تعديل جزء من الصورة', en: 'Edit a part of the picture', group: { ar: 'صورة', en: 'Image' }, syn: ['جزء', 'منطقة', 'تحديد', 'محلي', 'تعديل جزء', 'local', 'region', 'part', 'partial'] },
   { kind: 'filters', ar: 'الفلاتر واللوكات', en: 'Filters and looks', group: { ar: 'صورة', en: 'Image' }, syn: ['فلتر', 'فلاتر', 'لوك', 'ستايل صورة', 'filter', 'filters', 'look', 'looks'] },
   { kind: 'mask', ar: 'الأقنعة', en: 'Masks', group: { ar: 'طبقة', en: 'Layer' }, syn: ['ماسك', 'قناع', 'أقنعة', 'قص', 'mask', 'masks'] },
   { kind: 'shapes', ar: 'مكتبة الأشكال', en: 'Shape library', group: { ar: 'أشكال', en: 'Shapes' }, syn: ['شكل', 'أشكال', 'مربع', 'دايرة', 'سهم', 'shape', 'shapes', 'icon'] },

@@ -232,6 +232,23 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
+    id: 'local-edit', section: 'draw', ar: 'تعديل جزء من الصورة', en: 'Editing one part of a picture',
+    arSteps: [
+      'اختار الطبقة، وارسم تحديد (مستطيل أو حبل) حوالين الجزء اللي عايز تعدّله.',
+      'القائمة → «تعديل جزء من الصورة»: اللوحة بتقول الجزء المحدد مقاسه كام، أو إن مفيش تحديد فهيتطبق على الطبقة كلها.',
+      'حرّك السطوع/التباين/التشبع/درجة اللون/التنعيم، واضبط «نعومة الحواف» عشان الحد يبان طبيعي مش مقصوص.',
+      '«طبّق على الجزء» — التعديل بيتخزن على الطبقة ويتحسب كل مرة، فتقدر تشيله من نفس اللوحة في أي وقت، وتراجع واحد بيشيله كمان.',
+      'لو غيّرت رأيك في الجزء: شيل التعديل، ارسم تحديد جديد، وطبّق تاني — مفيش حاجة اتحرقت في الصورة.'
+    ],
+    enSteps: [
+      'Select the layer, then draw a selection (rectangle or lasso) around the part you want to change.',
+      'Menu → "Edit a part of the picture": the panel names the selected region and its size, or says there is no selection so the whole layer applies.',
+      'Move brightness / contrast / saturation / hue / blur, and set Edge softness so the boundary looks natural instead of cut out.',
+      'Press Apply to the part — the edit is stored on the layer and re-applied on every render, so it can be removed from the same panel, and one undo takes it away.',
+      'Changed your mind about the region? Remove the edit, draw a new selection, apply again — nothing was baked into the pixels.'
+    ]
+  },
+  {
     id: 'themes', section: 'start', ar: 'ثيمات الواجهة', en: 'Editor themes',
     arSteps: [
       'القائمة → «ثيمات الواجهة»: أربعة أشكال — داكن (الافتراضي) · فاتح · أزرق ليلي · ورقي.',

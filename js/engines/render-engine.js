@@ -3,6 +3,7 @@ import { ensureCanvas } from './canvas-factory.js';
 import { replayOps } from './paint-engine.js';
 import { adjustedCanvas, gradientTinted } from './color-engine.js';
 import { filteredCanvas } from './filter-engine.js';
+import { localEditsApplied } from './local-edit.js';
 import { maskedCanvas } from './mask-engine.js';
 import { renderTextOnPath } from './text-path-engine.js';
 import { renderTextLayer } from './text-engine.js';
@@ -81,7 +82,10 @@ export function layerBitmap(layer) {
   // Colour adjustments and filters apply to every layer type, then the layer mask.
   const adjusted = adjustedCanvas(posed, tinted);
   const filtered = filteredCanvas(posed, adjusted);
-  const masked = maskedCanvas(posed, filtered);
+  // Local edits sit after the layer's own adjustment and filters, before its mask: they change part
+  // of the picture, and the layer mask still decides what exists at all (req. 20).
+  const localEdited = localEditsApplied(posed, filtered);
+  const masked = maskedCanvas(posed, localEdited);
   return applyEffects(posed, masked);
 }
 

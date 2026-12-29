@@ -47,6 +47,7 @@ const MENU_ITEMS = [
   { kind: 'a11y', label: 'a11yAudit' },
   { kind: 'layers', label: 'layers' },
   { kind: 'adjust', label: 'adjustments' },
+  { kind: 'localEdit', label: 'localEditMenu' },
   { kind: 'filters', label: 'filters' },
   { kind: 'mask', label: 'mask' },
   { kind: 'shapes', label: 'shapeLibrary' },
@@ -610,7 +611,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -619,6 +620,7 @@ export class AppUI {
       case 'settingsIO': { const m = await import('./sheets/pack4.js'); return m.settingsSheet(this.store, { refresh: handlers.refresh }); }
       case 'chat': { const m = await import('./sheets/pack2.js'); return m.chatSheet(this.store, { openAI: () => this.openSheet('ai') }); }
       case 'a11y': { const m = await import('./sheets/a11y-sheet.js'); return m.a11ySheet(); }
+      case 'localEdit': { const m = await import('./sheets/local-edit-sheet.js'); return m.localEditSheet(this.store); }
       case 'issue': { const m = await import('./sheets/issue-report-sheet.js'); return m.issueReportSheet(this.store, opts); }
       case 'guide': { const m = await import('./sheets/guide-sheet.js'); return m.guideSheet(this.store, { openSheet: (id) => this.openSheet(id), setTool: (id) => this.store.setTool(id) }); }
       case 'about': { const m = await import('./sheets/pack3.js'); return m.aboutSheet(); }

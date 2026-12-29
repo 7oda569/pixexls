@@ -34,7 +34,7 @@
 | 17 | معالجة الإضاءة والألوان | Verified |
 | 18 | إزالة العناصر | Not Started |
 | 19 | إضافة العناصر | Not Started |
-| 20 | تعديل أجزاء محددة | Not Started |
+| 20 | تعديل أجزاء محددة | Verified |
 | 21 | دعم Smart Objects | Verified |
 | 22 | سجل التراجع والإعادة | Verified |
 | 23 | تنفيذ سلسلة أوامر | In Progress |

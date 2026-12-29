@@ -327,6 +327,7 @@ export class Shell {
       { id: 'image', label: L('صورة', 'Image'), items: [
         { label: L('مقاس اللوحة والتحويلات', 'Canvas size & transforms'), run: A.openDoc },
         { label: L('تعديلات الألوان', 'Adjustments'), run: A.openAdjust },
+        { label: L('تعديل جزء من الصورة', 'Edit a part of the picture'), run: () => this.ui.openSheet('localEdit') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },

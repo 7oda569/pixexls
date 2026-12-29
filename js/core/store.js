@@ -1875,6 +1875,49 @@ export class Store {
     return true;
   }
 
+  // ---------- local edits (req. 20): change one region, leave the rest alone ----------
+  addLocalEdit(edit = {}) {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (!['raster', 'image', 'video'].includes(layer.type) && !layer.canvas) return { ok: false, reason: 'noPixels' };
+    const clean = {
+      id: `le-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      shape: edit.shape || { kind: 'all' },
+      inverted: !!edit.inverted,
+      feather: Math.max(0, Math.min(200, Number(edit.feather) || 0)),
+      brightness: Number(edit.brightness) || 0,
+      contrast: Number(edit.contrast) || 0,
+      saturation: Number(edit.saturation) || 0,
+      hue: Number(edit.hue) || 0,
+      blur: Math.max(0, Math.min(60, Number(edit.blur) || 0))
+    };
+    const values = [clean.brightness, clean.contrast, clean.saturation, clean.hue, clean.blur];
+    if (!values.some((v) => v !== 0)) return { ok: false, reason: 'noChange' };
+    layer.localEdits = [...(layer.localEdits || []), clean];
+    this.commit('local-edit');
+    return { ok: true, edit: clean, count: layer.localEdits.length };
+  }
+
+  removeLocalEdit(id) {
+    const layer = this.active;
+    if (!layer || !Array.isArray(layer.localEdits)) return { ok: false, reason: 'noEdits' };
+    const next = layer.localEdits.filter((e) => e.id !== id);
+    if (next.length === layer.localEdits.length) return { ok: false, reason: 'notFound' };
+    layer.localEdits = next;
+    this.commit('local-edit-remove');
+    return { ok: true, count: next.length };
+  }
+
+  clearLocalEdits() {
+    const layer = this.active;
+    if (!layer || !Array.isArray(layer.localEdits) || !layer.localEdits.length) return { ok: false, reason: 'noEdits' };
+    const had = layer.localEdits.length;
+    layer.localEdits = [];
+    this.commit('local-edit-clear');
+    return { ok: true, removed: had };
+  }
+
   // ---------- selection ----------
   setSelectCombine(mode) {
     this.selectCombine = ['new', 'add', 'subtract'].includes(mode) ? mode : 'new';
