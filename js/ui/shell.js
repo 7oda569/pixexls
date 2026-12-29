@@ -17,6 +17,7 @@ import { openPreview, mountPreviewButton } from './preview.js';
 import { mountTaskPill, runQueued } from '../engines/task-queue.js';
 import { startNetWatch, mountNetPill, isOnline, retryOnReconnect } from '../engines/net-state.js';
 import { mountDocTabs } from './doc-tabs.js';
+import { loadLayout, saveLayout, resetLayout } from './layout-state.js';
 import { installErrorBoundary, installUpdateWatcher, showUpdate, applyUpdate } from '../engines/app-health.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
@@ -118,7 +119,8 @@ export class Shell {
     this.view = view;
     this.els = els;
     this.openMenu = null;
-    this.docked = { side: 'layers', bottom: 'properties' };
+    // The panels the user left open come back on the next visit (req. 146).
+    this.docked = loadLayout();
     this.mount();
   }
 
@@ -685,11 +687,14 @@ export class Shell {
   bindBottomTabs() {
     const tabs = document.getElementById('bottom-tabs');
     if (!tabs) return;
+    // The restored panel has to look selected too, not just be the one rendered.
+    tabs.querySelectorAll('[data-btab]').forEach((b) => b.classList.toggle('active', b.dataset.btab === this.docked.bottom));
     tabs.querySelectorAll('[data-btab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.dataset.soon) { this.ui.toast('comingSoon'); return; }
         tabs.querySelectorAll('.ptab').forEach((b) => b.classList.toggle('active', b === btn));
         this.docked.bottom = btn.dataset.btab;
+        saveLayout({ side: this.docked.side, bottom: this.docked.bottom });
         this.renderBottom();
       });
     });
@@ -1723,6 +1728,7 @@ export class Shell {
     };
     for (const [id, label] of Object.entries(toolNames)) push(label, L('أدوات', 'Tools'), () => A.setTool(id));
     push(L('لوحة الخط الزمني', 'Timeline panel'), L('لوحات', 'Panels'), () => { this.setBottomTab('timeline'); });
+    push(L('رجّع ترتيب اللوحات الافتراضي', 'Reset panel layout'), L('لوحات', 'Panels'), () => { this.docked = resetLayout(); this.renderBottom(); this.renderSide(); this.ui.toast(L('ترتيب اللوحات رجع زي الأول', 'Panel layout reset'), true); });
     push(L('معاينة كبيرة', 'Big preview'), L('خط زمني', 'Timeline'), () => openPreview(this.store));
     push(L('فحص الأصول الناقصة', 'Check missing assets'), L('ملف', 'File'), () => this.ui.openSheet?.('assets') ?? this.openSheet?.('assets'));
     push(L('AI — حلّل تصميمك واكتب واقترح ألوان', 'AI — read, write, suggest colours'), L('AI', 'AI'), () => this.ui.openSheet?.('aiKilo') ?? this.openSheet?.('aiKilo'));
@@ -1774,6 +1780,7 @@ export class Shell {
   }
 
   setBottomTab(tab) {
+    saveLayout({ side: this.docked.side, bottom: tab });
     const btn = document.querySelector(`[data-btab="${tab}"]`);
     if (btn) btn.click();
   }
