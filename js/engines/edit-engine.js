@@ -22,7 +22,10 @@ export function stageSuggestion(session, suggestion) {
   session.entries = suggestion.changes.map((ch) => ({
     layerId: ch.layerId,
     before: { ...ch.before },
-    after: { ...ch.after }
+    after: { ...ch.after },
+    // Every row starts included; the review panel lets one row be left out, so a proposal is
+    // edited by the person who owns the design instead of being taken or left whole.
+    include: true
   }));
   session.rev += 1;
   return { ok: true, count: session.entries.length, session };
@@ -51,6 +54,7 @@ export function stagedRows(doc, session) {
       name: layer ? layer.name : e.layerId,
       before: e.before,
       after: e.after,
+      include: e.include !== false,
       fields: Object.keys(e.after)
     };
   });
@@ -63,6 +67,21 @@ export function describeRow(row) {
   return row.fields.map((f) => `${f}: ${fmt(row.before[f])} → ${fmt(row.after[f])}`).join(' · ');
 }
 
+// Leave one row out of the proposal (or put it back) without staging a different proposal.
+export function setEntryIncluded(session, index, include) {
+  if (!isStaged(session)) return { ok: false, reason: 'nothingStaged' };
+  const entry = session.entries[index];
+  if (!entry) return { ok: false, reason: 'noRow' };
+  entry.include = !!include;
+  session.rev += 1;
+  return { ok: true, included: session.entries.filter((e) => e.include !== false).length };
+}
+
+export function includedCount(session) {
+  if (!isStaged(session)) return 0;
+  return session.entries.filter((e) => e.include !== false).length;
+}
+
 // Apply everything as one history step. Returns what happened, or why nothing did.
 export function applySession(store, session) {
   if (!store || !isStaged(session)) return { ok: false, reason: 'nothingStaged' };
@@ -70,11 +89,12 @@ export function applySession(store, session) {
   let applied = 0;
   const missing = [];
   for (const e of session.entries) {
+    if (e.include === false) continue; // the person reviewing left this row out
     if (!byId.has(e.layerId)) { missing.push(e.layerId); continue; }
     store.updateLayer(e.layerId, { ...e.after }, { commit: false });
     applied += 1;
   }
-  if (!applied) return { ok: false, reason: 'noLayers', missing };
+  if (!applied) return { ok: false, reason: missing.length ? 'noLayers' : 'nothingIncluded', missing };
   store.commit(`edit:${session.staged.id}`);
   const label = session.staged.title;
   clearSession(session);

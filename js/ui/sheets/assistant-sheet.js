@@ -151,12 +151,15 @@ export function assistantSheet(store, handlers = {}) {
           return;
         }
         store.stageSuggestion(sug);
+        // Straight to the review panel: a proposal the person never sees is the same as no gate.
+        store.bus.emit('sheet:open', 'review');
         say(L('تعديل محاذاة جاهز — محتاج موافقتك', 'Alignment change staged — needs your approval'), [
           sug.why,
           ...sug.changes.slice(0, 6).map((c) => `• ${(store.doc.layers.find((l) => l.id === c.layerId) || {}).name}: x ${c.before.x} → ${c.after.x}`),
           L('مفيش حاجة اتغيّرت لسه.', 'Nothing has changed yet.')
         ], [
-          { label: L('تطبيق', 'Apply'), primary: true, run: () => { const o = store.applyStagedEdits(); say(L('اتطبّق', 'Applied'), [o.ok ? L(`${o.applied} طبقة اتظبطت — خطوة واحدة في التاريخ، والـUndo شغال.`, `${o.applied} layer(s) aligned — one history step, undoable.`) : L('مفيش حاجة اتطبّقت.', 'Nothing was applied.')]); } },
+          // The review panel is where a proposal is read row by row; the assistant only stages it.
+          { label: L('راجع الاقتراح', 'Review it'), primary: true, run: () => { store.bus.emit('sheet:open', 'review'); } },
           { label: L('إلغاء', 'Cancel'), run: () => { store.clearStagedEdits(); say(L('اتلغى', 'Cancelled'), [L('المستند زي ما هو.', 'The design is unchanged.')]); } }
         ]);
         return;
@@ -182,8 +185,11 @@ export function assistantSheet(store, handlers = {}) {
           primary: true,
           run: () => {
             const staged = store.stageSuggestion({ id: 'ai-adcopy', kind: 'text', title: L('نص إعلاني من المساعد', 'Ad copy from the assistant'), why: L('بيستبدل نص الطبقة', 'Replaces the layer text'), confidence: 0.6, changes: [{ layerId: layer.id, before: { text: layer.text }, after: { text } }] });
-            const applied = staged.ok ? store.applyStagedEdits() : { ok: false };
-            say(L('اتحط', 'Written'), [applied.ok ? L(`النص اتحط في «${layer.name}» — خطوة واحدة والـUndo شغال.`, `Written to “${layer.name}” — one step, undoable.`) : L('مفيش حاجة اتغيّرت.', 'Nothing changed.')]);
+            // Staged, not applied: the person sees the exact before/after in the review panel and
+            // decides row by row. Nothing is written to the design here.
+            if (!staged.ok) { say(L('مقدرتش أجهّز الاقتراح', 'Could not stage it'), [L('مفيش حاجة اتغيّرت.', 'Nothing changed.')]); return; }
+            say(L('الاقتراح مستني موافقتك', 'Waiting for your approval'), [L('فتحت «مراجعة الاقتراحات» — راجع النص ودوس «طبّق المحدد». التصميم لسه زي ما هو.', 'The review panel is open — check the text and press "Apply selected". The design is unchanged.')]);
+            store.bus.emit('sheet:open', 'review');
           }
         }] : []);
         return;

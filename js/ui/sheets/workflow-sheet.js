@@ -136,6 +136,7 @@ export function workflowSheet(store, handlers = {}) {
       ar: 'طبّق أو الغِ', en: 'Apply or cancel',
       run: () => {
         if (!store.hasStagedEdits) return { ok: false, note: L('مفيش تعديل مرحّل — اعمل معاينة الأول', 'Nothing staged — preview first') };
+        store.bus.emit('sheet:open', 'review');
         const out = store.applyStagedEdits();
         return { ok: out.ok, note: out.ok ? L(`اتطبّق «${out.label}» على ${out.applied} طبقة — خطوة واحدة والـUndo شغال`, `Applied "${out.label}" to ${out.applied} layer(s) — one step, undoable`) : L('مفيش حاجة اتطبّقت', 'Nothing applied') };
       }

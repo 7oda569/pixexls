@@ -85,10 +85,9 @@ export function bindTextAi(root, store, { layerId = null, ar = true } = {}) {
       changes: [{ layerId: layer.id, before: { text: layer.text }, after: { text: value } }]
     });
     if (!staged.ok) { note.textContent = L('مقدرتش أجهّز التعديل.', 'Could not stage the change.'); return; }
-    const applied = store.applyStagedEdits();
-    note.textContent = applied.ok
-      ? L(`اتحط على الطبقة «${layer.name}» — خطوة واحدة والـUndo شغال.`, `Written to “${layer.name}” — one step, undoable.`)
-      : L('مفيش حاجة اتغيّرت.', 'Nothing changed.');
+    // Nothing is written here: the proposal waits in the review panel with its before/after.
+    note.textContent = L('الاقتراح مستني موافقتك في «مراجعة الاقتراحات» — التصميم لسه زي ما هو.', 'The proposal is waiting in "Review proposals" — the design is unchanged.');
+    store.bus.emit('sheet:open', 'review');
     out.hidden = true;
     result.value = '';
   });

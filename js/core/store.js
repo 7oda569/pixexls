@@ -15,7 +15,7 @@ import { SelectionEngine } from '../engines/selection-engine.js';
 import { storage, createAutosave, versions } from '../engines/storage-engine.js';
 import { exportImage, downloadBlob, thumbnail, exportPsd, exportSvg, exportPdf, exportVectorPdf, exportProject, parseProjectFile, flatten } from '../engines/export-engine.js';
 import { segmentImage, elementToDataUrl, backgroundToDataUrl } from '../engines/layer-extraction.js';
-import { makeEditSession, stageSuggestion, clearSession, applySession, isStaged, stagedRows } from '../engines/edit-engine.js';
+import { makeEditSession, stageSuggestion, clearSession, applySession, isStaged, stagedRows, setEntryIncluded, includedCount } from '../engines/edit-engine.js';
 import { replayOps } from '../engines/paint-engine.js';
 import { defaultFilters } from '../engines/filter-engine.js';
 import { ensureMask, defaultMask, hasMask } from '../engines/mask-engine.js';
@@ -1549,6 +1549,18 @@ export class Store {
 
   stagedEditRows() {
     return stagedRows(this.doc, this.edits);
+  }
+
+  // A row can be left out of the proposal from the review panel.
+  setStagedIncluded(index, include) {
+    if (!this.edits) return { ok: false, reason: 'nothingStaged' };
+    const out = setEntryIncluded(this.edits, index, include);
+    this.bus.emit('edits:changed', this.edits);
+    return out;
+  }
+
+  get stagedIncludedCount() {
+    return includedCount(this.edits);
   }
 
   applyStagedEdits() {

@@ -423,3 +423,5 @@ Object.assign(dict.en, {
   bgModelUnsupported: 'This browser has no WebAssembly, so the model cannot run. Use "Remove from edges" instead.',
   bgModelNoImage: 'The open layer is not an image, or its size is unknown.'
 });
+Object.assign(dict.ar, { reviewTitle: 'مراجعة الاقتراحات', reviewMenu: 'مراجعة الاقتراحات' });
+Object.assign(dict.en, { reviewTitle: 'Review proposals', reviewMenu: 'Review proposals' });

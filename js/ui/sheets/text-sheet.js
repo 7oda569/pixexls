@@ -227,8 +227,9 @@ export function textSheet(store, layerId = null) {
         changes: [{ layerId: layer.id, before: { text: layer.text }, after: { text: next } }]
       });
       if (!staged.ok) return false;
-      const out = store.applyStagedEdits();
-      return !!out.ok;
+      // Shown in the review panel with the before/after text; applied only when the person agrees.
+      store.bus.emit('sheet:open', 'review');
+      return true;
     };
     root.querySelector('#ar-justify')?.addEventListener('click', () => {
       const measure = canvasMeasurer(layer.font || 'Cairo', Math.round(layer.size || 48));

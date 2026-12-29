@@ -50,6 +50,7 @@ const MENU_ITEMS = [
   { kind: 'ai', label: 'aiAssistant' },
   { kind: 'settingsIO', label: 'settingsIO' },
   { kind: 'chat', label: 'assistantChat' },
+  { kind: 'review', label: 'reviewMenu' },
   { kind: 'about', label: 'about' }
 ];
 
@@ -465,6 +466,8 @@ export class AppUI {
     this.bus.on('layer:selected', () => this.refreshSheetIfOpen());
     this.bus.on('text:edit', (layerId) => this.openSheet('text', { layerId }));
     this.bus.on('toast', (key) => this.toast(key));
+    // A producer that stages a proposal sends the person to the review panel instead of applying it.
+    this.bus.on('sheet:open', (kind) => { if (typeof kind === 'string') this.openSheet(kind); });
     this.bus.on('color:picked', ({ hex, empty }) => {
       if (empty) { this.toast('noSelection'); return; }
       this.store.toolSettings.brush.color = hex;
@@ -571,6 +574,7 @@ export class AppUI {
       case 'analysis': { const m = await import('./sheets/pack3.js'); return m.analysisSheet(this.store, {}); }
       case 'extract': { const m = await import('./sheets/pack1.js'); return m.extractSheet(this.store, { toast: (key) => this.toast(key) }); }
       case 'assistant': { const m = await import('./sheets/pack3.js'); return m.assistantSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
+      case 'review': { const m = await import('./sheets/review-sheet.js'); return m.reviewSheet(this.store); }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
       case 'apiKeys': { const m = await import('./sheets/pack2.js'); return m.apiKeysSheet(this.store, {}); }
       case 'pages': { const m = await import('./sheets/pack2.js'); return m.pagesSheet(this.store); }
