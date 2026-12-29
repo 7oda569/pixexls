@@ -16,6 +16,7 @@ import { exportFramesGif } from '../engines/gif-engine.js';
 import { exportFramesMp4 } from '../engines/mp4-engine.js';
 import { openPreview, mountPreviewButton } from './preview.js';
 import { mountTaskPill, runQueued } from '../engines/task-queue.js';
+import { startNetWatch, mountNetPill, isOnline, retryOnReconnect } from '../engines/net-state.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
 
@@ -188,6 +189,7 @@ export class Shell {
     // timeline, where the "resume" chip lives, when an unfinished job matches this timeline.
     try { mountPreviewButton(this.store); } catch { /* no preview button, the menu still opens it */ }
     try { mountTaskPill(); } catch { /* no queue pill */ }
+    try { startNetWatch(); mountNetPill(); } catch { /* no network pill */ }
     import('../engines/export-job.js').then(async ({ jobLatest }) => {
       const ms = Math.round(this.store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
       const job = await jobLatest({ timelineMs: ms });
@@ -1304,6 +1306,12 @@ export class Shell {
       const ar = getLang() === 'ar';
       const { keepAwake, releaseAwake } = await import('../engines/export-job.js');
       const lock = await keepAwake();
+      const { mp4EngineCached } = await import('../engines/mp4-engine.js');
+      if (!isOnline() && !mp4EngineCached()) {
+        if (note) note.textContent = ar ? 'أوفلاين — محرك MP4 (٣٣MB) محتاج نت أول مرة' : 'Offline — the MP4 engine (33 MB) needs a connection the first time';
+        await releaseAwake(lock);
+        return;
+      }
       mp4Btn.disabled = true;
       if (mp4Resume) { mp4Resume.disabled = true; mp4Resume.hidden = true; }
       const label = mp4Btn.textContent;
@@ -1338,8 +1346,17 @@ export class Shell {
       } else if (r.reason === 'aborted') {
         if (note) note.textContent = ar ? 'التصدير وقف — تقدر تكمّل من اللي اتعمل' : 'Export stopped — you can resume from where it got to';
         if (mp4Resume) mp4Resume.hidden = false;
+      } else if (r.reason === 'engineUnavailable') {
+        this.ui.toast('mp4NeedsNetwork');
+        if (note) note.textContent = ar ? 'المحرك محتاج نت أول مرة — جرّب تاني لما الشبكة ترجع' : 'The engine needs a connection the first time — try again when it is back';
+        // Recovery (req. 347): when the network returns, fetch the engine in the background so the
+        // next press of MP4 is not the slow one.
+        retryOnReconnect('mp4-engine', async () => {
+          const { loadMp4Engine } = await import('../engines/mp4-engine.js');
+          await loadMp4Engine();
+        });
       } else {
-        this.ui.toast(r.reason === 'engineUnavailable' ? 'mp4NeedsNetwork' : (r.reason || 'noFrames'));
+        this.ui.toast(r.reason || 'noFrames');
         if (note) note.textContent = ar ? 'تصدير MP4 فشل' : 'MP4 export failed';
       }
       mp4Btn.disabled = false;
