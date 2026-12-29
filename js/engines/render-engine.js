@@ -41,6 +41,21 @@ export function sanitizeLayerCaches(layer) {
   return layer;
 }
 
+// A shallow copy with the adjustment values of this moment. The copy has no cached canvases, so
+// the adjustment recomputes instead of returning a stale one.
+function posedAdjust(layer) {
+  const pose = layerPoseAt(layer, renderTimeMs);
+  return {
+    ...layer,
+    adjust: {
+      ...(layer.adjust || {}),
+      brightness: pose.brightness,
+      contrast: pose.contrast,
+      saturation: pose.saturation
+    }
+  };
+}
+
 export function layerBitmap(layer) {
   sanitizeLayerCaches(layer);
   let base;
@@ -58,13 +73,16 @@ export function layerBitmap(layer) {
     if (!base || typeof base.getContext !== 'function') return null;
   }
   if (!base || typeof base.getContext !== 'function') return null;
+  // A keyed layer can also animate brightness/contrast/saturation, so the adjustment step reads
+  // the values for this moment instead of the layer's stored ones.
+  const posed = layerAnimated(layer) ? posedAdjust(layer) : layer;
   // Raster gradient tint paints over the layer's own pixels, then adjustments follow.
-  const tinted = layer.type === 'raster' ? gradientTinted(layer, base) : base;
+  const tinted = layer.type === 'raster' ? gradientTinted(posed, base) : base;
   // Colour adjustments and filters apply to every layer type, then the layer mask.
-  const adjusted = adjustedCanvas(layer, tinted);
-  const filtered = filteredCanvas(layer, adjusted);
-  const masked = maskedCanvas(layer, filtered);
-  return applyEffects(layer, masked);
+  const adjusted = adjustedCanvas(posed, tinted);
+  const filtered = filteredCanvas(posed, adjusted);
+  const masked = maskedCanvas(posed, filtered);
+  return applyEffects(posed, masked);
 }
 
 export function drawLayer(ctx, layer, scale = 1) {

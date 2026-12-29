@@ -2,7 +2,7 @@
 // Mutations go through here so history, autosave and repaint stay in sync (req. 202/203).
 import { History } from './history.js';
 import { interpolateFrames, keysFor } from '../engines/animation-engine.js';
-import { upsertKey, layerAnimated, sortKeys } from '../engines/keyframe-engine.js';
+import { upsertKey, removeKeyAt, layerAnimated, sortKeys } from '../engines/keyframe-engine.js';
 import {
   createDocument, validateDocument, modelDoc, touch, duplicateDocument, makeId
 } from '../engines/document-engine.js';
@@ -629,15 +629,38 @@ export class Store {
     return sum;
   }
 
-  addLayerKey(id = null, timeMs = null) {
+  addLayerKey(id = null, timeMs = null, ease = 'linear', bezier = null) {
     const layer = findLayer(this.doc, id || this.doc?.activeLayerId);
     if (!layer) return { ok: false, reason: 'noLayer' };
     if (layer.locked) return { ok: false, reason: 'locked' };
-    const t = timeMs == null ? this.frameStartMs(this.activeFrame ?? 0) : timeMs;
-    layer.keys = upsertKey(layer.keys, t, layer);
+    const t = timeMs == null ? (this.keyTimeMs ?? this.frameStartMs(this.activeFrame ?? 0)) : timeMs;
+    layer.keys = upsertKey(layer.keys, t, layer, ease, bezier);
     this.commit('layer-key', { coalesce: false });
     this.bus.emit('doc:changed', this.doc);
     return { ok: true, time: Math.round(t), count: layer.keys.length, name: layer.name };
+  }
+
+  removeLayerKey(id = null, timeMs = null) {
+    const layer = findLayer(this.doc, id || this.doc?.activeLayerId);
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const t = timeMs == null ? (this.keyTimeMs ?? this.frameStartMs(this.activeFrame ?? 0)) : timeMs;
+    const before = (layer.keys || []).length;
+    layer.keys = removeKeyAt(layer.keys, t);
+    if (layer.keys.length === before) return { ok: false, reason: 'noKeyHere' };
+    this.commit('layer-key-remove', { coalesce: false });
+    this.bus.emit('doc:changed', this.doc);
+    return { ok: true, time: Math.round(t), count: layer.keys.length };
+  }
+
+  // The playhead the timeline shows: tapping a key dot moves it here, and a new key lands on it.
+  setKeyTime(ms) {
+    this.keyTimeMs = Math.max(0, Math.round(Number(ms) || 0));
+    this.bus.emit('key:time', this.keyTimeMs);
+    return this.keyTimeMs;
+  }
+
+  timelineMs() {
+    return this.frameStartMs(this.frames().length);
   }
 
   clearLayerKeys(id = null) {
@@ -653,7 +676,15 @@ export class Store {
     const layer = findLayer(this.doc, id || this.doc?.activeLayerId);
     if (!layer) return { ok: false, reason: 'noLayer' };
     const keys = sortKeys(layer.keys || []);
-    return { ok: true, name: layer.name, count: keys.length, animated: layerAnimated(layer), keys: keys.map((k) => Math.round(k.t)) };
+    return {
+      ok: true,
+      name: layer.name,
+      count: keys.length,
+      animated: layerAnimated(layer),
+      keys: keys.map((k) => Math.round(k.t)),
+      eases: keys.map((k) => k.ease || 'linear'),
+      beziers: keys.map((k) => k.bezier || null)
+    };
   }
 
   // Re-render the 3D layers on the canvas while the timeline plays.

@@ -818,6 +818,17 @@ export class Shell {
       </button>`).join('');
     host.innerHTML = `
       <div class="tl-wrap">
+        <div class="tl-keytrack" id="tl-keytrack">${(() => {
+          const info = store.layerKeyInfo();
+          const total = Math.max(1, store.timelineMs());
+          if (!info.ok || !info.count) return `<span class="small-note">${L('مفاتيح الطبقة المختارة هتظهر هنا على التراك', 'The selected layer\'s keys show up here')}</span>`;
+          const shapes = { linear: 'dot-round', 'ease-in': 'dot-square', 'ease-out': 'dot-diamond', 'ease-in-out': 'dot-round-square', bezier: 'dot-tri' };
+          return info.keys.map((t, i) => {
+            const pct = Math.min(100, (t / total) * 100);
+            const ease = info.eases[i] || 'linear';
+            return `<button class="tl-keydot ${shapes[ease] || 'dot-round'}" data-keyt="${t}" style="inset-inline-start:${pct}%" title="${(t / 1000).toFixed(2)}s · ${ease}"></button>`;
+          }).join('') + `<span class="small-note" id="tl-keytime">${L('الزمن', 'Time')}: ${(((store.keyTimeMs ?? 0) / 1000)).toFixed(2)}s</span>`;
+        })()}</div>
         <div class="tl-bar">
           <div class="tl-group">
             <span class="tl-glabel">${L('الإطارات', 'Frames')}</span>
@@ -827,8 +838,16 @@ export class Shell {
             <button class="chip" id="tl-move-l" title="${L('قدّم الإطار', 'Move frame earlier')}" ${active > 0 ? '' : 'disabled'}>◀</button>
             <button class="chip" id="tl-move-r" title="${L('أخّر الإطار', 'Move frame later')}" ${active < store.frames().length - 1 ? '' : 'disabled'}>▶</button>
             <button class="chip" id="tl-save">${L('حفظ الحالة', 'Save state')}</button>
-            <button class="chip" id="tl-key" title="${L('يحفظ مكان ومقاس ودوران وشفافية الطبقة المحددة في اللحظة دي', 'Key this layer\'s position, size, rotation and opacity at this moment')}">${L('مفتاح للطبقة', 'Key layer')}</button>
+            <button class="chip" id="tl-key" title="${L('يحفظ مكان ومقاس ودوران وشفافية وفلتر الطبقة المحددة في اللحظة دي', 'Key this layer\'s position, size, rotation, opacity and filter at this moment')}">${L('مفتاح للطبقة', 'Key layer')}</button>
+            <button class="chip" id="tl-key-del">${L('امسح المفتاح ده', 'Delete this key')}</button>
             <button class="chip" id="tl-key-clear">${L('امسح مفاتيحها', 'Clear keys')}</button>
+            <select class="tl-ease" id="tl-key-ease" title="${L('منحنى المفتاح', 'Key easing')}">
+              <option value="linear">${L('خطي', 'Linear')}</option>
+              <option value="ease-in">${L('دخول ناعم', 'Ease in')}</option>
+              <option value="ease-out">${L('خروج ناعم', 'Ease out')}</option>
+              <option value="ease-in-out">${L('دخول وخروج', 'Ease in-out')}</option>
+              <option value="bezier">${L('مخصّص', 'Custom')}</option>
+            </select>
             <span class="small-note" id="tl-key-note">${(() => {
               const info = store.layerKeyInfo();
               if (!info.ok) return L('اختار طبقة الأول', 'Select a layer first');
@@ -1294,20 +1313,72 @@ export class Shell {
       if (!keyNote) return;
       const info = store.layerKeyInfo();
       if (!info.ok) { keyNote.textContent = ar ? 'اختار طبقة الأول' : 'Select a layer first'; return; }
-      const times = info.keys.map((t) => `${(t / 1000).toFixed(2)}s`).join(' · ');
+      const times = info.keys.map((t, i) => `${(t / 1000).toFixed(2)}s${info.eases && info.eases[i] && info.eases[i] !== 'linear' ? ` (${info.eases[i]})` : ''}`).join(' · ');
       keyNote.textContent = info.count
         ? `${info.name}: ${info.count} ${ar ? 'مفتاح' : 'keys'} — ${times}`
         : (ar ? 'الطبقة دي مالهاش مفاتيح' : 'This layer has no keys');
     };
+    const easeSel = host.querySelector('#tl-key-ease');
+    const customBezier = () => {
+      const raw = window.prompt(ar ? 'منحنى مخصّص: أربع أرقام بين 0 و1 (x1,y1,x2,y2)' : 'Custom curve: four numbers between 0 and 1 (x1,y1,x2,y2)', '0.4,0,0.2,1');
+      if (!raw) return null;
+      const parts = raw.split(',').map((v) => Number(v.trim()));
+      if (parts.length !== 4 || parts.some((v) => !Number.isFinite(v) || v < 0 || v > 1)) return null;
+      return parts;
+    };
+    const rerenderKeys = () => {
+      const track = host.querySelector('#tl-keytrack');
+      if (!track) return;
+      const info = store.layerKeyInfo();
+      const total = Math.max(1, store.timelineMs());
+      if (!info.ok || !info.count) {
+        track.innerHTML = `<span class="small-note">${ar ? 'مفاتيح الطبقة المختارة هتظهر هنا على التراك' : 'The selected layer\'s keys show up here'}</span>`;
+        return;
+      }
+      const shapes = { linear: 'dot-round', 'ease-in': 'dot-square', 'ease-out': 'dot-diamond', 'ease-in-out': 'dot-round-square', bezier: 'dot-tri' };
+      track.innerHTML = info.keys.map((t, i) => {
+        const pct = Math.min(100, (t / total) * 100);
+        const ease = info.eases[i] || 'linear';
+        return `<button class="tl-keydot ${shapes[ease] || 'dot-round'}" data-keyt="${t}" style="inset-inline-start:${pct}%" title="${(t / 1000).toFixed(2)}s · ${ease}"></button>`;
+      }).join('') + `<span class="small-note" id="tl-keytime">${ar ? 'الزمن' : 'Time'}: ${(((store.keyTimeMs ?? 0) / 1000)).toFixed(2)}s</span>`;
+      track.querySelectorAll('[data-keyt]').forEach((dot) => {
+        const t = Number(dot.dataset.keyt) || 0;
+        // One tap moves the playhead onto that key; a long press deletes that one key.
+        dot.addEventListener('click', () => {
+          store.setKeyTime(t);
+          const el = host.querySelector('#tl-keytime');
+          if (el) el.textContent = `${ar ? 'الزمن' : 'Time'}: ${(t / 1000).toFixed(2)}s`;
+        });
+        let holdTimer = 0;
+        const startHold = () => { holdTimer = setTimeout(() => { store.removeLayerKey(null, t); rerenderKeys(); showKeys(); }, 550); };
+        const cancelHold = () => clearTimeout(holdTimer);
+        dot.addEventListener('pointerdown', startHold);
+        dot.addEventListener('pointerup', cancelHold);
+        dot.addEventListener('pointerleave', cancelHold);
+        dot.addEventListener('contextmenu', (e) => { e.preventDefault(); store.removeLayerKey(null, t); rerenderKeys(); showKeys(); });
+      });
+    };
+    rerenderKeys();
     host.querySelector('#tl-key')?.addEventListener('click', () => {
-      const r = store.addLayerKey();
+      const ease = easeSel ? easeSel.value : 'linear';
+      const bezier = ease === 'bezier' ? customBezier() : null;
+      if (ease === 'bezier' && !bezier) { if (keyNote) keyNote.textContent = ar ? 'منحنى غير صالح — كتبت أرقام بره 0..1؟' : 'That curve is not valid — numbers must be 0..1'; return; }
+      const r = store.addLayerKey(null, null, ease, bezier);
       if (!r.ok) { if (keyNote) keyNote.textContent = r.reason === 'locked' ? (ar ? 'الطبقة مقفولة' : 'That layer is locked') : (ar ? 'اختار طبقة الأول' : 'Select a layer first'); return; }
       showKeys();
+      rerenderKeys();
       this.ui.toast?.(`${ar ? 'مفتاح عند' : 'Key at'} ${(r.time / 1000).toFixed(2)}s`);
+    });
+    host.querySelector('#tl-key-del')?.addEventListener('click', () => {
+      const r = store.removeLayerKey();
+      if (!r.ok) { if (keyNote) keyNote.textContent = ar ? 'مفيش مفتاح في اللحظة دي' : 'No key at this moment'; return; }
+      showKeys();
+      rerenderKeys();
     });
     host.querySelector('#tl-key-clear')?.addEventListener('click', () => {
       store.clearLayerKeys();
       showKeys();
+      rerenderKeys();
     });
 
     const loopBox = host.querySelector('#tl-loop');

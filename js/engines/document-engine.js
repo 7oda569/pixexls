@@ -283,7 +283,14 @@ function sanitizeKeys(raw) {
       rotation: num(k.rotation, 0),
       opacity: Math.min(1, Math.max(0, num(k.opacity, 1))),
       scaleX: Math.min(20, Math.max(0.01, num(k.scaleX, 1))),
-      scaleY: Math.min(20, Math.max(0.01, num(k.scaleY, 1)))
+      scaleY: Math.min(20, Math.max(0.01, num(k.scaleY, 1))),
+      brightness: Math.min(100, Math.max(-100, num(k.brightness, 0))),
+      contrast: Math.min(100, Math.max(-100, num(k.contrast, 0))),
+      saturation: Math.min(100, Math.max(-100, num(k.saturation, 0))),
+      ease: ['linear', 'ease-in', 'ease-out', 'ease-in-out', 'bezier'].includes(k.ease) ? k.ease : 'linear',
+      bezier: Array.isArray(k.bezier) && k.bezier.length === 4
+        ? k.bezier.map((v) => Math.min(1, Math.max(0, num(v, 0))))
+        : undefined
     }))
     .sort((a, b) => a.t - b.t);
 }
