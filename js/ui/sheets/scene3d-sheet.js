@@ -2,6 +2,8 @@
 import { getLang } from '../../core/i18n.js';
 import { createRenderer, renderToDataUrl, MESH_NAMES } from '../../engines/webgl3d-engine.js';
 import { parseGLB } from '../../engines/glb-loader.js';
+import { buildGlb, imageToPngBytes } from '../../engines/glb-export.js';
+import { MESHES } from '../../engines/webgl3d-engine.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
@@ -39,7 +41,9 @@ export function scene3dSheet(store, handlers = {}) {
       <div class="row wrap" style="margin-top:6px">
         <button class="btn primary" id="sd-add">${L('أضف للتصميم', 'Add to the design')}</button>
         <button class="btn" id="sd-reset">${L('رجّع الزاوية', 'Reset the angle')}</button>
+        <button class="btn" id="sd-glb">${L('نزّل GLB', 'Download GLB')}</button>
       </div>
+      <p class="small-note">${L('ملف .glb بيفتح في Blender أو أي برنامج 3D — فيه الهندسة والخامة واللون، من غير زاوية الكاميرا.', 'The .glb opens in Blender or any 3D tool — geometry, texture and colour travel; the camera angle does not.')}</p>
       <p class="small-note" id="sd-note"></p>
     </div>`;
 
@@ -144,6 +148,35 @@ export function scene3dSheet(store, handlers = {}) {
     root.querySelector('#sd-transparent')?.addEventListener('change', (e) => { state.transparent = e.target.checked; draw(); });
     root.querySelector('#sd-reset')?.addEventListener('click', () => {
       state.rotX = 0.35; state.rotY = 0.6; state.zoom = 3.1; draw();
+    });
+
+    root.querySelector('#sd-glb')?.addEventListener('click', async () => {
+      const btn = root.querySelector('#sd-glb');
+      if (btn) btn.disabled = true;
+      try {
+        const geo = (state.geometry && state.geometry.positions)
+          ? state.geometry
+          : (MESHES[state.mesh] || MESHES.cube)();
+        const png = await imageToPngBytes(state.textureImage);
+        const buffer = buildGlb({
+          positions: geo.positions,
+          normals: geo.normals,
+          uvs: geo.uvs,
+          texturePng: png,
+          baseColorHex: state.color,
+          name: state.geometry ? (state.modelName || 'Pixexls model') : `Pixexls ${state.mesh}`
+        });
+        const blob = new Blob([buffer], { type: 'model/gltf-binary' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${(state.geometry ? (state.modelName || 'pixexls-model') : `pixexls-${state.mesh}`).replace(/[^\w.-]+/g, '-')}.glb`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        if (note) note.textContent = L(`GLB اتنزّل: ${(blob.size / 1024).toFixed(0)} KB · ${Math.round(geo.positions.length / 9)} مثلث`, `GLB downloaded: ${(blob.size / 1024).toFixed(0)} KB · ${Math.round(geo.positions.length / 9)} triangles`);
+      } catch (err) {
+        if (note) note.textContent = L(`التصدير فشل: ${String(err && err.message || err).slice(0, 60)}`, `Export failed: ${String(err && err.message || err).slice(0, 60)}`);
+      }
+      if (btn) btn.disabled = false;
     });
 
     root.querySelector('#sd-add')?.addEventListener('click', () => {

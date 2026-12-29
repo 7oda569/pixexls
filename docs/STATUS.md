@@ -42,6 +42,7 @@
 | عمليات Boolean على المسارات (اتحاد/طرح/تقاطع) | Verified | e2e146: ١٦ فحص |
 | فيديو/أنيميشن | Verified | e2e81/e2e85: WebM + MP4 |
 | 3D بـWebGL (مكعب/كرة/حلقة + GLB + خامات → طبقة) | Verified | e2e92 · e2e100 |
+| تصدير GLB: «نزّل GLB» بيكتب glTF 2.0 ثنائي (هندسة + نرمال + UV + لون linear + خامة PNG جوه الملف) — مقروء بـthree.js بره البرنامج | Verified | e2e218: ١٣ فحص · three.js: ١ mesh · ٢٠٨٠ مثلث · MeshStandardMaterial |
 | وكلاء ذكاء اصطناعي | Not Started | — |
 | حسابات/سحابة/تعاون | Not Started | — |
 | إضافات/متاجر | Verified — ساندبوكس JS + لوحة + قائمة «إضافات» في الشريط | e2e82 · e2e83 · e2e26 |
