@@ -96,8 +96,10 @@ export function smartLayoutSheet(store) {
       }
       const scale = planned.find((r) => r.scaled)?.scaled || 1;
       planned.forEach((r) => store.updateLayer(r.id, { x: r.x, y: r.y, ...(r.scaled ? { w: r.w, h: r.h } : {}) }, { commit: false, label: 'smart-layout' }));
-      // The layout remembers the sizes it was arranged at, so a resize replays the same arrangement.
-      store.doc.smartLayout = layoutFrom({ rects: planned.map((r) => ({ id: r.id, w: r.w, h: r.h })), ...opts });
+      // The layout stores the ORIGINAL sizes, never the scaled ones. Storing scaled sizes made every
+      // resize round-trip multiply the fit factor again, so 1080 → 9000 → 1080 came back at 13% of the
+      // artwork (review, 29 Dec). From the originals, every size is computed fresh each time.
+      store.doc.smartLayout = layoutFrom({ rects, ...opts });
       store.commit('smart-layout', { coalesce: false });
       say(scale < 1
         ? t('slScaled').replace('{n}', String(planned.length)).replace('{p}', String(Math.round(scale * 100)))
