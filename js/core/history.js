@@ -5,18 +5,37 @@ export class History {
   constructor(limit = 60) {
     this.limit = Math.max(50, limit);
     this.stack = [];
+    this.labels = [];
     this.index = -1;
   }
-  reset(doc) {
+  reset(doc, label = 'start') {
     this.stack = [modelDoc(doc)];
+    this.labels = [label];
     this.index = 0;
   }
-  push(doc) {
+  push(doc, label = 'edit') {
     const snap = modelDoc(doc);
-    if (this.index < this.stack.length - 1) this.stack = this.stack.slice(0, this.index + 1);
+    if (this.index < this.stack.length - 1) {
+      this.stack = this.stack.slice(0, this.index + 1);
+      this.labels = this.labels.slice(0, this.index + 1);
+    }
     this.stack.push(snap);
-    if (this.stack.length > this.limit) this.stack.shift();
+    this.labels.push(label);
+    if (this.stack.length > this.limit) {
+      this.stack.shift();
+      this.labels.shift();
+    }
     this.index = this.stack.length - 1;
+  }
+  // Jump straight to a step, like clicking a row in a history panel.
+  jumpTo(index) {
+    const at = Math.round(Number(index));
+    if (!Number.isFinite(at) || at < 0 || at >= this.stack.length) return null;
+    this.index = at;
+    return validateDocument(this.stack[at]);
+  }
+  list() {
+    return this.stack.map((_, i) => ({ index: i, label: this.labels[i] || 'edit', active: i === this.index }));
   }
   undo() {
     if (this.index <= 0) return null;

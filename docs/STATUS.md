@@ -8,6 +8,7 @@
 | طبقات: إضافة/حذف/نسخ/ترتيب بالسحب | Verified | e2e2: drag reorder, panel list |
 | إخفاء/قفل/شفافية/١٢ بلند مود | Verified | e2e: visibility toggle |
 | تراجع وإعادة (٦٠ خطوة) | Verified | e2e: undo/redo stroke |
+| لوحة «خطوات العمل»: كل خطوة باسمها العربي (ومفتاحها لو مالهاش ترجمة)، والضغط على خطوة بيرجّع التصميم لحالتها ويرجّعك لقدام تاني | Verified | e2e215: ٩ |
 | فرشاة (حجم/صلابة/شفافية/لون) | Verified | e2e: brush stroke op |
 | ممحاة | Verified | e2e2: paint=255 → erase=0 |
 | تحديد مستطيل + حر + تحديد الكل + قص الرسم | Verified | e2e: clipped stroke · e2e2: lasso path |

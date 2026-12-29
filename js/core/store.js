@@ -136,13 +136,26 @@ export class Store {
     if (coalesce && this.lastLabel === label && now - this.lastCommitAt < 900) {
       this.history.replaceTop(this.doc);
     } else {
-      this.history.push(this.doc);
+      this.history.push(this.doc, label);
     }
     this.lastLabel = label;
     this.lastCommitAt = now;
     this.autosave.schedule(this.doc);
     this.bus.emit('doc:changed', this.doc);
     this.bus.emit('history:changed', this.historyState());
+  }
+
+  historyList() {
+    return this.history.list();
+  }
+
+  jumpToHistory(index) {
+    const snapshot = this.history.jumpTo(index);
+    if (!snapshot) return false;
+    this.restore(snapshot);
+    this.bus.emit('doc:changed', this.doc);
+    this.bus.emit('history:changed', this.historyState());
+    return true;
   }
 
   historyState() {

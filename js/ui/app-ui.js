@@ -21,6 +21,7 @@ import { shapesSheet } from './sheets/shapes-sheet.js';
 import { templatesSheet } from './sheets/templates-sheet.js';
 import { perspectiveSheet } from './sheets/perspective-sheet.js';
 import { versionsSheet } from './sheets/versions-sheet.js';
+import { historySheet } from './sheets/history-sheet.js';
 import { exportSheet } from './sheets/export-sheet.js';
 import { shareSheet } from './sheets/share-sheet.js';
 import { pluginsSheet } from './sheets/plugins-sheet.js';
@@ -67,6 +68,7 @@ const MENU_ITEMS = [
   { kind: 'videoTrim', label: 'videoTrim' },
   { kind: 'videoLayer', label: 'videoLayer' },
   { kind: 'versions', label: 'versionHistory' },
+  { kind: 'history', label: 'history' },
   { kind: 'transform', label: 'transform' },
   { kind: 'doc', label: 'document' },
   { kind: 'projects', label: 'projects' },
@@ -558,6 +560,7 @@ export class AppUI {
         refresh: handlers.refresh,
         addImageLayer: (src) => this.store.addImageLayer(src, 1024, 1024, t('faceSwap'))
       });
+      case 'history': return historySheet(this.store);
       case 'versions': return versionsSheet(this.store);
       case 'export': return exportSheet(this.store, handlers);
       case 'share': return shareSheet(this.store, { sharePng: handlers.sharePng });
