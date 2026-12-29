@@ -865,3 +865,6 @@ h3, .sheet h3 { text-wrap: balance }
 #bp-open:hover{background:#1f2630}
 #bp-open span[aria-hidden]{color:#7ee2b8}
 @media (max-width:600px){#bp-open{bottom:88px;padding:8px 12px;font-size:12px}}
+#task-pill{position:fixed;top:56px;inset-inline-end:18px;z-index:8500;padding:7px 12px;border-radius:999px;
+  background:#15261f;border:1px solid #2f6b4f;color:#a7f3d0;font:600 12px/1 system-ui,sans-serif;
+  box-shadow:0 6px 18px rgba(0,0,0,.35)}

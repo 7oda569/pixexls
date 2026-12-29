@@ -15,6 +15,7 @@ import { validateDocument } from '../engines/document-engine.js';
 import { exportFramesGif } from '../engines/gif-engine.js';
 import { exportFramesMp4 } from '../engines/mp4-engine.js';
 import { openPreview, mountPreviewButton } from './preview.js';
+import { mountTaskPill, runQueued } from '../engines/task-queue.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
 
@@ -186,6 +187,7 @@ export class Shell {
     // A reload in the middle of an export must not look like the export vanished: open the
     // timeline, where the "resume" chip lives, when an unfinished job matches this timeline.
     try { mountPreviewButton(this.store); } catch { /* no preview button, the menu still opens it */ }
+    try { mountTaskPill(); } catch { /* no queue pill */ }
     import('../engines/export-job.js').then(async ({ jobLatest }) => {
       const ms = Math.round(this.store.frames().reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0));
       const job = await jobLatest({ timelineMs: ms });
@@ -1309,7 +1311,9 @@ export class Shell {
       if (note) note.textContent = ar ? 'بينزّل محرّك MP4 (٣٣MB) أول مرة…' : 'Downloading the MP4 engine (33 MB)…';
       let crf = 26;
       try { crf = Math.max(12, Math.min(40, Number(localStorage.getItem('pixexls.mp4Crf')) || 26)); } catch { /* private mode */ }
-      const r = await exportFramesMp4(store, {
+      // Every export goes through the one queue (req. 116): one long job at a time, one place
+      // showing it, and a record that survives a reload.
+      const r = await runQueued({ kind: 'export', label: ar ? 'تصدير MP4' : 'MP4 export', run: () => exportFramesMp4(store, {
         scale: resumeJob ? (Number(resumeJob.params?.scale) || 1) : (Number(host.querySelector('#tl-vres')?.value) || 1),
         crf: resumeJob ? (Number(resumeJob.params?.crf) || crf) : crf,
         resumeJob,
@@ -1323,7 +1327,7 @@ export class Shell {
           const pct = Math.min(100, Math.round((done / total) * 100));
           note.textContent = `${pct}% · ${done}/${total} ${ar ? 'إطار' : 'frames'}`;
         }
-      });
+      }) });
       await releaseAwake(lock);
       mp4Btn.textContent = label;
       if (r.ok) {
