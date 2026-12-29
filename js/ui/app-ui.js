@@ -26,6 +26,7 @@ const TOOLS = [
 
 const MENU_ITEMS = [
   { kind: 'guide', label: 'userGuide' },
+  { kind: 'a11y', label: 'a11yAudit' },
   { kind: 'layers', label: 'layers' },
   { kind: 'adjust', label: 'adjustments' },
   { kind: 'filters', label: 'filters' },
@@ -154,7 +155,7 @@ export class AppUI {
         <div style="min-width:130px">${slider({ id: 'opt-brush-hard', label: t('hardness'), value: Math.round(cfg.hardness * 100), min: 0, max: 100 })}</div>
         <div style="min-width:130px">${slider({ id: 'opt-brush-op', label: t('opacity'), value: Math.round(cfg.opacity * 100), min: 1, max: 100 })}</div>
         <div class="field" style="min-width:110px"><span class="lbl">${t('brushHead')}</span>
-          ${select({ id: 'opt-brush-head', options: BRUSH_HEADS.map((h) => ({ value: h.id, label: getLang() === 'ar' ? h.ar : h.en })), value: cfg.head || 'round' })}
+          <select id="opt-brush-head" class="sel" aria-label="${t('brushHead')}">${BRUSH_HEADS.map((h) => `<option value="${h.id}"${(cfg.head || 'round') === h.id ? ' selected' : ''}>${getLang() === 'ar' ? h.ar : h.en}</option>`).join('')}</select>
         </div>
       </div>`;
     } else if (tool === 'eraser') {
@@ -555,6 +556,7 @@ export class AppUI {
       case 'pages': { const m = await import('./sheets/pack2.js'); return m.pagesSheet(this.store); }
       case 'settingsIO': { const m = await import('./sheets/pack4.js'); return m.settingsSheet(this.store, { refresh: handlers.refresh }); }
       case 'chat': { const m = await import('./sheets/pack2.js'); return m.chatSheet(this.store, { openAI: () => this.openSheet('ai') }); }
+      case 'a11y': { const m = await import('./sheets/a11y-sheet.js'); return m.a11ySheet(); }
       case 'guide': { const m = await import('./sheets/guide-sheet.js'); return m.guideSheet(this.store, { openSheet: (id) => this.openSheet(id), setTool: (id) => this.store.setTool(id) }); }
       case 'about': { const m = await import('./sheets/pack3.js'); return m.aboutSheet(); }
       case 'shortcuts': { const m = await import('./sheets/pack4.js'); return m.shortcutsSheet(); }

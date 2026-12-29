@@ -6,9 +6,9 @@ export function esc(str) {
 export function slider({ id, label, value, min, max, step = 1, unit = '' }) {
   return `<div class="field">
     <div class="row"><span class="lbl">${esc(label)}</span><span class="grow"></span>
-      <input type="number" class="num" id="${id}-num" value="${value}" step="${step}">
+      <input type="number" class="num" id="${id}-num" value="${value}" step="${step}" aria-label="${esc(label)}">
     </div>
-    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" data-unit="${unit}">
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" data-unit="${unit}" aria-label="${esc(label)}">
   </div>`;
 }
 
@@ -54,7 +54,7 @@ export function select({ id, options, value }) {
 
 export function colorField({ id, label, value }) {
   return `<div class="field"><span class="lbl">${esc(label)}</span>
-    <input type="color" id="${id}" value="${esc(value)}"></div>`;
+    <input type="color" id="${id}" value="${esc(value)}" aria-label="${esc(label)}"></div>`;
 }
 
 export function bindColor(root, id, onChange) {

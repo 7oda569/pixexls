@@ -379,3 +379,5 @@ Object.assign(dict.en, {
   slScaled: '{n} layers arranged — scaled to {p}% so everything fits the artboard',
   slStillOver: 'Still does not fit after wrapping: {x}px too wide and {y}px too tall — lower the gap, padding or count'
 });
+Object.assign(dict.ar, { a11yAudit: 'تدقيق الوصول' });
+Object.assign(dict.en, { a11yAudit: 'Accessibility audit' });
