@@ -14,6 +14,13 @@ import { gradientStyle } from './shape-engine.js';
 // functions are only called after both modules are evaluated, so the cycle is safe.
 import { drawLayerClipped } from './clip-engine.js';
 import { videoFrameCanvas } from './video-layer-engine.js';
+import { scene3dCanvas } from './scene3d-layer.js';
+
+// The moment being drawn. The canvas sets it once per paint; the MP4 exporter sets it per frame,
+// which is what turns an animated 3D layer into a moving video.
+let renderTimeMs = 0;
+export function setRenderTime(ms) { renderTimeMs = Number(ms) || 0; }
+export function getRenderTime() { return renderTimeMs; }
 
 // Cached canvases do not survive JSON (copy/paste, duplicate, project load): a
 // cloned canvas is a plain {} that is still truthy. Drop anything that is not a
@@ -42,6 +49,7 @@ export function layerBitmap(layer) {
   else if (layer.type === 'shape') base = renderShapeLayer(layer);
   else if (layer.type === 'path') base = renderPathLayer(layer);
   else if (layer.type === 'video') base = videoFrameCanvas(layer);
+  else if (layer.type === 'scene3d') base = scene3dCanvas(layer, renderTimeMs, Math.max(layer.w || 0, layer.h || 0));
   else {
     // A layer copied through JSON can hold a truthy non-canvas here — rebuild it.
     if (!layer.canvas || typeof layer.canvas.getContext !== 'function') replayOps(layer);
@@ -74,7 +82,8 @@ export function drawLayer(ctx, layer, scale = 1) {
   ctx.restore();
 }
 
-export function renderDocument(doc, ctx, { scale = 1, withBackground = true } = {}) {
+export function renderDocument(doc, ctx, { scale = 1, withBackground = true, timeMs = null } = {}) {
+  if (timeMs != null) setRenderTime(timeMs);
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, doc.width, doc.height);

@@ -270,8 +270,57 @@ export function sanitizeEffects(raw) {
   };
 }
 
+// A scene keeps geometry arrays and image data URLs, so every part is bounded here: a hostile or
+// broken project must not be able to freeze the renderer.
+function sanitizeScene(raw) {
+  const s = (raw && typeof raw === 'object') ? raw : {};
+  const out = {
+    mesh: ['cube', 'sphere', 'torus'].includes(s.mesh) ? s.mesh : 'cube',
+    color: normalizeColor(s.color || '#7c5cff'),
+    env: Math.min(1, Math.max(0, num(s.env, 0.45))),
+    roughness: Math.min(1, Math.max(0, num(s.roughness, 0.35))),
+    metalness: Math.min(1, Math.max(0, num(s.metalness, 0))),
+    normalScale: Math.min(4, Math.max(0, num(s.normalScale, 1))),
+    rotX: num(s.rotX, 0.35),
+    rotY: num(s.rotY, 0.6),
+    zoom: Math.min(20, Math.max(0.5, num(s.zoom, 3.1))),
+    geometry: null,
+    textures: {},
+    anim: {
+      autoRotate: s.anim ? s.anim.autoRotate !== false : true,
+      axis: s.anim && s.anim.axis === 'x' ? 'x' : 'y',
+      speedDeg: Math.min(720, Math.max(0, num(s.anim && s.anim.speedDeg, 60))),
+      durationMs: Math.min(600000, Math.max(200, num(s.anim && s.anim.durationMs, 3000))),
+      keys: []
+    }
+  };
+  const g = s.geometry;
+  if (g && Array.isArray(g.positions) && g.positions.length && g.positions.length <= 900000
+    && Array.isArray(g.normals) && g.normals.length === g.positions.length) {
+    out.geometry = {
+      positions: g.positions.map((v) => num(v, 0)),
+      normals: g.normals.map((v) => num(v, 0)),
+      uvs: Array.isArray(g.uvs) && g.uvs.length === (g.positions.length / 3) * 2 ? g.uvs.map((v) => num(v, 0)) : null
+    };
+  }
+  const tex = (s.textures && typeof s.textures === 'object') ? s.textures : {};
+  for (const key of ['base', 'normal', 'env']) {
+    const v = tex[key];
+    if (typeof v === 'string' && v.startsWith('data:image/') && v.length < 12 * 1024 * 1024) out.textures[key] = v;
+  }
+  const keys = s.anim && Array.isArray(s.anim.keys) ? s.anim.keys : [];
+  out.anim.keys = keys.slice(0, 60).filter((k) => k && Number.isFinite(Number(k.t))).map((k) => ({
+    t: Math.max(0, Math.round(num(k.t, 0))),
+    rotX: num(k.rotX, 0.35),
+    rotY: num(k.rotY, 0.6),
+    zoom: Math.min(20, Math.max(0.5, num(k.zoom, 3.1))),
+    scale: Math.min(10, Math.max(0.05, num(k.scale, 1)))
+  })).sort((a, b) => a.t - b.t);
+  return out;
+}
+
 function sanitizeLayer(l) {
-  const type = ['raster', 'text', 'shape', 'path', 'video'].includes(l.type) ? l.type : 'raster';
+  const type = ['raster', 'text', 'shape', 'path', 'video', 'scene3d'].includes(l.type) ? l.type : 'raster';
   const layer = {
     id: typeof l.id === 'string' && l.id ? l.id : makeId('layer'),
     name: typeof l.name === 'string' && l.name ? l.name.slice(0, 60) : type,
@@ -299,6 +348,12 @@ function sanitizeLayer(l) {
     layer.w = clampDim(l.w) ?? 1080;
     layer.h = clampDim(l.h) ?? 1080;
     layer.ops = Array.isArray(l.ops) ? l.ops.filter((op) => op && typeof op.type === 'string').map(sanitizeOp) : [];
+  } else if (type === 'scene3d') {
+    // A live 3D layer: the scene (mesh or imported geometry, materials, textures, motion) has to
+    // survive save/load and the per-frame snapshots the video export takes.
+    layer.w = clampDim(l.w) ?? 512;
+    layer.h = clampDim(l.h) ?? 512;
+    layer.scene = sanitizeScene(l.scene);
   } else if (type === 'video') {
     // A clip lives in IndexedDB; the layer only carries its id, the trim and the playback flags.
     layer.w = clampDim(l.w) ?? 640;

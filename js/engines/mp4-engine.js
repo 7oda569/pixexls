@@ -47,6 +47,12 @@ export function loadMp4Engine(onStatus) {
   return enginePromise;
 }
 
+// One PNG per OUTPUT frame, not per timeline frame: a moving 3D layer only becomes real motion in
+// the video when the exporter samples the timeline 30 times a second. Total output frames are
+// capped so a long timeline cannot eat the tab's memory.
+const OUT_FPS = 30;
+const MAX_OUT_FRAMES = 3000;
+
 async function framePngBytes(store, scale, onProgress) {
   const frames = store.frames();
   const base = store.doc;
@@ -57,26 +63,44 @@ async function framePngBytes(store, scale, onProgress) {
   cv.height = height;
   const ctx = cv.getContext('2d');
   const out = [];
+  const { preloadSceneImages } = await import('./scene3d-layer.js');
+  const totalMs = frames.reduce((sum, f) => sum + Math.max(20, Number(f.duration) || 200), 0);
+  const fps = Math.max(1, Math.min(OUT_FPS, Math.floor((MAX_OUT_FRAMES * 1000) / Math.max(1, totalMs))));
+  let clockMs = 0; // where the sample sits on the timeline
+  let painted = 0;
   for (let i = 0; i < frames.length; i++) {
+    const delay = Math.max(20, Number(frames[i].duration) || 200);
+    const samples = Math.max(1, Math.round((delay / 1000) * fps));
+    const stepMs = delay / samples;
     let doc = null;
     try {
       const { validateDocument } = await import('./document-engine.js');
-      const { renderDocument } = await import('./render-engine.js');
       doc = validateDocument(JSON.parse(JSON.stringify(frames[i].snap)));
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, width, height);
-      renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height) });
-    } catch {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, width, height);
+      // A 3D layer's textures are data URLs: decode them once for this frame's snapshot.
+      await preloadSceneImages(doc.layers || []);
+    } catch { doc = null; }
+    const { renderDocument } = await import('./render-engine.js');
+    for (let k = 0; k < samples; k++) {
+      const at = clockMs + k * stepMs;
+      try {
+        if (!doc) throw new Error('noDoc');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, width, height);
+        renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height), timeMs: at });
+      } catch {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, width, height);
+      }
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+      out.push({ bytes: new Uint8Array(await blob.arrayBuffer()), delay: stepMs });
+      painted += 1;
+      onProgress?.(painted, null);
     }
-    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
-    out.push({ bytes: new Uint8Array(await blob.arrayBuffer()), delay: Math.max(20, Number(frames[i].duration) || 200) });
-    onProgress?.(i + 1, frames.length);
+    clockMs += delay;
   }
-  return { frames: out, width, height };
+  return { frames: out, width, height, fps };
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
@@ -98,7 +122,6 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
     // Every frame is written once, and the timeline list gives each one its OWN duration.
     // Averaging the delays (the old way) made a 3.4 s timeline come out as 5 s whenever the
     // frames were uneven, so the list below is what the encoder reads instead of a fixed fps.
-    const OUT_FPS = 30;
     const listLines = [];
     for (let i = 0; i < painted.frames.length; i++) {
       const secs = Math.max(0.02, painted.frames[i].delay / 1000);
@@ -107,7 +130,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, onStatus, on
     // The concat demuxer ignores the last duration unless the last file appears again.
     listLines.push(`file 'f${String(painted.frames.length - 1).padStart(4, '0')}.png'`);
     await ffmpeg.writeFile('frames.txt', new TextEncoder().encode(listLines.join('\n') + '\n'));
-    const rate = OUT_FPS;
+    const rate = painted.fps || OUT_FPS;
     // Soundtrack: every track is its own input, trimmed, faded and mixed together.
     const tracks = (store.doc.audioTracks && store.doc.audioTracks.length)
       ? store.doc.audioTracks

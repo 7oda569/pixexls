@@ -6,7 +6,7 @@ import {
   createDocument, validateDocument, modelDoc, touch, duplicateDocument, makeId
 } from '../engines/document-engine.js';
 import {
-  createRasterLayer, createTextLayer, createShapeLayer, createPathLayer, addLayer, removeLayer, findLayer,
+  createRasterLayer, createTextLayer, createShapeLayer, createPathLayer, createScene3dLayer, addLayer, removeLayer, findLayer,
   activeLayer, duplicateLayer, moveLayer, moveLayerById, uniqueName, alignLayers, distributeLayers,
   createGroup, findGroup, groupLayers, uniqueGroupName, exportLayers, importLayers
 } from '../engines/layer-engine.js';
@@ -605,6 +605,24 @@ export class Store {
     this.commit('add-image');
     this.bus.emit('layer:selected', layer.id);
     return layer;
+  }
+
+  // A live 3D object: it renders itself at whatever time the canvas or the exporter asks for.
+  addScene3dLayer(scene, name = 'مجسم 3D') {
+    if (!this.doc) return null;
+    const layer = createScene3dLayer(this.doc, { name, scene });
+    layer.name = uniqueName(this.doc, name);
+    addLayer(this.doc, layer);
+    this.commit('add-scene3d');
+    this.bus.emit('layer:selected', layer.id);
+    return layer;
+  }
+
+  // Re-render the 3D layers on the canvas while the timeline plays.
+  setScenePlaying(on) {
+    this.scenePlaying = !!on;
+    this.bus.emit('scene:playing', this.scenePlaying);
+    return this.scenePlaying;
   }
 
   deleteLayer(id = null) {

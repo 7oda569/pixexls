@@ -4,10 +4,11 @@ import { createRenderer, renderToDataUrl, MESH_NAMES } from '../../engines/webgl
 import { parseGLB } from '../../engines/glb-loader.js';
 import { buildGlb, imageToPngBytes } from '../../engines/glb-export.js';
 import { MESHES } from '../../engines/webgl3d-engine.js';
+import { scene3dPoseAt, defaultSceneAnim } from '../../engines/scene3d-layer.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, envImage: null, envName: '', geometry: null, modelName: '', textureImage: null, textureName: '' };
+const state = { mesh: 'cube', rotX: 0.35, rotY: 0.6, zoom: 3.1, color: '#7c5cff', transparent: true, env: 0.45, roughness: 0.35, metalness: 0, normalImage: null, normalName: '', normalScale: 1, envImage: null, envName: '', timeMs: 0, playing: false, anim: defaultSceneAnim(), textureDataUrl: '', normalDataUrl: '', envDataUrl: '', geometry: null, modelName: '', textureImage: null, textureName: '' };
 
 export function scene3dSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
@@ -63,6 +64,32 @@ export function scene3dSheet(store, handlers = {}) {
       </div>
     </div>
     <div class="group">
+      <h3>${L('حركة', 'Motion')}</h3>
+      <div class="row wrap" style="gap:8px;align-items:center">
+        <label class="row" style="gap:6px;align-items:center">
+          <input type="checkbox" id="sd-auto" ${state.anim.autoRotate ? 'checked' : ''}>
+          <span class="small-note">${L('دوران تلقائي', 'Auto-rotate')}</span>
+        </label>
+        <label class="lbl">${L('المحور', 'Axis')}</label>
+        <select id="sd-axis" class="input" style="width:auto">
+          <option value="y" ${state.anim.axis === 'y' ? 'selected' : ''}>Y</option>
+          <option value="x" ${state.anim.axis === 'x' ? 'selected' : ''}>X</option>
+        </select>
+      </div>
+      <div class="row wrap" style="gap:8px;margin-top:4px;align-items:center">
+        <label class="lbl" for="sd-speed">${L('السرعة (درجة/ثانية)', 'Speed (deg/sec)')}</label>
+        <input type="range" id="sd-speed" min="0" max="180" value="${Math.round(state.anim.speedDeg)}" style="flex:1;min-width:120px">
+        <span class="small-note" id="sd-speed-val">${Math.round(state.anim.speedDeg)}°/s</span>
+      </div>
+      <div class="row wrap" style="gap:6px;margin-top:6px;align-items:center">
+        <button class="btn" id="sd-key">${L('أضف مفتاح عند الزمن الحالي', 'Add a key at this time')}</button>
+        <button class="btn" id="sd-play">${L('شغّل', 'Play')}</button>
+        <button class="btn" id="sd-keys-clear">${L('امسح المفاتيح', 'Clear keys')}</button>
+        <span class="small-note" id="sd-time">0.00s · 0 ${L('مفتاح', 'keys')}</span>
+      </div>
+      <p class="small-note" id="sd-keys"></p>
+    </div>
+    <div class="group">
       <canvas id="sd-view" width="520" height="360" style="width:100%;max-width:520px;border-radius:10px;background:
         repeating-conic-gradient(#1b1b22 0% 25%, #23232c 0% 50%) 50% / 18px 18px;cursor:grab;touch-action:none"></canvas>
       <p class="small-note">${L('اسحب بالماوس أو بإصبعك بتلف المجسم. ده WebGL حقيقي جوه البرنامج — من غير مكتبات ولا إنترنت.', 'Drag with the mouse or a finger to orbit. This is real WebGL inside the editor — no library, no network.')}</p>
@@ -70,6 +97,7 @@ export function scene3dSheet(store, handlers = {}) {
         <button class="btn primary" id="sd-add">${L('أضف للتصميم', 'Add to the design')}</button>
         <button class="btn" id="sd-reset">${L('رجّع الزاوية', 'Reset the angle')}</button>
         <button class="btn" id="sd-glb">${L('نزّل GLB', 'Download GLB')}</button>
+        <button class="btn primary" id="sd-live">${L('أضف كطبقة متحركة', 'Add as a moving layer')}</button>
       </div>
       <p class="small-note">${L('ملف .glb بيفتح في Blender أو أي برنامج 3D — فيه الهندسة والخامة واللون، من غير زاوية الكاميرا.', 'The .glb opens in Blender or any 3D tool — geometry, texture and colour travel; the camera angle does not.')}</p>
       <p class="small-note" id="sd-note"></p>
@@ -84,11 +112,15 @@ export function scene3dSheet(store, handlers = {}) {
       return;
     }
     renderer.setMesh(state.mesh);
-    const draw = () => renderer.render({
-      rotX: state.rotX, rotY: state.rotY, zoom: state.zoom, color: state.color, env: state.env,
-      roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale,
-      background: state.transparent ? null : [0.08, 0.08, 0.1]
-    });
+    const poseNow = () => scene3dPoseAt({ scene: { ...state, anim: state.anim } }, state.timeMs);
+    const draw = () => {
+      const pose = poseNow();
+      renderer.render({
+        rotX: pose.rotX, rotY: pose.rotY, zoom: pose.zoom, color: state.color, env: state.env,
+        roughness: state.roughness, metalness: state.metalness, normalScale: state.normalScale,
+        background: state.transparent ? null : [0.08, 0.08, 0.1]
+      });
+    };
     draw();
 
     let dragging = null;
@@ -294,6 +326,107 @@ export function scene3dSheet(store, handlers = {}) {
         if (note) note.textContent = L(`التصدير فشل: ${String(err && err.message || err).slice(0, 60)}`, `Export failed: ${String(err && err.message || err).slice(0, 60)}`);
       }
       if (btn) btn.disabled = false;
+    });
+
+    // ---------- motion ----------
+    const timeOut = root.querySelector('#sd-time');
+    const keysOut = root.querySelector('#sd-keys');
+    const playBtn = root.querySelector('#sd-play');
+    const showTime = () => {
+      if (timeOut) timeOut.textContent = `${(state.timeMs / 1000).toFixed(2)}s · ${state.anim.keys.length} ${L('مفتاح', 'keys')}`;
+      if (keysOut) {
+        keysOut.textContent = state.anim.keys.length
+          ? state.anim.keys.map((k) => `${(k.t / 1000).toFixed(2)}s: Y ${(k.rotY * 180 / Math.PI).toFixed(0)}° · ${Math.round((k.zoom || 3.1) * 100) / 100}`).join('  ·  ')
+          : L('مفيش مفاتيح — الدوران التلقائي لوحده.', 'No keys — auto-rotate only.');
+      }
+    };
+    let raf = 0;
+    let last = 0;
+    const stop = () => {
+      state.playing = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (playBtn) playBtn.textContent = L('شغّل', 'Play');
+    };
+    const tick = (now) => {
+      if (!state.playing) return;
+      if (!last) last = now;
+      const dt = Math.min(120, now - last);
+      last = now;
+      state.timeMs += dt;
+      const span = Math.max(500, state.anim.durationMs || 3000);
+      if (state.timeMs > span) state.timeMs = state.timeMs % span;
+      draw();
+      showTime();
+      raf = requestAnimationFrame(tick);
+    };
+    playBtn?.addEventListener('click', () => {
+      if (state.playing) { stop(); return; }
+      state.playing = true;
+      last = 0;
+      if (playBtn) playBtn.textContent = L('وقّف', 'Stop');
+      raf = requestAnimationFrame(tick);
+    });
+    root.querySelector('#sd-auto')?.addEventListener('change', (e) => { state.anim.autoRotate = e.target.checked; draw(); });
+    root.querySelector('#sd-axis')?.addEventListener('change', (e) => { state.anim.axis = e.target.value; draw(); });
+    root.querySelector('#sd-speed')?.addEventListener('input', (e) => {
+      state.anim.speedDeg = Math.max(0, Math.min(180, Number(e.target.value) || 0));
+      const out = root.querySelector('#sd-speed-val');
+      if (out) out.textContent = `${Math.round(state.anim.speedDeg)}°/s`;
+      draw();
+    });
+    root.querySelector('#sd-key')?.addEventListener('click', () => {
+      const pose = poseNow();
+      state.anim.keys.push({ t: Math.round(state.timeMs), rotX: pose.rotX, rotY: pose.rotY, zoom: pose.zoom, scale: 1 });
+      state.anim.keys.sort((a, b) => a.t - b.t);
+      state.anim.durationMs = Math.max(500, state.anim.keys[state.anim.keys.length - 1].t);
+      showTime();
+      draw();
+    });
+    root.querySelector('#sd-keys-clear')?.addEventListener('click', () => { state.anim.keys = []; showTime(); draw(); });
+    showTime();
+
+    // The live layer keeps the scene, so the design canvas and the MP4 exporter can ask for any
+    // moment of it. Textures travel as data URLs so the project survives a reload.
+    const toDataUrl = (img) => {
+      if (!img) return '';
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, img.naturalWidth || img.width || 1);
+      cv.height = Math.max(1, img.naturalHeight || img.height || 1);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      try { return cv.toDataURL('image/png'); } catch { return ''; }
+    };
+    root.querySelector('#sd-live')?.addEventListener('click', () => {
+      const scene = {
+        mesh: state.mesh,
+        geometry: state.geometry && state.geometry.positions ? state.geometry : null,
+        color: state.color,
+        env: state.env,
+        roughness: state.roughness,
+        metalness: state.metalness,
+        normalScale: state.normalScale,
+        rotX: state.rotX,
+        rotY: state.rotY,
+        zoom: state.zoom,
+        textures: {
+          base: state.textureImage ? toDataUrl(state.textureImage) : '',
+          normal: state.normalImage ? toDataUrl(state.normalImage) : '',
+          env: state.envImage ? toDataUrl(state.envImage) : ''
+        },
+        anim: {
+          autoRotate: state.anim.autoRotate,
+          axis: state.anim.axis,
+          speedDeg: state.anim.speedDeg,
+          durationMs: Math.max(500, state.anim.durationMs || 3000),
+          keys: state.anim.keys.map((k) => ({ ...k }))
+        }
+      };
+      const layer = store.addScene3dLayer(scene, L('مجسم متحرك', 'Moving 3D'));
+      if (note) {
+        note.textContent = layer
+          ? L('اتضاف كطبقة متحركة — بيصدّر مع الـMP4 وهو بيتحرك ✓', 'Added as a moving layer — it exports with the MP4 while it moves ✓')
+          : L('الإضافة فشلت', 'Could not add it');
+      }
     });
 
     root.querySelector('#sd-add')?.addEventListener('click', () => {

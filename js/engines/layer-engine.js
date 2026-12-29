@@ -37,6 +37,17 @@ export function createRasterLayer(doc, { name = 'Paint', w = null, h = null } = 
   return layer;
 }
 
+export function createScene3dLayer(doc, { name = 'مجسم 3D', scene = null, w = null, h = null } = {}) {
+  const layer = baseLayer('scene3d', name, doc);
+  const size = Math.max(64, Math.min(w || Math.round(Math.min(doc.width, doc.height)), doc.width, doc.height));
+  layer.w = size;
+  layer.h = size;
+  layer.x = Math.round((doc.width - layer.w) / 2);
+  layer.y = Math.round((doc.height - layer.h) / 2);
+  layer.scene = scene || {};
+  return layer;
+}
+
 export function createTextLayer(doc, opts = {}) {
   const layer = baseLayer('text', opts.name || 'Text', doc);
   layer.text = opts.text ?? 'نص جديد';

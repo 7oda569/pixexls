@@ -7,6 +7,7 @@ import { drawSegment, replayOps, drawDab, snapshotCanvas } from '../engines/pain
 import { ensureCanvas, cloneCanvas } from '../engines/canvas-factory.js';
 import { renderMask, hasMask } from '../engines/mask-engine.js';
 import { nodeHitTest } from '../engines/path-engine.js';
+import { docHasAnimatedScene } from '../engines/scene3d-layer.js';
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
@@ -737,9 +738,32 @@ export class CanvasView {
       this.overlay.width = doc.width;
       this.overlay.height = doc.height;
     }
-    renderDocument(doc, this.vctx, { scale: 1 });
+    renderDocument(doc, this.vctx, { scale: 1, timeMs: this.sceneTime || 0 });
     this.renderOverlay();
     this.drawRulers();
+    this.tickAnimatedScene();
+  }
+
+  // A live 3D layer has to move on the canvas too, not only in the panel and the export. The
+  // clock only runs while such a layer exists, and it is capped at ~24fps so a small machine
+  // is not asked to render WebGL 60 times a second.
+  tickAnimatedScene() {
+    if (this.sceneTicking || !docHasAnimatedScene(this.store.doc)) return;
+    this.sceneTicking = true;
+    let last = 0;
+    const step = (now) => {
+      if (!docHasAnimatedScene(this.store.doc)) { this.sceneTicking = false; return; }
+      if (!last) last = now;
+      const dt = Math.min(120, now - last);
+      if (dt >= 40) {
+        last = now;
+        this.sceneTime = (this.sceneTime || 0) + dt;
+        renderDocument(this.store.doc, this.vctx, { scale: 1, timeMs: this.sceneTime });
+        this.renderOverlay();
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   // Tick spacing that keeps labels readable at any zoom.
