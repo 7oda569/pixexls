@@ -25,7 +25,7 @@ const opened = await page.evaluate(() => ({
   count: document.querySelector('#guide-count')?.textContent?.trim() || '',
   withButtons: document.querySelectorAll('#guide-list [data-open], #guide-list [data-tool]').length
 }));
-check('اللوحة فتحت وفيها مواضيع وأقسام', opened.title.includes('دليل') && opened.topics >= 15 && opened.sections >= 8, JSON.stringify(opened));
+check('اللوحة فتحت وفيها مواضيع وأقسام', ['دليل','توثيق'].some((w) => opened.title.includes(w)) && opened.topics >= 15 && opened.sections >= 8, JSON.stringify(opened));
 check('فيها أزرار بتوصل لحاجة حقيقية', opened.withButtons >= 5, `${opened.withButtons} زرار`);
 
 const searched = await page.evaluate(async () => {

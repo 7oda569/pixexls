@@ -25,7 +25,7 @@ const TOOLS = [
 ];
 
 const MENU_ITEMS = [
-  { kind: 'guide', label: 'userGuide' },
+  { kind: 'guide', label: 'docCenter' },
   { kind: 'a11y', label: 'a11yAudit' },
   { kind: 'layers', label: 'layers' },
   { kind: 'adjust', label: 'adjustments' },

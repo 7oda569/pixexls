@@ -399,3 +399,5 @@ Object.assign(dict.ar, { propWidth: 'العرض', propHeight: 'الارتفاع'
 Object.assign(dict.en, { propWidth: 'Width', propHeight: 'Height', propX: 'Horizontal position', propY: 'Vertical position', propRotation: 'Rotation' });
 Object.assign(dict.ar, { promptShort: 'برومبت', pluginsShort: 'إضافات' });
 Object.assign(dict.en, { promptShort: 'Prompt', pluginsShort: 'Plugins' });
+Object.assign(dict.ar, { docCenter: 'مركز التوثيق', guideForUser: 'دليل المستخدم', guideForDev: 'دليل المطوّر' });
+Object.assign(dict.en, { docCenter: 'Documentation centre', guideForUser: 'User guide', guideForDev: 'Developer guide' });

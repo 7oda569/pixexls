@@ -129,4 +129,4 @@ MIT — شوف [`LICENSE`](LICENSE).
 
 ## دليل المستخدم
 
-الدليل الكامل (١٨ موضوع) في [docs/USER-GUIDE.md](docs/USER-GUIDE.md)، ونفس المحتوى موجود جوه البرنامج: القائمة → «دليل المستخدم». الملف بيتولّد من `js/engines/user-guide.js` بأمر `node scripts/make-user-guide.mjs`.
+الدليل الكامل (١٨ موضوع) في [docs/USER-GUIDE.md](docs/USER-GUIDE.md) ودليل المطوّر (٥ مواضيع) في [docs/DEV-GUIDE.md](docs/DEV-GUIDE.md). الاتنين موجودين جوه البرنامج: القائمة → «مركز التوثيق»، وبزرار تبديل بين «للمستخدم» و«للمطوّر». الملفين بيتولّدوا من `js/engines/user-guide.js` و`js/engines/dev-guide.js` بأمر `node scripts/make-user-guide.mjs` — نفس البيانات اللي اللوحة بتقرا منها.

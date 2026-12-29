@@ -269,13 +269,30 @@ export const GUIDE_TOPICS = [
 ];
 
 // Search over both languages, so a user can type "brush" or "فرشاة" and land on the same topic.
+// Arabic search has to survive the definite article: someone types «الاختبارات» and the text says
+// «اختبارات». Both sides are compared with a leading «ال» stripped, word by word.
+export function normaliseArabic(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u0652]/g, '')
+    .split(/\s+/)
+    .map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w))
+    .join(' ');
+}
+
+export function matchesQuery(haystack, query) {
+  const q = normaliseArabic(query).trim();
+  if (!q) return true;
+  const hay = normaliseArabic(haystack);
+  return q.split(/\s+/).every((word) => hay.includes(word));
+}
+
 export function searchGuide(query, { lang = 'ar' } = {}) {
-  const q = String(query || '').trim().toLowerCase();
+  const q = String(query || '').trim();
   if (!q) return GUIDE_TOPICS.slice();
-  return GUIDE_TOPICS.filter((tp) => {
-    const hay = [tp.ar, tp.en, ...(tp.arSteps || []), ...(tp.enSteps || []), tp.section].join(' ').toLowerCase();
-    return hay.includes(q);
-  });
+  return GUIDE_TOPICS.filter((tp) =>
+    matchesQuery([tp.ar, tp.en, ...(tp.arSteps || []), ...(tp.enSteps || []), tp.section].join(' '), q)
+  );
 }
 
 export function topicsInSection(sectionId) {
