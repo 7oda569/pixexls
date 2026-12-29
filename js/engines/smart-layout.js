@@ -96,7 +96,9 @@ export function plan(rects, {
     const startX = mode === 'grid'
       ? pad + Math.max(0, (usableW - naturalW * scale) / 2)
       : pad + Math.max(0, (usableW - lineW) / 2);
-    const lineCenter = startX + lineW / 2;
+    // A grid mirrors around the whole grid, not around each row: mirroring per row shifted columns by
+    // their own width and pushed wide rows off the left edge (found by the edge-case sweep, 29 Dec).
+    const lineCenter = mode === 'grid' ? startX + (naturalW * scale) / 2 : startX + lineW / 2;
     let cursor = startX;
     lineItems.forEach((r, ci) => {
       const w = num(r.w) * scale;
