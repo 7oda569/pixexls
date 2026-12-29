@@ -276,8 +276,8 @@
 | 239 | GPU Compatibility Testing | Not Started |
 | 240 | AI Output Evaluation | Not Started |
 | 241 | Design Knowledge Graph | Not Started |
-| 242 | Asset Semantic Search | Not Started |
-| 243 | Visual Similarity Search | Not Started |
+| 242 | Asset Semantic Search | Verified |
+| 243 | Visual Similarity Search | Verified |
 | 244 | Design Pattern Library | Not Started |
 | 245 | Workflow Recommendation | Not Started |
 | 246 | Context-aware Help | Not Started |
