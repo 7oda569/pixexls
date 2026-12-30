@@ -335,7 +335,7 @@
 | 293 | Smart Object Linking | Verified |
 | 294 | Reusable Components | Not Started |
 | 295 | Cross-document Copying | Not Started |
-| 296 | Prompt Versioning | Not Started |
+| 296 | Prompt Versioning | Verified |
 | 297 | AI Task Queue | Not Started |
 | 298 | AI Cost Control | Not Started |
 | 299 | Token Budget Management | Not Started |

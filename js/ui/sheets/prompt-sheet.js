@@ -3,7 +3,8 @@ import { getLang } from '../../core/i18n.js';
 import { buildPrompt, promptBlock, STYLES, RATIOS, SHOTS, DESIGN_TYPES } from '../../engines/prompt-engine.js';
 import { status as aiStatus, enhancePrompt } from '../../engines/ai-engine.js';
 import { presetAiPrompt } from './ai-sheet.js';
-import { addPrompt, listPrompts, clearPrompts, promptFileName } from '../../engines/prompt-history.js';
+import { esc } from '../ui-kit.js';
+import { addPrompt, listPrompts, clearPrompts, promptFileName, listVersions, saveVersion, deleteVersion, diffVersions } from '../../engines/prompt-history.js';
 
 let lastIdea = '';
 let lastOpts = { design: 'post', style: 'photo', ratio: '4:5', shot: 'wide', background: 'clean', variant: 0 };
@@ -62,6 +63,16 @@ export function promptSheet(store, handlers = {}) {
       <div class="row wrap" style="margin-top:6px">
         <button class="btn" id="pb-history-clear">${L('امسح السجل', 'Clear the list')}</button>
       </div>
+    </div>
+    <div class="group">
+      <h3>${L('نسخ محفوظة', 'Saved versions')}</h3>
+      <p class="small-note">${L('البرومبت اللي عجبك بيتحفظ باسم، ويفضل موجود حتى لو السجل اليومي اتمسح. تقدر ترجّعه أو تقارنه بأحدث نسخة.', 'A prompt you like is kept under a name, and stays even if the rolling list is cleared. Restore it or compare it with the newest one.')}</p>
+      <div class="row wrap" style="gap:6px;margin-top:6px">
+        <input type="text" class="grow" id="pb-version-name" placeholder="${L('اسم النسخة…', 'Version name…')}">
+        <button class="btn primary" id="pb-version-save">${L('احفظ البرومبت الحالي', 'Save the current prompt')}</button>
+      </div>
+      <div class="small-note" id="pb-version-msg" role="status" aria-live="polite"></div>
+      <div id="pb-versions"></div>
     </div>
     <div class="group">
       <h3>${L('البرومبت', 'The prompt')}</h3>
@@ -131,10 +142,81 @@ export function promptSheet(store, handlers = {}) {
       }));
     };
 
+    // ---------- saved versions (req. 296) ----------
+    const versionsEl = root.querySelector('#pb-versions');
+    const versionMsg = root.querySelector('#pb-version-msg');
+    const versionName = root.querySelector('#pb-version-name');
+    const currentEntry = () => ({
+      prompt: out ? out.value : '',
+      negative: lastOpts.negative || '',
+      idea: ideaEl ? ideaEl.value : '',
+      design: lastOpts.design,
+      style: lastOpts.style,
+      ratio: lastOpts.ratio,
+      seed: lastOpts.seed || 0
+    });
+    const renderVersions = () => {
+      if (!versionsEl) return;
+      const list = listVersions();
+      if (!list.length) { versionsEl.innerHTML = `<p class="small-note">${L('مفيش نسخ محفوظة لسه.', 'No saved versions yet.')}</p>`; return; }
+      versionsEl.innerHTML = list.slice(0, 8).map((v, i) => `
+        <div class="row wrap" style="gap:6px;align-items:center;margin:5px 0" data-pv-row="${v.id}">
+          <b style="flex:1;min-width:110px">${esc(v.name)}</b>
+          <span class="small-note">${designLabel(v.design)}${v.ratio ? ` · ${esc(v.ratio)}` : ''}</span>
+          <button class="btn" data-pv-restore="${v.id}">${L('رجّعه', 'Restore')}</button>
+          ${i > 0 ? `<button class="btn" data-pv-diff="${v.id}|${list[0].id}">${L('قارن بالأحدث', 'Compare with newest')}</button>` : ''}
+          <button class="btn" data-pv-delete="${v.id}">${L('احذف', 'Delete')}</button>
+        </div>`).join('') + '<div class="small-note" id="pb-diff-out" style="white-space:pre-wrap"></div>';
+      versionsEl.querySelectorAll('[data-pv-restore]').forEach((b) => b.addEventListener('click', () => {
+        const v = listVersions().find((x) => x.id === b.dataset.pvRestore);
+        if (!v) return;
+        if (ideaEl) ideaEl.value = v.idea || '';
+        lastOpts = { ...lastOpts, design: v.design || lastOpts.design, style: v.style || lastOpts.style, ratio: v.ratio || lastOpts.ratio, seed: v.seed || 0, negative: v.negative || '' };
+        root.querySelectorAll('[data-opt-key]').forEach((x) => x.classList.toggle('on', lastOpts[x.dataset.optKey] === x.dataset.optVal));
+        render();
+        if (v.prompt && out) out.value = v.prompt;
+        if (versionMsg) versionMsg.textContent = L(`رجّعنا «${v.name}».`, `Restored “${v.name}”.`);
+      }));
+      versionsEl.querySelectorAll('[data-pv-diff]').forEach((b) => b.addEventListener('click', () => {
+        const [idA, idB] = b.dataset.pvDiff.split('|');
+        const all = listVersions();
+        const d = diffVersions(all.find((x) => x.id === idA), all.find((x) => x.id === idB));
+        const outBox = versionsEl.querySelector('#pb-diff-out');
+        if (!outBox) return;
+        if (!d.ok) { outBox.textContent = L('مقدرتش أقارن.', 'Could not compare.'); return; }
+        if (d.same) { outBox.textContent = L('النسختين زي بعض في البرومبت والإعدادات.', 'The two versions are identical in prompt and settings.'); return; }
+        const parts = [];
+        if (d.changed.length) parts.push(`${L('إعدادات اتغيّرت:', 'settings changed:')} ${d.changed.map((c) => `${c.field} ${c.from || '—'} → ${c.to || '—'}`).join(' · ')}`);
+        if (d.added.length) parts.push(`${L('كلمات اتضافت:', 'words added:')} ${d.added.join(' ')}`);
+        if (d.removed.length) parts.push(`${L('كلمات اتشالت:', 'words removed:')} ${d.removed.join(' ')}`);
+        outBox.textContent = parts.join('\n');
+      }));
+      versionsEl.querySelectorAll('[data-pv-delete]').forEach((b) => b.addEventListener('click', () => {
+        const res = deleteVersion(b.dataset.pvDelete);
+        renderVersions();
+        if (versionMsg) versionMsg.textContent = res.ok ? L('اتحذفت النسخة.', 'Version deleted.') : L('مقدرتش أحذفها.', 'Could not delete it.');
+      }));
+    };
+
+    root.querySelector('#pb-version-save')?.addEventListener('click', () => {
+      const res = saveVersion(versionName && versionName.value, currentEntry());
+      if (versionMsg) {
+        versionMsg.textContent = res.ok ? L(`اتحفظت «${res.version.name}».`, `Saved “${res.version.name}”.`)
+          : res.reason === 'noName' ? L('اكتب اسم للنسخة الأول.', 'Give the version a name first.')
+          : res.reason === 'empty' ? L('مفيش برومبت لسه — اكتب فكرة الأول.', 'There is no prompt yet — write an idea first.')
+          : res.reason === 'full' ? L(`وصلت الحد (${res.limit} نسخة).`, `Reached the limit (${res.limit} versions).`)
+          : L('مقدرتش أحفظ (التخزين ممتلئ أو المتصفح مانع).', 'Could not save (storage full or blocked).');
+      }
+      if (res.ok && versionName) versionName.value = '';
+      renderVersions();
+    });
+
+    renderVersions();
     root.querySelector('#pb-history-clear')?.addEventListener('click', () => {
       clearPrompts();
       renderHistory();
-      note.textContent = L('اتمسح السجل.', 'The list is cleared.');
+      renderVersions();
+      note.textContent = L('اتمسح السجل — النسخ المحفوظة زي ما هي.', 'The list is cleared — saved versions are untouched.');
     });
 
     root.querySelectorAll('[data-opt-key]').forEach((btn) => btn.addEventListener('click', () => {
