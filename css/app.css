@@ -243,14 +243,13 @@ body.sheet-open .toast{bottom:calc(var(--sheet-h,40vh) + 10px)}
    redefine it a second time, which is how a stale dark palette outlived the theme system. */
 body{background:var(--bg);color:var(--txt)}
 #app.app-shell{
-  display:grid;grid-template-rows:34px 46px 38px 1fr 26px;height:100%;height:100dvh;overflow:hidden;
+  display:grid;grid-template-rows:46px 38px minmax(0,1fr) 26px;height:100%;height:100dvh;overflow:hidden;
 }
 .grow{flex:1;min-width:0}
 .only-mobile{display:none}
 
 /* ---------- menu bar ---------- */
 .menubar{
-  grid-row:2;
   display:flex;align-items:center;gap:10px;padding:0 12px;
   background:linear-gradient(180deg,var(--bar-1),var(--bar-2));border-bottom:1px solid var(--line);
   padding-top:env(safe-area-inset-top,0px);height:100%;
@@ -957,3 +956,21 @@ body{padding-top:34px}
    it looks clickable (3D without WebGL is the case this was written for). */
 .is-off{opacity:.55}
 .is-off button,.is-off input,.is-off select{pointer-events:none}
+
+
+/* Desktop shell: the document tabs own the first row. Pinned by name so the flexible row stays the
+   workspace — an auto-placed shell put the status bar in the 1fr row and collapsed the workspace to
+   38px with the canvas at 54x54 (5% zoom). The phone layout keeps its own four rows. */
+html{height:100%;overflow:hidden}
+@media (max-width: 760px){
+  /* The tab strip belongs to the desktop shell; the class rule never hid it because the element carries
+     an id, and its 34px pushed the phone page into a scroll. */
+  #doc-tabs{display:none !important}
+}
+@media (min-width: 761px){
+  #app.app-shell{grid-template-rows:34px 46px 38px minmax(0,1fr) 26px}
+  #app.app-shell > .menubar{grid-row:2}
+  #app.app-shell > .toolstrip{grid-row:3}
+  #app.app-shell > .workspace{grid-row:4}
+  #app.app-shell > .statusbar{grid-row:5}
+}
