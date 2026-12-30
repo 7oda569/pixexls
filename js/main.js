@@ -1,11 +1,12 @@
 // Pixexls bootstrap — wires the engines, the store and the UI together.
+import { esc } from './ui/ui-kit.js';
 import { EventBus } from './core/eventbus.js';
 import { Store } from './core/store.js';
 import { CanvasView } from './ui/canvas-view.js';
 import { AppUI } from './ui/app-ui.js';
 import { Shell } from './ui/shell.js';
 import { MobileShell } from './ui/mobile.js';
-import { setLang, getLang, onLangChange } from './core/i18n.js';
+import { setLang, getLang, onLangChange, t as tRaw, n as nRaw, d as dRaw, coverage, LOCALES } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
 import * as videoEngine from './engines/video-engine.js';
 import { setMaskNotifier } from './engines/mask-engine.js';
@@ -59,12 +60,20 @@ try { savedLang = localStorage.getItem('pixexls:lang') || 'ar'; } catch { savedL
 setLang(savedLang);
 onLangChange((lang) => {
   try { localStorage.setItem('pixexls:lang', lang); } catch { /* private mode */ }
-  els.btnLang.textContent = lang === 'ar' ? 'EN' : 'ع';
+  els.btnLang.textContent = lang === 'ar' ? 'EN' : lang === 'fr' ? 'FR' : 'ع';
 });
 
 const ui = new AppUI({ store, bus, view, els });
 const shell = new Shell({ store, bus, ui, view, els });
+// The panel layer needs the menu definitions: on a phone the menu bar is hidden and the same rows
+// are rendered inside the ☰ panel.
+ui.shell = shell;
 const mobile = new MobileShell({ store, bus, ui, view, shell });
+
+// The boot skeleton in index.html is what the person sees while this bundle is still arriving. It is
+// removed only after the editor has drawn its own chrome, so the two frames never show at once.
+const dropBootSkeleton = () => { const b = document.getElementById('boot'); if (b) b.remove(); };
+requestAnimationFrame(() => requestAnimationFrame(dropBootSkeleton));
 
 els.zoomIn.addEventListener('click', () => view.zoomAt(1.25));
 els.zoomOut.addEventListener('click', () => view.zoomAt(0.8));
@@ -95,7 +104,11 @@ function showMigrationNotice(mig) {
   document.body.appendChild(el);
   const refresh = () => window.__pixexls?.ui?.reserveFloaters?.();
   refresh();
-  el.querySelector('#mig-ok').addEventListener('click', () => { el.remove(); refresh(); });
+  // It says one thing and nothing else: it goes away by itself, and the details stay in settings.
+  // A banner that waits for «تمام» is a banner that sits on the canvas until the user works it out.
+  const drop = () => { if (el.parentNode) { el.remove(); refresh(); } };
+  el.querySelector('#mig-ok').addEventListener('click', drop);
+  setTimeout(drop, 6000);
 }
 
 function markSession(state) {
@@ -106,7 +119,7 @@ function showRecoveryBanner(doc) {
   el.className = 'recovery-banner';
   el.id = 'recovery-banner';
   el.innerHTML = `
-    <div class="rb-text">فيه نسخة محفوظة من آخر جلسة: <b>${doc.name || 'بدون اسم'}</b></div>
+    <div class="rb-text">فيه نسخة محفوظة من آخر جلسة: <b>${esc(doc.name || 'بدون اسم')}</b></div>
     <div class="rb-actions">
       <button class="rb-btn primary" id="rb-restore">استرجاع النسخة</button>
       <button class="rb-btn" id="rb-fresh">بداية جديدة</button>
@@ -231,9 +244,19 @@ async function boot() {
   } catch { /* onboarding is a bonus, never a blocker */ }
   if (doc && sessionWasUnclean()) showRecoveryBanner(doc);
   markSession('open');
-  window.addEventListener('beforeunload', () => markSession('clean'));
-  window.addEventListener('pagehide', () => markSession('clean'));
-  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine };
+  // The session counts as clean only after the autosave has actually been written. Marking it
+  // first meant the last edit was dropped with no recovery banner. A bfcache pagehide is not a
+  // close at all: the page comes back, so the session must stay 'open'.
+  const closeClean = async (event) => {
+    if (event && event.type === 'pagehide' && event.persisted) return;
+    try {
+      if (store.autosave && typeof store.autosave.flush === 'function') await store.autosave.flush();
+    } catch { /* the flush failing must not leave the session marked clean */ return; }
+    markSession('clean');
+  };
+  window.addEventListener('beforeunload', closeClean);
+  window.addEventListener('pagehide', closeClean);
+  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
   // A brief handed over by the reader tool builds the project once, after the saved document is in
   // place (before that, the restore would overwrite it), then the key is deleted.
   try {

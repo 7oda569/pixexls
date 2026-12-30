@@ -110,6 +110,8 @@ export function validateDocument(input) {
     height: h,
     background: raw.background === 'color' ? 'color' : raw.background === 'gradient' ? 'gradient' : 'transparent',
     backgroundColor: normalizeColor(raw.backgroundColor),
+    // Animated grain is a timeline property (it changes per frame), not a layer filter.
+    fxGrain: Math.max(0, Math.min(100, Number(raw.fxGrain) || 0)),
     audioTracks: (Array.isArray(raw.audioTracks) ? raw.audioTracks : (raw.audio && raw.audio.src ? [raw.audio] : []))
       .filter((t) => t && typeof t.src === 'string' && t.src.startsWith('data:audio/'))
       .slice(0, 4)
@@ -181,6 +183,9 @@ export function validateDocument(input) {
         addedAt: String(raw.reference.addedAt || new Date().toISOString())
       }
       : null,
+    // Reference collections (req. 248) are part of the project: without this line they would be written
+    // on save and dropped on load, which is exactly what the first version of the test caught.
+    referenceCollections: sanitizeReferenceCollections(raw.referenceCollections),
     smartObjects: sanitizeSmartRegistry(raw.smartObjects),
     smartLayout: sanitizeSmartLayout(raw.smartLayout),
     resizeBase: raw.resizeBase && Number(raw.resizeBase.width) > 0 && Number(raw.resizeBase.height) > 0
@@ -204,6 +209,7 @@ export function validateDocument(input) {
 }
 
 const BLENDS = new Set(['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten',
+  'hue', 'saturation', 'color', 'luminosity',
   'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion']);
 
 function num(v, fallback) {
@@ -501,9 +507,9 @@ function sanitizeOp(op) {
 }
 
 export function sanitizeFilters(f) {
-  const out = { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464', denoise: 0, clarity: 0 };
+  const out = { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464', denoise: 0, clarity: 0, chroma: 0, disp: 0 };
   if (!f || typeof f !== 'object') return out;
-  for (const k of ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap', 'denoise', 'clarity']) {
+  for (const k of ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap', 'denoise', 'clarity', 'chroma', 'disp']) {
     out[k] = Math.min(100, Math.max(0, num(f[k], 0)));
   }
   out.motionAngle = Math.min(360, Math.max(0, num(f.motionAngle, 0)));
@@ -576,6 +582,23 @@ export function sanitizeSmartLayout(v) {
   };
 }
 
+// Collections keep a small thumbnail and the numbers measured when the reference was added; anything
+// else (a full-size photo, a foreign key) is dropped rather than carried into every snapshot.
+export function sanitizeReferenceCollections(input) {
+  if (!Array.isArray(input)) return [];
+  return input.slice(0, 20).map((c, i) => ({
+    id: String(c && c.id || `ref-${i + 1}`).slice(0, 40),
+    name: String(c && c.name || '').slice(0, 60),
+    items: (Array.isArray(c && c.items) ? c.items : []).slice(0, 60).filter((it) => it && typeof it.thumb === 'string' && it.thumb.startsWith('data:image/')).map((it, j) => ({
+      id: String(it.id || `refitem-${i + 1}-${j + 1}`).slice(0, 48),
+      name: String(it.name || '').slice(0, 80),
+      thumb: it.thumb,
+      analysis: it.analysis && typeof it.analysis === 'object' ? it.analysis : null,
+      addedAt: Number(it.addedAt) || 0
+    }))
+  })).filter((c) => c.name);
+}
+
 export function modelDoc(doc) {
   const snap = {
     version: DOC_VERSION,
@@ -585,6 +608,7 @@ export function modelDoc(doc) {
     height: doc.height,
     background: doc.background,
     backgroundColor: doc.backgroundColor,
+    fxGrain: Math.max(0, Math.min(100, Number(doc.fxGrain) || 0)),
     gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
     guides: (doc.guides || [])
@@ -606,6 +630,9 @@ export function modelDoc(doc) {
       }))
       : null,
     reference: doc.reference || null,
+    // Reference collections (req. 248) belong to the project: they survive save, reload and undo like
+    // any other part of the document, so they are in the model and not only in the browser.
+    referenceCollections: sanitizeReferenceCollections(doc.referenceCollections),
     activeLayerId: doc.activeLayerId,
     // A smart layout is part of the document, not a transient UI state: it has to survive undo,
     // redo, save and reload, or a resize after reopening would forget the arrangement (req. 49).

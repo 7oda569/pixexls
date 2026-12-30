@@ -6,6 +6,10 @@ import { allPresets, savePreset, removePreset, findPreset, presetPatch } from '.
 let fxPresetNote = '';
 import { esc, slider, bindSlider, select } from '../ui-kit.js';
 import { BLEND_MODES } from '../../engines/layer-engine.js';
+
+// The four non-separable modes need their own labels: `hue`/`saturation`/`color` are also adjustment
+// names, and reusing those keys would print the adjustment label in the blend list.
+const BLEND_LABEL = { hue: 'hueBlend', saturation: 'saturationBlend', color: 'colorBlend', luminosity: 'luminosityBlend' };
 import { layerBitmap } from '../../engines/render-engine.js';
 
 function thumbFor(layer) {
@@ -190,7 +194,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <input type="text" id="layer-rename" value="${esc(active.name)}" maxlength="60"></div>
       ${slider({ id: 'layer-opacity', label: t('opacity'), value: Math.round(active.opacity * 100), min: 0, max: 100, step: 1 })}
       <div class="field"><span class="lbl">${t('blendMode')}</span>
-        ${select({ id: 'layer-blend', options: BLEND_MODES.map((b) => ({ value: b, label: t(b.replace(/-([a-z])/g, (m, c) => c.toUpperCase())) || b })), value: active.blend })}
+        ${select({ id: 'layer-blend', options: BLEND_MODES.map((b) => ({ value: b, label: t(BLEND_LABEL[b] || b.replace(/-([a-z])/g, (m, c) => c.toUpperCase())) || b })), value: active.blend })}
       </div>
     </div>` : ''}
     ${!compact && active ? `<div class="group">
@@ -230,7 +234,7 @@ export function layersSheet(store, { compact = false } = {}) {
       </div>
       <div class="row wrap" id="fx-presets" style="gap:4px;margin-top:6px">
         ${allPresets().map((p) => `<span class="row" style="gap:2px;align-items:center">
-          <button class="chip" data-fx-preset="${p.id}" title="${p.builtin ? 'ستايل جاهز' : 'ستايل محفوظ'}">${esc(p.name)}</button>
+          <button class="chip" data-fx-preset="${p.id}" title="${p.builtin ? (getLang() === 'ar' ? 'ستايل جاهز' : 'Built-in style') : (getLang() === 'ar' ? 'ستايل محفوظ' : 'Saved style')}">${esc(p.name)}</button>
           ${p.builtin ? '' : `<button class="chip" data-fx-preset-del="${p.id}" title="احذف">✕</button>`}
         </span>`).join('')}
       </div>
@@ -362,6 +366,23 @@ export function layersSheet(store, { compact = false } = {}) {
     // could not reach reordering at all.
     // Touch path for a multi-selection: press and hold a layer row to add it to (or drop it from)
     // the picked set. A plain tap still selects that one layer, as before.
+    // Double-click a row to rename that layer, the way every design tool does it. The properties
+    // section only renders for the active layer, so the row is selected first.
+    root.querySelectorAll('.layer-item').forEach((row) => {
+      row.addEventListener('dblclick', () => {
+        const id = row.dataset.id;
+        if (store.doc.activeLayerId !== id) store.setActiveLayer(id);
+        // Selecting the row re-renders the panel, so the input is looked up fresh after the paint
+        // instead of holding a node that is about to be replaced.
+        let tries = 0;
+        const grab = () => {
+          const input = document.getElementById('layer-rename');
+          if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); return; }
+          if (tries++ < 25) setTimeout(grab, 80);
+        };
+        grab();
+      });
+    });
     root.querySelectorAll('.layer-item').forEach((row) => {
       let holdTimer = 0;
       const start = () => {

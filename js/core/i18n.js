@@ -24,6 +24,7 @@ export const dict = {
     blendMode: 'بلند مود', normal: 'عادي', multiply: 'ضرب', screen: 'شاشة', overlay: 'تراكب',
     darken: 'تغميق', lighten: 'تفتيح', colorDodge: 'تفتيح لوني', colorBurn: 'حرق لوني',
     hardLight: 'ضوء قوي', softLight: 'ضوء ناعم', difference: 'فرق', exclusion: 'استبعاد',
+    hueBlend: 'تدرّج اللون', saturationBlend: 'التشبّع', colorBlend: 'اللون', luminosityBlend: 'الإضاءة',
     noLayer: 'مفيش طبقة محددة', lockedLayer: 'الطبقة مقفولة', projectSaved: 'المشروع اتحفظ',
     projectLoaded: 'المشروع اتفتح', exported: 'تم التصدير', imported: 'الصورة اتضافت',
     undoDone: 'تم التراجع', redoDone: 'تمت الإعادة', nothingToUndo: 'مفيش حاجة نتراجع عنها',
@@ -41,7 +42,8 @@ export const dict = {
     curveHint: 'اسحب النقط على المنحنى', addPoint: 'ضغطة تضيف نقطة', removePoint: 'ضغطة مطولة تشيل نقطة',
     applied: 'اتطبق', noAdjust: 'مفيش تعديل', resetAdjust: 'تصفير التعديلات',
     pickColor: 'اختار لون', invalidNumber: 'رقم غير صحيح', layerAdded: 'الطبقة اتضافت',
-    layerDeleted: 'الطبقة اتحذفت', selectToolFirst: 'اختار أداة الأول'
+    layerDeleted: 'الطبقة اتحذفت', selectToolFirst: 'اختار أداة الأول',
+    paintNeedsRaster: 'عملتلك طبقة رسم جديدة — الطبقة اللي كنت عليها مش طبقة رسم'
   },
   en: {
     appName: 'Pixexls', menu: 'Menu', undo: 'Undo', redo: 'Redo', close: 'Close',
@@ -67,6 +69,7 @@ export const dict = {
     blendMode: 'Blend mode', normal: 'Normal', multiply: 'Multiply', screen: 'Screen', overlay: 'Overlay',
     darken: 'Darken', lighten: 'Lighten', colorDodge: 'Color dodge', colorBurn: 'Color burn',
     hardLight: 'Hard light', softLight: 'Soft light', difference: 'Difference', exclusion: 'Exclusion',
+    hueBlend: 'Hue', saturationBlend: 'Saturation', colorBlend: 'Color', luminosityBlend: 'Luminosity',
     noLayer: 'No layer selected', lockedLayer: 'Layer is locked', projectSaved: 'Project saved',
     projectLoaded: 'Project loaded', exported: 'Exported', imported: 'Image added',
     undoDone: 'Undone', redoDone: 'Redone', nothingToUndo: 'Nothing to undo',
@@ -84,22 +87,66 @@ export const dict = {
     curveHint: 'Drag the points on the curve', addPoint: 'Tap adds a point', removePoint: 'Long press removes a point',
     applied: 'Applied', noAdjust: 'No adjustment', resetAdjust: 'Reset adjustments',
     pickColor: 'Pick a color', invalidNumber: 'Invalid number', layerAdded: 'Layer added',
-    layerDeleted: 'Layer deleted', selectToolFirst: 'Pick a tool first'
+    layerDeleted: 'Layer deleted', selectToolFirst: 'Pick a tool first',
+    paintNeedsRaster: 'Added a picture layer for you — the layer you were on is not a picture layer'
   }
 };
+
+// ---------- the localisation system (req. 144) ----------
+// A language is a locale record plus a dictionary. Adding one is a record here and a dictionary
+// below: nothing in the UI asks "is this Arabic or English?" any more, it asks the locale for its
+// direction, its font stack and its number/date format.
+export const LOCALES = [
+  { id: 'ar', name: 'العربية', dir: 'rtl', intl: 'ar-EG', font: 'Cairo, "Noto Kufi Arabic", system-ui, sans-serif' },
+  { id: 'en', name: 'English', dir: 'ltr', intl: 'en-GB', font: 'Cairo, system-ui, -apple-system, sans-serif' },
+  // French is written but not finished (166 of 603 strings). A language offered at 28% is a promise
+  // the interface does not keep, so it stays out of the list until it is complete — the dictionary and
+  // the menu map stay in the tree, ready. `available: false` is what the panel and setLang honour.
+  { id: 'fr', name: 'Français', dir: 'ltr', intl: 'fr-FR', font: 'Cairo, system-ui, -apple-system, sans-serif', available: false }
+];
+
+export function localeById(id) {
+  return LOCALES.find((l) => l.id === id) || LOCALES[0];
+}
 
 let lang = 'ar';
 const listeners = new Set();
 
 export function setLang(next) {
-  lang = next === 'en' ? 'en' : 'ar';
+  const found = LOCALES.find((l) => l.id === next);
+  const locale = found && found.available !== false ? found : null;
+  lang = locale ? locale.id : 'ar';
+  const active = localeById(lang);
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = active.dir;
+  try { document.documentElement.style.setProperty('font-family', active.font); } catch { /* no root */ }
   for (const fn of listeners) fn(lang);
 }
 export function getLang() { return lang; }
-export function t(key) { return dict[lang][key] ?? dict.ar[key] ?? key; }
+// Fallback chain: the language, then English, then Arabic, then the key itself. A half-translated
+// language shows real words, never a raw key.
+export function t(key) {
+  return dict[lang]?.[key] ?? dict.en[key] ?? dict.ar[key] ?? key;
+}
 export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+
+// Numbers and dates follow the language, not the browser: a French screen shows 1 234,5 and 29/12/2026.
+export function n(value, opts = {}) {
+  try { return new Intl.NumberFormat(localeById(lang).intl, opts).format(Number(value) || 0); } catch { return String(value); }
+}
+export function d(value, opts = { dateStyle: 'short' }) {
+  try { return new Intl.DateTimeFormat(localeById(lang).intl, opts).format(value instanceof Date ? value : new Date(value)); } catch { return String(value); }
+}
+
+// How much of the interface a language really covers — counted from the dictionaries, not guessed.
+export function coverage({ includeUnavailable = false } = {}) {
+  const base = Object.keys(dict.ar);
+  return LOCALES.filter((l) => includeUnavailable || l.available !== false).map((l) => {
+    const table = dict[l.id] || {};
+    const done = base.filter((k) => Object.prototype.hasOwnProperty.call(table, k) && table[k]).length;
+    return { id: l.id, name: l.name, dir: l.dir, total: base.length, done, percent: Math.round((done / base.length) * 100) };
+  });
+}
 
 // Phase 2 additions (kept in one place so the dictionaries above stay readable).
 Object.assign(dict.ar, { ocrLayerAdded: 'النص المستخرج اتحط طبقة نص على الكانفس — تراجع واحد بيشيلها', ocrPanel: 'استخرج النص (OCR)', ocrRun: 'استخرج النص', ocrCopy: 'انسخ النص', ocrAsLayer: 'حطها طبقة نص', ocrFromLayer: 'استخرج من الطبقة المفتوحة', ocrHonest: 'التعرّف على العربي مش مثالي — الأرقام والرموز الصغيرة بتتكسّر، راجع النص قبل ما تستخدمه.',
@@ -124,11 +171,19 @@ Object.assign(dict.en, { ocrLayerAdded: 'The extracted text was added as a text 
 });
 
 Object.assign(dict.ar, {
-  exportPsd: 'تصدير PSD', exportSvg: 'تصدير SVG', exportPdf: 'تصدير PDF',
+  exportedButEmpty: 'اتصدّر — بس التصميم فاضي، مفيش طبقات ظاهرة',
+  exportLowContrast: 'اتصدّر — بس مش هيبان: المحتوى قريب جدًا من لون الخلفية. جرّب تصدير بخلفية شفافة أو غيّر لون النص',
+  templatesLoaded: 'القوالب اتحدّثت',
+  noDoc: 'افتح مستند الأول',
+  exportPsd: 'تصدير PSD', exportSvg: 'تصدير SVG (صورة مدمجة)', exportPdf: 'تصدير PDF (صورة)',
   exportHint: 'PSD بيطلع بطبقاته (اسم/شفافية/بلند/إخفاء) — النص والأشكال بيتبقوا صور داخل الطبقة. SVG بيطلع متجهات للنص والأشكال. PDF صفحة واحدة مسطّحة للطباعة.'
 });
 Object.assign(dict.en, {
-  exportPsd: 'Export PSD', exportSvg: 'Export SVG', exportPdf: 'Export PDF',
+  exportedButEmpty: 'Exported — but the design is empty, no visible layers',
+  exportLowContrast: 'Exported — but it will not show: the content is too close to the background colour. Try a transparent background or change the text colour',
+  templatesLoaded: 'Templates updated',
+  noDoc: 'Open a document first',
+  exportPsd: 'Export PSD', exportSvg: 'Export SVG (embedded image)', exportPdf: 'Export PDF (image)',
   exportHint: 'PSD keeps every layer (name/opacity/blend/visibility); text and shapes are baked inside their layer. SVG stays vector for text and shapes. PDF is one flattened print page.'
 });
 
@@ -469,3 +524,185 @@ Object.assign(dict.en, {
 
 Object.assign(dict.ar, { localEditMenu: 'تعديل جزء من الصورة' });
 Object.assign(dict.en, { localEditMenu: 'Edit a part of the picture' });
+
+Object.assign(dict.ar, { colorManageMenu: 'إدارة الألوان (ICC)' });
+Object.assign(dict.en, { colorManageMenu: 'Colour management (ICC)' });
+
+// Français (req. 144): the interface core. What is not here falls back to English on purpose — the
+// language panel counts the gap and shows it, so a partial language is never passed off as complete.
+Object.assign(dict.fr = {}, {
+  appName: 'Pixexls',
+  menu: 'Menu',
+  undo: 'Annuler',
+  redo: 'Rétablir',
+  close: 'Fermer',
+  saved: 'Enregistré',
+  saving: 'Enregistrement…',
+  saveError: 'Échec de l’enregistrement',
+  savedHint: 'État de l’enregistrement',
+  tools: 'Outils',
+  move: 'Déplacer',
+  brush: 'Pinceau',
+  eraser: 'Gomme',
+  selectRect: 'Sélection rectangulaire',
+  lasso: 'Lasso',
+  text: 'Texte',
+  shape: 'Formes',
+  eyedropper: 'Pipette',
+  hand: 'Main',
+  size: 'Taille',
+  hardness: 'Dureté',
+  opacity: 'Opacité',
+  color: 'Couleur',
+  fill: 'Remplissage',
+  stroke: 'Contour',
+  strokeWidth: 'Épaisseur du contour',
+  font: 'Police',
+  fontSize: 'Taille du texte',
+  align: 'Alignement',
+  direction: 'Sens du texte',
+  left: 'Gauche',
+  center: 'Centre',
+  right: 'Droite',
+  rtl: 'Arabe (RTL)',
+  ltr: 'Latin (LTR)',
+  rect: 'Rectangle',
+  ellipse: 'Ellipse',
+  line: 'Ligne',
+  layers: 'Calques',
+  addLayer: 'Ajouter un calque',
+  deleteLayer: 'Supprimer',
+  duplicateLayer: 'Dupliquer',
+  adjustments: 'Réglages',
+  transform: 'Transformation',
+  document: 'Document',
+  projects: 'Projets',
+  about: 'À propos',
+  status: 'État des fonctions',
+  plugins: 'Extensions',
+  promptBuilder: 'Générateur de prompt',
+  scene3d: '3D',
+  aiAssistant: 'Assistant IA',
+  settingsIO: 'Transférer les réglages',
+  assistantChat: 'Assistant',
+  brightness: 'Luminosité',
+  contrast: 'Contraste',
+  saturation: 'Saturation',
+  hue: 'Teinte',
+  levels: 'Niveaux',
+  curves: 'Courbes',
+  reset: 'Réinitialiser',
+  apply: 'Appliquer',
+  blackPoint: 'Noir',
+  whitePoint: 'Blanc',
+  gamma: 'Gamma',
+  outputBlack: 'Noir de sortie',
+  outputWhite: 'Blanc de sortie',
+  newDoc: 'Nouveau document',
+  width: 'Largeur',
+  height: 'Hauteur',
+  background: 'Fond',
+  transparent: 'Transparent',
+  solidColor: 'Couleur',
+  preset: 'Format prédéfini',
+  custom: 'Format personnalisé',
+  create: 'Créer',
+  cancel: 'Annuler',
+  save: 'Enregistrer',
+  open: 'Ouvrir',
+  delete: 'Supprimer',
+  rename: 'Renommer',
+  exportPng: 'Exporter en PNG',
+  exportJpg: 'Exporter en JPG',
+  importImage: 'Importer une image',
+  zoomIn: 'Zoom avant',
+  zoomOut: 'Zoom arrière',
+  zoomFit: 'Ajuster',
+  selectAll: 'Tout sélectionner',
+  deselect: 'Désélectionner',
+  toolOptions: 'Options de l’outil',
+  locked: 'Verrouillé',
+  visible: 'Visible',
+  blendMode: 'Mode de fusion',
+  normal: 'Normal',
+  multiply: 'Produit',
+  screen: 'Écran',
+  overlay: 'Incrustation',
+  darken: 'Obscurcir',
+  lighten: 'Éclaircir',
+  colorDodge: 'Densité −',
+  colorBurn: 'Densité +',
+  hardLight: 'Lumière dure',
+  softLight: 'Lumière douce',
+  difference: 'Différence',
+  exclusion: 'Exclusion',
+  noLayer: 'Aucun calque sélectionné',
+  lockedLayer: 'Calque verrouillé',
+  projectSaved: 'Projet enregistré',
+  projectLoaded: 'Projet ouvert',
+  exported: 'Exporté',
+  imported: 'Image ajoutée',
+  undoDone: 'Annulé',
+  redoDone: 'Rétabli',
+  nothingToUndo: 'Rien à annuler',
+  nothingToRedo: 'Rien à rétablir',
+  emptyProjects: 'Aucun projet enregistré',
+  confirmDeleteProject: 'Supprimer ce projet ?',
+  confirmNewDoc: 'Ouvrir un nouveau document et fermer celui-ci ?',
+  autosave: 'Enregistrement auto',
+  lastSaved: 'Dernier enregistrement',
+  layerType: 'Type',
+  noSelection: 'Aucune sélection',
+  scale: 'Échelle',
+  rotation: 'Rotation',
+  resetTransform: 'Réinitialiser la transformation',
+  notYet: 'Pas encore — non construit',
+  features: 'Fonctions',
+  implemented: 'Fonctionne',
+  tested: 'Testé',
+  partial: 'Partiel',
+  notStarted: 'Pas encore',
+  layersCount: 'calques',
+  exportJpegQuality: 'Qualité JPG',
+  fileName: 'Nom du fichier',
+  addRaster: 'Calque de peinture',
+  addText: 'Calque de texte',
+  addShape: 'Calque de forme',
+  addImage: 'Calque d’image',
+  up: 'Monter',
+  down: 'Descendre',
+  loadFailed: 'Échec de l’ouverture',
+  saveFailed: 'Échec de l’enregistrement',
+  raster: 'Peinture',
+  image: 'Image',
+  filters: 'Filtres',
+  mask: 'Masque',
+  blur: 'Flou',
+  sharpen: 'Netteté',
+  glow: 'Lueur',
+  noise: 'Grain',
+  vignette: 'Vignettage',
+  bgRemove: 'Supprimer le fond',
+  tolerance: 'Tolérance de couleur',
+  feather: 'Adoucissement des bords',
+  export: 'Exporter',
+  share: 'Partager',
+  themeMenu: 'Thèmes de l’interface',
+  chartMenu: 'Graphiques et tableaux',
+  compareMenu: 'Avant / après',
+  consistencyMenu: 'Audit de cohérence',
+  issueMenu: 'Signaler un problème',
+  localEditMenu: 'Modifier une partie de l’image',
+  colorManageMenu: 'Gestion des couleurs (ICC)',
+  usageMode: 'Mode d’utilisation',
+  modeBeginner: 'Débutant',
+  modeExpert: 'Expert'
+});
+
+Object.assign(dict.ar, { languageMenu: 'لغة الواجهة' });
+Object.assign(dict.en, { languageMenu: 'Interface language' });
+Object.assign(dict.fr, { languageMenu: 'Langue de l’interface' });
+
+Object.assign(dict.ar, { colourAnalysisMenu: 'تحليل الألوان والإضاءة', improvementsMenu: 'اقتراحات ومراجعة', referenceMenu: 'تحليل المرجع', tokensMenu: 'توكنز التصميم', responsiveMenu: 'التصميم المتجاوب', enginesMenu: 'محركات التصميم', projectSafetyMenu: 'سلامة المشروع', assetSearchMenu: 'بحث الأصول', patternsMenu: 'مكتبة الأنماط', decisionsMenu: 'سجل القرارات', knowledgeMenu: 'نسخ المعرفة', securityMenu: 'الأمان في المتصفح', adrMenu: 'سجل القرارات الهندسية', perfMenu: 'ميزانيات الأداء', apiContractMenu: 'عقود الواجهات البرمجية', docsHubMenu: 'مركز المساعدة والتوثيق', resourcesMenu: 'سجل الأصول', dependenciesMenu: 'خريطة الاعتماد', workspacesMenu: 'مساحات العمل', referenceSetsMenu: 'مجموعات المراجع', knowledgeIndexMenu: 'فهرس معرفة المشروع', knowledgeUpdatesMenu: 'تحديثات قاعدة المعرفة', ossComplianceMenu: 'التزام المصادر المفتوحة' });
+Object.assign(dict.en, { colourAnalysisMenu: 'Colour and lighting', improvementsMenu: 'Suggestions and review', referenceMenu: 'Reference analysis', tokensMenu: 'Design tokens', responsiveMenu: 'Responsive design', enginesMenu: 'Design engines', projectSafetyMenu: 'Project safety', assetSearchMenu: 'Asset search', patternsMenu: 'Pattern library', decisionsMenu: 'Decision history', knowledgeMenu: 'Knowledge versions', securityMenu: 'Browser security', adrMenu: 'Architecture decisions', perfMenu: 'Performance budgets', apiContractMenu: 'API contracts', docsHubMenu: 'Help center and docs', resourcesMenu: 'Resource registry', dependenciesMenu: 'Dependency map', workspacesMenu: 'Workspace profiles', referenceSetsMenu: 'Reference collections', knowledgeIndexMenu: 'Project knowledge index', knowledgeUpdatesMenu: 'Knowledge base updates', ossComplianceMenu: 'Open-source compliance' });
+Object.assign(dict.fr, { colourAnalysisMenu: 'Couleurs et lumière', improvementsMenu: 'Suggestions et revue', referenceMenu: 'Analyse de référence', tokensMenu: 'Jetons de design', responsiveMenu: 'Design responsive', enginesMenu: 'Moteurs de design', projectSafetyMenu: 'Sécurité du projet', assetSearchMenu: 'Recherche d’assets', patternsMenu: 'Bibliothèque de motifs', decisionsMenu: 'Historique des décisions', knowledgeMenu: 'Versions des connaissances', securityMenu: 'Sécurité du navigateur', adrMenu: 'Décisions d’architecture', perfMenu: 'Budgets de performance', apiContractMenu: 'Contrats d’API', docsHubMenu: 'Centre d’aide et documentation', resourcesMenu: 'Registre des ressources', dependenciesMenu: 'Carte des dépendances', workspacesMenu: 'Espaces de travail', referenceSetsMenu: 'Collections de références', knowledgeIndexMenu: 'Index des connaissances', knowledgeUpdatesMenu: 'Mises à jour des connaissances', ossComplianceMenu: 'Conformité open source' });

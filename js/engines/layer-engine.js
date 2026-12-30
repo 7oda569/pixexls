@@ -3,8 +3,12 @@
 import { makeId } from './document-engine.js';
 import { defaultEffects } from './effects-engine.js';
 
+// The twelve separable modes plus the four non-separable ones the canvas implements natively
+// (hue, saturation, color, luminosity). Without them a designer could not do the two most common
+// colour-grading moves in Photoshop: paint colour on a luminosity layer, or lift saturation only.
 export const BLEND_MODES = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten',
-  'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion'];
+  'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion',
+  'hue', 'saturation', 'color', 'luminosity'];
 
 export const EMPTY_ADJUST = { brightness: 0, contrast: 0, saturation: 0, hue: 0, levels: null, curves: null };
 

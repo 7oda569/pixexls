@@ -477,6 +477,9 @@ export class Store {
   }
 
   addLayer(type, opts = {}) {
+    // `commit:false` lets a caller create the layer and commit once, together with what it does to it —
+    // otherwise a stroke on a shape layer left an empty picture layer behind after undo.
+    const shouldCommit = opts.commit !== false;
     if (!this.doc) return null;
     let layer;
     if (type === 'path') layer = createPathLayer(this.doc, { name: t('pen'), ...opts });
@@ -485,7 +488,7 @@ export class Store {
     else layer = createRasterLayer(this.doc, { name: t('raster'), ...opts });
     layer.name = uniqueName(this.doc, layer.name);
     addLayer(this.doc, layer);
-    this.commit('add-layer');
+    if (shouldCommit) this.commit('add-layer');
     this.bus.emit('layer:selected', layer.id);
     return layer;
   }
@@ -596,7 +599,7 @@ export class Store {
     return still;
   }
 
-  addImageLayer(src, naturalW, naturalH, name = 'Image') {
+  addImageLayer(src, naturalW, naturalH, name = 'Image', meta = {}) {
     if (!this.doc) return null;
     const maxW = this.doc.width, maxH = this.doc.height;
     const ratio = Math.min(maxW / naturalW, maxH / naturalH, 1);
@@ -607,6 +610,8 @@ export class Store {
     layer.x = Math.round((this.doc.width - w) / 2);
     layer.y = Math.round((this.doc.height - h) / 2);
     layer.name = uniqueName(this.doc, name);
+    // The colour profile the file came with (req. 110): stored as numbers so it survives a reload.
+    if (meta && meta.icc) layer.icc = meta.icc;
     addLayer(this.doc, layer);
     replayOps(layer);
     // If the bitmap was not decoded yet, repaint as soon as it is.
@@ -2415,6 +2420,12 @@ export class Store {
 
   // Crop the whole document down to the current selection.
   cropToSelection() {
+    // Crop used to shift every point of every op *in place*. The history entry from before the
+    // crop shares those arrays, so undo restored the old size with the drawing shifted out of
+    // view (1080x1080 came back with 6,056 painted pixels instead of 597,710). Keep a faithful
+    // copy of the pre-crop document and give it to the history slot undo lands on.
+    let preCrop = null;
+    try { preCrop = JSON.parse(JSON.stringify(this.doc, (k, v) => (k === 'canvas' ? undefined : v))); } catch { preCrop = null; }
     const b = this.selection.bounds;
     if (!this.selection.active || !b) return { ok: false, reason: 'noSelectionCrop' };
     const x0 = Math.max(0, Math.floor(b.x));
@@ -2426,6 +2437,15 @@ export class Store {
     this.doc.width = w;
     this.doc.height = h;
     for (const layer of this.doc.layers) {
+      // Break the shared references first, then shift the copies.
+      if (Array.isArray(layer.ops)) {
+        layer.ops = layer.ops.map((op) => {
+          const copy = { ...op };
+          if (Array.isArray(op.points)) copy.points = op.points.map((pt) => ({ ...pt }));
+          return copy;
+        });
+      }
+      if (Array.isArray(layer.nodes)) layer.nodes = layer.nodes.map((node) => ({ ...node }));
       layer.x = Math.round(layer.x - x0);
       layer.y = Math.round(layer.y - y0);
       if (layer.type === 'raster') {
@@ -2452,6 +2472,17 @@ export class Store {
     }
     this.selection.clear();
     this.commit('crop');
+    // The entry undo returns to must be the document as it was, pixels and all.
+    if (preCrop && this.history && Array.isArray(this.history.stack)) {
+      const i = this.history.index;
+      if (i > 0) this.history.stack[i - 1] = preCrop;
+      else {
+        this.history.stack.unshift(preCrop);
+        this.history.labels.unshift('pre-crop');
+        this.history.times.unshift(Date.now());
+        this.history.index = 1;
+      }
+    }
     this.bus.emit('doc:loaded', this.doc);
     return { ok: true, width: w, height: h };
   }
@@ -2774,7 +2805,14 @@ export class Store {
   saveCurrentFrame() {
     const frames = this.frames();
     const i = this.activeFrame ?? 0;
-    if (!frames[i]) return { ok: false, reason: 'noFrame' };
+    // On a document with no frames yet, "Save state" is the first frame — returning noFrame there
+    // threw the person's first state away and left every later export one frame short.
+    if (!frames[i]) {
+      frames.push({ id: makeId('frame'), name: 'إطار 1', duration: 200, snap: this.snapshotForFrame() });
+      this.activeFrame = frames.length - 1;
+      this.commit('frame-add', { coalesce: false });
+      return { ok: true, created: true, index: frames.length - 1 };
+    }
     frames[i].snap = this.snapshotForFrame();
     this.commit('frame-save', { coalesce: false });
     return { ok: true };
@@ -2847,12 +2885,36 @@ export class Store {
   }
 
   async exportTo(format, quality = 0.92, opts = {}) {
+    this._lastExportBlank = false;
+    this._lastExportLowContrast = false;
     let result;
     if (format === 'psd') result = await exportPsd(this.doc);
     else if (format === 'svg') result = await exportSvg(this.doc);
     else if (format === 'pdf') result = await exportPdf(this.doc, quality, opts);
     else if (format === 'pdf-text') result = await exportVectorPdf(this.doc, quality, opts);
     else result = await exportImage(this.doc, format, quality, opts);
+    // The rule for every format, not just video: an empty render is not an export, and the person is
+    // told why instead of getting a valid file with nothing in it.
+    if (result && result.ok === false && result.reason === 'emptyRender') {
+      const err = new Error('emptyRender');
+      err.reason = 'emptyRender';
+      throw err;
+    }
+    // A blank design is a legitimate thing to export — say so, don't block it.
+    try {
+      const { documentIsBlank } = await import('../engines/export-engine.js');
+      if (documentIsBlank(this.doc)) { result.blank = true; this._lastExportBlank = true; }
+    } catch { /* the probe is a warning, never a blocker */ }
+    // A file the person cannot see in is nearly as bad as an empty one: white text flattened onto
+    // white. Same rule — say it, don't block it. JPEG has no alpha, so it is always flattened.
+    if (!result.blank) {
+      try {
+        const { exportContrastRisk } = await import('../engines/export-engine.js');
+        const keepsAlpha = !!opts.transparent && !['jpg', 'jpeg'].includes(format);
+        const risk = exportContrastRisk(this.doc, { transparent: keepsAlpha });
+        if (risk.risk) { result.lowContrast = true; result.contrastFraction = risk.fraction; this._lastExportLowContrast = true; }
+      } catch { /* the probe is a warning, never a blocker */ }
+    }
     downloadBlob(result.blob, result.fileName);
     return result.fileName;
   }
