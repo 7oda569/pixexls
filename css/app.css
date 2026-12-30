@@ -646,7 +646,10 @@ body{background:var(--bg);color:var(--txt)}
 }
 @media (max-width: 760px){
   #mobile-editor-panel > #options-bar{max-height:80px !important}
-  #mobile-editor-panel > #mep-body{min-height:72px !important}
+  /* The crop/rotate/flip bar sits at the panel's bottom and the body scrolls under it: without this
+     padding the last row of buttons (the export row) can never be scrolled clear of it, and a tap
+     meant for "export" lands on "flip". */
+  #mobile-editor-panel > #mep-body{min-height:72px !important;padding-bottom:56px !important}
 }
 @media (max-width: 760px){
   #mobile-editor-panel > .mep-tabs{min-height:32px !important;padding:4px 8px 0 !important}

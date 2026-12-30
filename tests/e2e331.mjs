@@ -80,6 +80,21 @@ const btn = await page.evaluate(() => {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, disabled: b.disabled };
 });
 check('the GIF button is enabled with frames present', !!btn && !btn.disabled, JSON.stringify(btn));
+// Every export button must be the thing a tap lands on, without hunting for it by scrolling.
+const coverage = await page.evaluate(() => {
+  const out = [];
+  for (const id of ['mtl-video', 'mtl-gif', 'mtl-mp4', 'mtl-save', 'mtl-key']) {
+    const el = document.getElementById(id);
+    if (!el) { out.push({ id, ok: false, hit: 'missing' }); continue; }
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    out.push({ id, ok: !!hit && (hit === el || el.contains(hit)), hit: hit ? (hit.id || hit.className) : 'none' });
+  }
+  return out;
+});
+check('every export button is on top where it is drawn',
+  coverage.every((c) => c.ok), JSON.stringify(coverage.filter((c) => !c.ok)) || 'all clear');
+
 // Press the button the way a person does and check a file lands.
 const fs = await import('node:fs');
 const dl = '/tmp/pixexls-dl';

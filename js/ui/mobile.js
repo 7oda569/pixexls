@@ -444,15 +444,6 @@ export class MobileShell {
       const videoOk = videoSupported();
       body.innerHTML = `
         <div class="mtl-row">
-          ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
-          <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
-          <button class="chip" id="mtl-dup">${L('تكرار', 'Dup')}</button>
-          <button class="chip" id="mtl-del">${L('حذف', 'Delete')}</button>
-          <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
-          <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
-          <button class="chip" id="mtl-preview">${L('معاينة كبيرة', 'Preview')}</button>
-        </div>
-        <div class="mtl-row">
           <label class="mtl-dur">${L('مدة', 'Duration')}
             <input type="number" id="mtl-dur" min="50" max="5000" step="50" value="${frames[active]?.duration || 200}" /> ms
           </label>
@@ -473,6 +464,15 @@ export class MobileShell {
             <option value="1">${L('كامل', 'Full')}</option>
           </select>
           <label class="mtl-loop"><input type="checkbox" id="mtl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}</label>
+        </div>
+        <div class="mtl-row">
+          ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
+          <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
+          <button class="chip" id="mtl-dup">${L('تكرار', 'Dup')}</button>
+          <button class="chip" id="mtl-del">${L('حذف', 'Delete')}</button>
+          <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
+          <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
+          <button class="chip" id="mtl-preview">${L('معاينة كبيرة', 'Preview')}</button>
         </div>`;
       body.querySelectorAll('[data-mframe]').forEach((b) => b.addEventListener('click', () => {
         this.store.applyFrame(Number(b.dataset.mframe));
