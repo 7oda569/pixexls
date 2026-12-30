@@ -86,7 +86,7 @@ const panel = await page.evaluate(async () => {
   return { list, rows, state };
 });
 check('اللوحة بتعرض السياسة الشغالة', panel.list >= 8, `${panel.list} سطر`);
-check('والزرار بيثبت الحماية بالقياس', panel.rows.length === 4 && panel.rows.some((r) => /اتوقف/.test(r)) && /من 4/.test(panel.state), `${panel.rows.length} محاولة · ${panel.state}`);
+check('والزرار بيثبت الحماية بالقياس', panel.rows.length === 4 && panel.rows.every((r) => /اتوقف|مسموح بالقصد/.test(r)) && /اتوقفت/.test(panel.state) && /4/.test(panel.state), `${panel.rows.length} محاولة · ${panel.state}`);
 
 const search = await page.evaluate(async () => {
   window.__pixexls.shell.ui.closeSheet?.();
