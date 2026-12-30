@@ -1932,7 +1932,13 @@ export class Shell {
     let tries = 0;
     const grab = () => {
       const input = document.getElementById('layer-rename');
-      if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); return; }
+      if (input) {
+        input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' });
+        // A second pass: opening the sheet can re-render the properties section right after this
+        // and take the focus with it. Focus twice, then stop.
+        setTimeout(() => { if (document.activeElement !== input && document.contains(input)) input.focus(); }, 260);
+        return;
+      }
       if (tries++ < 25) setTimeout(grab, 80);
     };
     grab();

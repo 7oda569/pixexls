@@ -58,7 +58,7 @@ const palette = await page.evaluate(async () => {
   const labels = [...document.querySelectorAll('#cp-list .cp-label')].map((b) => b.textContent.trim());
   const item = [...document.querySelectorAll('#cp-list .cp-item')].find((b) => /إعادة تسمية الطبقة/.test(b.textContent));
   item?.click();
-  await new Promise((r) => setTimeout(r, 600));
+  await new Promise((r) => setTimeout(r, 1400));
   const input = document.getElementById('layer-rename');
   return { labels, opened: !!input, focused: document.activeElement === input };
 });
