@@ -2,9 +2,11 @@
 // docked panels (layers / properties / colour), quick tools, status bar.
 // Everything here calls real actions; anything not built yet is disabled and
 // labelled «قريبًا» so no button ever looks alive while doing nothing.
+import { dims } from '../core/dims.js';
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { layersSheet } from './sheets/layers-sheet.js';
 import { esc } from './ui-kit.js';
+import { noteKey } from '../core/key-log.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { LOOKS } from '../engines/looks.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
@@ -92,6 +94,33 @@ import { SHEET_COMMANDS, TOOL_COMMANDS, MENU_SYNONYMS, sheetIsAdvanced } from '.
 import { readStyles, stylePatch } from '../engines/text-styles.js';
 import { allPresets, presetPatch } from '../engines/effect-presets.js';
 
+// French for the menu surface (req. 144). Keys are the English labels, so the two stay in step.
+const MENU_FR = {
+  File: 'Fichier', Edit: 'Édition', Image: 'Image', Layer: 'Calque', Select: 'Sélection',
+  Filter: 'Filtre', View: 'Affichage', Plugins: 'Extensions', AI: 'IA', Help: 'Aide',
+  'New document': 'Nouveau document', 'Open image': 'Ouvrir une image', 'Open project file': 'Ouvrir un fichier de projet',
+  Save: 'Enregistrer', 'Save project file': 'Enregistrer le projet',
+  'Export PNG': 'Exporter en PNG', 'Export JPG': 'Exporter en JPG', 'Export PSD': 'Exporter en PSD',
+  'Export SVG': 'Exporter en SVG', 'Export PDF': 'Exporter en PDF',
+  Undo: 'Annuler', Redo: 'Rétablir', 'Duplicate layer': 'Dupliquer le calque', 'Delete layer': 'Supprimer le calque',
+  'Canvas size & transforms': 'Taille et transformations', Adjustments: 'Réglages', 'Filters & looks': 'Filtres et rendus',
+  Perspective: 'Perspective', 'Face swap': 'Échange de visage', 'Cut a video clip': 'Découper un clip',
+  'Video clip in the design': 'Clip vidéo dans le design', 'Remove background': 'Supprimer le fond',
+  'Paint layer': 'Calque de peinture', 'Text layer': 'Calque de texte', 'Shape layer': 'Calque de forme',
+  'Pen path': 'Tracé plume', 'New group': 'Nouveau groupe', 'Merge down': 'Fusionner vers le bas',
+  Flatten: 'Aplatir', Masks: 'Masques', 'Layers panel': 'Panneau des calques',
+  'Select all': 'Tout sélectionner', Deselect: 'Désélectionner', 'Crop to selection': 'Recadrer sur la sélection',
+  'Fill selection': 'Remplir la sélection', 'Selection to new layer': 'Sélection vers un nouveau calque',
+  'Invert selection': 'Inverser la sélection', 'Expand selection (+8)': 'Étendre la sélection (+8)',
+  'Contract selection (−8)': 'Réduire la sélection (−8)',
+  'All filters': 'Tous les filtres', 'Enhance image': 'Améliorer l’image', Looks: 'Rendus',
+  Grid: 'Grille', 'Snap to grid': 'Aligner sur la grille', 'Fit to screen': 'Ajuster à l’écran',
+  'Zoom in': 'Zoom avant', 'Zoom out': 'Zoom arrière', Pages: 'Pages', 'Version history': 'Historique des versions',
+  'Plugins panel': 'Panneau des extensions', 'Move settings': 'Transférer les réglages',
+  'About Pixexls': 'À propos de Pixexls', 'All commands': 'Toutes les commandes', 'Keyboard shortcuts': 'Raccourcis clavier',
+  'Report an issue': 'Signaler un problème', 'Editor themes': 'Thèmes de l’interface'
+};
+
 const SWATCHES = ['#000000', '#ffffff', '#8b5cf6', '#a78bfa', '#22d3ee', '#0ea5e9', '#22c55e', '#84cc16',
   '#eab308', '#f59e0b', '#e8b464', '#ef4444', '#e11d48', '#ec4899', '#d946ef', '#6b7280',
   '#1f2937', '#111827', '#78350f', '#f5f5f4'];
@@ -104,6 +133,7 @@ const ICONS = {
   cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
   video: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
   text: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+  shapes: '<rect x="3" y="3" width="9" height="9" rx="2"/><circle cx="16.5" cy="16.5" r="5"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 
@@ -116,6 +146,7 @@ export class Shell {
     // Ctrl/Cmd + K opens the command palette from anywhere in the app.
     window.addEventListener('keydown', (e) => {
       if (matchAction(e) === 'palette') { e.preventDefault(); this.openPalette(); }
+      if (matchAction(e) === 'renameLayer') { e.preventDefault(); noteKey('renameLayer'); this.startLayerRename(); }
     });
     this.bus = bus;
     this.ui = ui;
@@ -219,6 +250,9 @@ export class Shell {
 
   // ---------- menu bar ----------
   actions() {
+    // L() lives in menuDefs(); these four commands are built here and used to throw after the edit
+    // had already happened, so the toast never appeared and the command looked dead.
+    const L = (a, e) => (getLang() === 'ar' ? a : e);
     const store = this.store;
     const ui = this.ui;
     return {
@@ -290,7 +324,10 @@ export class Shell {
 
   menuDefs() {
     const ar = getLang() === 'ar';
-    const L = (arText, enText) => (ar ? arText : enText);
+    const fr = getLang() === 'fr';
+    // French lives next to the English text it replaces: a row that has no French yet keeps its
+    // English words (never a key), and the language panel shows exactly how much is still English.
+    const L = (arText, enText) => (ar ? arText : fr ? (MENU_FR[enText] || enText) : enText);
     const A = this.actions();
     const defs = this.menuDefsRaw(L, A);
     // Beginner mode is a real difference, not a saved preference: the rows marked `adv` are gone from
@@ -328,6 +365,32 @@ export class Shell {
         { label: L('مقاس اللوحة والتحويلات', 'Canvas size & transforms'), run: A.openDoc },
         { label: L('تعديلات الألوان', 'Adjustments'), run: A.openAdjust },
         { label: L('تعديل جزء من الصورة', 'Edit a part of the picture'), run: () => this.ui.openSheet('localEdit') },
+        { label: L('إدارة الألوان (ICC)', 'Colour management (ICC)'), run: () => this.ui.openSheet('colorManage') },
+        { label: L('تحليل الألوان والإضاءة', 'Colour and lighting'), run: () => this.ui.openSheet('colourAnalysis') },
+        { label: L('اقتراحات ومراجعة النتيجة', 'Suggestions and review'), run: () => this.ui.openSheet('improvements') },
+        { label: L('تحليل المرجع', 'Reference analysis'), run: () => this.ui.openSheet('reference') },
+        { label: L('توكنز التصميم', 'Design tokens'), run: () => this.ui.openSheet('tokens') },
+        { label: L('التصميم المتجاوب', 'Responsive design'), run: () => this.ui.openSheet('responsive') },
+        { label: L('محركات التصميم', 'Design engines'), run: () => this.ui.openSheet('engines') },
+        { label: L('سلامة المشروع', 'Project safety'), run: () => this.ui.openSheet('projectSafety') },
+        { label: L('بحث الأصول والتشابه', 'Asset search and similarity'), run: () => this.ui.openSheet('assetSearch') },
+        { label: L('مكتبة الأنماط', 'Pattern library'), run: () => this.ui.openSheet('patterns') },
+        { label: L('سجل القرارات', 'Decision history'), run: () => this.ui.openSheet('decisions') },
+        { label: L('نسخ المعرفة', 'Knowledge versions'), run: () => this.ui.openSheet('knowledge') },
+        { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
+        { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
+        { label: L('ميزانيات الأداء', 'Performance budgets'), run: () => this.ui.openSheet('perf') },
+        { label: L('عقود الواجهات البرمجية', 'API contracts'), run: () => this.ui.openSheet('apiContract') },
+        { label: L('مركز المساعدة والتوثيق', 'Help center and docs'), run: () => this.ui.openSheet('docsHub') },
+        { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
+        { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
+        { label: L('مساحات العمل', 'Workspace profiles'), run: () => this.ui.openSheet('workspaces') },
+        { label: L('مجموعات المراجع', 'Reference collections'), run: () => this.ui.openSheet('referenceSets') },
+        { label: L('فهرس معرفة المشروع', 'Project knowledge index'), run: () => this.ui.openSheet('knowledgeIndex') },
+        { label: L('تحديثات قاعدة المعرفة', 'Knowledge base updates'), run: () => this.ui.openSheet('knowledgeUpdates') },
+        { label: L('التزام المصادر المفتوحة', 'Open-source compliance'), run: () => this.ui.openSheet('ossCompliance') },
+        { label: L('موجّه الذكاء الاصطناعي', 'AI router'), run: () => this.ui.openSheet('aiRouter') },
+        { label: L('وكيل التحليل', 'Analysis agent'), run: () => this.ui.openSheet('analysisAgent') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -376,12 +439,16 @@ export class Shell {
         { label: L('تصغير', 'Zoom out'), run: A.zoomOut },
         { sep: true },
         { label: L('الصفحات', 'Pages'), run: () => this.ui.openSheet('pages') },
+        { label: L('لغة الواجهة', 'Interface language'), run: () => this.ui.openSheet('language') },
         { sep: true },
         { label: L('سجل الإصدارات', 'Version history'), run: A.openVersions }
       ] },
       { id: 'plugins', label: L('إضافات', 'Plugins'), items: [
         { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins'), adv: true },
         { label: L('استخرج النص من صورة (OCR)', 'Extract text from an image (OCR)'), run: () => this.ui.openSheet('ocr') },
+        { label: L('قِس التصميم (٨ مقاييس بأرقام)', 'Measure the design (8 numbered metrics)'), run: () => this.ui.openSheet('metrics') },
+        { label: L('عناصر التصميم (مناطق مقاسة)', 'Design elements (measured regions)'), run: () => this.ui.openSheet('elements') },
+        { label: L('تصحيح الألوان (نقطة سوداء/بيضاء + صبغة)', 'Colour correction (black/white point + cast)'), run: () => this.ui.openSheet('colourCorrect') },
         { label: L('شيل الخلفية بموديل (على الجهاز)', 'Remove background with a model (on device)'), run: async () => {
           const btnLabel = 'bg-model';
           const r = await this.store.removeBackgroundWithModel({ onProgress: () => {} });
@@ -405,6 +472,20 @@ export class Shell {
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
         { label: L('كل الأوامر', 'All commands'), run: A.openMenuSheet },
         { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts },
+        { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
+        { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
+        { label: L('ميزانيات الأداء', 'Performance budgets'), run: () => this.ui.openSheet('perf') },
+        { label: L('عقود الواجهات البرمجية', 'API contracts'), run: () => this.ui.openSheet('apiContract') },
+        { label: L('مركز المساعدة والتوثيق', 'Help center and docs'), run: () => this.ui.openSheet('docsHub') },
+        { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
+        { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
+        { label: L('مساحات العمل', 'Workspace profiles'), run: () => this.ui.openSheet('workspaces') },
+        { label: L('مجموعات المراجع', 'Reference collections'), run: () => this.ui.openSheet('referenceSets') },
+        { label: L('فهرس معرفة المشروع', 'Project knowledge index'), run: () => this.ui.openSheet('knowledgeIndex') },
+        { label: L('تحديثات قاعدة المعرفة', 'Knowledge base updates'), run: () => this.ui.openSheet('knowledgeUpdates') },
+        { label: L('التزام المصادر المفتوحة', 'Open-source compliance'), run: () => this.ui.openSheet('ossCompliance') },
+        { label: L('موجّه الذكاء الاصطناعي', 'AI router'), run: () => this.ui.openSheet('aiRouter') },
+        { label: L('وكيل التحليل', 'Analysis agent'), run: () => this.ui.openSheet('analysisAgent') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];
@@ -414,7 +495,7 @@ export class Shell {
     const nav = this.els.menus;
     if (!nav) return;
     const defs = this.menuDefs();
-    nav.innerHTML = defs.map((m) => `<button class="menu-btn" data-menu="${m.id}" ${m.soon ? 'disabled title="قريبًا"' : ''}>${esc(m.label)}${m.soon ? '<span class="soon-pill">قريبًا</span>' : ''}</button>`).join('');
+    nav.innerHTML = defs.map((m) => `<button class="menu-btn" data-menu="${m.id}" ${m.soon ? `disabled title="${L('قريبًا', 'Soon')}"` : ''}>${esc(m.label)}${m.soon ? `<span class="soon-pill">${L('قريبًا', 'Soon')}</span>` : ''}</button>`).join('');
     nav.querySelectorAll('[data-menu]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -715,11 +796,18 @@ export class Shell {
   }
 
   // ---------- bottom panel ----------
+  // The restored panel has to look selected too — the same rule as the side tabs.
+  syncBottomTabs() {
+    const tabs = document.getElementById('bottom-tabs');
+    if (!tabs) return;
+    tabs.querySelectorAll('[data-btab]').forEach((b) => b.classList.toggle('active', b.dataset.btab === this.docked.bottom));
+  }
+
   bindBottomTabs() {
     const tabs = document.getElementById('bottom-tabs');
     if (!tabs) return;
     // The restored panel has to look selected too, not just be the one rendered.
-    tabs.querySelectorAll('[data-btab]').forEach((b) => b.classList.toggle('active', b.dataset.btab === this.docked.bottom));
+    this.syncBottomTabs();
     tabs.querySelectorAll('[data-btab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.dataset.soon) { this.ui.toast('comingSoon'); return; }
@@ -949,6 +1037,11 @@ export class Shell {
             <label class="tl-loop" title="${L('تشغيل متكرر', 'Loop playback')}">
               <input type="checkbox" id="tl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}
             </label>
+            <label class="tl-grain" title="${L('حبيبات متحركة على كل إطار — بتتحرك مع الأنيميشن، مش فلتر ثابت', 'Animated grain on every frame — it moves with the animation, unlike a static filter')}">
+              ${L('حبيبات متحركة', 'Animated grain')}
+              <input type="range" id="tl-grain" min="0" max="100" value="${Math.round(Number(store.doc.fxGrain) || 0)}" />
+              <span id="tl-grain-val">${Math.round(Number(store.doc.fxGrain) || 0)}</span>
+            </label>
             <select class="tl-ease" id="tl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
               <option value="0.5">${L('نص', 'Half')}</option>
               <option value="0.75">75%</option>
@@ -967,7 +1060,12 @@ export class Shell {
               title="${L('فيه تصدير MP4 وقف — يكمّل من آخر إطار اتعمل', 'An MP4 export stopped — continue from the last finished frame')}">${L('كمّل التصدير', 'Resume export')}</button>
             <button class="chip" id="tl-gif" ${store.frames().length >= 1 ? '' : 'disabled'}
               title="${L('GIF متحرك بكل الإطارات — ٢٥٦ لون', 'Animated GIF of every frame — 256 colours')}">${L('GIF متحرك', 'Animated GIF')}</button>
-            <span class="small-note" id="tl-video-note"></span>
+            <span class="small-note" id="tl-video-note">${(() => {
+              const n = store.frames().length;
+              if (n < 2) return L('الفيديو محتاج إطارين على الأقل — زوّد إطار من الخط الزمني', 'Video needs at least two frames — add one on the timeline');
+              if (!videoSupported()) return L('المتصفح ده مش بيدعم تسجيل الفيديو — MP4 وGIF لسه شغالين', 'This browser cannot record video — MP4 and GIF still work');
+              return '';
+            })()}</span>
           </div>
           <div class="tl-group">
             <span class="tl-glabel">${L('تأثير على كل الإطارات', 'Effect on every frame')}</span>
@@ -1079,6 +1177,19 @@ export class Shell {
       if (r.ok) durInput.value = r.duration;
       this.drawFrameThumbs(host);
     });
+    const grainInput = host.querySelector('#tl-grain');
+    if (grainInput) {
+      const out = host.querySelector('#tl-grain-val');
+      grainInput.addEventListener('input', () => {
+        const v = Math.max(0, Math.min(100, Math.round(Number(grainInput.value) || 0)));
+        store.doc.fxGrain = v;
+        if (out) out.textContent = String(v);
+      });
+      // Committed on release, like every other slider: one undo step per gesture, not per pixel.
+      grainInput.addEventListener('change', () => {
+        store.commit('fxGrain');
+      });
+    }
     const videoBtn = host.querySelector('#tl-video');
     if (videoBtn && !videoBtn.disabled) videoBtn.addEventListener('click', async () => {
       const note = host.querySelector('#tl-video-note');
@@ -1095,8 +1206,8 @@ export class Shell {
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.webm`);
         this.ui.toast('videoExported');
-        notify(getLang() === 'ar' ? 'الفيديو جاهز' : 'Your video is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · WebM`, { tag: 'export-webm' });
-        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · WebM`;
+        notify(getLang() === 'ar' ? 'الفيديو جاهز' : 'Your video is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · WebM`, { tag: 'export-webm' });
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · WebM`;
       } else {
         this.ui.toast(r.reason === 'noVideoSupport' ? 'noVideoSupport' : (r.reason || 'needTwoFrames'));
         if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
@@ -1113,7 +1224,7 @@ export class Shell {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.gif`);
         this.ui.toast('gifExported');
         notify(getLang() === 'ar' ? 'الـGIF جاهز' : 'Your GIF is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.frames} إطار`, { tag: 'export-gif' });
-        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.frames} إطار · GIF`;
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · ${r.frames} إطار · GIF`;
       } else {
         this.ui.toast(r.reason || 'noFrames');
         if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
@@ -1418,9 +1529,9 @@ export class Shell {
       mp4Btn.textContent = label;
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.mp4`);
-        notify(getLang() === 'ar' ? 'الـMP4 جاهز' : 'Your MP4 is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height}`, { tag: 'export-mp4' });
+        notify(getLang() === 'ar' ? 'الـMP4 جاهز' : 'Your MP4 is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)}`, { tag: 'export-mp4' });
         this.ui.toast('mp4Exported');
-        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.fps}fps · MP4`;
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · ${r.fps}fps · MP4`;
       } else if (r.reason === 'aborted') {
         if (note) note.textContent = ar ? 'التصدير وقف — تقدر تكمّل من اللي اتعمل' : 'Export stopped — you can resume from where it got to';
         if (mp4Resume) mp4Resume.hidden = false;
@@ -1433,6 +1544,13 @@ export class Shell {
           const { loadMp4Engine } = await import('../engines/mp4-engine.js');
           await loadMp4Engine();
         });
+      } else if (r.reason === 'emptyRender') {
+        // The file would have been a valid, correctly sized, entirely black MP4 — so it is not called
+        // an export. The reason is the real one: whatever made the frame render fail.
+        this.ui.toast(ar ? 'التصدير طلع فاضي — الإطارات مرسمتش' : 'The export came out empty — the frames did not render');
+        if (note) note.textContent = ar
+          ? `التصدير طلع فاضي (${r.frames || 0} إطار كله خلفية) — السبب: ${r.message || 'رسم الإطار فشل'}`
+          : `The export came out empty (${r.frames || 0} frames, all background) — reason: ${r.message || 'frame render failed'}`;
       } else {
         this.ui.toast(r.reason || 'noFrames');
         if (note) note.textContent = ar ? 'تصدير MP4 فشل' : 'MP4 export failed';
@@ -1656,8 +1774,8 @@ export class Shell {
       { icon: 'more', label: 'كل الأدوات', run: A.openMenuSheet }
     ];
     host.innerHTML = items.map((it, i) => `
-      <button class="qt" data-qt="${i}" ${it.soon ? 'disabled' : ''}>
-        <svg viewBox="0 0 24 24">${ICONS[it.icon]}</svg>
+      <button class="qt" data-qt="${i}" aria-label="${esc(it.label)}" ${it.soon ? 'disabled' : ''}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[it.icon] || ''}</svg>
         <span>${esc(it.label)}</span>
         ${it.soon ? '<span class="qt-soon">قريبًا</span>' : ''}
       </button>`).join('');
@@ -1712,7 +1830,7 @@ export class Shell {
     const size = document.getElementById('status-size');
     if (size && doc) size.textContent = `${doc.width} × ${doc.height}`;
     const badge = document.getElementById('doc-badge');
-    if (badge && doc) badge.textContent = `${doc.width}×${doc.height}`;
+    if (badge && doc) badge.textContent = `${dims(doc.width, doc.height)}`;
   }
 
   syncZoom() {
@@ -1773,6 +1891,7 @@ export class Shell {
     push(L('معاينة كبيرة', 'Big preview'), L('خط زمني', 'Timeline'), () => openPreview(this.store));
     push(L('فحص الأصول الناقصة', 'Check missing assets'), L('ملف', 'File'), () => this.ui.openSheet?.('assets') ?? this.openSheet?.('assets'));
     push(L('AI — حلّل تصميمك واكتب واقترح ألوان', 'AI — read, write, suggest colours'), L('AI', 'AI'), () => this.ui.openSheet?.('aiKilo') ?? this.openSheet?.('aiKilo'));
+    push(L('إعادة تسمية الطبقة', 'Rename the layer'), L('لوحات', 'Panels'), () => this.startLayerRename(), 'اسم الطبقة rename layer name F2 تسمية');
     push(L('لوحة الطبقات', 'Layers panel'), L('لوحات', 'Panels'), () => this.setBottomTab('layers'));
     push(L('لوحة الخصائص', 'Properties panel'), L('لوحات', 'Panels'), () => this.setBottomTab('props'));
     push(L('لوحة الألوان', 'Colour panel'), L('لوحات', 'Panels'), () => this.setBottomTab('color'));
@@ -1785,28 +1904,28 @@ export class Shell {
     push(L('خطوات العمل (السجل)', 'Step history'), L('لوحات', 'Panels'), () => this.ui.openSheet('history'));
     push(L('املأ الصندوق بالنص', 'Fit text to its box'), L('نص', 'Text'), () => {
       const res = this.store.fitTextToBox();
-      this.ui.toast(res.ok ? `اتظبط: ${res.from} → ${res.to}px` : (res.reason === 'alreadyFits' ? 'النص مالي الصندوق خلاص' : 'مفيش طبقة نص محددة'), true);
+      this.ui.toast(res.ok ? L(`اتظبط: ${res.from} → ${res.to}px`, `Fitted: ${res.from} → ${res.to}px`) : (res.reason === 'alreadyFits' ? L('النص مالي الصندوق خلاص', 'The text already fills its box') : L('مفيش طبقة نص محددة', 'No text layer selected')), true);
     });
     push(this.store.rulers === false ? L('إظهار المساطر', 'Show rulers') : L('إخفاء المساطر', 'Hide rulers'), L('عرض', 'View'),
       () => { this.store.setRulers(this.store.rulers === false); });
     push(L('شيل مناطق أمان المنصات', 'Clear platform safe zones'), L('عرض', 'View'), () => {
       this.store.setSafeZone(null);
-      this.ui.toast('المناطق اتشالت', true);
+      this.ui.toast(L('المناطق اتشالت', 'Safe zones cleared'), true);
     });
     push(L('امسح كل الأدلة', 'Clear all guides'), L('عرض', 'View'), () => {
       const had = this.store.clearGuides();
-      this.ui.toast(had ? 'اتمسحت كل الأدلة' : 'مفيش أدلة', had);
+      this.ui.toast(had ? L('اتمسحت كل الأدلة', 'All guides cleared') : L('مفيش أدلة', 'No guides'), had);
     });
     push(L('احفظ اللون الحالي في عيناتي', 'Save current colour to my swatches'), L('ألوان', 'Colour'), () => {
       const res = addSwatch(this.store.toolSettings.brush.color);
-      this.ui.toast(res.ok ? `اتحفظ ${res.color}` : (res.reason === 'alreadyThere' ? 'اللون محفوظ أصلًا' : 'مش قادر أحفظ اللون'), res.ok);
+      this.ui.toast(res.ok ? L(`اتحفظ ${res.color}`, `Saved ${res.color}`) : (res.reason === 'alreadyThere' ? L('اللون محفوظ أصلًا', 'That colour is already saved') : L('مش قادر أحفظ اللون', 'Could not save the colour')), res.ok);
     });
     // Saved styles become commands: «ستايل نص: عنوان» applies it to the selection.
     for (const style of readStyles()) {
       push(`${L('ستايل نص', 'Text style')}: ${style.name}`, L('ستايلات', 'Styles'), () => {
         const ids = this.store.selectionIds();
         const res = this.store.applyTextStyleTo(ids, stylePatch(style.style));
-        this.ui.toast(res.ok ? `اتطبّق «${style.name}» على ${res.count}` : 'مفيش طبقة نص محددة', res.ok);
+        this.ui.toast(res.ok ? L(`اتطبّق «${style.name}» على ${res.count}`, `Applied «${style.name}» to ${res.count}`) : L('مفيش طبقة نص محددة', 'No text layer selected'), res.ok);
       });
     }
     for (const preset of allPresets()) {
@@ -1814,7 +1933,7 @@ export class Shell {
         const patch = presetPatch(preset);
         if (!patch) return;
         const res = this.store.applyEffectsTo(this.store.selectionIds(), patch.effects);
-        this.ui.toast(res.ok ? `اتطبّق «${preset.name}» على ${res.count}` : 'مفيش طبقة محددة', res.ok);
+        this.ui.toast(res.ok ? L(`اتطبّق «${preset.name}» على ${res.count}`, `Applied «${preset.name}» to ${res.count}`) : L('مفيش طبقة محددة', 'No layer selected'), res.ok);
       });
     }
     return cmds;
@@ -1869,8 +1988,33 @@ export class Shell {
     }));
   }
 
+  // One entry point for renaming the active layer: F2, the command palette and a double-click on the
+  // layer row all land here, so the three cannot drift apart.
+  startLayerRename() {
+    const store = this.store;
+    if (!store?.doc?.activeLayerId) { this.ui.toast?.('noLayer'); return false; }
+    this.ui.openSheet('layers');
+    // The panel renders asynchronously and the first render can be replaced by a second one, which
+    // drops the focus. So the field is polled for a moment and focused whenever it is not the active
+    // element — looking it up fresh each time, because the node itself can be replaced.
+    const started = Date.now();
+    const grab = () => {
+      const input = document.getElementById('layer-rename');
+      if (input && document.activeElement !== input) {
+        input.focus();
+        input.select?.();
+        input.scrollIntoView({ block: 'center' });
+      }
+      if (Date.now() - started < 1500) setTimeout(grab, 100);
+    };
+    grab();
+    return true;
+  }
+
   openPalette() {
     if (this.paletteEl) { this.closePalette(); return; }
+    // Same reason as openSheet: the command palette must not open under the first-run card.
+    if (document.getElementById('first-run')) import('./first-run.js').then((m) => m.dismissFirstRun()).catch(() => {});
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
     let all = this.paletteCommands().concat(this.paletteDynamic());

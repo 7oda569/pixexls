@@ -1,13 +1,18 @@
 // AppUI — toolbar, contextual options, panels, modals, toasts and the top bar.
 // It never touches pixels: it calls the Store and lets the engines do the work.
+import { canvasMeasurer, probeMissing, glyphLabel } from '../engines/arabic-type.js';
+import { dims } from '../core/dims.js';
 import { t, setLang, getLang, onLangChange } from '../core/i18n.js';
+import { checkFile, reasonText } from '../engines/file-guard.js';
 import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from './ui-kit.js';
 import { queueSave, readQueue, clearQueue, requestBackgroundSync } from '../engines/push-engine.js';
 import { PRESETS } from '../engines/document-engine.js';
+import { extractProfile, parseIcc, profileToStorable } from '../engines/icc.js';
 import { ARABIC_FONTS } from '../engines/text-engine.js';
 import { showsTool, showsSheet, getMode, setMode, MODES, ADVANCED_SHEETS } from '../engines/usage-mode.js';
 import { SHEET_COMMANDS, TOOL_COMMANDS, visibleSheetCount } from '../engines/command-index.js';
 import { BRUSH_HEADS } from '../engines/brush-heads.js';
+import { pushRecent } from '../engines/palette.js';
 import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
 
@@ -48,6 +53,31 @@ const MENU_ITEMS = [
   { kind: 'layers', label: 'layers' },
   { kind: 'adjust', label: 'adjustments' },
   { kind: 'localEdit', label: 'localEditMenu' },
+  { kind: 'colorManage', label: 'colorManageMenu' },
+  { kind: 'colourAnalysis', label: 'colourAnalysisMenu' },
+  { kind: 'improvements', label: 'improvementsMenu' },
+  { kind: 'reference', label: 'referenceMenu' },
+  { kind: 'tokens', label: 'tokensMenu' },
+  { kind: 'responsive', label: 'responsiveMenu' },
+  { kind: 'engines', label: 'enginesMenu' },
+  { kind: 'projectSafety', label: 'projectSafetyMenu' },
+  { kind: 'assetSearch', label: 'assetSearchMenu' },
+  { kind: 'patterns', label: 'patternsMenu' },
+  { kind: 'decisions', label: 'decisionsMenu' },
+  { kind: 'knowledge', label: 'knowledgeMenu' },
+  { kind: 'security', label: 'securityMenu' },
+  { kind: 'adr', label: 'adrMenu' },
+  { kind: 'perf', label: 'perfMenu' },
+  { kind: 'apiContract', label: 'apiContractMenu' },
+  { kind: 'docsHub', label: 'docsHubMenu' },
+  { kind: 'resources', label: 'resourcesMenu' },
+  { kind: 'dependencies', label: 'dependenciesMenu' },
+  { kind: 'workspaces', label: 'workspacesMenu' },
+  { kind: 'referenceSets', label: 'referenceSetsMenu' },
+  { kind: 'knowledgeIndex', label: 'knowledgeIndexMenu' },
+  { kind: 'knowledgeUpdates', label: 'knowledgeUpdatesMenu' },
+  { kind: 'ossCompliance', label: 'ossComplianceMenu' },
+  { kind: 'language', label: 'languageMenu' },
   { kind: 'filters', label: 'filters' },
   { kind: 'mask', label: 'mask' },
   { kind: 'shapes', label: 'shapeLibrary' },
@@ -391,10 +421,8 @@ export class AppUI {
     const { btnUndo, btnRedo, btnLang, btnMenu, docName } = this.els;
     btnUndo.addEventListener('click', () => { if (!this.store.undo()) this.toast('nothingToUndo'); });
     btnRedo.addEventListener('click', () => { if (!this.store.redo()) this.toast('nothingToRedo'); });
-    btnLang.addEventListener('click', () => {
-      setLang(getLang() === 'ar' ? 'en' : 'ar');
-      btnLang.textContent = getLang() === 'ar' ? 'EN' : 'ع';
-    });
+    // One button, every language: the panel shows what each one covers instead of flipping between two.
+    btnLang.addEventListener('click', () => this.openSheet('language'));
     btnMenu.addEventListener('click', () => this.openSheet('menu'));
     docName.addEventListener('input', () => {
       this.store.doc.name = docName.value.slice(0, 80);
@@ -599,6 +627,9 @@ export class AppUI {
       case 'scene3d': { const m = await import('./sheets/pack2.js'); return m.scene3dSheet(this.store, { refresh: handlers.refresh }); }
       case 'ai': { const m = await import('./sheets/pack4.js'); return m.aiSheet(this.store, { openPrompt: () => this.openSheet('prompt') }); }
       case 'analysis': { const m = await import('./sheets/pack3.js'); return m.analysisSheet(this.store, {}); }
+      case 'metrics': { const m = await import('./sheets/metrics-sheet.js'); return m.metricsSheet(this.store, {}); }
+      case 'elements': { const m = await import('./sheets/elements-sheet.js'); return m.elementsSheet(this.store, {}); }
+      case 'colourCorrect': { const m = await import('./sheets/colour-correct-sheet.js'); return m.colourCorrectSheet(this.store); }
       case 'extract': { const m = await import('./sheets/pack1.js'); return m.extractSheet(this.store, { toast: (key) => this.toast(key) }); }
       case 'assistant': { const m = await import('./sheets/pack3.js'); return m.assistantSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
       case 'review': { const m = await import('./sheets/review-sheet.js'); return m.reviewSheet(this.store); }
@@ -611,7 +642,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','metrics','elements','colourCorrect','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','knowledgeIndex','knowledgeUpdates','ossCompliance','aiRouter','analysisAgent','language','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -620,6 +651,33 @@ export class AppUI {
       case 'settingsIO': { const m = await import('./sheets/pack4.js'); return m.settingsSheet(this.store, { refresh: handlers.refresh }); }
       case 'chat': { const m = await import('./sheets/pack2.js'); return m.chatSheet(this.store, { openAI: () => this.openSheet('ai') }); }
       case 'a11y': { const m = await import('./sheets/a11y-sheet.js'); return m.a11ySheet(); }
+      case 'colourAnalysis': { const m = await import('./sheets/colour-analysis-sheet.js'); return m.colourAnalysisSheet(this.store); }
+      case 'improvements': { const m = await import('./sheets/improvements-sheet.js'); return m.improvementsSheet(this.store); }
+      case 'reference': { const m = await import('./sheets/reference-sheet.js'); return m.referenceSheet(this.store); }
+      case 'tokens': { const m = await import('./sheets/tokens-sheet.js'); return m.tokensSheet(this.store); }
+      case 'responsive': { const m = await import('./sheets/responsive-sheet.js'); return m.responsiveSheet(this.store); }
+      case 'engines': { const m = await import('./sheets/engines-sheet.js'); return m.enginesSheet(this.store); }
+      case 'projectSafety': { const m = await import('./sheets/project-safety-sheet.js'); return m.projectSafetySheet(this.store); }
+      case 'assetSearch': { const m = await import('./sheets/asset-search-sheet.js'); return m.assetSearchSheet(this.store); }
+      case 'patterns': { const m = await import('./sheets/patterns-sheet.js'); return m.patternsSheet(this.store); }
+      case 'decisions': { const m = await import('./sheets/decisions-sheet.js'); return m.decisionsSheet(this.store); }
+      case 'knowledge': { const m = await import('./sheets/knowledge-sheet.js'); return m.knowledgeSheet(this.store); }
+      case 'security': { const m = await import('./sheets/security-sheet.js'); return m.securitySheet(this.store); }
+      case 'adr': { const m = await import('./sheets/adr-sheet.js'); return m.adrSheet(this.store); }
+      case 'perf': { const m = await import('./sheets/perf-sheet.js'); return m.perfSheet(this.store); }
+      case 'apiContract': { const m = await import('./sheets/api-contract-sheet.js'); return m.apiContractSheet(this.store); }
+      case 'docsHub': { const m = await import('./sheets/docs-hub-sheet.js'); return m.docsHubSheet(); }
+      case 'resources': { const m = await import('./sheets/resource-sheet.js'); return m.resourceSheet(this.store); }
+      case 'dependencies': { const m = await import('./sheets/dependency-sheet.js'); return m.dependencySheet(this.store); }
+      case 'workspaces': { const m = await import('./sheets/workspace-sheet.js'); return m.workspaceSheet(this.store, { shell: this.shell }); }
+      case 'referenceSets': { const m = await import('./sheets/reference-collections-sheet.js'); return m.referenceCollectionsSheet(this.store); }
+      case 'knowledgeIndex': { const m = await import('./sheets/knowledge-index-sheet.js'); return m.knowledgeIndexSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
+      case 'knowledgeUpdates': { const m = await import('./sheets/knowledge-updates-sheet.js'); return m.knowledgeUpdatesSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
+      case 'ossCompliance': { const m = await import('./sheets/oss-sheet.js'); return m.ossSheet({ openSheet: (id) => this.openSheet(id) }); }
+      case 'aiRouter': { const m = await import('./sheets/ai-router-sheet.js'); return m.aiRouterSheet(); }
+      case 'analysisAgent': { const m = await import('./sheets/analysis-agent-sheet.js'); return m.analysisAgentSheet(this.store); }
+      case 'language': { const m = await import('./sheets/language-sheet.js'); return m.languageSheet(); }
+      case 'colorManage': { const m = await import('./sheets/color-manage-sheet.js'); return m.colorManageSheet(this.store); }
       case 'localEdit': { const m = await import('./sheets/local-edit-sheet.js'); return m.localEditSheet(this.store); }
       case 'issue': { const m = await import('./sheets/issue-report-sheet.js'); return m.issueReportSheet(this.store, opts); }
       case 'guide': { const m = await import('./sheets/guide-sheet.js'); return m.guideSheet(this.store, { openSheet: (id) => this.openSheet(id), setTool: (id) => this.store.setTool(id) }); }
@@ -630,9 +688,20 @@ export class AppUI {
         // Beginner mode hides the machinery, not the design tools: the rows stay one switch away.
         const items = MENU_ITEMS.filter((m) => showsSheet(m.kind));
         const mode = getMode();
+        // On a phone the menu bar is hidden, so the five menus live here: the same rows, the same
+        // actions, reachable from ☰. Without this the whole File/Edit/Image menu tree was desktop-only.
+        const menus = (this.shell && typeof this.shell.menuDefs === 'function') ? this.shell.menuDefs() : [];
+        const menuHtml = menus.map((m) => {
+          const rows = (m.items || []).filter((it) => it && !it.sep && typeof it.run === 'function');
+          if (!rows.length) return '';
+          return `<div class="group" data-menu-group="${m.id}">
+            <strong style="display:block;font-size:12px;margin-bottom:6px">${m.label}</strong>
+            <div class="row wrap">${rows.map((it, i) => `<button class="chip" data-menu-run="${m.id}:${i}">${it.label}</button>`).join('')}</div>
+          </div>`;
+        }).join('');
         return {
           title: t('menu'),
-          html: `<div class="group">
+          html: `${menuHtml}<div class="group">
             <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
               <strong style="flex:1;min-width:110px;font-size:12px">${t('usageMode')}</strong>
               ${MODES.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" data-mode="${m.id}">${t(m.id === 'beginner' ? 'modeBeginner' : 'modeExpert')}</button>`).join('')}
@@ -642,6 +711,15 @@ export class AppUI {
             <div class="row wrap">${items.map((m) => `<button class="chip" data-open-sheet="${m.kind}">${t(m.label)}</button>`).join('')}</div>
           </div>`,
           bind: (root) => {
+            root.querySelectorAll('[data-menu-run]').forEach((b) => b.addEventListener('click', () => {
+              const [menuId, idx] = String(b.dataset.menuRun).split(':');
+              const menu = menus.find((m) => m.id === menuId);
+              const rows = menu ? (menu.items || []).filter((it) => it && !it.sep && typeof it.run === 'function') : [];
+              const item = rows[Number(idx)];
+              if (!item) return;
+              this.closeSheet();
+              try { item.run(); } catch (err) { this.toast(String((err && err.message) || err)); }
+            }));
             root.querySelectorAll('[data-open-sheet]').forEach((b) => b.addEventListener('click', () => this.openSheet(b.dataset.openSheet)));
             root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
               const next = setMode(b.dataset.mode);
@@ -658,6 +736,11 @@ export class AppUI {
 
   async openSheet(kind, opts = {}) {
     this.hideToast();
+    // The first-run card sits above every panel by design (it is a takeover), so a panel opened while
+    // it is up would render underneath it. Opening a panel is the user moving on: drop the card first.
+    if (typeof document !== 'undefined' && document.getElementById('first-run')) {
+      try { (await import('./first-run.js')).dismissFirstRun(); } catch { /* cosmetic */ }
+    }
     // Error boundary per panel (req. 274): a panel that throws must say so inside the panel and offer
     // a way out, instead of leaving an empty sheet — or taking the whole app down with it.
     let sheet;
@@ -873,7 +956,13 @@ export class AppUI {
   // clipboard — ends up as the same layer with the same checks.
   async importImageFile(file, { name = '' } = {}) {
     if (!file) return { ok: false, reason: 'noFile' };
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { this.toast('loadFailed'); return { ok: false, reason: 'type' }; }
+    // The type the browser reports comes from the extension; the bytes are the real answer.
+    const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
+    if (!guard.ok) {
+      this.toast('loadFailed');
+      this.bus?.emit?.('toast', reasonText(guard.reason, true));
+      return { ok: false, reason: guard.reason, detail: guard };
+    }
     const dataUrl = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
@@ -942,6 +1031,17 @@ export class AppUI {
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
+    // The colour profile lives in the file's bytes, not in the data URL the canvas re-encodes, so it
+    // is read here and carried onto the layer (req. 110).
+    const readProfile = async (file) => {
+      try {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const found = extractProfile(buf);
+        if (!found) return null;
+        if (found.png) return { description: found.name || 'iCCP', colorSpace: 'RGB', supported: false, isLut: false, reason: 'pngCompressed' };
+        return profileToStorable(parseIcc(found));
+      } catch { return null; }
+    };
     const decode = (src) => new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
@@ -961,7 +1061,8 @@ export class AppUI {
           replaced = res.ok;
           continue;
         }
-        this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image');
+        const icc = await readProfile(file);
+        this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image', { icc });
         added += 1;
       } catch { /* one unreadable file must not stop the rest */ }
     }
@@ -985,12 +1086,41 @@ export class AppUI {
     }
   }
 
+  // Text the chosen font cannot draw becomes a box in the file. Checked before the export runs, named
+  // in the toast, and never blocking: the user's file still gets written.
+  missingGlyphReport() {
+    const doc = this.store && this.store.doc;
+    if (!doc || typeof document === 'undefined') return [];
+    const out = [];
+    for (const layer of doc.layers || []) {
+      if (layer.type !== 'text' || layer.visible === false || !(layer.text || '').trim()) continue;
+      try {
+        const measure = canvasMeasurer(layer.font || 'Cairo', Math.round(layer.size || 48));
+        const missing = probeMissing(layer.text, measure.drawGlyph);
+        if (missing.length) out.push({ id: layer.id, name: layer.name || layer.text.slice(0, 16), missing });
+      } catch { /* a font that cannot be measured is not a reason to stop an export */ }
+    }
+    return out;
+  }
+
   async exportAs(format, quality = 0.92, opts = null) {
     try {
       const options = opts || this.exportOpts || { scale: 1, transparent: false };
+      const glyphGaps = this.missingGlyphReport();
       const name = await this.store.exportTo(format, quality, options);
-      this.toast(`${t('exported')}: ${name}`, true);
+      // Honest wording: the file was written, but there was nothing on the canvas to put in it.
+      if (this.store._lastExportBlank) this.toast(t('exportedButEmpty') + ` — ${name}`, false);
+      else if (glyphGaps.length) {
+        const list = glyphGaps.map((g) => `${g.name}: ${g.missing.map((c) => `"${glyphLabel(c)}"`).join(' ')}`).join(' · ');
+        this.toast((getLang() === 'ar' ? 'اتصدّر، بس الخط ناقصه حروف هتطلع مربعات — ' : 'Exported, but the font is missing characters that draw as boxes — ') + list + ` — ${name}`, false);
+      }
+      else if (this.store._lastExportLowContrast) this.toast(t('exportLowContrast') + ` — ${name}`, false);
+      else this.toast(`${t('exported')}: ${name}`, true);
     } catch (err) {
+      if (err && err.reason === 'emptyRender') {
+        this.toast(t('exportEmpty') || (getLang() === 'ar' ? 'التصدير طلع فاضي — مفيش محتوى في التصميم' : 'The export came out empty — there is nothing in the design'));
+        return;
+      }
       console.error(err);
       this.toast('saveFailed');
     }
@@ -1002,6 +1132,7 @@ export class AppUI {
       const options = opts || this.exportOpts || { scale: 1, transparent: false };
       const { exportImage } = await import('../engines/export-engine.js');
       const res = await exportImage(this.store.doc, 'png', 0.92, { scale: options.scale, transparent: options.transparent, bleed: options.bleed });
+      if (res && res.ok === false) { this.toast(getLang() === 'ar' ? 'مفيش حاجة تتنقل — التصميم فاضي' : 'Nothing to copy — the design is empty'); return { ok: false, reason: res.reason }; }
       const hasApi = typeof navigator !== 'undefined' && navigator.clipboard && typeof window.ClipboardItem === 'function';
       if (!hasApi) { this.toast('copyImageUnsupported'); return { ok: false, reason: 'noClipboardApi' }; }
       await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': res.blob })]);
@@ -1056,6 +1187,13 @@ export class AppUI {
 
   toast(text, raw = false) {
     const el = this.els.toast;
+    // The toast parks above whatever the phone panel occupies: it used to sit on the colour and font
+    // row for the whole four seconds, right when the user needed them.
+    try {
+      const panel = document.getElementById('mobile-editor-panel');
+      const shown = panel && panel.offsetParent !== null && panel.getBoundingClientRect().height > 0;
+      el.style.bottom = shown ? `${Math.max(12, Math.round(window.innerHeight - panel.getBoundingClientRect().top + 8))}px` : '';
+    } catch { el.style.bottom = ''; }
     el.textContent = raw ? text : t(text);
     el.dir = raw ? 'ltr' : (getLang() === 'ar' ? 'rtl' : 'ltr');
     el.hidden = false;
