@@ -254,7 +254,7 @@ export class CanvasView {
     }
 
     if (tool === 'brush' || tool === 'eraser') {
-      const layer = store.active;
+      let layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
       // Painting into the mask instead of the pixels.
@@ -277,7 +277,17 @@ export class CanvasView {
         this.requestRender();
         return;
       }
-      if (layer.type !== 'raster') { this.bus.emit('toast', 'selectToolFirst'); return; }
+      // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
+      // Instead of refusing (which threw the stroke away), add a picture layer above and paint there.
+      // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
+      // Refusing threw the stroke away, so a picture layer is added above and the stroke lands there.
+      if (layer.type !== 'raster') {
+        const made = store.addLayerAbove ? store.addLayerAbove(layer.id, 'raster') : store.addLayer('raster');
+        const target = (made && (made.id ? made : store.doc.layers.find((l) => l.id === made))) || store.active;
+        this.bus.emit('toast', 'paintNeedsRaster');
+        if (!target || target.type !== 'raster') return;
+        layer = target;
+      }
       const cfg = tool === 'brush' ? store.toolSettings.brush : store.toolSettings.eraser;
       this.liveLayer = layer;
       this.liveOp = {
@@ -298,10 +308,18 @@ export class CanvasView {
     }
 
     if (tool === 'clone') {
-      const layer = store.active;
+      let layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
-      if (layer.type !== 'raster') { this.bus.emit('toast', 'selectToolFirst'); return; }
+      // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
+      // Instead of refusing (which threw the stroke away), add a picture layer above and paint there.
+      if (layer.type !== 'raster') {
+        const made = store.addLayerAbove ? store.addLayerAbove(layer.id, 'raster') : store.addLayer('raster');
+        const target = (made && (made.id ? made : store.doc.layers.find((l) => l.id === made))) || store.active;
+        this.bus.emit('toast', 'paintNeedsRaster');
+        if (!target || target.type !== 'raster') return;
+        layer = target;
+      }
       const cfg = store.toolSettings.clone;
       if (store.clonePickSource) {
         store.setCloneSource(pt.x, pt.y);
@@ -380,7 +398,7 @@ export class CanvasView {
         this.bus.emit('layer:selected', hit.id);
         this.requestRender();
       }
-      const layer = store.active;
+      let layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
       if (layer.type === 'path') {

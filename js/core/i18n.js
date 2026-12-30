@@ -41,7 +41,8 @@ export const dict = {
     curveHint: 'اسحب النقط على المنحنى', addPoint: 'ضغطة تضيف نقطة', removePoint: 'ضغطة مطولة تشيل نقطة',
     applied: 'اتطبق', noAdjust: 'مفيش تعديل', resetAdjust: 'تصفير التعديلات',
     pickColor: 'اختار لون', invalidNumber: 'رقم غير صحيح', layerAdded: 'الطبقة اتضافت',
-    layerDeleted: 'الطبقة اتحذفت', selectToolFirst: 'اختار أداة الأول'
+    layerDeleted: 'الطبقة اتحذفت', selectToolFirst: 'اختار أداة الأول',
+    paintNeedsRaster: 'عملتلك طبقة رسم جديدة — الطبقة اللي كنت عليها مش طبقة رسم'
   },
   en: {
     appName: 'Pixexls', menu: 'Menu', undo: 'Undo', redo: 'Redo', close: 'Close',
@@ -84,7 +85,8 @@ export const dict = {
     curveHint: 'Drag the points on the curve', addPoint: 'Tap adds a point', removePoint: 'Long press removes a point',
     applied: 'Applied', noAdjust: 'No adjustment', resetAdjust: 'Reset adjustments',
     pickColor: 'Pick a color', invalidNumber: 'Invalid number', layerAdded: 'Layer added',
-    layerDeleted: 'Layer deleted', selectToolFirst: 'Pick a tool first'
+    layerDeleted: 'Layer deleted', selectToolFirst: 'Pick a tool first',
+    paintNeedsRaster: 'Added a picture layer for you — the layer you were on is not a picture layer'
   }
 };
 
