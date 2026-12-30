@@ -34,3 +34,22 @@ if (!html.includes(start)) {
 html = html.replace(new RegExp(`${start}[\\s\\S]*?${end}`), `${start}\n${tags}\n    ${end}`);
 fs.writeFileSync(htmlPath, html);
 console.log(`modulepreload: ${closure.length} files in the entry's static closure`);
+
+// The stylesheet is only 15KB compressed, but on a slow link it queued behind 46 script requests and
+// finished at ~1.1s, which pushed the first paint to 1.5s. Inlining it removes the request entirely:
+// the frame can paint as soon as the HTML lands. fonts.css stays a separate link (2KB, and it is
+// needed by the same rule that renders text).
+const cssPath = 'css/app.css';
+const css = fs.readFileSync(cssPath, 'utf8');
+const cssStart = '<!-- css:start -->';
+const cssEnd = '<!-- css:end -->';
+let page = fs.readFileSync(htmlPath, 'utf8');
+const linkRe = /<link rel="stylesheet" href="css\/app\.css"[^>]*>\n?/;
+if (!page.includes(cssStart)) {
+  page = page.replace(linkRe, `${cssStart}\n${cssEnd}\n`);
+} else {
+  page = page.replace(linkRe, '');
+}
+page = page.replace(new RegExp(`${cssStart}[\\s\\S]*?${cssEnd}`), `${cssStart}\n<style>\n${css}\n</style>\n${cssEnd}`);
+fs.writeFileSync(htmlPath, page);
+console.log(`inline css: ${(css.length / 1024).toFixed(1)}KB inlined, request removed`);
