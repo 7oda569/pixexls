@@ -1927,10 +1927,15 @@ export class Shell {
     const store = this.store;
     if (!store?.doc?.activeLayerId) { this.ui.toast?.('noLayer'); return false; }
     this.ui.openSheet('layers');
-    setTimeout(() => {
+    // The panel renders asynchronously (and slower on a real network), so the field is polled for
+    // instead of assumed to exist after a fixed delay.
+    let tries = 0;
+    const grab = () => {
       const input = document.getElementById('layer-rename');
-      if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); }
-    }, 120);
+      if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); return; }
+      if (tries++ < 25) setTimeout(grab, 80);
+    };
+    grab();
     return true;
   }
 

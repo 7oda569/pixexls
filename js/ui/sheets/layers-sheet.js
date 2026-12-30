@@ -370,10 +370,13 @@ export function layersSheet(store, { compact = false } = {}) {
         if (store.doc.activeLayerId !== id) store.setActiveLayer(id);
         // Selecting the row re-renders the panel, so the input is looked up fresh after the paint
         // instead of holding a node that is about to be replaced.
-        setTimeout(() => {
+        let tries = 0;
+        const grab = () => {
           const input = document.getElementById('layer-rename');
-          if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); }
-        }, 160);
+          if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); return; }
+          if (tries++ < 25) setTimeout(grab, 80);
+        };
+        grab();
       });
     });
     root.querySelectorAll('.layer-item').forEach((row) => {
