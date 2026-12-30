@@ -369,6 +369,10 @@ export class MobileShell {
   renderEditorTab() {
     const body = document.getElementById('mep-body');
     if (!body) return;
+    // The timeline needs more room than a slider row: give the panel extra height only for that tab,
+    // so its buttons are on screen without the user discovering that the body scrolls.
+    const panel = document.getElementById('mobile-editor-panel');
+    if (panel) panel.classList.toggle('mep-tall', this.activeTab === 'timeline');
     if (!this.store.doc) { body.innerHTML = ''; return; }
     const layer = this.store.active;
     const ar = getLang() === 'ar';
@@ -534,6 +538,13 @@ export class MobileShell {
           return;
         }
         this.ui.toast(`${L('مفتاح عند', 'Key at')} ${(r.time / 1000).toFixed(2)}s`, true);
+      });
+      // Changing the curve must reach the document, not just the select: the video is exported from
+      // the keys in the document, so a curve that lives only in the panel changes nothing.
+      if (easeSel) easeSel.addEventListener('change', () => {
+        const r = this.store.addLayerKey(null, null, easeSel.value, null);
+        if (!r.ok) { this.ui.toast(r.reason === 'locked' ? L('الطبقة مقفولة', 'That layer is locked') : L('اعمل مفتاح الأول', 'Add a key first')); return; }
+        this.ui.toast(L(`المنحنى اتسجل على المفتاح: ${easeSel.options[easeSel.selectedIndex].text}`, `Curve saved on the key: ${easeSel.options[easeSel.selectedIndex].text}`), true);
       });
       const keyDel = body.querySelector('#mtl-key-del');
       if (keyDel) keyDel.addEventListener('click', () => {
