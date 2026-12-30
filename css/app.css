@@ -947,3 +947,8 @@ body{padding-top:34px}
 .tool-sep{height:1px;background:var(--line);margin:6px 8px;flex:0 0 auto}
 .toolrail .tool-action{color:var(--purple-2)}
 .toolrail .tool-action:hover{background:var(--panel-3)}
+
+/* A panel section that cannot work in this browser: it stays readable but visibly off, so nothing in
+   it looks clickable (3D without WebGL is the case this was written for). */
+.is-off{opacity:.55}
+.is-off button,.is-off input,.is-off select{pointer-events:none}

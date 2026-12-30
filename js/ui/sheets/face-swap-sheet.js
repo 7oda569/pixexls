@@ -1,7 +1,8 @@
 // Face swap panel — a face photo and a target photo go out, one swapped photo comes back as a
 // suggestion the user can keep or throw away. The free Space sends no percentage, so the bar is
 // built from elapsed time against the measured duration and the panel says so.
-import { t } from '../../core/i18n.js';
+import { t, getLang } from '../../core/i18n.js';
+import { checkFile, reasonText } from '../../engines/file-guard.js';
 import { runFaceSwap, failureMessage, SWAP_MODELS } from '../../engines/face-swap-engine.js';
 
 // What each server actually takes, measured. The primary has never returned an image (it answers
@@ -101,7 +102,21 @@ export function faceSwapSheet(store, deps = {}) {
       result = null;
       const faceFile = faceInput.files && faceInput.files[0];
       if (!faceFile) { errorEl.textContent = t('faceSwapNeedFace'); return; }
+      // The bytes decide the type, not the extension (req. 336): a page renamed .png must not be sent
+      // to a model. Both photos are checked before anything leaves the browser.
+      const faceGuard = await checkFile(faceFile, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
+      if (!faceGuard.ok) {
+        errorEl.textContent = `${reasonText(faceGuard.reason, getLang() === 'ar')} — ${faceFile.name}`;
+        return;
+      }
       let targetBlob = targetInput.files && targetInput.files[0];
+      if (targetBlob) {
+        const targetGuard = await checkFile(targetBlob, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
+        if (!targetGuard.ok) {
+          errorEl.textContent = `${reasonText(targetGuard.reason, getLang() === 'ar')} — ${targetBlob.name || ''}`;
+          return;
+        }
+      }
       if (useLayer.checked && target.ok) {
         const blob = await new Promise((resolve) => {
           const c = target.bitmap;
