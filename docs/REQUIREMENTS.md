@@ -56,7 +56,7 @@
 | 37 | محرك الإضافات | Not Started |
 | 38 | تكامل GitHub | Not Started |
 | 39 | تكامل APIs | Not Started |
-| 40 | تعدد نماذج الذكاء الاصطناعي | Not Started |
+| 40 | تعدد نماذج الذكاء الاصطناعي | Verified |
 | 41 | وكيل التصميم | In Progress |
 | 42 | وكيل الألوان | Not Started |
 | 43 | وكيل تحرير الصور | Not Started |
@@ -115,7 +115,7 @@
 | 91 | AI Quality Inspector | Not Started |
 | 92 | AI Design Critic | Not Started |
 | 93 | AI Workflow Builder | Not Started |
-| 94 | AI Model Router | Not Started |
+| 94 | AI Model Router | Verified |
 | 95 | AI Model Evaluation | Not Started |
 | 96 | AI Local Inference | Not Started |
 | 97 | AI Knowledge Retrieval | Not Started |
@@ -341,17 +341,17 @@
 | 297 | AI Task Queue | Not Started |
 | 298 | AI Cost Control | Not Started |
 | 299 | Token Budget Management | Not Started |
-| 300 | Model Failure Recovery | Not Started |
-| 301 | AI Result Provenance | Not Started |
+| 300 | Model Failure Recovery | Verified |
+| 301 | AI Result Provenance | Verified |
 | 302 | Human-in-the-loop | Verified |
 | 303 | AI Quality Thresholds | Not Started |
 | 304 | Hallucination Detection | Not Started |
 | 305 | AI Evaluation Dataset | Not Started |
-| 306 | Model Capability Registry | Not Started |
-| 307 | Prompt Injection Protection | Not Started |
+| 306 | Model Capability Registry | Verified |
+| 307 | Prompt Injection Protection | Verified |
 | 308 | AI Permission Boundaries | Verified |
-| 309 | AI Audit Logs | Not Started |
-| 310 | AI Fallback Strategy | Not Started |
+| 309 | AI Audit Logs | Verified |
+| 310 | AI Fallback Strategy | Verified |
 
 ## التشغيل والأمان وتجربة المستخدم (311–350)
 

@@ -385,6 +385,7 @@ export class Shell {
         { label: L('فهرس معرفة المشروع', 'Project knowledge index'), run: () => this.ui.openSheet('knowledgeIndex') },
         { label: L('تحديثات قاعدة المعرفة', 'Knowledge base updates'), run: () => this.ui.openSheet('knowledgeUpdates') },
         { label: L('التزام المصادر المفتوحة', 'Open-source compliance'), run: () => this.ui.openSheet('ossCompliance') },
+        { label: L('موجّه الذكاء الاصطناعي', 'AI router'), run: () => this.ui.openSheet('aiRouter') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -475,6 +476,7 @@ export class Shell {
         { label: L('فهرس معرفة المشروع', 'Project knowledge index'), run: () => this.ui.openSheet('knowledgeIndex') },
         { label: L('تحديثات قاعدة المعرفة', 'Knowledge base updates'), run: () => this.ui.openSheet('knowledgeUpdates') },
         { label: L('التزام المصادر المفتوحة', 'Open-source compliance'), run: () => this.ui.openSheet('ossCompliance') },
+        { label: L('موجّه الذكاء الاصطناعي', 'AI router'), run: () => this.ui.openSheet('aiRouter') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];
