@@ -2,6 +2,7 @@
 // docked panels (layers / properties / colour), quick tools, status bar.
 // Everything here calls real actions; anything not built yet is disabled and
 // labelled «قريبًا» so no button ever looks alive while doing nothing.
+import { dims } from '../core/dims.js';
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { layersSheet } from './sheets/layers-sheet.js';
 import { esc } from './ui-kit.js';
@@ -1204,8 +1205,8 @@ export class Shell {
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.webm`);
         this.ui.toast('videoExported');
-        notify(getLang() === 'ar' ? 'الفيديو جاهز' : 'Your video is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · WebM`, { tag: 'export-webm' });
-        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · WebM`;
+        notify(getLang() === 'ar' ? 'الفيديو جاهز' : 'Your video is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · WebM`, { tag: 'export-webm' });
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · WebM`;
       } else {
         this.ui.toast(r.reason === 'noVideoSupport' ? 'noVideoSupport' : (r.reason || 'needTwoFrames'));
         if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
@@ -1222,7 +1223,7 @@ export class Shell {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.gif`);
         this.ui.toast('gifExported');
         notify(getLang() === 'ar' ? 'الـGIF جاهز' : 'Your GIF is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.frames} إطار`, { tag: 'export-gif' });
-        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.frames} إطار · GIF`;
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · ${r.frames} إطار · GIF`;
       } else {
         this.ui.toast(r.reason || 'noFrames');
         if (note) note.textContent = (getLang() === 'ar') ? 'التصدير فشل' : 'Export failed';
@@ -1527,9 +1528,9 @@ export class Shell {
       mp4Btn.textContent = label;
       if (r.ok) {
         downloadBlob(r.blob, `${(store.doc.name || 'pixexls').replace(/[^\w؀-ۿ-]+/g, '-')}.mp4`);
-        notify(getLang() === 'ar' ? 'الـMP4 جاهز' : 'Your MP4 is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height}`, { tag: 'export-mp4' });
+        notify(getLang() === 'ar' ? 'الـMP4 جاهز' : 'Your MP4 is ready', `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)}`, { tag: 'export-mp4' });
         this.ui.toast('mp4Exported');
-        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · ${r.fps}fps · MP4`;
+        if (note) note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · ${r.fps}fps · MP4`;
       } else if (r.reason === 'aborted') {
         if (note) note.textContent = ar ? 'التصدير وقف — تقدر تكمّل من اللي اتعمل' : 'Export stopped — you can resume from where it got to';
         if (mp4Resume) mp4Resume.hidden = false;
@@ -1828,7 +1829,7 @@ export class Shell {
     const size = document.getElementById('status-size');
     if (size && doc) size.textContent = `${doc.width} × ${doc.height}`;
     const badge = document.getElementById('doc-badge');
-    if (badge && doc) badge.textContent = `${doc.width}×${doc.height}`;
+    if (badge && doc) badge.textContent = `${dims(doc.width, doc.height)}`;
   }
 
   syncZoom() {

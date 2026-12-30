@@ -18,9 +18,9 @@ await new Promise(r => setTimeout(r, 2500));
 
 const out = await page.evaluate(async () => {
   const mod = await import(new URL('js/engines/regions-engine.js', document.baseURI).href);
-  const make = (draw) => {
+  const make = (draw, w = 400, h = 300) => {
     const c = document.createElement('canvas');
-    c.width = 400; c.height = 300;
+    c.width = w; c.height = h;
     const ctx = c.getContext('2d');
     draw(ctx);
     return ctx.getImageData(0, 0, c.width, c.height);
@@ -40,13 +40,22 @@ const out = await page.evaluate(async () => {
     }
   });
   const empty = make((ctx) => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 400, 300); });
+  // Two rectangles with unmistakable proportions: 3:1 wide and 1:3 tall, in the same picture. If the
+  // engine ever swaps width and height, these two swap with it and the test fails.
+  const ratio = make((ctx) => {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 600, 900);
+    ctx.fillStyle = '#16a34a'; ctx.fillRect(20, 20, 540, 180);    // 3:1 wide
+    ctx.fillStyle = '#7c3aed'; ctx.fillRect(20, 240, 180, 540);   // 1:3 tall
+  }, 600, 900);
   const a = mod.detectElements(plain, { tolerance: 40, minArea: 300 });
   const b = mod.detectElements(photo, { tolerance: 60, minArea: 300 });
   const c = mod.detectElements(empty, { tolerance: 40, minArea: 300 });
+  const d = mod.detectElements(ratio, { tolerance: 40, minArea: 300 });
   return {
     plain: { counts: a.counts, bg: a.background && { x: a.background.x, y: a.background.y, w: a.background.w, h: a.background.h, color: a.background.color }, subject: mod.subjectBox(a), elements: a.elements.map((e) => ({ kind: e.kind, x: e.x, y: e.y, w: e.w, h: e.h, fill: e.fill, density: e.density, color: e.color })) },
     photo: { counts: b.counts, subject: mod.subjectBox(b) },
     empty: { counts: c.counts, elements: c.elements.length },
+    ratio: d.elements.filter((e) => e.kind === 'shape').map((e) => ({ color: e.color, w: e.w, h: e.h, x: e.x, y: e.y })),
     took: { plain: a.tookMs, photo: b.tookMs }
   };
 });
@@ -61,6 +70,10 @@ check('the text block is told apart from the shape', !!text, JSON.stringify(out.
 check('the subject box excludes the background and covers the artwork', out.plain.subject && out.plain.subject.x <= 60 && out.plain.subject.y <= 60, JSON.stringify(out.plain.subject));
 check('a busy photo block is labelled photo, not shape', (out.photo.counts.photo || 0) >= 1, JSON.stringify(out.photo.counts));
 check('an empty sheet yields no shapes or text', out.empty.elements <= 1, JSON.stringify(out.empty));
+const wide = out.ratio.find((e) => /16a34a/i.test(e.color));
+const tall = out.ratio.find((e) => /7c3aed/i.test(e.color));
+check('a 3:1 rectangle comes back wide, not tall', wide && wide.w > wide.h * 2.5 && wide.w >= 535 && wide.h >= 175, JSON.stringify(wide));
+check('a 1:3 rectangle comes back tall, not wide', tall && tall.h > tall.w * 2.5 && tall.h >= 535 && tall.w >= 175, JSON.stringify(tall));
 check('detection on a 400×300 picture is fast', out.took.plain < 400 && out.took.photo < 400, JSON.stringify(out.took));
 
 check('no page errors', errs.length === 0, errs.join(' | '));

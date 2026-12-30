@@ -1,5 +1,6 @@
 // AI panel — image generation with no key (Pollinations) and an optional
 // OpenAI-compatible endpoint for text. Nothing is sent anywhere until you press a button.
+import { dims } from '../../core/dims.js';
 import { getLang } from '../../core/i18n.js';
 import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS, serverStatus } from '../../engines/ai-engine.js';
 import { notify } from '../../engines/notify-engine.js';
@@ -96,9 +97,9 @@ export function aiSheet(store, handlers = {}) {
       <h3>${L('توليد صورة بدون مفتاح', 'Generate an image, no key')}</h3>
       <p class="small-note">${L('بيستخدم Pollinations مجانًا. الحد الحقيقي: صورة واحدة كل ٤٥ ثانية لكل شبكة — لو استعجلت، البرنامج هيقولك استنى كام ثانية بدل ما يفشل بصمت.', 'Uses Pollinations for free. Real limit: one image every 45 seconds per network — if you rush it, the editor tells you how long to wait instead of failing silently.')}</p>
       <textarea id="ai-prompt" class="text" rows="3" style="width:100%;direction:ltr" placeholder="a cup of coffee on a wooden table, warm light">${state.lastPrompt}</textarea>
-      ${state.fromBuilder && state.width ? `<p class="small-note" id="ai-from-builder">${L(`جاي من باني البرومبت — نفس المقاس ${state.width}×${state.height} ونفس النيجاتيف.`, `From the prompt builder — same size ${state.width}×${state.height} and the same negative prompt.`)}</p>` : ''}
+      ${state.fromBuilder && state.width ? `<p class="small-note" id="ai-from-builder">${L(`جاي من باني البرومبت — نفس المقاس ${dims(state.width, state.height)} ونفس النيجاتيف.`, `From the prompt builder — same size ${dims(state.width, state.height)} and the same negative prompt.`)}</p>` : ''}
       <div class="row wrap" style="gap:4px;margin-top:6px">
-        ${[512, 768, 1024].map((n) => `<button class="chip ${state.size === n ? 'on' : ''}" data-size="${n}">${n}×${n}</button>`).join('')}
+        ${[512, 768, 1024].map((n) => `<button class="chip ${state.size === n ? 'on' : ''}" data-size="${n}">${dims(n, n)}</button>`).join('')}
       </div>
       <div class="row wrap" style="margin-top:6px">
         <button class="btn primary" id="ai-gen">${L('ولّد صورة', 'Generate')}</button>
@@ -210,7 +211,7 @@ export function aiSheet(store, handlers = {}) {
         if (dlBtn) dlBtn.hidden = false;
         if (coverBtn) coverBtn.hidden = false;
         if (debrandBtn) debrandBtn.hidden = false;
-        if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`);
+        if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${dims(r.width, r.height)}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${dims(r.width, r.height)}`);
         notify(L('الصورة جاهزة', 'Your image is ready'), prompt.slice(0, 80), { tag: 'ai-image' });
         return;
       }

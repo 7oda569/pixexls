@@ -5,6 +5,7 @@
 //
 // This is not object naming: it does not say "a cup". It says "this block of pixels, 120×80 at 60,60,
 // 100% solid, colour #e11d48, no edges" — which is what an editor needs to select and remove it.
+import { dims, pair } from '../../core/dims.js';
 import { getLang } from '../../core/i18n.js';
 import { flatten } from '../../engines/export-engine.js';
 import { detectElements, subjectBox } from '../../engines/regions-engine.js';
@@ -84,7 +85,7 @@ export function elementsSheet(store, handlers = {}) {
         previewGroup.hidden = false;
         drawPreview(canvas, res);
         summary.textContent = subject
-          ? `${L('صندوق الموضوع', 'Subject box')}: ${subject.w}×${subject.h} ${L('على', 'at')} (${subject.x}, ${subject.y})`
+          ? `${L('صندوق الموضوع', 'Subject box')}: ${dims(subject.w, subject.h)} ${L('على', 'at')} ${pair(subject.x, subject.y)}`
           : L('مفيش موضوع منفصل عن الخلفية.', 'No subject separate from the background.');
         list.innerHTML = res.elements.map((e, i) => {
           const [arName, enName] = KIND_LABEL[e.kind] || [e.kind, e.kind];
@@ -93,7 +94,7 @@ export function elementsSheet(store, handlers = {}) {
           return `<div class="group" data-element="${i}" data-kind="${esc(e.kind)}" style="padding:6px 10px">
             <div class="row wrap" style="justify-content:space-between;align-items:baseline;gap:6px">
               <strong style="white-space:nowrap">${i + 1}. ${L(arName, enName)}</strong>
-              <span class="small-note" style="font-variant-numeric:tabular-nums;white-space:nowrap">${e.w}×${e.h} · (${e.x}, ${e.y})</span>
+              <span class="small-note" style="font-variant-numeric:tabular-nums;white-space:nowrap">${dims(e.w, e.h)} · ${pair(e.x, e.y)}</span>
             </div>
             <div class="small-note" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
               <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(e.color)};vertical-align:-1px"></span>

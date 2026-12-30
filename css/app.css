@@ -75,9 +75,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   background:var(--panel-2);border:1px solid var(--line);backdrop-filter:blur(8px);
 }
 .doc-badge{
-  position:absolute;top:8px;left:8px;font-size:10px;color:var(--muted);
+  position:absolute;top:8px;left:8px;font-size:11px;letter-spacing:.2px;color:var(--text,#e6e6e6);
   background:var(--panel-2);border:1px solid var(--line);padding:3px 7px;border-radius:8px;
-  direction:ltr;
+  direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap;width:max-content;overflow:visible;padding:4px 9px;
 }
 
 /* ---------- options + toolbar ---------- */

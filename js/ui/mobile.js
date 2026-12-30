@@ -3,6 +3,7 @@
 // Every control calls a real action; anything not built is disabled and
 // labelled «قريبًا». The AI panel never invents answers: it says plainly
 // that no model is connected yet.
+import { dims } from '../core/dims.js';
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { suggestionsFor } from './suggestions.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
@@ -260,7 +261,7 @@ export class MobileShell {
     list.innerHTML = items.slice(0, 12).map((p) => `
       <button class="mproj" data-open="${p.id}">
         <span class="mproj-name">${esc(p.name || 'Untitled')}</span>
-        <span class="mproj-meta">${p.width}×${p.height}</span>
+        <span class="mproj-meta">${dims(p.width, p.height)}</span>
       </button>`).join('');
     list.querySelectorAll('[data-open]').forEach((b) => {
       b.addEventListener('click', async () => {
@@ -678,7 +679,7 @@ export class MobileShell {
           }) });
           if (r.ok) {
             downloadBlob(r.blob, `${(this.store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.mp4`);
-            note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · MP4`;
+            note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · MP4`;
             this.ui.toast('mp4Exported');
           } else {
             note.textContent = r.reason === 'emptyRender'

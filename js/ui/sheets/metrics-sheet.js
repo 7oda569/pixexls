@@ -1,6 +1,7 @@
 // «قياس التصميم» — the eight numbers from item 1, shown as numbers with a verdict, not as advice.
 // The contrast metric is measured against the real pixels under each text layer: the design is
 // flattened with its text hidden, so what is sampled is exactly the backdrop the text sits on.
+import { dims } from '../../core/dims.js';
 import { getLang } from '../../core/i18n.js';
 import { measureDesign, measureFlat, lineBoxes, reportLines, contrastRatio } from '../../engines/design-metrics.js';
 import { flatten } from '../../engines/export-engine.js';
@@ -116,7 +117,7 @@ export function metricsSheet(store, handlers = {}) {
         const head = `<div class="group" style="border-left:4px solid ${tone}">
           <h3 style="margin:0">${L('النتيجة', 'Verdict')}: <span style="color:${tone}">${
             report.verdict === 'ok' ? L('سليم', 'clean') : report.verdict === 'minor' ? L('ملاحظات بسيطة', 'minor notes') : L('مشاكل واضحة', 'clear problems')}</span></h3>
-          <p class="small-note">${report.warnings} ${L('تحذير من', 'warnings of')} ${report.metrics.length} ${L('مقياس', 'metrics')} · ${L('المقاس', 'canvas')} ${report.doc.width}×${report.doc.height} · ${report.source === 'image' ? L('السطور المقرؤة', 'recognised lines') : L('الطبقات', 'layers')} ${report.doc.layers} · ${report.tookMs}ms</p>
+          <p class="small-note">${report.warnings} ${L('تحذير من', 'warnings of')} ${report.metrics.length} ${L('مقياس', 'metrics')} · ${L('المقاس', 'canvas')} ${dims(report.doc.width, report.doc.height)} · ${report.source === 'image' ? L('السطور المقرؤة', 'recognised lines') : L('الطبقات', 'layers')} ${report.doc.layers} · ${report.tookMs}ms</p>
         </div>`;
         const rows = report.metrics.map((m) => {
           const icon = m.status === 'warn' ? '⚠' : m.status === 'ok' ? '✓' : '·';

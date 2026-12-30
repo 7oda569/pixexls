@@ -2,6 +2,7 @@
 // This is the surface the designer decides "do I export this?" on, so it paints the same frames
 // the exporter paints: the frame's own snapshot with the live keys and 3D motion carried onto it,
 // sampled on a clock instead of stepping the editor's frame list.
+import { dims } from '../core/dims.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { validateDocument } from '../engines/document-engine.js';
 import { carryLayerMotion } from '../engines/keyframe-engine.js';
@@ -79,7 +80,7 @@ export class Preview {
         <button class="chip" id="bp-play">${L('إيقاف مؤقت', 'Pause')}</button>
         <button class="chip" id="bp-loop" aria-pressed="true">${L('تكرار', 'Loop')}</button>
         <span class="bp-time" id="bp-time">0.00s</span>
-        <span class="bp-note">${doc.width}×${doc.height} · ${this.store.frames().length} ${L('إطار', 'frames')}</span>
+        <span class="bp-note">${dims(doc.width, doc.height)} · ${this.store.frames().length} ${L('إطار', 'frames')}</span>
         <button class="chip" id="bp-close">${L('إغلاق', 'Close')} ✕</button>
       </div>`;
     document.body.appendChild(root);
