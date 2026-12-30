@@ -96,14 +96,33 @@ export function ocrSheet(store, handlers = {}) {
         const ctx = cv.getContext('2d');
         const { renderDocument } = await import('../../engines/render-engine.js');
         renderDocument(store.doc, ctx, { scale: 1, withBackground: true });
-        const res = await recognizeImageTiled(cv.toDataURL('image/png'), { lang: 'ara', rows: 2, cols: 2 });
+        const res = await recognizeImageTiled(cv.toDataURL('image/png'), {
+          lang: 'ara', rows: 2, cols: 2,
+          // A cold first read is over a second: say which block is being read instead of going quiet.
+          onProgress: (p) => {
+            if (p && p.tile) status.textContent = `${L('بقرا التصميم… بلوك', 'Reading the design… tile')} ${p.tile} ${L('من', 'of')} ${p.tiles}`;
+          }
+        });
         if (!res.ok) { status.textContent = L('فشل: ', 'Failed: ') + res.reason; return; }
         LAST.text = res.text; LAST.confidence = res.confidence; LAST.ms = res.ms;
         textEl.value = res.text;
         copyBtn.disabled = !res.text;
         layerBtn.disabled = !res.text;
-        const words = res.text.split(/\s+/).filter(Boolean).length;
-        status.textContent = `${res.ms}ms · ${L('ثقة', 'confidence')} ${res.confidence}% · ${words} ${L('كلمة', 'words')} · ${res.tiles} ${L('بلوك', 'tiles')}`;
+        const wordCount = res.text.split(/\s+/).filter(Boolean).length;
+        // The same words carry their boxes, so the design measurement runs on real line boxes rather
+        // than on a guess made from pixels.
+        let measured = '';
+        try {
+          const { lineBoxes, measureFlat } = await import('../../engines/design-metrics.js');
+          const boxes = lineBoxes(res.words || []);
+          if (boxes.length) {
+            const rep = measureFlat({ width: cv.width, height: cv.height, boxes });
+            LAST.lines = boxes.length;
+            LAST.warnings = rep.warnings;
+            measured = ` · ${boxes.length} ${L('سطر مقاس', 'measured lines')} · ${rep.warnings} ${L('تحذير', 'warnings')}`;
+          }
+        } catch { /* the read is still useful without the measurement */ }
+        status.textContent = `${res.ms}ms · ${L('ثقة', 'confidence')} ${res.confidence}% · ${wordCount} ${L('كلمة', 'words')} · ${res.tiles} ${L('بلوك', 'tiles')}${measured}`;
       } catch (err) {
         status.textContent = L('فشل: ', 'Failed: ') + String((err && err.message) || err).slice(0, 100);
       } finally {

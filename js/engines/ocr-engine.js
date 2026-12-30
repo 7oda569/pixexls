@@ -150,6 +150,9 @@ export async function recognizeImageTiled(dataUrl, { lang = 'ara', rows = 2, col
   const padX = Math.round(tileW * overlap);
   const padY = Math.round(tileH * overlap);
   const pieces = [];
+  const words = [];
+  const total = rows * cols;
+  let done = 0;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const sx = Math.max(0, c * tileW - padX);
@@ -160,8 +163,18 @@ export async function recognizeImageTiled(dataUrl, { lang = 'ara', rows = 2, col
       cv.width = sw; cv.height = sh;
       const ctx = cv.getContext('2d');
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-      const res = await recognizeImage(cv.toDataURL('image/png'), { lang, onProgress });
+      const res = await recognizeImage(cv.toDataURL('image/png'), { lang });
+      done += 1;
+      // The panel shows this while it works: a cold first read takes over a second, and silence for a
+      // second reads as a dead button.
+      onProgress?.({ tile: done, tiles: total, status: 'tile' });
       if (res && res.ok && (res.text || '').trim()) pieces.push({ row: r, col: c, text: res.text.trim(), confidence: res.confidence });
+      // Words keep their box in the whole image, so the measurement layer can use real line boxes.
+      for (const w of (res && res.words) || []) {
+        const b = w.bbox || {};
+        if (!b || !Number(b.x1)) continue;
+        words.push({ text: w.text, confidence: w.confidence, bbox: { x0: sx + Number(b.x0 || 0), y0: sy + Number(b.y0 || 0), x1: sx + Number(b.x1 || 0), y1: sy + Number(b.y1 || 0) } });
+      }
     }
   }
   if (!pieces.length) return { ok: false, reason: 'noResult', ms: Math.round(performance.now() - started) };
@@ -184,6 +197,9 @@ export async function recognizeImageTiled(dataUrl, { lang = 'ara', rows = 2, col
     text: lines.map((l) => l.text).join('\n'),
     lines,
     tiles: pieces.length,
+    words,
+    width: W,
+    height: H,
     confidence: Math.max(...pieces.map((p) => p.confidence)),
     ms: Math.round(performance.now() - started),
     lang
