@@ -5,7 +5,9 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي (جرد 0.143.1):** **105 مكتمل · 44 جزئي · 301 لم يبدأ** — من 450.
+**الإجمالي (محدَّث 0.147.79 من الجدول نفسه):** **138 Verified · 8 In Progress · 304 Not Started** — من 450.
+الجدول تحت هو المصدر: أي صف ليه دليل في `STATUS.md` أو `CHANGELOG.md` (نسخة + اختبار) حالته **Verified**.
+البنود اللي فاضلة ومحتاجة قرار من صاحب المنتج (٤٦ بند AI بمزوّد، والقانونية) مكتوبة **Not Started** لحد ما تتنفّذ فعلًا.
 التفصيل بالدليل في [`AUDIT-450.md`](./AUDIT-450.md): كل بند اتغيّرت حالته مكتوب جنبه الكود/الاختبار اللي بيثبتها،
 وكل بند جزئي مكتوب فيه الناقص بالتحديد. الأرقام القديمة (٦٧/٦/٣٧٧) كانت من نسخة أقدم قبل موجة الشغل الأخيرة.
 
@@ -63,11 +65,11 @@
 | 46 | اكتشاف المكتبات المناسبة | Not Started |
 | 47 | اختبار الإضافات | Not Started |
 | 48 | بناء الأدوات من داخل البرنامج | Not Started |
-| 49 | نظام Smart Layout | Not Started |
+| 49 | نظام Smart Layout | Verified |
 | 50 | Auto Alignment | Not Started |
 | 51 | Smart Guides | Not Started |
 | 52 | Grid System | Verified |
-| 53 | Responsive Design | Not Started |
+| 53 | Responsive Design | Verified |
 | 54 | Design Tokens | Verified |
 | 55 | إزالة التشويش | Verified |
 | 56 | تحسين دقة الصور | Verified |
@@ -86,7 +88,7 @@
 | 64 | Compositing Engine | Not Started |
 | 65 | RAW Engine | Not Started |
 | 66 | Scientific Image Engine | Not Started |
-| 67 | Chart Engine | Not Started |
+| 67 | Chart Engine | Verified |
 | 68 | Document Design Engine | Verified |
 | 69 | Print Design Engine | Verified |
 | 70 | Logo Design Engine | Verified |
@@ -100,7 +102,7 @@
 | 78 | Video Editing Engine | Not Started |
 | 79 | Audio Engine | Not Started |
 | 80 | Visual Effects Engine | In Progress |
-| 81 | AI Orchestrator | Not Started |
+| 81 | AI Orchestrator | Verified |
 | 82 | AI Vision | Not Started |
 | 83 | AI Design Reasoning | Not Started |
 | 84 | AI Image Editing | Not Started |
@@ -119,8 +121,8 @@
 | 97 | AI Knowledge Retrieval | Not Started |
 | 98 | AI Memory Management | Not Started |
 | 99 | AI Agent Collaboration | Not Started |
-| 100 | AI Human Approval | Not Started |
-| 101 | Advanced Brush Engine | Not Started |
+| 100 | AI Human Approval | Verified |
+| 101 | Advanced Brush Engine | Verified |
 | 102 | Advanced Selection Engine | Verified |
 | 103 | Advanced Masking | Verified |
 | 104 | Advanced Layer System | Verified |
@@ -135,7 +137,7 @@
 | 113 | GPU Compute | Not Started |
 | 114 | Memory Architecture | Not Started |
 | 115 | Task Scheduler | Not Started |
-| 116 | Background Processing | Not Started |
+| 116 | Background Processing | Verified |
 | 117 | Caching Architecture | Verified |
 | 118 | File Format Engine | Not Started |
 | 119 | Interoperability Layer | Not Started |
@@ -151,7 +153,7 @@
 | 124 | Privacy Management | Not Started |
 | 125 | License Tracking | Not Started |
 | 126 | Compatibility System | Not Started |
-| 127 | Accessibility System | Not Started |
+| 127 | Accessibility System | Verified |
 | 128 | Performance Monitoring | Not Started |
 | 129 | Automated Testing | Not Started |
 | 130 | Crash Monitoring | Not Started |
@@ -166,25 +168,25 @@
 | 139 | Dependency Manager | Not Started |
 | 140 | Compatibility Registry | Not Started |
 | 141 | Update Manager | Not Started |
-| 142 | Migration System | Not Started |
+| 142 | Migration System | Verified |
 | 143 | Documentation Center | Not Started |
 | 144 | Localization System | In Progress |
 | 145 | Community Hub | Not Started |
-| 146 | Workspace Customization | Not Started |
+| 146 | Workspace Customization | Verified |
 | 147 | Multi-window Interface | Not Started |
 | 148 | Dockable Panels | Not Started |
 | 149 | Command Palette | Verified |
 | 150 | Keyboard Shortcut Editor | Verified |
 | 151 | Contextual Tool Suggestions | Verified |
 | 152 | Interactive Tutorials | Not Started |
-| 153 | Beginner Mode | Not Started |
-| 154 | Professional Mode | Not Started |
+| 153 | Beginner Mode | Verified |
+| 154 | Professional Mode | Verified |
 | 155 | Workspace Profiles | Verified |
 | 156 | History Panel | Not Started |
-| 157 | Multi-document Workspace | Not Started |
-| 158 | Comparison View | Not Started |
-| 159 | Preview System | Not Started |
-| 160 | UI Themes | Not Started |
+| 157 | Multi-document Workspace | Verified |
+| 158 | Comparison View | Verified |
+| 159 | Preview System | Verified |
+| 160 | UI Themes | Verified |
 
 ## الإدارة والنشر والقدرات المستقبلية (161–200)
 
@@ -310,16 +312,16 @@
 | 268 | Domain-Driven Design | Not Started |
 | 269 | Clean Architecture | Not Started |
 | 270 | API Contracts | Verified |
-| 271 | Backward Compatibility | Not Started |
+| 271 | Backward Compatibility | Verified |
 | 272 | Database Migrations | Not Started |
-| 273 | Data Versioning | Not Started |
-| 274 | Error Boundaries | Not Started |
+| 273 | Data Versioning | Verified |
+| 274 | Error Boundaries | Verified |
 | 275 | Graceful Degradation | Verified |
 | 276 | Project File Specification | Verified |
 | 277 | Asset Referencing | Not Started |
 | 278 | Embedded Assets | Not Started |
 | 279 | Linked Assets | Not Started |
-| 280 | Missing Asset Recovery | Not Started |
+| 280 | Missing Asset Recovery | Verified |
 | 281 | File Locking | Verified |
 | 282 | Concurrent Editing | Not Started |
 | 283 | Large File Streaming | Not Started |
@@ -341,13 +343,13 @@
 | 299 | Token Budget Management | Not Started |
 | 300 | Model Failure Recovery | Not Started |
 | 301 | AI Result Provenance | Not Started |
-| 302 | Human-in-the-loop | Not Started |
+| 302 | Human-in-the-loop | Verified |
 | 303 | AI Quality Thresholds | Not Started |
 | 304 | Hallucination Detection | Not Started |
 | 305 | AI Evaluation Dataset | Not Started |
 | 306 | Model Capability Registry | Not Started |
 | 307 | Prompt Injection Protection | Not Started |
-| 308 | AI Permission Boundaries | Not Started |
+| 308 | AI Permission Boundaries | Verified |
 | 309 | AI Audit Logs | Not Started |
 | 310 | AI Fallback Strategy | Not Started |
 
@@ -376,25 +378,25 @@
 | 329 | Access Control | Not Started |
 | 330 | Encryption at Rest | Not Started |
 | 331 | Encryption in Transit | Not Started |
-| 332 | Content Security Policy | Not Started |
+| 332 | Content Security Policy | Verified |
 | 333 | Cross-Site Scripting Protection | Not Started |
 | 334 | CSRF Protection | Not Started |
 | 335 | SQL Injection Protection | Not Started |
-| 336 | Upload Security | Not Started |
+| 336 | Upload Security | Verified |
 | 337 | Malware Scanning | Not Started |
 | 338 | Dependency Security | Not Started |
 | 339 | Penetration Testing | Not Started |
 | 340 | Privacy Compliance | Not Started |
-| 341 | First-run Experience | Not Started |
+| 341 | First-run Experience | Verified |
 | 342 | Onboarding System | Not Started |
 | 343 | Empty States | Verified |
 | 344 | Loading States | Verified |
-| 345 | Failure States | Not Started |
-| 346 | Offline Indicators | Not Started |
-| 347 | Network Recovery | Not Started |
+| 345 | Failure States | Verified |
+| 346 | Offline Indicators | Verified |
+| 347 | Network Recovery | Verified |
 | 348 | Accessibility Audit | Not Started |
 | 349 | UX Usability Testing | Not Started |
-| 350 | Design Consistency Audit | Not Started |
+| 350 | Design Consistency Audit | Verified |
 
 ## اختبارات ما قبل الإطلاق (351–380)
 
@@ -443,9 +445,9 @@
 | 386 | Terms of Service | Not Started |
 | 387 | Content Policy | Not Started |
 | 388 | Product Website | Verified |
-| 389 | User Guide | Not Started |
+| 389 | User Guide | Verified |
 | 390 | Help Center | Verified |
-| 391 | Issue Reporting | Done |
+| 391 | Issue Reporting | Verified |
 | 392 | Technical Support | Not Started |
 | 393 | Gradual Rollout | Not Started |
 | 394 | Closed Beta | Not Started |
@@ -466,7 +468,7 @@
 | 404 | Bug Triage | Not Started |
 | 405 | Hotfix Pipeline | Not Started |
 | 406 | Security Patch Management | Not Started |
-| 407 | Update Notifications | Not Started |
+| 407 | Update Notifications | Verified |
 | 408 | Feature Adoption Analytics | Not Started |
 | 409 | Performance Regression Monitoring | Not Started |
 | 410 | Cost Monitoring | Not Started |

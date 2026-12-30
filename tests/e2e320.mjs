@@ -11,15 +11,27 @@ const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chr
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 900 });
 await page.setBypassServiceWorker().catch(() => {});
+await page.setCacheEnabled(false);
 const errs = [];
 page.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
+await page.goto(BASE + '/', { waitUntil: 'load' });
+// A service worker would serve the previous build's modules; drop it so the check reads this build.
+await page.evaluate(async () => {
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map((r) => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  } catch {}
+});
 await page.goto(BASE + '/', { waitUntil: 'load' });
 await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 30000 });
 await page.evaluate(() => document.getElementById('first-run')?.remove());
 
+await page.evaluate(() => window.__pixexls.shell.ui.openSheet('ossCompliance'));
+// Poll instead of a fixed wait: the panel fetches the licence document and then the 18 KB licence text.
+await page.waitForFunction(() => document.querySelectorAll('[data-os-text]').length > 0, { timeout: 15000 });
 const opened = await page.evaluate(async () => {
-  window.__pixexls.shell.ui.openSheet('ossCompliance');
-  await new Promise((r) => setTimeout(r, 1600));
   return {
     open: document.getElementById('sheet')?.hidden === false,
     state: document.querySelector('#os-state')?.textContent || '',
@@ -54,6 +66,27 @@ const openedDoc = await page.evaluate(async () => {
   return /مركز المساعدة والتوثيق/.test(document.querySelector('#sheet')?.innerText || '');
 });
 check('«افتح مستند التراخيص» بيودّي لمركز المساعدة', openedDoc === true);
+
+// The licence TEXT has to be in the shipped tree, not just the licence name in a table.
+// (The licence-document button above replaced this panel, so open it again and wait for the rows.)
+await page.evaluate(() => window.__pixexls.shell.ui.openSheet('ossCompliance'));
+await page.waitForFunction(() => document.querySelectorAll('[data-os-text]').length > 0, { timeout: 15000 });
+const text = await page.evaluate(async () => {
+  const rows = [...document.querySelectorAll('[data-os-text]')].map((r) => r.textContent.replace(/\s+/g, ' ').trim());
+  const offer = [...document.querySelectorAll('[data-os-offer]')].map((r) => r.textContent.replace(/\s+/g, ' ').trim());
+  const res = await fetch(`docs/licenses/ffmpeg-GPL-2.0.txt?v=${Date.now()}`, { cache: 'no-store' });
+  const t = res.ok ? await res.text() : '';
+  const m = await import(new URL('js/engines/oss-compliance.js', document.baseURI).href);
+  return {
+    rows, offer, ok: res.ok, chars: t.length,
+    real: m.checkLicenseText(t), empty: m.checkLicenseText(''), gplCount: m.gplComponents().length
+  };
+});
+check('نص الترخيص معروض في اللوحة و«كامل»', text.rows.length >= 1 && text.rows.some((r) => /كامل/.test(r) && !/ناقص/.test(r)), (text.rows[0] || '').slice(0, 110));
+check('ملف نص الترخيص موجود فعلًا في الموقع', text.ok && text.chars > 15000, `${text.chars} حرف`);
+check('والنص هو GPL-2 كامل مش سطر', text.real.complete === true && text.real.gpl2 === true, `gpl2=${text.real.gpl2}`);
+check('ونص فاضي = «ناقص» مش «تمام»', text.empty.present === false && !text.empty.complete);
+check('عرض المصدر المطابق مكتوب بالكلام مش لينك بس', text.offer.length >= 1 && /github\.com\/ffmpegwasm/.test(text.offer[0]) && text.offer[0].length > 80, (text.offer[0] || '').slice(0, 110));
 
 const clipped = await page.evaluate(() => [...document.querySelectorAll('#sheet button')].filter((b) => (b.textContent || '').trim() && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()));
 check('مفيش نص زرار مقطوع', clipped.length === 0, clipped.join(' · '));

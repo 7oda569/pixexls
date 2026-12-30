@@ -11,6 +11,8 @@ export const VENDORED = [
     version: '0.13.0',
     license: 'GPL-2.0-or-later',
     source: 'https://github.com/ffmpegwasm/ffmpeg.wasm',
+    licenseText: 'docs/licenses/ffmpeg-GPL-2.0.txt',
+    sourceOffer: 'النسخة الرسمية غير المعدّلة من @ffmpeg/core 0.13.0 (npm) — الكود المصدري المطابق: github.com/ffmpegwasm/ffmpeg.wasm على وسم v0.13.0، ومصدر ffmpeg نفسه: ffmpeg.org/download.html',
     why: 'تصدير MP4 جوه المتصفح'
   },
   {
@@ -58,7 +60,16 @@ export function audit(md, vendored = VENDORED) {
 }
 
 // The licence text itself has to be reachable from the shipped tree: a name in a table is not a licence.
-export function licenseTextPresent(v, listing) {
-  const want = norm(v.path);
-  return (listing || []).some((p) => norm(p).startsWith(want) && /licen[cs]e|copying/i.test(p));
+// A row that names GPL while the GPL text is nowhere in the repo is the gap this checks.
+export function checkLicenseText(text) {
+  const t = String(text || '');
+  if (!t.trim()) return { present: false, gpl2: false, chars: 0 };
+  const gpl2 = /GNU GENERAL PUBLIC LICENSE/i.test(t) && /Version 2, June 1991/i.test(t);
+  const hasTerms = /NO WARRANTY/i.test(t) && /You should have received a copy/i.test(t);
+  return { present: true, gpl2, complete: gpl2 && hasTerms, chars: t.length };
+}
+
+// Every vendored component whose licence is GPL-family must ship its licence text.
+export function gplComponents(vendored = VENDORED) {
+  return vendored.filter((v) => /GPL/i.test(v.license));
 }
