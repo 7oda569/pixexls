@@ -89,7 +89,7 @@ export function decisionsSheet(store) {
       });
     });
     const state = root.querySelector('#dc-state');
-    if (state) state.textContent = L(`${entries.length} خطوة في السجل · أقدم خطوة: ${name(entries[0]?.label || 'start')} · السجل بيتحفظ كجزء من ملف المشروع.`, `${entries.length} steps · oldest: ${name(entries[0]?.label || 'start')} · the log travels with the project file.`);
+    if (state) state.textContent = L(`${entries.length} خطوة في السجل · أقدم خطوة: ${name(entries[0]?.label || 'start')} · السجل محسوب من سجل التراجع في الجلسة دي (٦٠ خطوة) — اللي يخرج منه يختفي، ومش محفوظ جوّه ملف المشروع.`, `${entries.length} steps · oldest: ${name(entries[0]?.label || 'start')} · read from this session's undo stack (60 steps) — older steps drop off, and it is not stored inside the project file.`);
 
     const exp = root.querySelector('#dc-export');
     if (exp) {
