@@ -442,7 +442,7 @@
 | 385 | Privacy Policy | Not Started |
 | 386 | Terms of Service | Not Started |
 | 387 | Content Policy | Not Started |
-| 388 | Product Website | Not Started |
+| 388 | Product Website | Verified |
 | 389 | User Guide | Not Started |
 | 390 | Help Center | Verified |
 | 391 | Issue Reporting | Done |
