@@ -366,7 +366,7 @@ export class Shell {
         { label: L('التصميم المتجاوب', 'Responsive design'), run: () => this.ui.openSheet('responsive') },
         { label: L('محركات التصميم', 'Design engines'), run: () => this.ui.openSheet('engines') },
         { label: L('سلامة المشروع', 'Project safety'), run: () => this.ui.openSheet('projectSafety') },
-        { label: L('بحث الأصول', 'Asset search'), run: () => this.ui.openSheet('assetSearch') },
+        { label: L('بحث الأصول والتشابه', 'Asset search and similarity'), run: () => this.ui.openSheet('assetSearch') },
         { label: L('مكتبة الأنماط', 'Pattern library'), run: () => this.ui.openSheet('patterns') },
         { label: L('سجل القرارات', 'Decision history'), run: () => this.ui.openSheet('decisions') },
         { label: L('نسخ المعرفة', 'Knowledge versions'), run: () => this.ui.openSheet('knowledge') },

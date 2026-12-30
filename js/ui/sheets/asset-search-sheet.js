@@ -20,6 +20,11 @@ export function assetSearchSheet(store) {
         <button class="btn primary" id="as-go">${L('ابحث', 'Search')}</button>
         <button class="btn" id="as-index">${L('افهرس من جديد', 'Re-index')}</button>
       </div>
+      <div class="row wrap" style="gap:6px;margin-top:8px">
+        <button class="btn primary" id="as-m-search">${L('بحث بالخاصية', 'Search by property')}</button>
+        <button class="btn" id="as-m-similar">${L('تشابه بصري', 'Visual similarity')}</button>
+      </div>
+      <div class="small-note">${L('«تشابه بصري» بيقارن صورة مختارة بباقي صور المستند بمسافة اللون والشكل والضوء — من غير ما تكتب كلمة.', '“Visual similarity” compares one chosen image with the document’s other images by colour, shape and light distance — no words needed.')}</div>
       <div class="small-note" id="as-state" role="status" aria-live="polite"></div>
     </div>
     <div class="group" id="as-body" hidden>
@@ -90,8 +95,31 @@ export function assetSearchSheet(store) {
       results = similarAssets(index, baseId, 5);
       render(root);
     });
+    // Similarity as its own mode, not a hidden button on a row: pick the active image layer (or any
+    // row's «شبه ده») and the panel lists the nearest ones with the distance it used.
+    root.querySelector('#as-m-similar')?.addEventListener('click', () => {
+      const st = root.querySelector('#as-state');
+      const activeId = store.doc?.activeLayerId;
+      const base = index.find((a) => a.layerId === activeId) || index[0];
+      if (!base) {
+        if (st) st.textContent = L('مفيش صور مفهرسة — ضيف صورة الأول.', 'No images indexed — add an image first.');
+        return;
+      }
+      baseId = base.id;
+      mode = 'similar';
+      results = similarAssets(index, baseId, 5);
+      if (st) st.textContent = L(`أقرب ${results.length} صورة لـ«${base.name}» من ${index.length} أصل.`, `The ${results.length} nearest to “${base.name}” out of ${index.length} assets.`);
+      render(root);
+    });
+    root.querySelector('#as-m-search')?.addEventListener('click', () => {
+      mode = 'search';
+      baseId = null;
+      const q = root.querySelector('#as-q')?.value || '';
+      results = q ? searchAssets(q, index) : [];
+      render(root);
+    });
     render(root);
   }
 
-  return { title: L('بحث الأصول', 'Asset search'), html, bind };
+  return { title: L('بحث الأصول والتشابه', 'Asset search and similarity'), html, bind };
 }

@@ -1,7 +1,7 @@
 // Design pattern library panel (req. 244): ready layouts that land on the canvas as real, named,
 // editable layers — with the count they add and one undo to take them back.
 import { getLang } from '../../core/i18n.js';
-import { PATTERNS, insertPattern } from '../../engines/pattern-library.js';
+import { PATTERNS, insertPattern, previewPattern } from '../../engines/pattern-library.js';
 import { flatten } from '../../engines/export-engine.js';
 
 export function patternsSheet(store) {
@@ -41,9 +41,22 @@ export function patternsSheet(store) {
       <div class="group" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">
         <div style="font-weight:600">${esc(ar ? p.nameAr : p.nameEn)}</div>
         <p class="small-note" style="margin:6px 0">${esc(ar ? p.noteAr : p.noteEn)}</p>
+        <div data-pt-prev="${esc(p.id)}" style="margin:8px 0"></div>
         <button class="btn primary" data-pt-add="${esc(p.id)}">${L('أدخل النمط', 'Insert the pattern')}</button>
         <div data-pt-out="${esc(p.id)}"></div>
       </div>`).join('');
+    // The card shows the pattern before it is pressed: same builders, same flatten path as the real
+    // insert. Choosing from a name alone meant picking blind.
+    list.querySelectorAll('[data-pt-prev]').forEach((box) => {
+      const canvas = previewPattern(store, box.dataset.ptPrev, 240);
+      if (!canvas) return;
+      canvas.style.maxWidth = '100%';
+      canvas.style.borderRadius = '10px';
+      canvas.style.border = '1px solid var(--line)';
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', L('معاينة النمط', 'Pattern preview'));
+      box.appendChild(canvas);
+    });
     list.querySelectorAll('[data-pt-add]').forEach((b) => {
       b.addEventListener('click', () => {
         const res = insertPattern(store, b.dataset.ptAdd);

@@ -1,4 +1,5 @@
 import { createShapeLayer, createTextLayer, addLayer, uniqueName } from './layer-engine.js';
+import { flatten } from './export-engine.js';
 
 // Design pattern library (req. 244) — ready layouts built from real layers (shapes and text), sized
 // from the document itself. A pattern is a recipe, not a picture: what lands on the canvas is
@@ -125,4 +126,22 @@ export function insertPattern(store, id) {
   }
   store.commit('insert-pattern', { coalesce: false });
   return { ok: true, added: added.length, layers: added, pattern: pattern.id, before, after: store.doc.layers.length };
+}
+
+// A miniature of the pattern drawn through the same layer builders and the same flatten path as the
+// real insert — so the card shows what the pattern looks like before it is pressed, not a stock image.
+export function previewPattern(store, id, maxW = 240) {
+  const pattern = patternById(id);
+  if (!pattern || !store?.doc) return null;
+  const doc = store.doc;
+  const temp = { ...doc, layers: [] };
+  try {
+    const specs = pattern.build(doc);
+    const layers = specs.map((spec) => {
+      const layer = spec.type === 'text' ? createTextLayer(temp, spec) : createShapeLayer(temp, spec);
+      addLayer(temp, layer);
+      return layer;
+    });
+    return flatten({ ...temp, layers, background: 'transparent', backgroundColor: 'transparent' }, { opaque: false, scale: Math.min(1, maxW / Math.max(1, doc.width)) });
+  } catch { return null; }
 }
