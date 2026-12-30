@@ -362,6 +362,20 @@ export function layersSheet(store, { compact = false } = {}) {
     // could not reach reordering at all.
     // Touch path for a multi-selection: press and hold a layer row to add it to (or drop it from)
     // the picked set. A plain tap still selects that one layer, as before.
+    // Double-click a row to rename that layer, the way every design tool does it. The properties
+    // section only renders for the active layer, so the row is selected first.
+    root.querySelectorAll('.layer-item').forEach((row) => {
+      row.addEventListener('dblclick', () => {
+        const id = row.dataset.id;
+        if (store.doc.activeLayerId !== id) store.setActiveLayer(id);
+        // Selecting the row re-renders the panel, so the input is looked up fresh after the paint
+        // instead of holding a node that is about to be replaced.
+        setTimeout(() => {
+          const input = document.getElementById('layer-rename');
+          if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); }
+        }, 160);
+      });
+    });
     root.querySelectorAll('.layer-item').forEach((row) => {
       let holdTimer = 0;
       const start = () => {

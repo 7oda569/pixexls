@@ -10,7 +10,7 @@ export function shortcutsSheet() {
   const groups = [
     { title: L('الملف', 'File'), ids: ['save', 'palette'] },
     { title: L('التراجع والتعديل', 'Undo and editing'), ids: ['undo', 'redo', 'copy', 'cut', 'paste'] },
-    { title: L('التحديد والطبقات', 'Selection and layers'), ids: ['invert', 'selectionToLayer', 'fill', 'duplicateLayer', 'deleteLayer', 'deleteLayerBack'] },
+    { title: L('التحديد والطبقات', 'Selection and layers'), ids: ['invert', 'selectionToLayer', 'fill', 'duplicateLayer', 'renameLayer', 'deleteLayer', 'deleteLayerBack'] },
     { title: L('الفرشاة', 'Brush'), ids: ['brushSmaller', 'brushBigger'] },
     { title: L('تحريك الطبقة', 'Nudging the layer'), ids: ['nudgeLeft', 'nudgeRight', 'nudgeUp', 'nudgeDown'] }
   ];

@@ -23,6 +23,7 @@ export const SHEET_COMMANDS = [
   { kind: 'patterns', ar: 'مكتبة الأنماط', en: 'Pattern library', group: { ar: 'صورة', en: 'Image' }, syn: ['نمط', 'أنماط', 'قالب', 'بطاقة', 'هيرو', 'تنقل', 'نموذج', 'pattern', 'layout', 'card', 'hero', 'navbar', 'form'] },
   { kind: 'security', ar: 'الأمان في المتصفح', en: 'Browser security', group: { ar: 'عرض', en: 'View' }, syn: ['أمان', 'حماية', 'csp', 'xss', 'csrf', 'سياسة', 'اختراق', 'security', 'policy', 'protection'] },
   { kind: 'adr', ar: 'سجل القرارات الهندسية', en: 'Architecture decisions', group: { ar: 'عرض', en: 'View' }, syn: ['adr', 'قرار', 'قرارات', 'هندسي', 'معمارية', 'ليه', 'decision', 'decisions', 'architecture', 'rationale'] },
+  { kind: 'perf', ar: 'ميزانيات الأداء', en: 'Performance budgets', group: { ar: 'عرض', en: 'View' }, syn: ['أداء', 'سرعة', 'ميزانية', 'بطيء', 'حجم', 'ذاكرة', 'performance', 'budget', 'speed', 'memory', 'size'] },
   { kind: 'language', ar: 'لغة الواجهة', en: 'Interface language', group: { ar: 'عرض', en: 'View' }, syn: ['لغة', 'لغات', 'ترجمة', 'عربي', 'إنجليزي', 'language', 'locale', 'translation', 'arabic', 'english'] },
   { kind: 'colorManage', ar: 'إدارة الألوان (ICC)', en: 'Colour management (ICC)', group: { ar: 'صورة', en: 'Image' }, syn: ['ألوان', 'بروفايل', 'بروفايل لون', 'icc', 'color', 'colour', 'profile', 'color management', 'srgb', 'p3', 'adobe rgb'] },
   { kind: 'localEdit', ar: 'تعديل جزء من الصورة', en: 'Edit a part of the picture', group: { ar: 'صورة', en: 'Image' }, syn: ['جزء', 'منطقة', 'تحديد', 'محلي', 'تعديل جزء', 'local', 'region', 'part', 'partial'] },

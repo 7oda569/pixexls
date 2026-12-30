@@ -1,69 +1,72 @@
 # جرد مواضع كتابة نص المستخدم في HTML
 
-اتولّد آليًا بمسح `js/**/*.js` (بدون `build` و`vendor`) على كل `innerHTML=` و`insertAdjacentHTML(` و`outerHTML=` اللي جواهم حقل من حقول المستخدم: اسم مستند · اسم طبقة · اسم إضافة/وصفها/إصدارها · اسم ملف · عنوان · ملاحظة.
+اتولّد آليًا بمسح `js/**/*.js` (بدون `build` و`vendor`) على كل `innerHTML=` و`insertAdjacentHTML(` و`outerHTML=` اللي جواهم حقل من حقول المستخدم. **المصدر** مكتوب لكل صف عشان يتراجع، و**التغطية** بتقول إيه اللي بيثبت إنه مهرَّب.
 
-إجمالي المواضع اللي بتلمس نص مستخدم: **55** — مهرَّب: **31** · خام: **24**.
+إجمالي: **54** موضع · مهرَّب: **42** · خام: **12**.
 
-| الملف | السطر | الحالة |
-|---|---|---|
-| `js/main.js` | 108 | **خام ⚠** |
-| `js/main.js` | 137 | **خام ⚠** |
-| `js/ui/app-ui.js` | 394 | مهرَّب ✅ |
-| `js/ui/app-ui.js` | 396 | مهرَّب ✅ |
-| `js/ui/doc-tabs.js` | 32 | مهرَّب ✅ |
-| `js/ui/first-run.js` | 25 | **خام ⚠** |
-| `js/ui/mobile.js` | 129 | مهرَّب ✅ |
-| `js/ui/mobile.js` | 148 | مهرَّب ✅ |
-| `js/ui/mobile.js` | 238 | مهرَّب ✅ |
-| `js/ui/mobile.js` | 241 | مهرَّب ✅ |
-| `js/ui/mobile.js` | 296 | **خام ⚠** |
-| `js/ui/mobile.js` | 298 | **خام ⚠** |
-| `js/ui/mobile.js` | 557 | **خام ⚠** |
-| `js/ui/shell.js` | 481 | مهرَّب ✅ |
-| `js/ui/shell.js` | 923 | مهرَّب ✅ |
-| `js/ui/shell.js` | 1639 | مهرَّب ✅ |
-| `js/ui/shell.js` | 1706 | مهرَّب ✅ |
-| `js/ui/shell.js` | 1943 | مهرَّب ✅ |
-| `js/ui/sheets/a11y-sheet.js` | 53 | مهرَّب ✅ |
-| `js/ui/sheets/ai-kilo-sheet.js` | 66 | مهرَّب ✅ |
-| `js/ui/sheets/analysis-sheet.js` | 163 | **خام ⚠** |
-| `js/ui/sheets/analysis-sheet.js` | 175 | **خام ⚠** |
-| `js/ui/sheets/analysis-sheet.js` | 189 | **خام ⚠** |
-| `js/ui/sheets/analysis-sheet.js` | 203 | **خام ⚠** |
-| `js/ui/sheets/analysis-sheet.js` | 218 | **خام ⚠** |
-| `js/ui/sheets/analysis-sheet.js` | 220 | **خام ⚠** |
-| `js/ui/sheets/api-keys-sheet.js` | 87 | **خام ⚠** |
-| `js/ui/sheets/api-keys-sheet.js` | 177 | **خام ⚠** |
-| `js/ui/sheets/api-keys-sheet.js` | 178 | **خام ⚠** |
-| `js/ui/sheets/api-keys-sheet.js` | 179 | **خام ⚠** |
-| `js/ui/sheets/asset-search-sheet.js` | 50 | مهرَّب ✅ |
-| `js/ui/sheets/asset-search-sheet.js` | 52 | مهرَّب ✅ |
-| `js/ui/sheets/assets-sheet.js` | 31 | مهرَّب ✅ |
-| `js/ui/sheets/compare-sheet.js` | 124 | **خام ⚠** |
-| `js/ui/sheets/consistency-sheet.js` | 39 | **خام ⚠** |
-| `js/ui/sheets/engines-sheet.js` | 35 | مهرَّب ✅ |
-| `js/ui/sheets/engines-sheet.js` | 64 | مهرَّب ✅ |
-| `js/ui/sheets/orchestrator-sheet.js` | 70 | **خام ⚠** |
-| `js/ui/sheets/pages-sheet.js` | 27 | **خام ⚠** |
-| `js/ui/sheets/patterns-sheet.js` | 40 | مهرَّب ✅ |
-| `js/ui/sheets/project-safety-sheet.js` | 57 | مهرَّب ✅ |
-| `js/ui/sheets/project-safety-sheet.js` | 91 | مهرَّب ✅ |
-| `js/ui/sheets/projects-sheet.js` | 22 | مهرَّب ✅ |
-| `js/ui/sheets/reference-sheet.js` | 110 | مهرَّب ✅ |
-| `js/ui/sheets/responsive-sheet.js` | 43 | مهرَّب ✅ |
-| `js/ui/sheets/responsive-sheet.js` | 76 | مهرَّب ✅ |
-| `js/ui/sheets/responsive-sheet.js` | 78 | مهرَّب ✅ |
-| `js/ui/sheets/responsive-sheet.js` | 80 | مهرَّب ✅ |
-| `js/ui/sheets/settings-sheet.js` | 235 | **خام ⚠** |
-| `js/ui/sheets/settings-sheet.js` | 241 | **خام ⚠** |
-| `js/ui/sheets/settings-sheet.js` | 243 | **خام ⚠** |
-| `js/ui/sheets/tokens-sheet.js` | 59 | **خام ⚠** |
-| `js/ui/sheets/versions-sheet.js` | 35 | مهرَّب ✅ |
-| `js/ui/sheets/versions-sheet.js` | 45 | مهرَّب ✅ |
-| `js/ui/sheets/versions-sheet.js` | 46 | مهرَّب ✅ |
+| الملف | السطر | الحالة | المصدر | التغطية |
+|---|---|---|---|---|
+| `js/main.js` | 109 | مهرَّب ✅ | نص مستخدم | e2e302 (اسم المستند) |
+| `js/ui/app-ui.js` | 395 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/app-ui.js` | 397 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/doc-tabs.js` | 32 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/first-run.js` | 25 | **خام ⚠** | نص ثابت في الكود (L()) | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/mobile.js` | 129 | مهرَّب ✅ | تسميات اقتراحات من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/mobile.js` | 148 | مهرَّب ✅ | تسميات اقتراحات من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/mobile.js` | 238 | مهرَّب ✅ | تسميات اقتراحات من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/mobile.js` | 241 | مهرَّب ✅ | تسميات اقتراحات من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/mobile.js` | 296 | **خام ⚠** | تسميات اقتراحات من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/mobile.js` | 298 | **خام ⚠** | تسميات اقتراحات من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/mobile.js` | 557 | مهرَّب ✅ | تسميات اقتراحات من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/shell.js` | 484 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/shell.js` | 926 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/shell.js` | 1642 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/shell.js` | 1709 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/shell.js` | 1960 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/a11y-sheet.js` | 53 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/ai-kilo-sheet.js` | 66 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/analysis-sheet.js` | 164 | مهرَّب ✅ | نصوص محرك التحليل (ثابتة) + عنوان تعديل جاهز | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/analysis-sheet.js` | 176 | مهرَّب ✅ | نصوص محرك التحليل (ثابتة) + عنوان تعديل جاهز | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/analysis-sheet.js` | 190 | مهرَّب ✅ | نصوص محرك التحليل (ثابتة) + عنوان تعديل جاهز | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/analysis-sheet.js` | 204 | مهرَّب ✅ | نصوص محرك التحليل (ثابتة) + عنوان تعديل جاهز | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/analysis-sheet.js` | 219 | مهرَّب ✅ | نصوص محرك التحليل (ثابتة) + عنوان تعديل جاهز | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/analysis-sheet.js` | 221 | مهرَّب ✅ | نصوص محرك التحليل (ثابتة) + عنوان تعديل جاهز | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/api-keys-sheet.js` | 89 | **خام ⚠** | أسماء مزوّدين/موديلات ثابتة في الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/api-keys-sheet.js` | 179 | مهرَّب ✅ | أسماء مزوّدين/موديلات ثابتة في الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/api-keys-sheet.js` | 180 | مهرَّب ✅ | أسماء مزوّدين/موديلات ثابتة في الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/api-keys-sheet.js` | 181 | مهرَّب ✅ | أسماء مزوّدين/موديلات ثابتة في الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/asset-search-sheet.js` | 50 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/asset-search-sheet.js` | 52 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/assets-sheet.js` | 31 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/compare-sheet.js` | 126 | مهرَّب ✅ | نص مستخدم | e2e302 (نسخة باسم خبيث) |
+| `js/ui/sheets/consistency-sheet.js` | 40 | **خام ⚠** | نصوص فحص الاتساق (قد تحمل اسم طبقة) | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/engines-sheet.js` | 35 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/engines-sheet.js` | 64 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/orchestrator-sheet.js` | 71 | **خام ⚠** | خطوات خطة مولّدة من الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/pages-sheet.js` | 29 | مهرَّب ✅ | نص مستخدم | e2e302 (اسم الصفحة عبر مسح اللوحات) |
+| `js/ui/sheets/patterns-sheet.js` | 82 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/project-safety-sheet.js` | 57 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/project-safety-sheet.js` | 74 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/project-safety-sheet.js` | 91 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/projects-sheet.js` | 19 | **خام ⚠** | نص ثابت (t()) | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/reference-sheet.js` | 86 | **خام ⚠** | قيم hex مقاسة | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/reference-sheet.js` | 110 | مهرَّب ✅ | قيم hex مقاسة | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/responsive-sheet.js` | 78 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/responsive-sheet.js` | 80 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/settings-sheet.js` | 235 | **خام ⚠** | أسماء مزوّدين/موديلات ثابتة في الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/settings-sheet.js` | 241 | **خام ⚠** | أسماء مزوّدين/موديلات ثابتة في الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/settings-sheet.js` | 243 | **خام ⚠** | أسماء مزوّدين/موديلات ثابتة في الكود | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/tokens-sheet.js` | 59 | **خام ⚠** | أسماء توكنز مولّدة (color-1…) | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/versions-sheet.js` | 35 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/versions-sheet.js` | 45 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
+| `js/ui/sheets/versions-sheet.js` | 46 | مهرَّب ✅ | نص مستخدم | مسح e2e302 على ٢٣ لوحة ساكنة |
 
-## القاعدة اللي بتمنع التكرار
+## المواضع اللي فضلت خام — والسبب
 
-- أي نص مستخدم بيتكتب في HTML يعدّي على `esc()` أو قالب `html` من `js/ui/ui-kit.js` (بيهرّب كل قيمة تلقائيًا، و`raw()` للقطع الموثوقة بس).
-- أي نص بيتعرض في مكان مش محتاج ماركب (سجل، رسالة، عنوان خلية) يتكتب بـ`textContent` أو `setText()`.
-- `tests/e2e302.mjs` بيعمل الأكشن الأول (تثبيت إضافة، تشغيلها، إعادة تسمية طبقة، تعديل ملاحظة) وبعدين بيفحص — مش بيفحص اللوحة وهي ساكنة.
+كلها نصوص من الكود نفسه (قوايم مزوّدين، أسماء موديلات، أسماء توكنز مولّدة، نصوص محرك التحليل، تسميات اقتراحات). مراجعة واحدة واحدة في ٠.١٤٧.٥٥؛ اللي كان ممكن يحمل نص مستخدم (اسم طبقة في لوحة التدرج · نصوص فحص الاتساق · خطوات الخطة · عناوين التعديلات الجاهزة) اتهرّب.
+
+## القاعدة
+
+- نص مستخدم في HTML → `esc()` أو قالب `html` من `js/ui/ui-kit.js` (بيهرّب كل قيمة تلقائيًا؛ `raw()` للقطع الموثوقة).
+- نص بيتعرض من غير ماركب → `textContent` أو `setText()`.
+- أي سطح بيتعرض فيه نص مستخدم لازم يكون له: اختبار بيعمل الأكشن ويفحصه (`e2e302`)، أو سطر هنا بيقول ليه مش محتاج.

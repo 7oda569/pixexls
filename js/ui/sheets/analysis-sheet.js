@@ -6,6 +6,7 @@ import { diagnose, suggestFixes, previewSuggestion, applySuggestion } from '../.
 import { layoutReport, DESIGN_TYPES, GOALS } from '../../engines/layout-intelligence.js';
 import { textAiHtml, bindTextAi } from '../text-ai-block.js';
 
+const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 export function analysisSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
@@ -163,18 +164,18 @@ export function analysisSheet(store, handlers = {}) {
         root.querySelector('#an-dims').innerHTML = rep.dimensions.map((d) => `
           <div style="margin:6px 0">
             <div class="row" style="gap:6px;align-items:baseline">
-              <span style="flex:1">${d.name}</span>
+              <span style="flex:1">${esc(d.name)}</span>
               <span class="small-note">${L('وزن', 'weight')} ${Math.round(d.weight * 100)}٪</span>
               <strong style="min-width:28px;text-align:center">${d.score === null ? '—' : d.score}</strong>
             </div>
             <div style="height:4px;border-radius:2px;background:#2a2320;overflow:hidden">
               <div style="height:100%;width:${d.score === null ? 0 : d.score}%;background:${d.score === null ? 'transparent' : d.score >= 70 ? '#22c1a5' : d.score >= 45 ? '#f4a33b' : '#ef5da8'}"></div>
             </div>
-            <div class="small-note">${d.note}</div>
+            <div class="small-note">${esc(d.note)}</div>
           </div>`).join('');
         root.querySelector('#an-priorities').innerHTML = rep.priorities.length
           ? `<div class="small-note" style="margin-bottom:4px">${L('أول ٣ أولويات بالنوع ده:', 'Top 3 priorities for this type:')}</div>` +
-            rep.priorities.map((d, i) => `<div class="small-note">${i + 1}. <b>${d.name}</b> — ${L('الدرجة', 'score')} ${d.score} ${L('والوزن', 'weight')} ${Math.round(d.weight * 100)}٪: ${d.note}</div>`).join('')
+            rep.priorities.map((d, i) => `<div class="small-note">${i + 1}. <b>${esc(d.name)}</b> — ${L('الدرجة', 'score')} ${d.score} ${L('والوزن', 'weight')} ${Math.round(d.weight * 100)}٪: ${esc(d.note)}</div>`).join('')
           : '';
         root.dataset.layoutReady = '1';
       };
@@ -191,7 +192,7 @@ export function analysisSheet(store, handlers = {}) {
             <div class="row wrap" style="gap:6px;align-items:flex-start;margin:6px 0">
               <span class="chip ${i.severity >= 2 ? 'on' : ''}">${i.severity >= 2 ? L('مهم', 'important') : L('ملاحظة', 'note')}</span>
               <div style="flex:1;min-width:140px">
-                <div>${i.title}</div>
+                <div>${esc(i.title)}</div>
                 <div class="small-note">${i.why}</div>
                 <div class="small-note">${L('الحل', 'Fix')}: ${i.fix} · ${L('ثقة', 'confidence')} ${i.confidence}</div>
               </div>
@@ -203,7 +204,7 @@ export function analysisSheet(store, handlers = {}) {
         fixEl.innerHTML = fixes.map((f) => `
           <div style="margin:8px 0;border:1px solid #332c26;border-radius:10px;padding:8px">
             <div class="row wrap" style="gap:6px;align-items:center">
-              <strong style="flex:1;min-width:120px">${f.title}</strong>
+              <strong style="flex:1;min-width:120px">${esc(f.title)}</strong>
               <button class="btn" data-preview="${f.id}">${L('معاينة', 'Preview')}</button>
               <button class="btn primary" data-apply="${f.id}">${L('طبّق', 'Apply')}</button>
             </div>
@@ -219,7 +220,7 @@ export function analysisSheet(store, handlers = {}) {
           stagedBar.hidden = false;
           stagedBar.innerHTML = `
             <div class="row wrap" style="gap:6px;align-items:center">
-              <strong style="flex:1;min-width:120px">${L('تعديل جاهز', 'Ready to apply')}: ${staged.title}</strong>
+              <strong style="flex:1;min-width:120px">${L('تعديل جاهز', 'Ready to apply')}: ${esc(staged.title)}</strong>
               <button class="btn primary" id="an-staged-apply">${L('تطبيق', 'Apply')}</button>
               <button class="btn" id="an-staged-cancel">${L('إلغاء', 'Cancel')}</button>
             </div>

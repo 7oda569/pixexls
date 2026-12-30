@@ -16,6 +16,7 @@ export const ACTIONS = [
   { id: 'brushBigger', key: ']', meta: false, ar: 'تكبير الفرشاة', en: 'Bigger brush' },
   { id: 'palette', key: 'k', meta: true, ar: 'كل الأوامر', en: 'All commands' },
   { id: 'duplicateLayer', key: 'd', meta: true, ar: 'تكرار الطبقة', en: 'Duplicate the layer' },
+  { id: 'renameLayer', key: 'F2', ar: 'إعادة تسمية الطبقة', en: 'Rename the layer' },
   { id: 'deleteLayer', key: 'Delete', ar: 'حذف الطبقة', en: 'Delete the layer' },
   { id: 'deleteLayerBack', key: 'Backspace', ar: 'حذف الطبقة (Backspace)', en: 'Delete the layer (Backspace)' },
   // Arrow-key nudging is fixed on purpose: it is what every design tool does, and

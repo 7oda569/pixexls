@@ -291,7 +291,7 @@
 | 254 | Threat Modeling | Not Started |
 | 255 | Cost Modeling | Not Started |
 | 256 | Capacity Planning | Not Started |
-| 257 | Performance Budgets | Not Started |
+| 257 | Performance Budgets | Verified |
 | 258 | Release Management | Not Started |
 | 259 | Beta Testing | Not Started |
 | 260 | User Acceptance Testing | Not Started |

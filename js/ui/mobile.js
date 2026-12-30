@@ -553,7 +553,7 @@ export class MobileShell {
     }
     if (this.activeTab === 'gradients') {
       const target = gradientTarget(this.store);
-      const name = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (target.name || L('العنصر', 'Layer'));
+      const name = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (esc(target.name) || L('العنصر', 'Layer'));
       body.innerHTML = `
         <div class="mgrad-grid">
           ${GRADIENTS.map((g) => `<button class="mgrad-sw" data-mgrad="${g.id}" style="background:${gradientCss(g)}"></button>`).join('')}

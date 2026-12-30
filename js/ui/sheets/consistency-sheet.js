@@ -3,6 +3,7 @@
 import { getLang } from '../../core/i18n.js';
 import { auditSurface } from '../../engines/consistency-audit.js';
 
+const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 export function consistencySheet({ menuItems = [], knownSheets = [] } = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);

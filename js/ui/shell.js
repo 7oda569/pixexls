@@ -144,6 +144,7 @@ export class Shell {
     // Ctrl/Cmd + K opens the command palette from anywhere in the app.
     window.addEventListener('keydown', (e) => {
       if (matchAction(e) === 'palette') { e.preventDefault(); this.openPalette(); }
+      if (matchAction(e) === 'renameLayer') { e.preventDefault(); this.startLayerRename(); }
     });
     this.bus = bus;
     this.ui = ui;
@@ -373,6 +374,7 @@ export class Shell {
         { label: L('نسخ المعرفة', 'Knowledge versions'), run: () => this.ui.openSheet('knowledge') },
         { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
         { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
+        { label: L('ميزانيات الأداء', 'Performance budgets'), run: () => this.ui.openSheet('perf') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -453,6 +455,7 @@ export class Shell {
         { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts },
         { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
         { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
+        { label: L('ميزانيات الأداء', 'Performance budgets'), run: () => this.ui.openSheet('perf') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];
@@ -1635,7 +1638,7 @@ export class Shell {
     const target = gradientTarget(this.store);
     const fillTarget = target.kind === 'fill';
     const tintTarget = target.kind === 'tint';
-    const targetName = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (target.name || L('العنصر', 'Layer'));
+    const targetName = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (esc(target.name) || L('العنصر', 'Layer'));
     host.innerHTML = `
       <div class="grad-block">
         <div class="grad-grid">
@@ -1821,6 +1824,7 @@ export class Shell {
     push(L('معاينة كبيرة', 'Big preview'), L('خط زمني', 'Timeline'), () => openPreview(this.store));
     push(L('فحص الأصول الناقصة', 'Check missing assets'), L('ملف', 'File'), () => this.ui.openSheet?.('assets') ?? this.openSheet?.('assets'));
     push(L('AI — حلّل تصميمك واكتب واقترح ألوان', 'AI — read, write, suggest colours'), L('AI', 'AI'), () => this.ui.openSheet?.('aiKilo') ?? this.openSheet?.('aiKilo'));
+    push(L('إعادة تسمية الطبقة', 'Rename the layer'), L('لوحات', 'Panels'), () => this.startLayerRename(), 'اسم الطبقة rename layer name F2 تسمية');
     push(L('لوحة الطبقات', 'Layers panel'), L('لوحات', 'Panels'), () => this.setBottomTab('layers'));
     push(L('لوحة الخصائص', 'Properties panel'), L('لوحات', 'Panels'), () => this.setBottomTab('props'));
     push(L('لوحة الألوان', 'Colour panel'), L('لوحات', 'Panels'), () => this.setBottomTab('color'));
@@ -1915,6 +1919,19 @@ export class Shell {
       group: L('مشروع محفوظ', 'Saved project'),
       run: () => this.ui?.openProject?.(p.id)
     }));
+  }
+
+  // One entry point for renaming the active layer: F2, the command palette and a double-click on the
+  // layer row all land here, so the three cannot drift apart.
+  startLayerRename() {
+    const store = this.store;
+    if (!store?.doc?.activeLayerId) { this.ui.toast?.('noLayer'); return false; }
+    this.ui.openSheet('layers');
+    setTimeout(() => {
+      const input = document.getElementById('layer-rename');
+      if (input) { input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' }); }
+    }, 120);
+    return true;
   }
 
   openPalette() {
