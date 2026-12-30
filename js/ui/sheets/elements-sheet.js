@@ -9,6 +9,7 @@ import { dims, pair } from '../../core/dims.js';
 import { getLang } from '../../core/i18n.js';
 import { flatten } from '../../engines/export-engine.js';
 import { detectElements, subjectBox } from '../../engines/regions-engine.js';
+import { removeRegion } from '../../engines/remove-engine.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
@@ -96,13 +97,60 @@ export function elementsSheet(store, handlers = {}) {
               <strong style="white-space:nowrap">${i + 1}. ${L(arName, enName)}</strong>
               <span class="small-note" style="font-variant-numeric:tabular-nums;white-space:nowrap">${dims(e.w, e.h)} · ${pair(e.x, e.y)}</span>
             </div>
-            <div class="small-note" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-              <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(e.color)};vertical-align:-1px"></span>
-              ${esc(e.color)} · ${L('امتلاء', 'solid')} ${e.fill}% · ${L('حواف', 'edges')} ${e.density}
+            <div class="row" style="justify-content:space-between;align-items:center;margin-top:2px;gap:6px">
+              <span class="small-note" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(e.color)};vertical-align:-1px"></span>
+                ${esc(e.color)} · ${L('امتلاء', 'solid')} ${e.fill}% · ${L('حواف', 'edges')} ${e.density}
+              </span>
+              ${e.kind === 'background' ? '' : `<button class="chip" id="el-del-${i}" data-del="${i}" style="flex:0 0 auto">${L('امسح', 'Remove')}</button>`}
             </div>
           </div>`;
         }).join('');
       };
+
+      // Removing a region: the element's pixels are filled from their neighbours and the result lands
+      // as one corrected layer on top, so the original layers are untouched and undo brings them back.
+      const removeAt = async (index) => {
+        const doc = store.doc;
+        const el = report && report.elements[index];
+        if (!doc || !el) return;
+        const t0 = Date.now();
+        status.textContent = L('بمسح المنطقة…', 'removing the region…');
+        try {
+          const scale = Math.min(1, 1400 / Math.max(doc.width, doc.height));
+          const canvas = flatten(doc, { scale, opaque: true });
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const res = removeRegion(img, {
+            x: Math.round(el.x * scale), y: Math.round(el.y * scale),
+            w: Math.round(el.w * scale), h: Math.round(el.h * scale),
+            color: el.color
+          }, { tolerance: 90, grow: 2, passes: 80 });
+          if (!res.removed) { status.textContent = L('مفيش بكسلات اتشالت — جرّب «حساسية أدق».', 'No pixels were removed — try finer sensitivity.'); return; }
+          const fixed = document.createElement('canvas');
+          fixed.width = res.width; fixed.height = res.height;
+          fixed.getContext('2d').putImageData(new ImageData(res.data, res.width, res.height), 0, 0);
+          const out = document.createElement('canvas');
+          out.width = doc.width; out.height = doc.height;
+          const octx = out.getContext('2d');
+          octx.imageSmoothingQuality = 'high';
+          octx.drawImage(fixed, 0, 0, doc.width, doc.height);
+          // addImageLayer commits on its own; a second commit here made the snapshot identical to the
+          // state after the layer was added, so undo had nothing to go back to.
+          store.addImageLayer(out.toDataURL('image/png'), doc.width, doc.height, L('منطقة ممسوحة', 'removed region'));
+          store.bus.emit('doc:changed', store.doc);
+          // Measure again first, then say what happened: run() writes its own status line.
+          run();
+          status.textContent = `${L('اتشال', 'removed')} ${res.removed} ${L('بكسل', 'px')} · ${L('الحشو مقابل الحلقة', 'fill vs ring')} ${res.fillVsRing} · ${Date.now() - t0}ms`;
+        } catch (err) {
+          status.textContent = L('المسح وقع: ', 'Removal failed: ') + String(err && err.message || err);
+        }
+      };
+      // Delegated: the rows are re-rendered on every measurement, so per-row listeners would be lost.
+      list.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-del]') : null;
+        if (btn) removeAt(Number(btn.dataset.del));
+      });
 
       root.querySelector('#el-run')?.addEventListener('click', run);
       root.querySelector('#el-tolerance')?.addEventListener('click', () => {
