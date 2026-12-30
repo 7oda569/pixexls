@@ -172,6 +172,19 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
+// Why the engine did not start. Measured, not guessed: one plain fetch of the same CDN file tells
+// a dead network apart from a blocked script (CSP here allows no third-party scripts at all).
+export async function classifyEngineFailure() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'engineUnavailable';
+  try {
+    const res = await fetch(`${CORE_ESM}/ffmpeg-core.js`, { method: 'GET', cache: 'no-store' });
+    // The file is reachable but could not be imported as a script: the policy stopped it.
+    return res ? 'engineBlocked' : 'engineUnavailable';
+  } catch {
+    return 'engineUnavailable';
+  }
+}
+
 export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, onStatus, onProgress, resumeJob = null, signal } = {}) {
   const frames = store.frames();
   if (!frames.length) return { ok: false, reason: 'noFrames' };
@@ -193,8 +206,12 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
   try {
     ffmpeg = await loadMp4Engine(onStatus);
   } catch (err) {
-    await jobPatch(job && job.id, { status: 'failed', error: 'engineUnavailable' });
-    return { ok: false, reason: 'engineUnavailable', message: String(err && err.message || err) };
+    // Two very different failures look the same from here, and the user must not be sent to check
+    // their Wi-Fi for one of them: if the network is fine but a plain fetch of the same URL works,
+    // the script was blocked by our own Content-Security-Policy (it allows no third-party scripts).
+    const reason = await classifyEngineFailure();
+    await jobPatch(job && job.id, { status: 'failed', error: reason });
+    return { ok: false, reason, message: String((err && err.message) || err) };
   }
   // Resume: the frames that were already rendered go back into ffmpeg's file system, and the
   // loop picks up at the next one instead of at zero.

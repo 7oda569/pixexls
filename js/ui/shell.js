@@ -1535,6 +1535,13 @@ export class Shell {
       } else if (r.reason === 'aborted') {
         if (note) note.textContent = ar ? 'التصدير وقف — تقدر تكمّل من اللي اتعمل' : 'Export stopped — you can resume from where it got to';
         if (mp4Resume) mp4Resume.hidden = false;
+      } else if (r.reason === 'engineBlocked') {
+        // The honest one: our own policy refuses third-party scripts, so the 33 MB engine cannot be
+        // imported at all. Saying "check your connection" here would send the user after nothing.
+        this.ui.toast(ar ? 'محرك MP4 مش مسموح بتحميله من سيرفر خارجي' : 'The MP4 engine cannot be loaded from an outside server');
+        if (note) note.textContent = ar
+          ? 'محرك MP4 (٣٣MB) بيتحمّل من سيرفر خارجي، وسياسة الأمان عندنا بتمنع أي سكربت من بره — فالتصدير ده مقفول دلوقتي. صدّر WebM (من غير أي تحميل) وهو شغال.'
+          : 'The MP4 engine (33 MB) comes from an outside server and our security policy blocks any third-party script, so this export is closed for now. WebM export works and needs no download.';
       } else if (r.reason === 'engineUnavailable') {
         this.ui.toast('mp4NeedsNetwork');
         if (note) note.textContent = ar ? 'المحرك محتاج نت أول مرة — جرّب تاني لما الشبكة ترجع' : 'The engine needs a connection the first time — try again when it is back';
