@@ -72,6 +72,9 @@ export function exportSheet(store, handlers) {
         <button class="btn" id="ex-pdf">${t('exportPdf')}</button>
         <button class="btn" id="ex-pdf-text" title="${getLang() === 'ar' ? 'النص في الـPDF يبقى خط متجه قابل للتحديد والبحث — بخط Amiri المضمّن' : 'Text in the PDF stays vector and selectable, set in the embedded Amiri'}">PDF نص متجه</button>
       </div>
+      <p class="small-note" id="ex-format-note">${getLang() === 'ar'
+        ? 'SVG هنا صورة مدمجة جوّه الملف — بتفتح في أي متصفح وبرنامج تصميم، بس مش بترجع نقاط فيكتور تتعدّل. و«PDF» الافتراضي صوري: النص مش هيتحدد. لو التصميم فيه نص وعايزه يتحدد أو يتنسخ، اختار «PDF نص متجه».'
+        : 'The SVG here is one embedded image — it opens anywhere, but it will not come back as editable vector points. The plain PDF is image-based, so its text cannot be selected; pick "PDF text" when the design has text you want to keep selectable.'}</p>
       <label class="row" style="gap:6px;margin-top:8px">
         <input type="checkbox" id="ex-marks" ${opts.marks ? 'checked' : ''}>
         <span class="lbl">علامات قص في الـPDF (١٠ مم زيادة لو مفيش bleed)</span>

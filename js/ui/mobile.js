@@ -465,6 +465,8 @@ export class MobileShell {
           <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
           <button class="chip" id="mtl-gif" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير GIF', 'Export GIF')}</button>
           <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
+          <button class="chip" id="mtl-save">${L('حفظ الحالة', 'Save state')}</button>
+          <button class="chip" id="mtl-key">${L('مفتاح للطبقة', 'Key layer')}</button>
           <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
             <option value="0.5">${L('نص', 'Half')}</option>
             <option value="0.75" selected>75%</option>
@@ -502,6 +504,21 @@ export class MobileShell {
       if (durInput) durInput.addEventListener('change', () => {
         const r = this.store.setFrameDuration(this.store.activeFrame ?? 0, durInput.value);
         if (r.ok) durInput.value = r.duration;
+      });
+      // Keyframes are the point of motion graphics, and they were desktop-only.
+      const saveBtn = body.querySelector('#mtl-save');
+      if (saveBtn) saveBtn.addEventListener('click', () => {
+        const r = this.store.saveCurrentFrame();
+        this.ui.toast(r.ok ? 'frameSaved' : (r.reason || 'noFrame'));
+      });
+      const keyBtn = body.querySelector('#mtl-key');
+      if (keyBtn) keyBtn.addEventListener('click', () => {
+        const r = this.store.addLayerKey(null, null, 'linear', null);
+        if (!r.ok) {
+          this.ui.toast(r.reason === 'locked' ? L('الطبقة مقفولة', 'That layer is locked') : L('اختار طبقة الأول', 'Select a layer first'));
+          return;
+        }
+        this.ui.toast(`${L('مفتاح عند', 'Key at')} ${(r.time / 1000).toFixed(2)}s`, true);
       });
       const mp4Btn = body.querySelector('#mtl-mp4');
       if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {
