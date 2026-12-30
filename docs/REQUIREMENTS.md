@@ -182,7 +182,7 @@
 | 153 | Beginner Mode | Verified |
 | 154 | Professional Mode | Verified |
 | 155 | Workspace Profiles | Verified |
-| 156 | History Panel | Not Started |
+| 156 | History Panel | Verified |
 | 157 | Multi-document Workspace | Verified |
 | 158 | Comparison View | Verified |
 | 159 | Preview System | Verified |
