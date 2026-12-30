@@ -444,7 +444,7 @@ export class Shell {
         { label: L('سجل الإصدارات', 'Version history'), run: A.openVersions }
       ] },
       { id: 'plugins', label: L('إضافات', 'Plugins'), items: [
-        { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins') },
+        { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins'), adv: true },
         { label: L('استخرج النص من صورة (OCR)', 'Extract text from an image (OCR)'), run: () => this.ui.openSheet('ocr') },
         { label: L('قِس التصميم (٨ مقاييس بأرقام)', 'Measure the design (8 numbered metrics)'), run: () => this.ui.openSheet('metrics') },
         { label: L('عناصر التصميم (مناطق مقاسة)', 'Design elements (measured regions)'), run: () => this.ui.openSheet('elements') },

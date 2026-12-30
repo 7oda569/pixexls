@@ -21,46 +21,43 @@ const PERMISSIONS = {
 
 export const ALLOWED_LAYER_FIELDS = ['x', 'y', 'w', 'h', 'rotation', 'opacity', 'fill', 'color', 'text', 'name', 'visible'];
 
-// The worker's own source is assembled, not eval'd: the plugin's code is appended to this prelude and
-// the whole thing becomes a blob module. CSP has no 'unsafe-eval', so `new Function` throws — that is
-// how every gallery plugin failed silently on the published site (found 31 Dec, e2e384).
-const RUNTIME_HEAD = `
+const RUNTIME = `
 self.fetch = undefined;
 self.XMLHttpRequest = undefined;
 self.WebSocket = undefined;
 self.EventSource = undefined;
 self.importScripts = undefined;
 self.indexedDB = undefined;
-`;
-
-function buildWorkerSource(code, permissions, doc) {
-  const canWrite = (permissions || []).indexOf('doc:write') >= 0;
-  const docJson = JSON.stringify(sandboxDoc(doc)).replace(/<\//g, '<\\/');
-  return `${RUNTIME_HEAD}
 (function () {
   var ops = [];
   var log = [];
-  var doc = ${docJson};
   var api = {
-    doc: doc,
+    get doc() { return self.__doc; },
     log: function () { log.push(Array.prototype.slice.call(arguments).join(' ')); },
     notify: function (text) { ops.push({ type: 'notify', text: String(text) }); },
     setLayer: function (id, patch) { ops.push({ type: 'setLayer', id: String(id), patch: patch || {} }); },
     addLayer: function (layer) { ops.push({ type: 'addLayer', layer: layer || {} }); },
     deleteLayer: function (id) { ops.push({ type: 'deleteLayer', id: String(id) }); }
   };
-  ${canWrite ? '' : "api.setLayer = api.addLayer = api.deleteLayer = function () { throw new Error('permission denied: doc:write'); };"}
-  var pixexls = api;
-  try {
-${code}
-  } catch (err) {
-    self.postMessage({ __pixexls: 'error', message: String((err && err.message) || err), ops: ops, log: log });
-    return;
-  }
-  self.postMessage({ __pixexls: 'done', ops: ops, log: log });
+  self.onmessage = function (e) {
+    var data = e.data || {};
+    if (data.__pixexls !== 'run') return;
+    self.__doc = data.doc;
+    var perms = data.permissions || [];
+    if (perms.indexOf('doc:write') < 0) {
+      api.setLayer = api.addLayer = api.deleteLayer = function () { throw new Error('permission denied: doc:write'); };
+    }
+    try {
+      var fn = new Function('pixexls', data.code);
+      fn(api);
+      self.postMessage({ __pixexls: 'done', ops: ops, log: log });
+    } catch (err) {
+      self.postMessage({ __pixexls: 'error', message: String(err && err.message || err), ops: ops, log: log });
+    }
+  };
+  self.postMessage({ __pixexls: 'ready' });
 })();
 `;
-}
 
 function sandboxDoc(doc) {
   return JSON.parse(JSON.stringify({
@@ -84,8 +81,7 @@ export function runPlugin(plugin, doc, { timeout = 3000 } = {}) {
   return new Promise((resolve) => {
     if (!plugin || typeof plugin.code !== 'string') { resolve({ ok: false, reason: 'noCode' }); return; }
     if (typeof Worker !== 'function') { resolve({ ok: false, reason: 'noWorker' }); return; }
-    const source = buildWorkerSource(plugin.code, plugin.permissions, doc);
-    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    const url = URL.createObjectURL(new Blob([RUNTIME], { type: 'text/javascript' }));
     let worker;
     try {
       worker = new Worker(url);
@@ -104,11 +100,16 @@ export function runPlugin(plugin, doc, { timeout = 3000 } = {}) {
       resolve(result);
     };
     const timer = setTimeout(() => finish({ ok: false, reason: 'timeout' }), Math.max(200, timeout));
-    worker.onerror = (e) => finish({ ok: false, reason: 'threw', message: String((e && e.message) || 'worker error') });
+    worker.onerror = (e) => finish({ ok: false, reason: 'threw', message: String(e.message || 'worker error') });
     worker.onmessage = (e) => {
       const data = e.data || {};
-      if (data.__pixexls === 'done') finish({ ok: true, ops: data.ops || [], log: data.log || [] });
-      else if (data.__pixexls === 'error') finish({ ok: false, reason: 'threw', message: data.message, ops: data.ops || [], log: data.log || [] });
+      if (data.__pixexls === 'ready') {
+        worker.postMessage({ __pixexls: 'run', code: plugin.code, permissions: plugin.permissions || [], doc: sandboxDoc(doc) });
+      } else if (data.__pixexls === 'done') {
+        finish({ ok: true, ops: data.ops || [], log: data.log || [] });
+      } else if (data.__pixexls === 'error') {
+        finish({ ok: false, reason: 'threw', message: data.message, ops: data.ops || [], log: data.log || [] });
+      }
     };
   });
 }

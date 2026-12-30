@@ -52,7 +52,7 @@
 | 34 | تصدير JPG | Implemented |
 | 35 | تصدير SVG | Implemented |
 | 36 | تصدير PDF | Implemented |
-| 37 | محرك الإضافات | Verified |
+| 37 | محرك الإضافات | Not Started |
 | 38 | تكامل GitHub | Not Started |
 | 39 | تكامل APIs | Not Started |
 | 40 | تعدد نماذج الذكاء الاصطناعي | Not Started |
