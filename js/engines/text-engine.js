@@ -32,6 +32,51 @@ export function fontStack(family) {
   return (all.find((f) => f.family === family) || all[0]).stack;
 }
 
+// Characters the chosen font cannot draw. The browser draws a hollow box (tofu) for a missing glyph,
+// so the check renders each character and compares it with the font's own "notdef" box: same width
+// and same ink means the font has no drawing for it. A design must never be exported with a box in it
+// and no warning — that is what this exists for.
+const _glyphCache = new Map();
+export function missingGlyphs(text, family, size = 48) {
+  try {
+    const fam = fontStack(family);
+    const key = `${fam}|${size}`;
+    let cache = _glyphCache.get(key);
+    if (!cache) {
+      const cv = document.createElement('canvas');
+      cv.width = 220; cv.height = 80;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const sig = (ch) => {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.font = `${size}px ${fam}`;
+        ctx.fillStyle = '#000';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(ch, 10, 60);
+        const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let ink = 0;
+        let hash = 0;
+        for (let i = 3; i < d.length; i += 4) {
+          if (d[i] > 40) { ink += 1; hash = (hash * 31 + i) % 2147483647; }
+        }
+        return { w: Math.round(ctx.measureText(ch).width * 100) / 100, ink, hash };
+      };
+      cache = { sig, notdef: sig('\uE000'), map: new Map() };
+      _glyphCache.set(key, cache);
+    }
+    const out = [];
+    const seen = new Set();
+    for (const ch of String(text || '')) {
+      if (seen.has(ch) || /\s/.test(ch)) continue;
+      seen.add(ch);
+      let got = cache.map.get(ch);
+      if (!got) { got = cache.sig(ch); cache.map.set(ch, got); }
+      const same = got.w === cache.notdef.w && got.ink === cache.notdef.ink && got.hash === cache.notdef.hash;
+      if (same) out.push(ch);
+    }
+    return out;
+  } catch { return []; }
+}
+
 export function wrapLines(ctx, text, maxWidth) {
   const paragraphs = String(text ?? '').split('\n');
   const lines = [];

@@ -577,13 +577,30 @@ export class CanvasView {
       const dy = pt.y - this.moveDraft.start.y;
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this.collapseOnUp = false;
       const group = this.moveDraft.startPositions || [];
+      // The threshold is in SCREEN pixels and converted to document units: at 30% zoom a 6px document
+      // threshold is 1.8px under the finger, which never triggers on a phone.
+      const zoom = Math.max(0.05, Number(store.view && store.view.zoom) || 1);
+      const snapThreshold = Math.max(6, Math.round(10 / zoom));
       if (group.length > 1) {
+        // Several layers move together: the group's box snaps, and every layer takes the same delta.
+        let gx1 = Infinity, gy1 = Infinity, gx2 = -Infinity, gy2 = -Infinity;
+        for (const start of group) {
+          gx1 = Math.min(gx1, start.x); gy1 = Math.min(gy1, start.y);
+          gx2 = Math.max(gx2, start.x + (start.w || 0)); gy2 = Math.max(gy2, start.y + (start.h || 0));
+        }
+        const wantBox = { x: gx1 + dx, y: gy1 + dy, w: Math.max(1, gx2 - gx1), h: Math.max(1, gy2 - gy1) };
+        const snap = store.guides && !(store.grid && store.grid.snap)
+          ? computeSnap(store.doc, wantBox, { excludeIds: group.map((g) => g.id), threshold: snapThreshold, zone: store.safeZone })
+          : null;
+        const adx = snap ? snap.x - wantBox.x : 0;
+        const ady = snap ? snap.y - wantBox.y : 0;
         for (const start of group) {
           const layer = store.doc.layers.find((l) => l.id === start.id);
           if (!layer) continue;
-          layer.x = store.snapValue(start.x + dx);
-          layer.y = store.snapValue(start.y + dy);
+          layer.x = start.x + dx + adx;
+          layer.y = start.y + dy + ady;
         }
+        this.guides = snap ? snap.guides : [];
       } else {
         const layer = store.doc.layers.find((l) => l.id === this.moveDraft.id);
         if (!layer) return;
@@ -591,7 +608,7 @@ export class CanvasView {
         // Grid snapping wins when it is on; otherwise the smart guides line the layer up with
         // everything else on the canvas and draw the line they snapped to.
         const snap = store.guides && !(store.grid && store.grid.snap)
-          ? computeSnap(store.doc, want, { excludeIds: [layer.id], threshold: 6, zone: store.safeZone })
+          ? computeSnap(store.doc, want, { excludeIds: [layer.id], threshold: snapThreshold, zone: store.safeZone })
           : null;
         layer.x = snap ? snap.x : want.x;
         layer.y = snap ? snap.y : want.y;

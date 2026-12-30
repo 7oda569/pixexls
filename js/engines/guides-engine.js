@@ -68,12 +68,47 @@ function snapAxis(movingLines, targets, threshold) {
   return best;
 }
 
+// Equal gaps: if the box sits between two neighbours on an axis, the position that makes the two gaps
+// identical. A poster reads as "arranged" when the gaps match, and matching them by eye on a phone is
+// exactly what nobody can do.
+function spacingSnap(doc, moving, excludeIds, threshold) {
+  const skip = new Set(excludeIds);
+  const others = (doc.layers || []).filter((l) => !skip.has(l.id) && l.visible !== false && !l.groupHidden);
+  const out = {};
+  // x: nearest neighbour to the left and to the right of the box
+  let leftX = -Infinity, rightX = Infinity;
+  let leftY = -Infinity, rightY = Infinity;
+  for (const l of others) {
+    const sameRowY = Math.min(l.y + l.h, moving.y + moving.h) - Math.max(l.y, moving.y) > 0;
+    if (sameRowY) {
+      if (l.x + l.w <= moving.x && l.x + l.w > leftX) leftX = l.x + l.w;
+      if (l.x >= moving.x + moving.w && l.x < rightX) rightX = l.x;
+    }
+    const sameColX = Math.min(l.x + l.w, moving.x + moving.w) - Math.max(l.x, moving.x) > 0;
+    if (sameColX) {
+      if (l.y + l.h <= moving.y && l.y + l.h > leftY) leftY = l.y + l.h;
+      if (l.y >= moving.y + moving.h && l.y < rightY) rightY = l.y;
+    }
+  }
+  if (Number.isFinite(leftX) && Number.isFinite(rightX)) {
+    const ideal = leftX + (rightX - leftX - moving.w) / 2;
+    if (Math.abs(ideal - moving.x) <= threshold) out.x = { delta: ideal - moving.x, value: ideal + moving.w / 2, kind: 'space' };
+  }
+  if (Number.isFinite(leftY) && Number.isFinite(rightY)) {
+    const ideal = leftY + (rightY - leftY - moving.h) / 2;
+    if (Math.abs(ideal - moving.y) <= threshold) out.y = { delta: ideal - moving.y, value: ideal + moving.h / 2, kind: 'space' };
+  }
+  return out;
+}
+
 // The result: where to put the box, and the guides to draw (one per axis that snapped).
 export function computeSnap(doc, moving, { excludeIds = [], threshold = 6, zone = null } = {}) {
   const targets = snapTargets(doc, excludeIds, zone);
   const lines = { x: [moving.x, moving.x + moving.w / 2, moving.x + moving.w], y: [moving.y, moving.y + moving.h / 2, moving.y + moving.h] };
-  const sx = snapAxis(lines.x, targets.x, threshold);
-  const sy = snapAxis(lines.y, targets.y, threshold);
+  const space = spacingSnap(doc, moving, excludeIds, threshold);
+  // An edge or centre match is a stronger intent than equal gaps, so it wins when both are in range.
+  const sx = snapAxis(lines.x, targets.x, threshold) || space.x || null;
+  const sy = snapAxis(lines.y, targets.y, threshold) || space.y || null;
   const x = sx ? moving.x + sx.delta : moving.x;
   const y = sy ? moving.y + sy.delta : moving.y;
   const guides = [];
