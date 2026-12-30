@@ -7,6 +7,8 @@
 // 2026-12-30 and the numbers below are what came back. A provider whose claim changed (LLM7 now asks for
 // a key) stays in the registry marked unverified — a stale "it works" is worse than no entry.
 
+import { messageText } from './ai-vision.js';
+
 export const MEASURED_AT = '2026-12-30';
 
 export const REGISTRY = [
@@ -226,7 +228,8 @@ export function provenance(result) {
 // --- the call (94 · 300 · 310): try the routed list in order, stop at the first real answer.
 export async function callAI(messages, { cap = 'text', fetchImpl, now = new Date(), timeoutMs = 20000 } = {}) {
   const f = fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
-  const guard = guardInput(messages.map((m) => m.content).join('\n'));
+  // Content may be parts (text + image_url): the injection guard only reads the words.
+  const guard = guardInput(messageText(messages));
   if (!guard.ok) {
     logEvent({ kind: 'blocked', why: guard.why, cap });
     return { ok: false, why: guard.why, tried: [] };
