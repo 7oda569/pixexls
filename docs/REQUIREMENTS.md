@@ -85,7 +85,7 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 64 | Compositing Engine | Not Started |
+| 64 | Compositing Engine | Verified |
 | 65 | RAW Engine | Not Started |
 | 66 | Scientific Image Engine | Not Started |
 | 67 | Chart Engine | Verified |
