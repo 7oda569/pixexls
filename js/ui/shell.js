@@ -1033,6 +1033,11 @@ export class Shell {
             <label class="tl-loop" title="${L('تشغيل متكرر', 'Loop playback')}">
               <input type="checkbox" id="tl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}
             </label>
+            <label class="tl-grain" title="${L('حبيبات متحركة على كل إطار — بتتحرك مع الأنيميشن، مش فلتر ثابت', 'Animated grain on every frame — it moves with the animation, unlike a static filter')}">
+              ${L('حبيبات متحركة', 'Animated grain')}
+              <input type="range" id="tl-grain" min="0" max="100" value="${Math.round(Number(store.doc.fxGrain) || 0)}" />
+              <span id="tl-grain-val">${Math.round(Number(store.doc.fxGrain) || 0)}</span>
+            </label>
             <select class="tl-ease" id="tl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
               <option value="0.5">${L('نص', 'Half')}</option>
               <option value="0.75">75%</option>
@@ -1168,6 +1173,19 @@ export class Shell {
       if (r.ok) durInput.value = r.duration;
       this.drawFrameThumbs(host);
     });
+    const grainInput = host.querySelector('#tl-grain');
+    if (grainInput) {
+      const out = host.querySelector('#tl-grain-val');
+      grainInput.addEventListener('input', () => {
+        const v = Math.max(0, Math.min(100, Math.round(Number(grainInput.value) || 0)));
+        store.doc.fxGrain = v;
+        if (out) out.textContent = String(v);
+      });
+      // Committed on release, like every other slider: one undo step per gesture, not per pixel.
+      grainInput.addEventListener('change', () => {
+        store.commit('fxGrain');
+      });
+    }
     const videoBtn = host.querySelector('#tl-video');
     if (videoBtn && !videoBtn.disabled) videoBtn.addEventListener('click', async () => {
       const note = host.querySelector('#tl-video-note');

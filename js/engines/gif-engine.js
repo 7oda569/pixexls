@@ -5,6 +5,7 @@
 // gradients band a little — that is the format, not a bug.
 import { validateDocument } from './document-engine.js';
 import { renderDocument } from './render-engine.js';
+import { paintGrain, grainSeed } from './grain-engine.js';
 import { coverageOf, judgeFrames } from './frame-coverage.js';
 import { yieldToUi } from './export-job.js';
 
@@ -188,6 +189,9 @@ export async function exportFramesGif(store, { scale = 1, loop = true, onProgres
     ctx.clearRect(0, 0, width, height);
     if (doc) {
       renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height) });
+      // Same animated grain the video path paints, seeded per frame.
+      const grain = Math.max(0, Math.min(100, Number(store.doc.fxGrain) || 0));
+      if (grain > 0) paintGrain(ctx, width, height, grain, grainSeed(i, 0));
     } else {
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, width, height);

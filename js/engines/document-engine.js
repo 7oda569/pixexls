@@ -110,6 +110,8 @@ export function validateDocument(input) {
     height: h,
     background: raw.background === 'color' ? 'color' : raw.background === 'gradient' ? 'gradient' : 'transparent',
     backgroundColor: normalizeColor(raw.backgroundColor),
+    // Animated grain is a timeline property (it changes per frame), not a layer filter.
+    fxGrain: Math.max(0, Math.min(100, Number(raw.fxGrain) || 0)),
     audioTracks: (Array.isArray(raw.audioTracks) ? raw.audioTracks : (raw.audio && raw.audio.src ? [raw.audio] : []))
       .filter((t) => t && typeof t.src === 'string' && t.src.startsWith('data:audio/'))
       .slice(0, 4)
@@ -605,6 +607,7 @@ export function modelDoc(doc) {
     height: doc.height,
     background: doc.background,
     backgroundColor: doc.backgroundColor,
+    fxGrain: Math.max(0, Math.min(100, Number(doc.fxGrain) || 0)),
     gradient: doc.gradient || null,
     groups: sanitizeGroups(doc.groups),
     guides: (doc.guides || [])

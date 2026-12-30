@@ -3,6 +3,7 @@
 // you can play or share. Honest limits: no audio, and the codec is whatever the
 // browser supports (VP9/VP8 in Chrome and Firefox, nothing in Safari before 16).
 import { renderDocument } from './render-engine.js';
+import { paintGrain, grainSeed } from './grain-engine.js';
 import { coverageOf, judgeFrames } from './frame-coverage.js';
 import { validateDocument } from './document-engine.js';
 import { drawTransition, TRANSITIONS } from './animation-engine.js';
@@ -144,12 +145,17 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
       target.restore();
     };
   };
+  const grainAmount = Math.max(0, Math.min(100, Number(store.doc.fxGrain) || 0));
   const coverage = [];
-  const drawFrame = (snap) => {
+  // Animated grain is painted per output frame with that frame's seed, so the texture moves instead
+  // of sitting still on the picture like a layer filter would.
+  let grainFrame = 0;
+  const drawFrame = (snap, repeat = 0) => {
     const paint = painter(snap);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
     paint(ctx, 0, 0);
+    if (grainAmount > 0) paintGrain(ctx, width, height, grainAmount, grainSeed(grainFrame, repeat));
   };
   const tick = Math.max(16, Math.round(1000 / fps));
   const kind = TRANSITIONS.includes(transition) ? transition : 'none';
@@ -160,7 +166,8 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
   forceFrame();
   await sleep(tick * 2);
   for (let i = 0; i < frames.length; i += 1) {
-    drawFrame(frames[i].snap);
+    grainFrame = i;
+    drawFrame(frames[i].snap, 0);
     onProgress?.(i + 1, frames.length);
     forceFrame();
     // Per-frame timing: the frame is held for its own duration. The encoder drops
@@ -169,7 +176,7 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
     const hold = perFrame ? Math.max(50, Math.min(5000, Number(frames[i].duration) || 200)) : tick;
     const repeats = Math.max(1, Math.round(hold / tick));
     for (let r = 1; r < repeats; r += 1) {
-      drawFrame(frames[i].snap);
+      drawFrame(frames[i].snap, r);
       forceFrame();
       await sleep(tick);
     }
