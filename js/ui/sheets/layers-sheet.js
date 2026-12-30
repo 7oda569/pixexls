@@ -230,7 +230,7 @@ export function layersSheet(store, { compact = false } = {}) {
       </div>
       <div class="row wrap" id="fx-presets" style="gap:4px;margin-top:6px">
         ${allPresets().map((p) => `<span class="row" style="gap:2px;align-items:center">
-          <button class="chip" data-fx-preset="${p.id}" title="${p.builtin ? 'ستايل جاهز' : 'ستايل محفوظ'}">${esc(p.name)}</button>
+          <button class="chip" data-fx-preset="${p.id}" title="${p.builtin ? (getLang() === 'ar' ? 'ستايل جاهز' : 'Built-in style') : (getLang() === 'ar' ? 'ستايل محفوظ' : 'Saved style')}">${esc(p.name)}</button>
           ${p.builtin ? '' : `<button class="chip" data-fx-preset-del="${p.id}" title="احذف">✕</button>`}
         </span>`).join('')}
       </div>

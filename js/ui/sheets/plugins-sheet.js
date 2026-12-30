@@ -58,7 +58,7 @@ export function pluginsSheet(store, handlers = {}) {
       <h3>${L('تثبيت إضافة', 'Install a plugin')}</h3>
       <p class="small-note">${L('إضافة = كود JavaScript بياخد نسخة من المستند ويرجّع تعديلات. بتشتغل في Worker معزول: مفيش DOM ولا تخزين ولا شبكة، وأي تعديل لازم صلاحية صريحة منك.', 'A plugin is JavaScript that reads a copy of the document and returns changes. It runs in an isolated worker: no DOM, no storage, no network, and every change needs a permission you grant.')}</p>
       <textarea id="pl-code" class="text" rows="6" style="width:100%;direction:ltr;font-family:monospace;font-size:11px"
-        placeholder='{"id":"my-plugin","name":"اسم","permissions":["doc:read","doc:write"],"code":"pixexls.notify(\\"أهلاً\\")"}'></textarea>
+        placeholder='${getLang() === 'ar' ? '{"id":"my-plugin","name":"اسم","permissions":["doc:read","doc:write"],"code":"pixexls.notify(\\"أهلاً\\")"}' : '{"id":"my-plugin","name":"demo","permissions":["doc:read","doc:write"],"code":"pixexls.notify(\\"hello\\")"}'}'></textarea>
       <div class="row wrap" style="margin-top:6px">
         <button class="btn primary" id="pl-install">${L('تثبيت من النص', 'Install from text')}</button>
         <button class="btn" id="pl-sample">${L('جرّب المثال الجاهز', 'Install the example')}</button>

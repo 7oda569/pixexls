@@ -1,5 +1,5 @@
 // Document panel: size info, background, import, export, save, new document.
-import { t } from '../../core/i18n.js';
+import { t, getLang } from '../../core/i18n.js';
 import { esc } from '../ui-kit.js';
 import { ZONE_PRESETS, readZone, saveZone, zoneShare } from '../../engines/safe-zones.js';
 
@@ -77,7 +77,7 @@ export function docSheet(store, handlers) {
       </div>
       <div class="row wrap" id="doc-guide-list" style="gap:4px">
         ${(doc.guides || []).length
-          ? doc.guides.map((g) => `<button class="chip" data-guide-del="${g.id}" title="اضغط للحذف">${g.axis === 'x' ? 'رأسي' : 'أفقي'} ${g.pos} ✕</button>`).join('')
+          ? doc.guides.map((g) => `<button class="chip" data-guide-del="${g.id}" title="${getLang() === 'ar' ? 'اضغط للحذف' : 'Click to delete'}">${g.axis === 'x' ? (getLang() === 'ar' ? 'رأسي' : 'Vertical') : (getLang() === 'ar' ? 'أفقي' : 'Horizontal')} ${g.pos} ✕</button>`).join('')
           : '<span class="small-note">مفيش أدلة لسه.</span>'}
       </div>
       <div class="row wrap">

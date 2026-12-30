@@ -491,7 +491,7 @@ export class Shell {
     const nav = this.els.menus;
     if (!nav) return;
     const defs = this.menuDefs();
-    nav.innerHTML = defs.map((m) => `<button class="menu-btn" data-menu="${m.id}" ${m.soon ? 'disabled title="قريبًا"' : ''}>${esc(m.label)}${m.soon ? '<span class="soon-pill">قريبًا</span>' : ''}</button>`).join('');
+    nav.innerHTML = defs.map((m) => `<button class="menu-btn" data-menu="${m.id}" ${m.soon ? `disabled title="${L('قريبًا', 'Soon')}"` : ''}>${esc(m.label)}${m.soon ? `<span class="soon-pill">${L('قريبًا', 'Soon')}</span>` : ''}</button>`).join('');
     nav.querySelectorAll('[data-menu]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1900,28 +1900,28 @@ export class Shell {
     push(L('خطوات العمل (السجل)', 'Step history'), L('لوحات', 'Panels'), () => this.ui.openSheet('history'));
     push(L('املأ الصندوق بالنص', 'Fit text to its box'), L('نص', 'Text'), () => {
       const res = this.store.fitTextToBox();
-      this.ui.toast(res.ok ? `اتظبط: ${res.from} → ${res.to}px` : (res.reason === 'alreadyFits' ? 'النص مالي الصندوق خلاص' : 'مفيش طبقة نص محددة'), true);
+      this.ui.toast(res.ok ? L(`اتظبط: ${res.from} → ${res.to}px`, `Fitted: ${res.from} → ${res.to}px`) : (res.reason === 'alreadyFits' ? L('النص مالي الصندوق خلاص', 'The text already fills its box') : L('مفيش طبقة نص محددة', 'No text layer selected')), true);
     });
     push(this.store.rulers === false ? L('إظهار المساطر', 'Show rulers') : L('إخفاء المساطر', 'Hide rulers'), L('عرض', 'View'),
       () => { this.store.setRulers(this.store.rulers === false); });
     push(L('شيل مناطق أمان المنصات', 'Clear platform safe zones'), L('عرض', 'View'), () => {
       this.store.setSafeZone(null);
-      this.ui.toast('المناطق اتشالت', true);
+      this.ui.toast(L('المناطق اتشالت', 'Safe zones cleared'), true);
     });
     push(L('امسح كل الأدلة', 'Clear all guides'), L('عرض', 'View'), () => {
       const had = this.store.clearGuides();
-      this.ui.toast(had ? 'اتمسحت كل الأدلة' : 'مفيش أدلة', had);
+      this.ui.toast(had ? L('اتمسحت كل الأدلة', 'All guides cleared') : L('مفيش أدلة', 'No guides'), had);
     });
     push(L('احفظ اللون الحالي في عيناتي', 'Save current colour to my swatches'), L('ألوان', 'Colour'), () => {
       const res = addSwatch(this.store.toolSettings.brush.color);
-      this.ui.toast(res.ok ? `اتحفظ ${res.color}` : (res.reason === 'alreadyThere' ? 'اللون محفوظ أصلًا' : 'مش قادر أحفظ اللون'), res.ok);
+      this.ui.toast(res.ok ? L(`اتحفظ ${res.color}`, `Saved ${res.color}`) : (res.reason === 'alreadyThere' ? L('اللون محفوظ أصلًا', 'That colour is already saved') : L('مش قادر أحفظ اللون', 'Could not save the colour')), res.ok);
     });
     // Saved styles become commands: «ستايل نص: عنوان» applies it to the selection.
     for (const style of readStyles()) {
       push(`${L('ستايل نص', 'Text style')}: ${style.name}`, L('ستايلات', 'Styles'), () => {
         const ids = this.store.selectionIds();
         const res = this.store.applyTextStyleTo(ids, stylePatch(style.style));
-        this.ui.toast(res.ok ? `اتطبّق «${style.name}» على ${res.count}` : 'مفيش طبقة نص محددة', res.ok);
+        this.ui.toast(res.ok ? L(`اتطبّق «${style.name}» على ${res.count}`, `Applied «${style.name}» to ${res.count}`) : L('مفيش طبقة نص محددة', 'No text layer selected'), res.ok);
       });
     }
     for (const preset of allPresets()) {
@@ -1929,7 +1929,7 @@ export class Shell {
         const patch = presetPatch(preset);
         if (!patch) return;
         const res = this.store.applyEffectsTo(this.store.selectionIds(), patch.effects);
-        this.ui.toast(res.ok ? `اتطبّق «${preset.name}» على ${res.count}` : 'مفيش طبقة محددة', res.ok);
+        this.ui.toast(res.ok ? L(`اتطبّق «${preset.name}» على ${res.count}`, `Applied «${preset.name}» to ${res.count}`) : L('مفيش طبقة محددة', 'No layer selected'), res.ok);
       });
     }
     return cmds;
