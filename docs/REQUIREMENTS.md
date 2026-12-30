@@ -507,7 +507,7 @@
 | 440 | Third-party Risk Management | Not Started |
 | 441 | Legal Review | Not Started |
 | 442 | Trademark Management | Not Started |
-| 443 | Open-source Compliance | Not Started |
+| 443 | Open-source Compliance | Verified |
 | 444 | Accessibility Maintenance | Not Started |
 | 445 | Sustainability Planning | Not Started |
 | 446 | Team Knowledge Transfer | Not Started |
