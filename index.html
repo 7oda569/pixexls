@@ -952,9 +952,13 @@ body.sheet-open #bp-open, body.sheet-open #task-pill{display:none}
 #task-pill{position:fixed;top:56px;inset-inline-end:18px;z-index:var(--z-float);padding:7px 12px;border-radius:999px;
   background:#15261f;border:1px solid #2f6b4f;color:#a7f3d0;font:600 12px/1 system-ui,sans-serif;
   box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#net-pill{position:fixed;top:14px;inset-inline-start:50%;transform:translateX(-50%);z-index:var(--z-float);
-  padding:6px 14px;border-radius:999px;background:#3a2a12;border:1px solid #7a5a1f;color:#ffd9a0;
-  font:600 12px/1 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
+/* Centred with physical left, not inset-inline-start: in RTL that resolved to right:50% and pushed the
+   whole pill off the left edge of the screen (seen in the offline screenshot, 31 Dec). It also sat on
+   top of the header buttons, so it now starts under the header and wraps instead of running wide. */
+#net-pill{position:fixed;top:104px;left:50%;right:auto;transform:translateX(-50%);z-index:var(--z-float);
+  max-width:calc(100vw - 24px);padding:7px 14px;border-radius:14px;background:#3a2a12;border:1px solid #7a5a1f;color:#ffd9a0;
+  font:600 12px/1.35 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;
+  text-align:center;white-space:normal}
 #net-pill.on{background:#12281f;border-color:#2f6b4f;color:#a7f3d0}
 #doc-tabs{position:fixed;top:0;inset-inline-start:0;inset-inline-end:0;height:34px;display:flex;align-items:flex-end;
   gap:4px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);z-index:var(--z-float);overflow-x:auto;overflow-y:hidden}
