@@ -477,7 +477,7 @@ export class MobileShell {
           <button class="chip" id="mtl-audio">${this.store.audioTracks().length ? L('أضف صوت', 'Add audio') : L('صوت', 'Audio')}</button>
           <input type="file" id="mtl-audio-file" accept="audio/*" hidden>
         </div>
-        ${this.store.audioTracks().length ? `<div class="mtl-row" id="mtl-audio-list">${this.store.audioTracks().map((tr) => `<span class="chip" data-atrack="${tr.id}">${tr.name || L('صوت', 'Audio')} <b data-adel="${tr.id}" role="button" aria-label="${L('احذف المسار', 'Remove track')}">×</b></span>`).join('')}</div>` : ''}
+        ${this.store.audioTracks().length ? `<div class="mtl-row" id="mtl-audio-list">${this.store.audioTracks().map((tr) => `<span class="chip mtl-track" data-atrack="${tr.id}"><canvas class="mtl-wave" data-mwave="${tr.id}" width="240" height="26" aria-label="${L('موجّة الصوت', 'Audio waveform')}"></canvas><span class="mtl-tname">${tr.name || L('صوت', 'Audio')}</span> <b data-adel="${tr.id}" role="button" aria-label="${L('احذف المسار', 'Remove track')}">×</b></span>`).join('')}</div>` : ''}
         <div class="mtl-row">
           ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
           <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
@@ -574,6 +574,10 @@ export class MobileShell {
           reader.readAsDataURL(file);
         });
       }
+      body.querySelectorAll('[data-mwave]').forEach((cv) => {
+        const track = this.store.audioTracks().find((t) => t.id === cv.getAttribute('data-mwave'));
+        if (track) drawPhoneWave(cv, track);
+      });
       body.querySelectorAll('[data-adel]').forEach((b) => b.addEventListener('click', () => {
         this.store.removeAudioTrack(b.dataset.adel);
         this.renderEditorTab();
@@ -732,5 +736,43 @@ export class MobileShell {
   syncEditorTabs() {
     if (!this.store.doc) return;
     if (this.screen === 'editor' && this.activeTab) this.renderEditorTab();
+  }
+}
+
+// A compact waveform for the phone: same idea as the desktop one, sized for a chip row.
+const phoneWaveCache = new Map();
+async function drawPhoneWave(canvas, audio) {
+  if (!canvas || !audio || !audio.src) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  let peaks = phoneWaveCache.get(audio.src);
+  if (!peaks) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC();
+      const buf = await ac.decodeAudioData(await (await fetch(audio.src)).arrayBuffer());
+      const data = buf.getChannelData(0);
+      const bars = 120;
+      const step = Math.max(1, Math.floor(data.length / bars));
+      peaks = new Float32Array(bars);
+      for (let i = 0; i < bars; i++) {
+        let max = 0;
+        for (let j = 0; j < step; j++) {
+          const v = Math.abs(data[i * step + j] || 0);
+          if (v > max) max = v;
+        }
+        peaks[i] = max;
+      }
+      ac.close();
+      phoneWaveCache.set(audio.src, peaks);
+    } catch { return; }
+  }
+  for (let i = 0; i < peaks.length; i++) {
+    const x = (i / peaks.length) * w;
+    const amp = Math.max(1, peaks[i] * (h / 2) * 0.95);
+    ctx.fillStyle = 'rgba(150,120,255,.9)';
+    ctx.fillRect(x, h / 2 - amp, Math.max(1, w / peaks.length - 0.6), amp * 2);
   }
 }

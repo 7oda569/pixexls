@@ -55,6 +55,24 @@ check('the WAV became a real audio track', after.count === 1 && /tone\.wav/.test
 check('its duration was decoded', (after.dur || 0) > 200, JSON.stringify({ dur: after.dur }));
 check('the track is listed on screen', /tone\.wav/.test(after.listText), after.listText);
 
+// The waveform must actually be drawn, not an empty box: count painted pixels.
+const wave = await page.evaluate(async () => {
+  const cv = document.querySelector('[data-mwave]');
+  if (!cv) return { missing: true };
+  for (let i = 0; i < 40; i++) {
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let n = 0;
+    for (let p = 3; p < d.length; p += 4) if (d[p] > 8) n++;
+    if (n > 50) return { painted: n, w: cv.width, h: cv.height };
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  let n = 0;
+  for (let p = 3; p < d.length; p += 4) if (d[p] > 8) n++;
+  return { painted: n, w: cv.width, h: cv.height };
+});
+check('the waveform is actually drawn on the phone', !wave.missing && wave.painted > 50, JSON.stringify(wave));
+
 const del = await page.evaluate(() => {
   const b = document.querySelector('[data-adel]');
   if (!b) return null;
