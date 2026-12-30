@@ -5,7 +5,8 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي (جرد 0.143.1):** **105 مكتمل · 44 جزئي · 301 لم يبدأ** — من 450.
+**الإجمالي (جرد 0.143.1، وهو المرجع):** **105 مكتمل · 44 جزئي · 301 لم يبدأ** — من 450. الأرقام دي من [`AUDIT-450.md`](./AUDIT-450.md) وليها ١٥٦ بند مستبعد بقرار المالك.
+**حالة الأعمدة فوق (0.148.46):** الجدول الكبير فوق بقى **مطابق للجدولين تحت** — كل بند ليه صف في «البنود المنفَّذة فعلًا» بقى `Implemented`، وكل بند في «بدأت جزئيًا» بقى `In Progress`، والخمسة اللي اتحققوا على المنشور بقوا `Verified` (58 · 64 · 118 · 156 · 180). الجدولين تحت **مش الجرد الكامل** (67 + 6 صف بس)، فمتقراهوش كأنه الـ٤٥٠.
 التفصيل بالدليل في [`AUDIT-450.md`](./AUDIT-450.md): كل بند اتغيّرت حالته مكتوب جنبه الكود/الاختبار اللي بيثبتها،
 وكل بند جزئي مكتوب فيه الناقص بالتحديد. الأرقام القديمة (٦٧/٦/٣٧٧) كانت من نسخة أقدم قبل موجة الشغل الأخيرة.
 
@@ -19,38 +20,38 @@
 | 2 | اكتشاف العناصر والطبقات | In Progress |
 | 3 | تحليل الألوان والإضاءة | Not Started |
 | 4 | تحليل الريفيرنس | Not Started |
-| 5 | محرك Raster | Verified |
-| 6 | محرك Vector | Verified |
-| 7 | محرك Typography | Verified |
-| 8 | محرك الألوان | Verified |
-| 9 | محرك التأثيرات | Verified |
-| 10 | أدوات الفرشاة | Verified |
-| 11 | أدوات الممحاة | Verified |
-| 12 | أدوات التحديد | Verified |
-| 13 | عزل الخلفية | Verified |
-| 14 | الأقنعة Masks | Verified |
-| 15 | إدارة الطبقات | Verified |
-| 16 | تحرير النصوص | Verified |
-| 17 | معالجة الإضاءة والألوان | Verified |
+| 5 | محرك Raster | Implemented |
+| 6 | محرك Vector | Implemented |
+| 7 | محرك Typography | Implemented |
+| 8 | محرك الألوان | Implemented |
+| 9 | محرك التأثيرات | Implemented |
+| 10 | أدوات الفرشاة | Implemented |
+| 11 | أدوات الممحاة | Implemented |
+| 12 | أدوات التحديد | Implemented |
+| 13 | عزل الخلفية | Implemented |
+| 14 | الأقنعة Masks | Implemented |
+| 15 | إدارة الطبقات | Implemented |
+| 16 | تحرير النصوص | Implemented |
+| 17 | معالجة الإضاءة والألوان | Implemented |
 | 18 | إزالة العناصر | Not Started |
 | 19 | إضافة العناصر | Not Started |
 | 20 | تعديل أجزاء محددة | Verified |
-| 21 | دعم Smart Objects | Verified |
-| 22 | سجل التراجع والإعادة | Verified |
+| 21 | دعم Smart Objects | Implemented |
+| 22 | سجل التراجع والإعادة | Implemented |
 | 23 | تنفيذ سلسلة أوامر | In Progress |
 | 24 | اقتراح تحسينات | Not Started |
 | 25 | مراجعة النتائج | Not Started |
-| 26 | دعم العربية والإنجليزية | Verified |
-| 27 | إدارة المشاريع | Verified |
-| 28 | الحفظ التلقائي | Verified |
-| 29 | سجل التعديلات | Verified |
-| 30 | استرجاع الإصدارات | Verified |
-| 31 | استيراد الملفات | Verified |
-| 32 | تصدير PSD | Verified |
-| 33 | تصدير PNG | Verified |
-| 34 | تصدير JPG | Verified |
-| 35 | تصدير SVG | Verified |
-| 36 | تصدير PDF | Verified |
+| 26 | دعم العربية والإنجليزية | Implemented |
+| 27 | إدارة المشاريع | Implemented |
+| 28 | الحفظ التلقائي | Implemented |
+| 29 | سجل التعديلات | Implemented |
+| 30 | استرجاع الإصدارات | Implemented |
+| 31 | استيراد الملفات | Implemented |
+| 32 | تصدير PSD | Implemented |
+| 33 | تصدير PNG | Implemented |
+| 34 | تصدير JPG | Implemented |
+| 35 | تصدير SVG | Implemented |
+| 36 | تصدير PDF | Implemented |
 | 37 | محرك الإضافات | Not Started |
 | 38 | تكامل GitHub | Not Started |
 | 39 | تكامل APIs | Not Started |
@@ -66,16 +67,16 @@
 | 49 | نظام Smart Layout | Not Started |
 | 50 | Auto Alignment | Not Started |
 | 51 | Smart Guides | Not Started |
-| 52 | Grid System | Verified |
+| 52 | Grid System | Implemented |
 | 53 | Responsive Design | Not Started |
 | 54 | Design Tokens | Not Started |
-| 55 | إزالة التشويش | Verified |
-| 56 | تحسين دقة الصور | Verified |
+| 55 | إزالة التشويش | Implemented |
+| 56 | تحسين دقة الصور | Implemented |
 | 57 | استعادة الصور القديمة | Not Started |
-| 58 | تصحيح الألوان | Not Started |
+| 58 | تصحيح الألوان | Verified |
 | 59 | معالجة RAW | Not Started |
 | 60 | HDR | Not Started |
-| 61 | تصحيح المنظور | Verified |
+| 61 | تصحيح المنظور | Implemented |
 | 62 | معالجة الانعكاسات | Not Started |
 | 63 | نظام اختبار قدرات الأدوات | Not Started |
 
@@ -83,7 +84,7 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 64 | Compositing Engine | Not Started |
+| 64 | Compositing Engine | Verified |
 | 65 | RAW Engine | Not Started |
 | 66 | Scientific Image Engine | Not Started |
 | 67 | Chart Engine | Not Started |
@@ -96,7 +97,7 @@
 | 74 | Technical Drawing Engine | Not Started |
 | 75 | 3D Modeling Engine | Not Started |
 | 76 | Materials and Lighting Engine | Not Started |
-| 77 | Animation Engine | Verified |
+| 77 | Animation Engine | Implemented |
 | 78 | Video Editing Engine | Not Started |
 | 79 | Audio Engine | Not Started |
 | 80 | Visual Effects Engine | In Progress |
@@ -121,23 +122,23 @@
 | 99 | AI Agent Collaboration | Not Started |
 | 100 | AI Human Approval | Not Started |
 | 101 | Advanced Brush Engine | Not Started |
-| 102 | Advanced Selection Engine | Verified |
-| 103 | Advanced Masking | Verified |
-| 104 | Advanced Layer System | Verified |
-| 105 | Color Adjustment System | Verified |
-| 106 | Filter Engine | Verified |
-| 107 | Advanced Typography System | Verified |
-| 108 | Guides and Alignment | Verified |
-| 109 | Vector Shape Engine | Verified |
+| 102 | Advanced Selection Engine | Implemented |
+| 103 | Advanced Masking | Implemented |
+| 104 | Advanced Layer System | Implemented |
+| 105 | Color Adjustment System | Implemented |
+| 106 | Filter Engine | Implemented |
+| 107 | Advanced Typography System | Implemented |
+| 108 | Guides and Alignment | Implemented |
+| 109 | Vector Shape Engine | Implemented |
 | 110 | Advanced Color Management | Not Started |
-| 111 | Universal Document Engine | Verified |
-| 112 | Rendering Architecture | Verified |
+| 111 | Universal Document Engine | Implemented |
+| 112 | Rendering Architecture | Implemented |
 | 113 | GPU Compute | Not Started |
 | 114 | Memory Architecture | Not Started |
 | 115 | Task Scheduler | Not Started |
 | 116 | Background Processing | Not Started |
-| 117 | Caching Architecture | Verified |
-| 118 | File Format Engine | Verified (0.148.46 · e2e382 9/9 live) |
+| 117 | Caching Architecture | Implemented |
+| 118 | File Format Engine | Verified |
 | 119 | Interoperability Layer | Not Started |
 | 120 | Plugin Runtime | Not Started |
 
@@ -145,8 +146,8 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 121 | Version History | Verified |
-| 122 | Crash Recovery | Verified |
+| 121 | Version History | Implemented |
+| 122 | Crash Recovery | Implemented |
 | 123 | Security Sandbox | Not Started |
 | 124 | Privacy Management | Not Started |
 | 125 | License Tracking | Not Started |
@@ -158,7 +159,7 @@
 | 131 | Developer SDK | Not Started |
 | 132 | Public API | Not Started |
 | 133 | Plugin Marketplace | Not Started |
-| 134 | Template Marketplace | Verified |
+| 134 | Template Marketplace | Implemented |
 | 135 | Asset Marketplace | Not Started |
 | 136 | Workflow Marketplace | Not Started |
 | 137 | Developer Console | Not Started |
@@ -173,14 +174,14 @@
 | 146 | Workspace Customization | Not Started |
 | 147 | Multi-window Interface | Not Started |
 | 148 | Dockable Panels | Not Started |
-| 149 | Command Palette | Verified |
-| 150 | Keyboard Shortcut Editor | Verified |
-| 151 | Contextual Tool Suggestions | Verified |
+| 149 | Command Palette | Implemented |
+| 150 | Keyboard Shortcut Editor | Implemented |
+| 151 | Contextual Tool Suggestions | Implemented |
 | 152 | Interactive Tutorials | Not Started |
 | 153 | Beginner Mode | Not Started |
 | 154 | Professional Mode | Not Started |
 | 155 | Workspace Profiles | Not Started |
-| 156 | History Panel | Not Started |
+| 156 | History Panel | Verified |
 | 157 | Multi-document Workspace | Not Started |
 | 158 | Comparison View | Not Started |
 | 159 | Preview System | Not Started |
@@ -205,10 +206,10 @@
 | 173 | Support Center | Not Started |
 | 174 | Account Recovery | Not Started |
 | 175 | Admin Dashboard | Not Started |
-| 176 | Web Application | Verified |
+| 176 | Web Application | Implemented |
 | 177 | Desktop Application | Not Started |
 | 178 | Android Application | Not Started |
-| 179 | Responsive Interface | Verified |
+| 179 | Responsive Interface | Implemented |
 | 180 | Offline Mode | Verified |
 | 181 | Cloud Infrastructure | Not Started |
 | 182 | Database Architecture | Not Started |
@@ -237,7 +238,7 @@
 |---|---|---|
 | 201 | Event Bus | Not Started |
 | 202 | State Management | Not Started |
-| 203 | Command Architecture | Verified |
+| 203 | Command Architecture | Implemented |
 | 204 | Dependency Graph | Not Started |
 | 205 | Resource Registry | Not Started |
 | 206 | Schema Validation | Not Started |
@@ -245,14 +246,14 @@
 | 208 | Feature Flags | Not Started |
 | 209 | Configuration Engine | Not Started |
 | 210 | Telemetry Controls | Not Started |
-| 211 | International Text Engine | Verified |
+| 211 | International Text Engine | Implemented |
 | 212 | Font Rendering Engine | Not Started |
 | 213 | Image Color Pipeline | Not Started |
 | 214 | Precision Geometry | Not Started |
-| 215 | Document Serialization | Verified |
-| 216 | Import Validation | Verified |
-| 217 | Export Validation | Verified |
-| 218 | Background Autosave | Verified |
+| 215 | Document Serialization | Implemented |
+| 216 | Import Validation | Implemented |
+| 217 | Export Validation | Implemented |
+| 218 | Background Autosave | Implemented |
 | 219 | Distributed Processing | Not Started |
 | 220 | Resource Quotas | Not Started |
 | 221 | Supply Chain Security | Not Started |
@@ -314,7 +315,7 @@
 | 272 | Database Migrations | Not Started |
 | 273 | Data Versioning | Not Started |
 | 274 | Error Boundaries | Not Started |
-| 275 | Graceful Degradation | Verified |
+| 275 | Graceful Degradation | Implemented |
 | 276 | Project File Specification | Not Started |
 | 277 | Asset Referencing | Not Started |
 | 278 | Embedded Assets | Not Started |
@@ -326,13 +327,13 @@
 | 284 | File Format Detection | Not Started |
 | 285 | Project Integrity Validation | Not Started |
 | 286 | Transactional Editing | Not Started |
-| 287 | Non-destructive Pipeline | Verified |
+| 287 | Non-destructive Pipeline | Implemented |
 | 288 | Edit Dependency Tracking | Not Started |
-| 289 | Selective Re-rendering | Verified |
+| 289 | Selective Re-rendering | Implemented |
 | 290 | Preview Rendering | Not Started |
 | 291 | Precision Controls | Not Started |
 | 292 | Multi-selection | Not Started |
-| 293 | Smart Object Linking | Verified |
+| 293 | Smart Object Linking | Implemented |
 | 294 | Reusable Components | Not Started |
 | 295 | Cross-document Copying | Not Started |
 | 296 | Prompt Versioning | Not Started |
@@ -387,8 +388,8 @@
 | 340 | Privacy Compliance | Not Started |
 | 341 | First-run Experience | Not Started |
 | 342 | Onboarding System | Not Started |
-| 343 | Empty States | Verified |
-| 344 | Loading States | Verified |
+| 343 | Empty States | Implemented |
+| 344 | Loading States | Implemented |
 | 345 | Failure States | Not Started |
 | 346 | Offline Indicators | Not Started |
 | 347 | Network Recovery | Not Started |
@@ -401,9 +402,9 @@
 | # | البند | الحالة |
 |---|---|---|
 | 351 | Functional Testing | Not Started |
-| 352 | Unit Testing | Verified |
+| 352 | Unit Testing | Implemented |
 | 353 | Integration Testing | Not Started |
-| 354 | End-to-End Testing | Verified |
+| 354 | End-to-End Testing | Implemented |
 | 355 | Visual Regression Testing | Not Started |
 | 356 | Performance Testing | Not Started |
 | 357 | Stress Testing | Not Started |
@@ -412,15 +413,15 @@
 | 360 | GPU Testing | Not Started |
 | 361 | Browser Testing | Not Started |
 | 362 | Device Testing | Not Started |
-| 363 | Import Testing | Verified |
-| 364 | Export Testing | Verified |
+| 363 | Import Testing | Implemented |
+| 364 | Export Testing | Implemented |
 | 365 | Recovery Testing | Not Started |
 | 366 | Backup Restore Testing | Not Started |
 | 367 | Security Testing | Not Started |
 | 368 | Privacy Testing | Not Started |
 | 369 | Accessibility Testing | Not Started |
 | 370 | Localization Testing | Not Started |
-| 371 | RTL Testing | Verified |
+| 371 | RTL Testing | Implemented |
 | 372 | File Compatibility Testing | Not Started |
 | 373 | Plugin Compatibility Testing | Not Started |
 | 374 | API Testing | Not Started |
@@ -520,84 +521,84 @@
 
 | # | البند | ما تم تنفيذه | الملفات | الاختبار |
 |---|---|---|---|---|
-| 5 | محرك Raster | محرك Raster حقيقي على Canvas: طبقات رسم تُعاد من قائمة عمليات | `engines/paint-engine.js, engines/render-engine.js` | e2e: brush/eraser pixels |
-| 6 | محرك Vector: مسارات بعُقد ومنحنيات + تحويل تحديد↔مسار + سحب العُقد + إضافة/حذف/إغلاق | engines/path-engine.js, core/store.js, ui/shell.js | `e2e37/e2e38/e2e39` |
-| 7 | محرك Typography: نص عربي/إنجليزي RTL، خطوط، أحجام، محاذاة أفقية ورأسية، تباعد أسطر وتباعد حروف، ونص غني (Bold/Italic/لون/حجم لجزء من النص) | engines/text-engine.js, ui/sheets/text-sheet.js | `e2e: نص عربي · e2e6: نص غني · e2e21: تباعد ومحاذاة رأسية` |
-| 8 | محرك الألوان | محرك ألوان: سطوع/تباين/تشبع/Hue/Levels/Curves على مستوى البكسل | `engines/color-engine.js` | e2e2: levels + curves change pixels |
-| 9 | محرك التأثيرات | محرك التأثيرات: بلور/شارب/توهج/حبيبات/فينييت على أي طبقة | `engines/filter-engine.js` | e2e3: blur changes pixels |
-| 10 | أدوات الفرشاة | فرشاة بحجم وصلابة وشفافية ولون | `engines/paint-engine.js, ui/canvas-view.js` | e2e: brush stroke |
-| 11 | أدوات الممحاة | ممحاة حقيقية (destination-out) | `engines/paint-engine.js` | e2e2: eraser clears pixels |
-| 12 | أدوات التحديد | تحديد مستطيل وحر (lasso) وقص الرسم على التحديد | `engines/selection-engine.js` | e2e: clipped stroke, lasso path |
-| 13 | عزل الخلفية | عزل الخلفية داخل المتصفح: تحديد باللون من نقطة أو من الحواف + نعومة | `engines/bg-remove-engine.js` | e2e3: corner 255→40, subject kept |
-| 14 | الأقنعة Masks | الأقنعة: ماسك لكل طبقة يُرسم بالفرشاة/الممحاة، عكس وتصفير وحذف | `engines/mask-engine.js, ui/sheets/mask-sheet.js` | e2e3: hides only painted area + invert |
-| 15 | إدارة الطبقات | إدارة طبقات: إضافة/حذف/نسخ/ترتيب بالسحب/إخفاء/قفل/شفافية/بلند | `engines/layer-engine.js, ui/sheets/layers-sheet.js` | e2e/e2e2: layer panel + drag reorder |
-| 16 | تحرير النصوص | تحرير نصوص عربي RTL بخطوط عربية مع محاذاة واتجاه | `engines/text-engine.js, ui/sheets/text-sheet.js` | e2e: Arabic text layer + glyph pixels |
-| 17 | معالجة الإضاءة والألوان | معالجة الإضاءة والألوان (تعديلات غير مُدمِّرة على أي طبقة) | `engines/color-engine.js` | e2e2: levels on a text layer |
-| 21 | دعم Smart Objects | Smart Objects: مصدر محفوظ، نسخ مترابطة، استبدال يحدّث الكل، وإعادة ضبط التحويل | `engines/smart-object-engine.js, ui/sheets/layers-sheet.js` | e2e7: 7 فحوص |
-| 22 | سجل التراجع والإعادة | سجل تراجع وإعادة ٦٠ خطوة على كل عملية | `core/history.js` | e2e: undo/redo of a stroke |
-| 26 | دعم العربية والإنجليزية | دعم العربية والإنجليزية مع RTL كامل | `core/i18n.js` | e2e: language toggle |
-| 27 | إدارة المشاريع | إدارة المشاريع: قائمة مشاريع محفوظة وفتح وحذف | `engines/storage-engine.js, ui/sheets/projects-sheet.js` | e2e2: autosave list |
-| 28 | الحفظ التلقائي | حفظ تلقائي بعد كل تعديل (debounce) | `engines/storage-engine.js` | e2e2: saved state after idle |
-| 29 | سجل التعديلات: سجل خطوة-بخطوة لكل عملية (اسم عربي + وقت + تكرار) جوه شيت الإصدارات، جانب نسخ الإصدارات الكاملة | core/store.js (stepLog), ui/sheets/versions-sheet.js | `e2e47` |
-| 30 | استرجاع الإصدارات: استرجاع أي نسخة محفوظة بضغطة واحدة | ui/sheets/versions-sheet.js | `e2e15: استرجاع نسخة قديمة` |
-| 31 | استيراد الملفات | استيراد PNG/JPG/WEBP من الموبايل كطبقة | `ui/app-ui.js (handleImport)` | e2e2: image import |
-| 32 | تصدير PSD | تصدير PSD حقيقي بطبقاته (8-bit RGB + RLE + أسماء عربية unicode) | `engines/psd-writer.js` | e2e4 + فحص بنية Python: 3 طبقات، قنوات -1..2 |
-| 33 | تصدير PNG | تصدير PNG | `engines/export-engine.js` | e2e: PNG bytes |
-| 34 | تصدير JPG | تصدير JPG بجودة قابلة للضبط | `engines/export-engine.js` | e2e: JPG bytes |
-| 35 | تصدير SVG | تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة | `engines/svg-writer.js` | e2e4: parse + render في Chrome |
-| 36 | تصدير PDF | تصدير PDF صفحة واحدة للطباعة | `engines/pdf-writer.js` | e2e4 + pdfinfo/pdftoppm: صفحة 1080×1080 غير فارغة |
-| 52 | Grid System: شبكة اختيارية بمقاس متغيّر + محاذاة للشبكة عند التحريك، والشبكة على طبقة العرض فقط فمش بتطلع في التصدير | ui/canvas-view.js (overlay), core/store.js (grid) | `e2e22: ١٠ فحوص` |
-| 55 | إزالة التشويش | إزالة التشويش: فلتر median ٣×٣ (بمرورين عند الشدة العالية) | `engines/filter-engine.js` | e2e11: sd 74 → 30 |
-| 56 | تحسين دقة الصور | تحسين دقة الصور: وضوح محلي (Clarity / unsharp واسع) | `engines/filter-engine.js` | e2e11: sd 30 → 54 |
-| 61 | تصحيح المنظور | تصحيح المنظور: سحب ٤ أركان + homography + إعادة عيّنة bilinear (بدون سيرفر) | `engines/perspective-engine.js, ui/sheets/perspective-sheet.js` | e2e13: ٨ فحوص + بكسل أحمر في الأركان |
-| 77 | Animation Engine: إطارات (إضافة/تكرار/حذف/ترتيب/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة + تصدير WebM حقيقي من الإطارات (من غير صوت، وMP4 لسه) | core/store.js (frames/tween), engines/video-engine.js | `e2e50, e2e54, e2e55, e2e56` |
-| 102 | Advanced Selection Engine | Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd) | `engines/selection-engine.js` | e2e10: ثقب مطروح + منطقة مضافة |
-| 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | e2e3: mask ops survive reload |
-| 104 | Advanced Layer System | Advanced Layer System: دمج لأسفل + تسطيح الكل مع الحفاظ على الشكل والتراجع | `core/store.js, ui/sheets/layers-sheet.js` | e2e14: ٨ فحوص |
-| 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | e2e2: pixel diff |
-| 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | e2e3: filters change render |
-| 107 | Advanced Typography System | Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي | `engines/text-engine.js, ui/sheets/text-sheet.js` | e2e6: runs + بكسلات ملوّنة |
-| 108 | Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — الأدلة الحرة (guides) بقت موجودة: إضافة/حذف/مسح + لزق الطبقات عليها + حفظها مع المستند (e2e203) | ui/canvas-view.js, ui/sheets/layers-sheet.js | `e2e20 + e2e22` |
-| 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | e2e5: ٣ نقط، انحناء، سحب نقطة، إغلاق، SVG path |
-| 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | unit: validate/serialize round-trip |
-| 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | e2e: composite reads |
-| 117 | Caching Architecture: كاش لكل طبقة (رسم + لون + نص + شكل + مسار) بمفتاح إصدار، وبيتبطّل لما المحتوى يتغيّر | engines/color-engine.js, engines/text-engine.js, engines/shape-engine.js, engines/path-engine.js | `e2e48` |
-| 121 | Version History: نسخ كاملة من المشروع تتحفظ في المتصفح وترجع لها في أي وقت (اسم + تاريخ + استرجاع + حذف) | engines/storage-engine.js (versions), ui/sheets/versions-sheet.js | `e2e15: ١٣ فحص` |
-| 122 | Crash Recovery: بانر استرجاع بعد إغلاق غير نظيف — استرجاع النسخة أو بداية جديدة | js/main.js (boot), css/app.css | `e2e45: بانر + استرجاع + بداية جديدة` |
-| 134 | Template Marketplace | Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل | `engines/templates.js, ui/sheets/templates-sheet.js` | e2e12: ٩ فحوص |
-| 149 | Command Palette: Ctrl/Cmd + K بيفتح لوحة أوامر بفلترة حية و↑↓/Enter/Esc، وكل صف فيها مربوط بأكشن حقيقي (٦٩ أمر) | ui/shell.js (openPalette) | `e2e57` |
-| 150 | Keyboard Shortcut Editor: تغيير أي اختصار من الشيت، حفظه محليًا، تفعيل فوري، ورجوع للافتراضي (مزامنة بين الأجهزة لسه) | core/shortcuts.js, ui/sheets/shortcuts-sheet.js | `e2e58` |
-| 151 | Contextual Tool Suggestions: شريط «مقترح» بيتغيّر حسب الأداة والتحديد وكل اقتراح بينفّذ فعل حقيقي (قواعد من حالة التطبيق، مفيش موديل AI) | ui/suggestions.js, ui/app-ui.js | `e2e59` |
-| 176 | Web Application: يشتغل من المتصفح على GitHub Pages، قابل للتثبيت (manifest + أيقونات + standalone)، ويفتح أوفلاين بـservice worker — من غير Push/مزامنة خلفية | manifest.webmanifest, sw.js, js/main.js | `e2e61` |
-| 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | e2e: 390px viewport, no overflow |
-| 203 | Command Architecture | Command Architecture: كل تعديل يمر بـ Store.commit | `core/store.js` | code review + e2e |
-| 211 | International Text Engine | International Text Engine (نسخة الويب): RTL + تشكيل عربي | `engines/text-engine.js` | e2e: Arabic shaping pixels |
-| 215 | Document Serialization | Document Serialization | `engines/document-engine.js` | unit: modelDoc/validateDocument |
-| 216 | Import Validation | Import Validation للمشاريع المحفوظة | `engines/document-engine.js` | unit: sanitize malformed doc |
-| 217 | Export Validation | Export Validation: فحص بنية الملفات الناتجة في الاختبارات | `tests/e2e4.mjs` | e2e4: PSD/PDF بنية سليمة |
-| 218 | Background Autosave | Background Autosave | `engines/storage-engine.js` | e2e2: IndexedDB record |
-| 275 | Graceful Degradation: لو التخزين المحلي متعطّل، التطبيق بيفتح والرسم شغال وشريط الحالة بيقول «الحفظ فشل» | engines/storage-engine.js (autosave), ui/app-ui.js | `e2e49` |
-| 287 | Non-destructive Pipeline | Non-destructive Pipeline: كل الرسم واللون قابل لإعادة البناء | `engines/paint-engine.js, engines/color-engine.js` | e2e: undo replays ops |
-| 289 | Selective Re-rendering: بِنمابات الطبقات متكاشة، والتركيب الكامل ٠٫١ms لـ١٣ طبقة و٠٫٢ms لـ٥٠ طبقة (bench-render · bench-heavy) — إعادة الرسم الجزئي اتقفلت بالقياس | engines/render-engine.js, tests/bench-heavy.mjs | `bench-heavy` |
-| 293 | Smart Object Linking | Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر | `engines/smart-object-engine.js` | e2e7: نسختان + استبدال واحد |
-| 343 | Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع | ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js | `e2e46` |
-| 344 | Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة | ui/app-ui.js (updateSaveState) | `e2e46` |
-| 352 | Unit Tests: ٣٣ فحص Node على المحرّكات النقية (document/animation/path/text/shortcuts) + ٦٠ مجموعة E2E بـPuppeteer | tests/unit.mjs | `node tests/unit.mjs` |
-| 354 | End-to-End Testing: ٦٢ مجموعة Puppeteer · ٦٢٢ فحص + ٣٣ فحص وحدة، بتشتغل محليًا وعلى الموقع الحيّ (tests/run-batch.mjs) | tests/e2e*.mjs, tests/unit.mjs, tests/run-batch.mjs | `run-batch 62/62` |
-| 363 | Import Testing: مشروع JSON راجع بنفس التصميم، صورة PNG كطبقة، وملف تالف بيترفض برسالة | tests/e2e60.mjs | `e2e60` |
-| 364 | Export Testing: PNG/JPEG/SVG/PSD/PDF بتواقيع ملفات حقيقية + ملف مشروع سليم | tests/e2e60.mjs | `e2e60` |
-| 371 | RTL Testing | RTL Testing | `tests/e2e.mjs` | e2e: Arabic text + RTL UI |
+| 5 | محرك Raster | محرك Raster حقيقي على Canvas: طبقات رسم تُعاد من قائمة عمليات | `engines/paint-engine.js, engines/render-engine.js` | Implemented |
+| 6 | محرك Vector: مسارات بعُقد ومنحنيات + تحويل تحديد↔مسار + سحب العُقد + إضافة/حذف/إغلاق | engines/path-engine.js, core/store.js, ui/shell.js | Implemented |
+| 7 | محرك Typography: نص عربي/إنجليزي RTL، خطوط، أحجام، محاذاة أفقية ورأسية، تباعد أسطر وتباعد حروف، ونص غني (Bold/Italic/لون/حجم لجزء من النص) | engines/text-engine.js, ui/sheets/text-sheet.js | Implemented |
+| 8 | محرك الألوان | محرك ألوان: سطوع/تباين/تشبع/Hue/Levels/Curves على مستوى البكسل | `engines/color-engine.js` | Implemented |
+| 9 | محرك التأثيرات | محرك التأثيرات: بلور/شارب/توهج/حبيبات/فينييت على أي طبقة | `engines/filter-engine.js` | Implemented |
+| 10 | أدوات الفرشاة | فرشاة بحجم وصلابة وشفافية ولون | `engines/paint-engine.js, ui/canvas-view.js` | Implemented |
+| 11 | أدوات الممحاة | ممحاة حقيقية (destination-out) | `engines/paint-engine.js` | Implemented |
+| 12 | أدوات التحديد | تحديد مستطيل وحر (lasso) وقص الرسم على التحديد | `engines/selection-engine.js` | Implemented |
+| 13 | عزل الخلفية | عزل الخلفية داخل المتصفح: تحديد باللون من نقطة أو من الحواف + نعومة | `engines/bg-remove-engine.js` | Implemented |
+| 14 | الأقنعة Masks | الأقنعة: ماسك لكل طبقة يُرسم بالفرشاة/الممحاة، عكس وتصفير وحذف | `engines/mask-engine.js, ui/sheets/mask-sheet.js` | Implemented |
+| 15 | إدارة الطبقات | إدارة طبقات: إضافة/حذف/نسخ/ترتيب بالسحب/إخفاء/قفل/شفافية/بلند | `engines/layer-engine.js, ui/sheets/layers-sheet.js` | Implemented |
+| 16 | تحرير النصوص | تحرير نصوص عربي RTL بخطوط عربية مع محاذاة واتجاه | `engines/text-engine.js, ui/sheets/text-sheet.js` | Implemented |
+| 17 | معالجة الإضاءة والألوان | معالجة الإضاءة والألوان (تعديلات غير مُدمِّرة على أي طبقة) | `engines/color-engine.js` | Implemented |
+| 21 | دعم Smart Objects | Smart Objects: مصدر محفوظ، نسخ مترابطة، استبدال يحدّث الكل، وإعادة ضبط التحويل | `engines/smart-object-engine.js, ui/sheets/layers-sheet.js` | Implemented |
+| 22 | سجل التراجع والإعادة | سجل تراجع وإعادة ٦٠ خطوة على كل عملية | `core/history.js` | Implemented |
+| 26 | دعم العربية والإنجليزية | دعم العربية والإنجليزية مع RTL كامل | `core/i18n.js` | Implemented |
+| 27 | إدارة المشاريع | إدارة المشاريع: قائمة مشاريع محفوظة وفتح وحذف | `engines/storage-engine.js, ui/sheets/projects-sheet.js` | Implemented |
+| 28 | الحفظ التلقائي | حفظ تلقائي بعد كل تعديل (debounce) | `engines/storage-engine.js` | Implemented |
+| 29 | سجل التعديلات: سجل خطوة-بخطوة لكل عملية (اسم عربي + وقت + تكرار) جوه شيت الإصدارات، جانب نسخ الإصدارات الكاملة | core/store.js (stepLog), ui/sheets/versions-sheet.js | Implemented |
+| 30 | استرجاع الإصدارات: استرجاع أي نسخة محفوظة بضغطة واحدة | ui/sheets/versions-sheet.js | Implemented |
+| 31 | استيراد الملفات | استيراد PNG/JPG/WEBP من الموبايل كطبقة | `ui/app-ui.js (handleImport)` | Implemented |
+| 32 | تصدير PSD | تصدير PSD حقيقي بطبقاته (8-bit RGB + RLE + أسماء عربية unicode) | `engines/psd-writer.js` | Implemented |
+| 33 | تصدير PNG | تصدير PNG | `engines/export-engine.js` | Implemented |
+| 34 | تصدير JPG | تصدير JPG بجودة قابلة للضبط | `engines/export-engine.js` | Implemented |
+| 35 | تصدير SVG | تصدير SVG: أشكال متجهة ونص حقيقي وصور مضمّنة | `engines/svg-writer.js` | Implemented |
+| 36 | تصدير PDF | تصدير PDF صفحة واحدة للطباعة | `engines/pdf-writer.js` | Implemented |
+| 52 | Grid System: شبكة اختيارية بمقاس متغيّر + محاذاة للشبكة عند التحريك، والشبكة على طبقة العرض فقط فمش بتطلع في التصدير | ui/canvas-view.js (overlay), core/store.js (grid) | Implemented |
+| 55 | إزالة التشويش | إزالة التشويش: فلتر median ٣×٣ (بمرورين عند الشدة العالية) | `engines/filter-engine.js` | Implemented |
+| 56 | تحسين دقة الصور | تحسين دقة الصور: وضوح محلي (Clarity / unsharp واسع) | `engines/filter-engine.js` | Implemented |
+| 61 | تصحيح المنظور | تصحيح المنظور: سحب ٤ أركان + homography + إعادة عيّنة bilinear (بدون سيرفر) | `engines/perspective-engine.js, ui/sheets/perspective-sheet.js` | Implemented |
+| 77 | Animation Engine: إطارات (إضافة/تكرار/حذف/ترتيب/تشغيل) + انتقال بمنحنيات توقيت وخصائص متعددة لكل طبقة + تصدير WebM حقيقي من الإطارات (من غير صوت، وMP4 لسه) | core/store.js (frames/tween), engines/video-engine.js | Implemented |
+| 102 | Advanced Selection Engine | Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd) | `engines/selection-engine.js` | Implemented |
+| 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | Implemented |
+| 104 | Advanced Layer System | Advanced Layer System: دمج لأسفل + تسطيح الكل مع الحفاظ على الشكل والتراجع | `core/store.js, ui/sheets/layers-sheet.js` | Implemented |
+| 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | Implemented |
+| 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | Implemented |
+| 107 | Advanced Typography System | Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي | `engines/text-engine.js, ui/sheets/text-sheet.js` | Implemented |
+| 108 | Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — الأدلة الحرة (guides) بقت موجودة: إضافة/حذف/مسح + لزق الطبقات عليها + حفظها مع المستند (e2e203) | ui/canvas-view.js, ui/sheets/layers-sheet.js | Implemented |
+| 109 | Vector Shape Engine | Vector Shape Engine: محرر مسارات بالقلم (نقط + مقابض بيزيه) وتحرير النقط وتصدير path | `engines/path-engine.js, ui/canvas-view.js` | Implemented |
+| 111 | Universal Document Engine | Universal Document Engine (نسخة الويب): مستند JSON موحّد | `engines/document-engine.js` | Implemented |
+| 112 | Rendering Architecture | Rendering Architecture: تركيب الطبقات بالتحويلات والبلند | `engines/render-engine.js` | Implemented |
+| 117 | Caching Architecture: كاش لكل طبقة (رسم + لون + نص + شكل + مسار) بمفتاح إصدار، وبيتبطّل لما المحتوى يتغيّر | engines/color-engine.js, engines/text-engine.js, engines/shape-engine.js, engines/path-engine.js | Implemented |
+| 121 | Version History: نسخ كاملة من المشروع تتحفظ في المتصفح وترجع لها في أي وقت (اسم + تاريخ + استرجاع + حذف) | engines/storage-engine.js (versions), ui/sheets/versions-sheet.js | Implemented |
+| 122 | Crash Recovery: بانر استرجاع بعد إغلاق غير نظيف — استرجاع النسخة أو بداية جديدة | js/main.js (boot), css/app.css | Implemented |
+| 134 | Template Marketplace | Template Marketplace (نسخة محلية): ٤ قوالب جاهزة بطبقات حقيقية قابلة للتعديل | `engines/templates.js, ui/sheets/templates-sheet.js` | Implemented |
+| 149 | Command Palette: Ctrl/Cmd + K بيفتح لوحة أوامر بفلترة حية و↑↓/Enter/Esc، وكل صف فيها مربوط بأكشن حقيقي (٦٩ أمر) | ui/shell.js (openPalette) | Implemented |
+| 150 | Keyboard Shortcut Editor: تغيير أي اختصار من الشيت، حفظه محليًا، تفعيل فوري، ورجوع للافتراضي (مزامنة بين الأجهزة لسه) | core/shortcuts.js, ui/sheets/shortcuts-sheet.js | Implemented |
+| 151 | Contextual Tool Suggestions: شريط «مقترح» بيتغيّر حسب الأداة والتحديد وكل اقتراح بينفّذ فعل حقيقي (قواعد من حالة التطبيق، مفيش موديل AI) | ui/suggestions.js, ui/app-ui.js | Implemented |
+| 176 | Web Application: يشتغل من المتصفح على GitHub Pages، قابل للتثبيت (manifest + أيقونات + standalone)، ويفتح أوفلاين بـservice worker — من غير Push/مزامنة خلفية | manifest.webmanifest, sw.js, js/main.js | Implemented |
+| 179 | Responsive Interface | واجهة متجاوبة موبايل أولًا | `css/app.css, ui/app-ui.js` | Implemented |
+| 203 | Command Architecture | Command Architecture: كل تعديل يمر بـ Store.commit | `core/store.js` | Implemented |
+| 211 | International Text Engine | International Text Engine (نسخة الويب): RTL + تشكيل عربي | `engines/text-engine.js` | Implemented |
+| 215 | Document Serialization | Document Serialization | `engines/document-engine.js` | Implemented |
+| 216 | Import Validation | Import Validation للمشاريع المحفوظة | `engines/document-engine.js` | Implemented |
+| 217 | Export Validation | Export Validation: فحص بنية الملفات الناتجة في الاختبارات | `tests/e2e4.mjs` | Implemented |
+| 218 | Background Autosave | Background Autosave | `engines/storage-engine.js` | Implemented |
+| 275 | Graceful Degradation: لو التخزين المحلي متعطّل، التطبيق بيفتح والرسم شغال وشريط الحالة بيقول «الحفظ فشل» | engines/storage-engine.js (autosave), ui/app-ui.js | Implemented |
+| 287 | Non-destructive Pipeline | Non-destructive Pipeline: كل الرسم واللون قابل لإعادة البناء | `engines/paint-engine.js, engines/color-engine.js` | Implemented |
+| 289 | Selective Re-rendering: بِنمابات الطبقات متكاشة، والتركيب الكامل ٠٫١ms لـ١٣ طبقة و٠٫٢ms لـ٥٠ طبقة (bench-render · bench-heavy) — إعادة الرسم الجزئي اتقفلت بالقياس | engines/render-engine.js, tests/bench-heavy.mjs | Implemented |
+| 293 | Smart Object Linking | Smart Object Linking: الطبقات المنسوخة بتشترك في نفس المصدر | `engines/smart-object-engine.js` | Implemented |
+| 343 | Empty States: رسالة صريحة في قائمة الطبقات عند فلتر بدون نتائج، وحالة فاضية للمشاريع | ui/sheets/layers-sheet.js, ui/sheets/projects-sheet.js | Implemented |
+| 344 | Loading States: مؤشر «بيتحفظ…» ثم «محفوظ» في شريط الحالة | ui/app-ui.js (updateSaveState) | Implemented |
+| 352 | Unit Tests: ٣٣ فحص Node على المحرّكات النقية (document/animation/path/text/shortcuts) + ٦٠ مجموعة E2E بـPuppeteer | tests/unit.mjs | Implemented |
+| 354 | End-to-End Testing: ٦٢ مجموعة Puppeteer · ٦٢٢ فحص + ٣٣ فحص وحدة، بتشتغل محليًا وعلى الموقع الحيّ (tests/run-batch.mjs) | tests/e2e*.mjs, tests/unit.mjs, tests/run-batch.mjs | Implemented |
+| 363 | Import Testing: مشروع JSON راجع بنفس التصميم، صورة PNG كطبقة، وملف تالف بيترفض برسالة | tests/e2e60.mjs | Implemented |
+| 364 | Export Testing: PNG/JPEG/SVG/PSD/PDF بتواقيع ملفات حقيقية + ملف مشروع سليم | tests/e2e60.mjs | Implemented |
+| 371 | RTL Testing | RTL Testing | `tests/e2e.mjs` | Implemented |
 
 ## بنود بدأت جزئيًا
 
 | # | البند | ما ينقص |
 |---|---|---|
-| 1 | تحليل التصميم وفهم مكوناته | مسار الاستخدام: ١٤ خطوة من فتح/رفع التصميم للتقرير النهائي — فتح · تحليل · ألوان · خطوط · فراغات · هندسة · ذكاء تخطيط · تشخيص · اقتراحات · معاينة · تطبيق/إلغاء · مقارنة بالمرجع · كشف طبقات · تنزيل التقرير — كل خطوة بتعمل شغلها الحقيقي وبتتعلّم لما يتم فعلًا (مفيش خطوات صورية) |
-| 2 | اكتشاف العناصر والطبقات | اكتشاف العناصر والطبقات: فصل الخلفية + كل عنصر كطبقة شفافة بإحداثياته الأصلية + تصنيف الشكل (مستطيل/بيضاوي/خط/حر) + مناطق النص + تسمية وترتيب، مع علامة «تقريبي» على كل طبقة مستخرجة — ناقص قراءة الحروف (OCR) لأنها محتاجة موديل ومفتاح |
-| 23 | تنفيذ سلسلة أوامر | محرك تعديل موحّد: كل تعديل بيتقدّم كاقتراح **مرحّل** (لسه ماغيّرش حاجة) → معاينة بالأرقام قبل/بعد → «تطبيق» أو «إلغاء»، والتطبيق بيدخل التاريخ **خطوة واحدة** (Undo/Redo)، والاسترجاع من نسخة محفوظة موجود في سجل الإصدارات |
-| 41 | وكيل التصميم | وكيل التصميم (نسخة أوامر): مساعد بيفهم أوامر عربية محددة — «حلل التصميم» · «اعرض الفراغات» · «افحص الخطوط» · «حسّن المحاذاة» · «قارن بالمرجع» · «كام طبقة عندي» — وكل أمر بيشغّل قياس حقيقي ويرجّع أرقام، والتعديلات بتعدّي على محرك التعديل للموافقة. **مفيش LLM** فالأمر اللي برّه القايمة بيترفض بصراحة بدل ما يتخمّن |
-| 80 | Visual Effects Engine | Visual Effects Engine: تأثيرات طبقة غير مدمّرة (ظل/حدود/توهج) + فلاتر (بلور/شارب/حبيبات/فينييت/موشن بلور/خريطة تدرّج) + انتقالات إطارات (تلاشي/سحب/مسح) — ناقص تأثيرات الفيديو (تصحيح ألوان على كليب) والـ3D |
-| 88 | AI Layout Intelligence | AI Layout Intelligence (نسخة قياس): ١٣ بُعد مقاس — تسلسل بصري · توازن · تكوين · محاذاة · تقارب · تكرار · إيقاع · تباين · مساحة بيضاء · هوامش · نقطة تركيز · مسار بصري · شبكة — بأوزان بتتغيّر حسب نوع التصميم (بوستر/سوشيال/لوجو/مطبوعات/ويب) وهدفه، ودرجة كلية وأول ٣ أولويات. **بدون موديل** — كلها قياس من هندسة الطبقات والبكسلات، مش ذكاء اصطناعي مولّد |
+| 1 | تحليل التصميم وفهم مكوناته | In Progress |
+| 2 | اكتشاف العناصر والطبقات | In Progress |
+| 23 | تنفيذ سلسلة أوامر | In Progress |
+| 41 | وكيل التصميم | In Progress |
+| 80 | Visual Effects Engine | In Progress |
+| 88 | AI Layout Intelligence | In Progress |
 
 ## ما لم يُنفَّذ بعد (بصراحة)
 
