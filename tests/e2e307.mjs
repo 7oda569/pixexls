@@ -62,6 +62,14 @@ const search = await page.evaluate(async () => {
 });
 check('«عقود» في البحث بيلاقي اللوحة', search.some((l) => /عقود الواجهات/.test(l)), search.join(' | '));
 
+// The limit belongs where the user reads it: inside the panel, not only in LIMITS.md.
+const limitLine = await page.evaluate(async () => {
+  window.__pixexls.shell.ui.openSheet('apiContract');
+  await new Promise((r) => setTimeout(r, 600));
+  return document.querySelector('#ac-limit')?.textContent || '';
+});
+check('حد العقد مكتوب جوه اللوحة نفسها', /مش إن الدالة بتعمل الصح|not that the function does the right thing/.test(limitLine), limitLine.slice(0, 70));
+
 check('مفيش أخطاء صفحة', errs.length === 0, errs.join(' | ') || 'none');
 console.log(`\n${results.filter((r) => r.p).length}/${results.length} passed`);
 await browser.close();

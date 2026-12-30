@@ -5,6 +5,7 @@
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { layersSheet } from './sheets/layers-sheet.js';
 import { esc } from './ui-kit.js';
+import { noteKey } from '../core/key-log.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { LOOKS } from '../engines/looks.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
@@ -144,7 +145,7 @@ export class Shell {
     // Ctrl/Cmd + K opens the command palette from anywhere in the app.
     window.addEventListener('keydown', (e) => {
       if (matchAction(e) === 'palette') { e.preventDefault(); this.openPalette(); }
-      if (matchAction(e) === 'renameLayer') { e.preventDefault(); this.startLayerRename(); }
+      if (matchAction(e) === 'renameLayer') { e.preventDefault(); noteKey('renameLayer'); this.startLayerRename(); }
     });
     this.bus = bus;
     this.ui = ui;

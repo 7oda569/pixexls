@@ -18,6 +18,7 @@ export function apiContractSheet() {
         <button class="btn primary" id="ac-check">${L('تحقّق من كل العقود', 'Check every contract')}</button>
       </div>
       <div class="small-note" id="ac-state" role="status" aria-live="polite"></div>
+      <p class="small-note" id="ac-limit" style="margin-top:6px">${L('الحد: الزرار بيتأكد إن كل اسم موجود في الموديول — مش إن الدالة بتعمل الصح. السلوك نفسه محمي باختبارات تلقائية على المنشور.', 'Limit: the button proves every name exists in the module — not that the function does the right thing. Behaviour itself is guarded by automated tests against the published site.')}</p>
     </div>
     <div class="group"><div id="ac-list"></div></div>`;
 

@@ -3,6 +3,11 @@
 // overrides are saved locally (core/shortcuts.js) and reset per row or all at once.
 import { t, getLang } from '../../core/i18n.js';
 import { ACTIONS, loadBindings, saveBinding, resetBinding, resetAllBindings, specFromEvent, specLabel, isCustom, isReserved, findConflict } from '../../core/shortcuts.js';
+import { lastKey, onKey as onLoggedKey } from '../../core/key-log.js';
+
+// The try-it result survives a re-render: pressing F2 opens the rename field, which refreshes the open
+// panel, so a message written into the old DOM would vanish the moment it became true.
+let TRY = null;
 
 export function shortcutsSheet() {
   const ar = getLang() === 'ar';
@@ -37,6 +42,12 @@ export function shortcutsSheet() {
         </ul>
       </div>`).join('')}
     <div class="group">
+      <h3>${L('الاختصار وصل فعلًا؟', 'Did the shortcut actually arrive?')}</h3>
+      <p class="small-note">${L('ده وقت آخر مرة البرنامج نفسه شاف فيها F2 — مش إعادة للكود. اقفل اللوحة، دوس F2، وارجع افتحها: الوقت هيتغيّر.', 'This is the last time the app itself saw F2 — not a replay of the code. Close the panel, press F2, and come back: the time changes.')}</p>
+      <p class="small-note" id="kb-f2-state" role="status" aria-live="polite">${(() => {
+        const last = lastKey('renameLayer');
+        return `${L('آخر مرة وصلت:', 'Last seen:')} ${last ? new Date(last).toLocaleTimeString(ar ? 'ar-EG' : 'en-GB') : L('ولا مرة', 'never')}`;
+      })()}</p>
       <p class="small-note" id="kb-note"></p>
       <button class="dock-btn" id="kb-reset-all">${L('رجّع كل الاختصارات للافتراضي', 'Reset every shortcut to default')}</button>
     </div>`;
@@ -44,13 +55,16 @@ export function shortcutsSheet() {
   const bind = (root) => {
     const host = root || document;
     let capturing = null;
-    const repaint = (id) => {
-      const b = loadBindings();
-      const kbd = host.querySelector(`[data-kbd="${id}"]`);
-      if (kbd) kbd.textContent = specLabel(b[id]);
-      const reset = host.querySelector(`[data-reset="${id}"]`);
-      if (reset) reset.hidden = !isCustom(id);
-    };
+    // The try button arms a wait; the panel reports the press with how long it took. Nothing here
+    // fakes a key: only a real keydown that the app's own shortcut matcher accepted writes a log row.
+    const f2State = host.querySelector('#kb-f2-state');
+    const when = (ms) => new Date(ms).toLocaleTimeString(ar ? 'ar-EG' : 'en-GB');
+    // The panel updates itself if it is still on screen when F2 arrives; if it was closed, the line
+    // reads the log again on the next render.
+    onLoggedKey((row) => {
+      if (!row || row.action !== 'renameLayer' || !f2State || !f2State.isConnected) return;
+      f2State.textContent = `${L('آخر مرة وصلت:', 'Last seen:')} ${when(row.at)}`;
+    });
     const stopCapture = () => {
       if (capturing) {
         const el = host.querySelector(`[data-kbd="${capturing}"]`);

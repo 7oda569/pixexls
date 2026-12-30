@@ -47,33 +47,33 @@ const renamed = await page.evaluate(async () => {
 });
 check('والاسم بيتغيّر فعلًا ومن سجل التراجع', renamed.name === 'اسم جديد من F2', `${renamed.name} · ${renamed.label}`);
 
-// 3) command palette
-const palette = await page.evaluate(async () => {
-  window.__pixexls.shell.ui.closeSheet?.();
-  const { setMode } = await import(new URL('js/engines/usage-mode.js', location.href).href);
-  setMode('expert');
-  await new Promise((r) => setTimeout(r, 200));
-  window.__pixexls.shell.openPalette();
-  await new Promise((r) => setTimeout(r, 250));
-  const i = document.querySelector('#cp-input');
-  i.value = 'تسمية';
-  i.dispatchEvent(new Event('input', { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 250));
-  const labels = [...document.querySelectorAll('#cp-list .cp-label')].map((b) => b.textContent.trim());
-  const item = [...document.querySelectorAll('#cp-list .cp-item')].find((b) => /إعادة تسمية الطبقة/.test(b.textContent));
-  const t0 = performance.now();
-  item?.click();
-  let focusedAt = null;
-  for (let i = 0; i < 20; i += 1) {
-    await new Promise((r) => setTimeout(r, 50));
-    const el = document.getElementById('layer-rename');
-    if (el && document.activeElement === el) { focusedAt = Math.round(performance.now() - t0); break; }
-  }
-  const input = document.getElementById('layer-rename');
-  return { labels, opened: !!input, focused: document.activeElement === input, focusedAt };
-});
-check('وقايمة الأوامر فيها «إعادة تسمية الطبقة»', palette.labels.some((l) => /إعادة تسمية الطبقة/.test(l)), palette.labels.join(' | ').slice(0, 120));
-check('والأمر بيفتح الخانة ويوقف عليها في أقل من ثانية', palette.opened && palette.focused && palette.focusedAt !== null && palette.focusedAt < 1000, `التركيز بعد ${palette.focusedAt}ms`);
+// 3) command palette — measured the way a person experiences it: from the real key press until the
+// rename field has focus, cold (first ever open, chunk not loaded yet) and warm (right after).
+const journey = async () => {
+  await page.evaluate(() => { window.__t0 = performance.now(); });
+  await page.keyboard.down('Control');
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  const openMs = await page.waitForFunction(() => (document.activeElement?.id === 'cp-input' ? Math.round(performance.now() - window.__t0) : false), { polling: 'raf', timeout: 10000 }).then((h) => h.jsonValue()).catch(() => null);
+  await page.keyboard.type('F2', { delay: 0 });
+  await page.waitForFunction(() => document.querySelectorAll('#cp-list .cp-item').length > 0, { polling: 'raf', timeout: 10000 }).catch(() => {});
+  const first = await page.evaluate(() => (document.querySelector('#cp-list .cp-item')?.textContent || '').trim().slice(0, 40));
+  await page.keyboard.press('Enter');
+  const focusMs = await page.waitForFunction(() => (document.activeElement?.id === 'layer-rename' ? Math.round(performance.now() - window.__t0) : false), { polling: 'raf', timeout: 10000 }).then((h) => h.jsonValue()).catch(() => null);
+  await page.evaluate(() => {
+    const input = document.getElementById('layer-rename');
+    if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    window.__pixexls.shell.closePalette?.();
+  });
+  await new Promise((r) => setTimeout(r, 300));
+  return { openMs, focusMs, first };
+};
+const cold = await journey();
+const warm = await journey();
+const show = (m) => `فتح القايمة ${m.openMs}ms · لحد التركيز على الخانة ${m.focusMs}ms`;
+check('قايمة الأوامر بتفتح بالكيبورد وبتوصل لخانة إعادة التسمية (بارد)', cold.focusMs !== null, show(cold));
+check('ونفس الرحلة بعد أول مرة (دافي)', warm.focusMs !== null, show(warm));
+check('والرحلة كلها في أقل من ثانية في الحالتين', cold.focusMs !== null && warm.focusMs !== null && cold.focusMs < 1000 && warm.focusMs < 1000, `بارد ${cold.focusMs}ms · دافي ${warm.focusMs}ms`);
 
 // 4) double-click a row
 const dbl = await page.evaluate(async () => {
@@ -98,6 +98,32 @@ const listed = await page.evaluate(async () => {
 });
 check('والاختصار مكتوب في لوحة الاختصارات', listed.has, String(listed.has));
 
+// 6) F2 verifiable without a key-pressing tool: the app records the last time it saw F2, and the
+// shortcuts panel shows it. Close, press, reopen — the time changes. No tool has to press F2 to check
+// that the record is real; anyone who presses it sees the line move.
+const beforeLine = await page.evaluate(async () => {
+  window.__pixexls.shell.ui.closeSheet?.();
+  window.__pixexls.shell.ui.openSheet('shortcuts');
+  await new Promise((r) => setTimeout(r, 700));
+  return document.querySelector('#kb-f2-state')?.textContent || '';
+});
+await page.evaluate(() => window.__pixexls.shell.ui.closeSheet?.());
+await wait(300);
+await page.evaluate(() => document.body.focus());
+await page.keyboard.press('F2');
+await wait(500);
+await page.evaluate(() => {
+  const input = document.getElementById('layer-rename');
+  if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+});
+await wait(300);
+const afterLine = await page.evaluate(async () => {
+  window.__pixexls.shell.ui.openSheet('shortcuts');
+  await new Promise((r) => setTimeout(r, 700));
+  return document.querySelector('#kb-f2-state')?.textContent || '';
+});
+check('لوحة الاختصارات بتعرض آخر مرة F2 وصلت', /آخر مرة وصلت/.test(beforeLine), beforeLine.slice(0, 60));
+check('والضغطة الحقيقية بتغيّر الوقت اللي في اللوحة', afterLine !== beforeLine && /آخر مرة وصلت/.test(afterLine), `${beforeLine.slice(0, 30)} → ${afterLine.slice(0, 30)}`);
 check('مفيش أخطاء صفحة', errs.length === 0, errs.join(' | ') || 'none');
 console.log(`\n${results.filter((r) => r.p).length}/${results.length} passed`);
 await browser.close();
