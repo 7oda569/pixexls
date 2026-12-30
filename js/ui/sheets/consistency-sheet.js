@@ -41,7 +41,7 @@ export function consistencySheet({ menuItems = [], knownSheets = [] } = {}) {
           const items = f.items.slice(0, 6).map((it) => {
             if (typeof it === 'string') return it;
             if (it.id && it.count) return `${it.id} ×${it.count}`;
-            if (it.kind) return `${it.kind} (${it.label})`;
+            if (it.kind) return `${esc(it.kind)} (${esc(it.label)})`;
             if (it.word) return `${it.word} → ${it.keep}`;
             return `${it.tag || ''} ${it.id || it.cls || ''}`.trim();
           }).join(' · ');

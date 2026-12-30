@@ -107,13 +107,13 @@ const actionLeaks = await page.evaluate(async (hostile) => {
   ui.closeSheet?.(); ui.openSheet('plugins');
   await new Promise((r) => setTimeout(r, 700));
   let log = document.getElementById('pl-log');
-  out.push({ surface: 'pl-log@open', leak: !!(log && (log.querySelector('style') || log.querySelector('img'))), hidden: getComputedStyle(document.body).display === 'none', text: (log?.textContent || '').slice(0, 40) });
+  out.push({ surface: 'pl-log@open', found: !!document.getElementById('pl-log'), leak: !!(log && (log.querySelector('style') || log.querySelector('img'))), hidden: getComputedStyle(document.body).display === 'none', text: (log?.textContent || '').slice(0, 40) });
   // 3) run it, which writes new log lines
   const row = document.querySelector('[data-plugin="qa-log"] [data-run]');
   row?.click();
   await new Promise((r) => setTimeout(r, 900));
   log = document.getElementById('pl-log');
-  out.push({ surface: 'pl-log@run', leak: !!(log && (log.querySelector('style') || log.querySelector('img'))), hidden: getComputedStyle(document.body).display === 'none', text: (log?.textContent || '').slice(0, 60) });
+  out.push({ surface: 'pl-log@run', found: !!document.getElementById('pl-log'), leak: !!(log && (log.querySelector('style') || log.querySelector('img'))), hidden: getComputedStyle(document.body).display === 'none', text: (log?.textContent || '').slice(0, 60) });
   // 4) rename a layer through the real field in the layers panel
   ui.closeSheet?.(); ui.openSheet('layers');
   await new Promise((r) => setTimeout(r, 700));
@@ -121,15 +121,18 @@ const actionLeaks = await page.evaluate(async (hostile) => {
   if (input) { input.value = hostile; input.dispatchEvent(new Event('input', { bubbles: true })); }
   await new Promise((r) => setTimeout(r, 400));
   const body = document.querySelector('.sheet-body');
-  out.push({ surface: 'layer-rename', leak: !!body.querySelector('style, img[src="x"]'), hidden: getComputedStyle(document.body).display === 'none', text: (store.doc.layers[0]?.name || '').slice(0, 30) });
+  out.push({ surface: 'layer-rename', found: !!input, leak: !!body.querySelector('style, img[src="x"]'), hidden: getComputedStyle(document.body).display === 'none', text: (store.doc.layers[0]?.name || '').slice(0, 30) });
   // 5) save a version with a hostile label and open compare (it renders labels into options)
   const v = await store.createVersion(hostile).catch(() => null);
   ui.closeSheet?.(); ui.openSheet('compare');
   await new Promise((r) => setTimeout(r, 800));
   const cmp = document.querySelector('.sheet-body');
-  out.push({ surface: 'compare-options', leak: !!cmp.querySelector('style, img[src="x"]'), hidden: getComputedStyle(document.body).display === 'none', text: '' });
+  out.push({ surface: 'compare-options', found: !!document.querySelector('.sheet-body select option'), leak: !!cmp.querySelector('style, img[src="x"]'), hidden: getComputedStyle(document.body).display === 'none', text: '' });
   return out;
 }, HOSTILE2);
+// A surface that is not in the build cannot be tested — and must not pass by default.
+const missing = actionLeaks.filter((r) => r.found === false).map((r) => r.surface);
+check('كل سطح في الاختبار موجود فعلًا في البناء', missing.length === 0, missing.join(',') || actionLeaks.map((r) => r.surface).join(' · '));
 const bad = actionLeaks.filter((r) => r.leak || r.hidden);
 check('الأسطح اللي بتتملا بأكشن نضيفة', bad.length === 0, bad.length ? JSON.stringify(bad) : actionLeaks.map((r) => r.surface).join(' · '));
 // The log must SHOW the payload as characters (that is correct text rendering) and must not have
@@ -137,6 +140,34 @@ check('الأسطح اللي بتتملا بأكشن نضيفة', bad.length ===
 const runLog = actionLeaks.find((r) => r.surface === 'pl-log@run');
 check('سجل التشغيل بيعرض الاسم كنص مش كوسم', !!runLog && /<style>/.test(runLog.text) && !runLog.leak, runLog ? runLog.text.slice(0, 60) : 'no log');
 
+
+// Mobile layout has its own surfaces (the gradient tab builds its own markup). Same payload, 390 wide.
+const mobile = await page.evaluate(async (hostile) => {
+  const store = window.__pixexls.store;
+  // A real layer, not the backdrop: the backdrop is the one case the panel names itself, and the
+  // payload has to travel through the layer name for this test to mean anything.
+  const made = store.addLayer('shape', { name: hostile });
+  if (made) { store.setActiveLayer(made.id); store.commit('layer-rename'); }
+  return !!made;
+}, '<style>body{display:none}</style>');
+await page.setViewport({ width: 390, height: 844 });
+await wait(600);
+const mobileLeak = await page.evaluate(async () => {
+  const out = [];
+  const taps = ['#mg-open', '#m-gradients', '[data-mtab="gradients"]'];
+  for (const sel of taps) {
+    const el = document.querySelector(sel);
+    if (el) { el.click(); await new Promise((r) => setTimeout(r, 500)); }
+  }
+  await new Promise((r) => setTimeout(r, 400));
+  const panel = document.querySelector('.mgrad-target') || document.querySelector('.mgrad-grid');
+  out.push({ styles: document.querySelectorAll('style').length, hidden: getComputedStyle(document.body).display === 'none', foundPanel: !!panel, shownName: (document.querySelector('.mgrad-target')?.textContent || '').slice(0, 40) });
+  return out;
+});
+// The panel has to be on screen for this to mean anything: a missing panel would pass silently.
+check('لوحة التدرجات على الموبايل مفتوحة ومابنيتأثرش بالاسم الخبيث', mobile === true && mobileLeak.every((r) => r.foundPanel && r.styles === 0 && !r.hidden), JSON.stringify(mobileLeak));
+await page.setViewport({ width: 1280, height: 900 });
+await wait(400);
 check('مفيش أخطاء صفحة', errs.length === 0, errs.join(' | ') || 'none');
 
 console.log(`\n${results.filter((r) => r.p).length}/${results.length} passed`);

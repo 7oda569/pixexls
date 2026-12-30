@@ -295,7 +295,7 @@ export class MobileShell {
     const items = suggestionsFor(this.store).slice(0, 3);
     if (!items.length) { host.innerHTML = ''; host.hidden = true; return; }
     host.hidden = false;
-    host.innerHTML = items.map((it, i) => `<button class="m-sg" data-msg="${i}">${it.label}</button>`).join('');
+    host.innerHTML = items.map((it, i) => `<button class="m-sg" data-msg="${i}">${esc(it.label)}</button>`).join('');
     host.querySelectorAll('[data-msg]').forEach((b) => b.addEventListener('click', () => {
       const it = items[Number(b.dataset.msg)];
       if (!it) return;
@@ -553,13 +553,13 @@ export class MobileShell {
     }
     if (this.activeTab === 'gradients') {
       const target = gradientTarget(this.store);
-      const name = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (esc(target.name) || L('العنصر', 'Layer'));
+      const name = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (target.name || L('العنصر', 'Layer'));
       body.innerHTML = `
         <div class="mgrad-grid">
           ${GRADIENTS.map((g) => `<button class="mgrad-sw" data-mgrad="${g.id}" style="background:${gradientCss(g)}"></button>`).join('')}
         </div>
         <div class="mgrad-foot">
-          <span class="mgrad-target">${L('هيتطبّق على:', 'Applies to:')} <b>${name}</b></span>
+          <span class="mgrad-target">${L('هيتطبّق على:', 'Applies to:')} <b>${esc(name)}</b></span>
           <button class="chip" id="mgrad-clear" ${target.has ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
         </div>`;
       body.querySelectorAll('[data-mgrad]').forEach((b) => {

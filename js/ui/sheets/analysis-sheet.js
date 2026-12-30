@@ -193,8 +193,8 @@ export function analysisSheet(store, handlers = {}) {
               <span class="chip ${i.severity >= 2 ? 'on' : ''}">${i.severity >= 2 ? L('مهم', 'important') : L('ملاحظة', 'note')}</span>
               <div style="flex:1;min-width:140px">
                 <div>${esc(i.title)}</div>
-                <div class="small-note">${i.why}</div>
-                <div class="small-note">${L('الحل', 'Fix')}: ${i.fix} · ${L('ثقة', 'confidence')} ${i.confidence}</div>
+                <div class="small-note">${esc(i.why)}</div>
+                <div class="small-note">${L('الحل', 'Fix')}: ${esc(i.fix)} · ${L('ثقة', 'confidence')} ${i.confidence}</div>
               </div>
             </div>`).join('')
           : `<p class="small-note">${L('مفيش مشاكل قابلة للقياس في التصميم ده.', 'No measurable issues in this design.')}</p>`;
@@ -225,7 +225,7 @@ export function analysisSheet(store, handlers = {}) {
               <button class="btn" id="an-staged-cancel">${L('إلغاء', 'Cancel')}</button>
             </div>
             <div class="small-note">${L('لسه مفيش حاجة اتغيّرت — المستند زي ما هو لحد ما تدوس تطبيق.', 'Nothing has changed yet — the document stays as it is until you press Apply.')}</div>
-            <div class="small-note" style="white-space:pre-wrap;direction:ltr;text-align:left">${rows.map((r) => `${r.name}: ${r.fields.map((f) => `${f} ${r.before[f]} → ${r.after[f]}`).join(' · ')}`).join('\n')}</div>`;
+            <div class="small-note" style="white-space:pre-wrap;direction:ltr;text-align:left">${esc(rows.map((r) => `${r.name}: ${r.fields.map((f) => `${f} ${r.before[f]} → ${r.after[f]}`).join(' · ')}`).join('\n'))}</div>`;
           stagedBar.querySelector('#an-staged-apply').addEventListener('click', async () => {
             const out = store.applyStagedEdits();
             paintStaged();

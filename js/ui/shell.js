@@ -1638,7 +1638,7 @@ export class Shell {
     const target = gradientTarget(this.store);
     const fillTarget = target.kind === 'fill';
     const tintTarget = target.kind === 'tint';
-    const targetName = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (esc(target.name) || L('العنصر', 'Layer'));
+    const targetName = target.kind === 'background' ? L('خلفية المستند', 'Document background') : (target.name || L('العنصر', 'Layer'));
     host.innerHTML = `
       <div class="grad-block">
         <div class="grad-grid">
