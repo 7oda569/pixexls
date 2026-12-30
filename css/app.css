@@ -655,6 +655,17 @@ body{background:var(--bg);color:var(--txt)}
   #mobile-editor-panel > #mep-body{min-height:0 !important;padding-bottom:8px !important}
 }
 @media (max-width: 760px){
+  /* Eleven filter chips need two rows: the panel grows to fit them rather than hiding the newest
+     ones below a scroll nobody knows about. Capped at 45% of the screen so the canvas stays usable. */
+  .center > #mobile-editor-panel.mep-filters{max-height:min(45vh, 380px) !important}
+  #mobile-editor-panel.mep-filters #mep-body{overflow:visible !important}
+  .mrow-box{display:flex;align-items:flex-end;gap:6px;margin:0 0 8px}
+  .mrow-box .mnum{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+  .mrow-box .mnum span{font-size:10px;color:var(--muted)}
+  .mrow-box .mnum input{width:100%;min-width:0;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 8px;font-size:12px}
+  .mrow-box .mnum-unit{font-size:10px;color:var(--muted);padding-bottom:8px}
+}
+@media (max-width: 760px){
   /* The timeline tab gets the height its controls need; other tabs stay compact. */
   .center > #mobile-editor-panel.mep-tall{max-height:min(56vh, 420px) !important}
   #mobile-editor-panel.mep-tall .mtl-row{gap:4px}

@@ -391,7 +391,12 @@ export class MobileShell {
     // The timeline needs more room than a slider row: give the panel extra height only for that tab,
     // so its buttons are on screen without the user discovering that the body scrolls.
     const panel = document.getElementById('mobile-editor-panel');
-    if (panel) panel.classList.toggle('mep-tall', this.activeTab === 'timeline');
+    if (panel) {
+      panel.classList.toggle('mep-tall', this.activeTab === 'timeline');
+      // The filters tab holds eleven chips: the panel grows to fit two rows of them instead of making
+      // the user scroll a short body to find the newest effects. Capped so the canvas keeps room.
+      panel.classList.toggle('mep-filters', this.activeTab === 'filters');
+    }
     if (!this.store.doc) { body.innerHTML = ''; return; }
     const layer = this.store.active;
     const ar = getLang() === 'ar';
@@ -426,6 +431,24 @@ export class MobileShell {
           this.store.setAdjust({ [key]: Number(inp.value) });
           const sl = body.querySelector(`[data-adj="${key}"]`);
           if (sl) sl.value = inp.value;
+        });
+      });
+      // Position and size as numbers: resizing a shape by dragging handles on a 30% zoom canvas is
+      // not something a phone can do. These write the layer, and the panel re-renders after every
+      // document change, so a drag shows up here too.
+      const box = [
+        ['x', L('س', 'X')], ['y', L('ص', 'Y')], ['w', L('عرض', 'W')], ['h', L('ارتفاع', 'H')]
+      ];
+      const boxHtml = `<div class="mrow-box">${box.map(([k, label]) => `
+        <label class="mnum"><span>${label}</span>
+          <input type="number" inputmode="numeric" data-box="${k}" value="${Math.round(Number(layer[k]) || 0)}" aria-label="${label}">
+        </label>`).join('')}<span class="mnum-unit">px</span></div>`;
+      body.insertAdjacentHTML('afterbegin', boxHtml);
+      body.querySelectorAll('[data-box]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const key = inp.dataset.box;
+          const v = Math.max(key === 'w' || key === 'h' ? 1 : -99999, Number(inp.value) || 0);
+          this.store.updateLayer(layer.id, { [key]: Math.round(v) }, { label: 'layer-box', coalesce: false });
         });
       });
       return;
