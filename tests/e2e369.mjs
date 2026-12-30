@@ -16,7 +16,7 @@ await page.reload({ waitUntil: 'load' });
 await new Promise(r => setTimeout(r, 2000));
 
 const info = await page.evaluate(async () => {
-  const mod = await import('/js/engines/text-engine.js');
+  const mod = await import(new URL('js/engines/text-engine.js', location.href).href);
   const TEXT = 'الزمالك';
   const SIZE = 120;
   // 1. our renderer, exactly as the app calls it
