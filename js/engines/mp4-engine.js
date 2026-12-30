@@ -62,9 +62,36 @@ export function loadMp4Engine(onStatus) {
       onPct?.(1, got, total || got);
       return URL.createObjectURL(blob);
     };
+    // The core is ~35 MB. It is fetched once and kept in Cache Storage, so the second export starts
+    // straight into encoding instead of downloading the engine again on the user's data plan.
+    const CORE_CACHE = 'pixexls-ffmpeg-core-v1';
+    const cachedCore = async (url, mime, onPct) => {
+      try {
+        if (typeof caches !== 'undefined') {
+          const cache = await caches.open(CORE_CACHE);
+          const hit = await cache.match(url);
+          if (hit) {
+            const blob = await hit.blob();
+            if (blob && blob.size > 1024) {
+              onStatus?.('cached', { bytes: blob.size });
+              return URL.createObjectURL(blob);
+            }
+          }
+        }
+      } catch { /* no cache storage (private mode): fall through to the network */ }
+      const objectUrl = await fetchWithProgress(url, mime, onPct);
+      try {
+        if (typeof caches !== 'undefined') {
+          const blob = await (await fetch(objectUrl)).blob();
+          const cache = await caches.open(CORE_CACHE);
+          await cache.put(url, new Response(blob, { headers: { 'content-type': mime } }));
+        }
+      } catch { /* caching is an optimisation, never a blocker */ }
+      return objectUrl;
+    };
     const [coreURL, wasmURL] = await Promise.all([
       toBlobURL(`${CORE_ESM}/ffmpeg-core.js`, 'text/javascript'),
-      fetchWithProgress(`${CORE_ESM}/ffmpeg-core.wasm`, 'application/wasm', (pct, got, total) => {
+      cachedCore(`${CORE_ESM}/ffmpeg-core.wasm`, 'application/wasm', (pct, got, total) => {
         onStatus?.('downloading', { pct, got, total });
       })
     ]);

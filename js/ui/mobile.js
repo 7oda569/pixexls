@@ -670,7 +670,9 @@ export class MobileShell {
             onStatus: (state, info) => {
               if (state === 'downloading' && info && info.pct != null) {
                 note.textContent = L(`بينزّل محرك الفيديو — ${Math.round(info.pct * 100)}% · مرة واحدة بس`, `Downloading the video engine — ${Math.round(info.pct * 100)}% · once only`);
-              } else if (state === 'encoding') note.textContent = L('بيترمّز MP4…', 'Encoding MP4…');
+              } else if (state === 'cached') { note.textContent = L('محرك الفيديو محفوظ من المرة اللي فاتت — بيترمّز على طول…', 'Video engine cached from last time — encoding straight away…'); }
+              else if (state === 'starting') { note.textContent = L('بيجهّز محرك الفيديو…', 'Starting the video engine…'); }
+              else if (state === 'encoding') { note.textContent = L('بيترمّز MP4…', 'Encoding MP4…'); }
             },
             onProgress: (done, total) => { if (total) note.textContent = `${Math.min(100, Math.round((done / total) * 100))}% · ${done}/${total}`; }
           }) });
