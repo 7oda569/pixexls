@@ -2,6 +2,7 @@
 // attacks a policy is supposed to stop — so the claim is measured in this browser, not quoted.
 import { getLang } from '../../core/i18n.js';
 import { activePolicy, summarise, probe } from '../../engines/security-audit.js';
+import { LIMITS, ACCEPTED, humanSize } from '../../engines/file-guard.js';
 
 export function securitySheet(store) {
   const ar = getLang() === 'ar';
@@ -16,6 +17,16 @@ export function securitySheet(store) {
       </div>
       <div class="small-note" id="sec-state" role="status" aria-live="polite"></div>
       <div id="sec-results"></div>
+    </div>
+    <div class="group">
+      <h3>${L('الملفات المرفوعة', 'Uploaded files')}</h3>
+      <p class="small-note">${L('الملف بيتفحص من محتواه مش من امتداده: صورة اسمها .png وجوّاها صفحة HTML بتترفض. والحدود دي هي اللي مطبقة فعلًا في البرنامج.', 'A file is checked by its contents, not its extension: an image named .png that is really an HTML page is refused. These limits are the ones the app actually enforces.')}</p>
+      <ul class="list-plain">
+        <li><span>${L('صور مقبولة', 'Images accepted')}</span><span class="small-note mono" dir="ltr">${ACCEPTED.image.join(' · ')} · ≤ ${humanSize(LIMITS.image)}</span></li>
+        <li><span>${L('فيديو', 'Video')}</span><span class="small-note mono" dir="ltr">${ACCEPTED.video.join(' · ')} · ≤ ${humanSize(LIMITS.video)}</span></li>
+        <li><span>${L('موديل ثلاثي الأبعاد', '3D model')}</span><span class="small-note mono" dir="ltr">${ACCEPTED.model.join(' · ')} · ≤ ${humanSize(LIMITS.model)}</span></li>
+        <li><span>${L('ملف مشروع', 'Project file')}</span><span class="small-note mono" dir="ltr">${ACCEPTED.project.join(' · ')} · ≤ ${humanSize(LIMITS.project)}</span></li>
+      </ul>
     </div>
     <div class="group">
       <h3>${L('السياسة الشغالة', 'The policy in force')}</h3>

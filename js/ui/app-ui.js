@@ -1,6 +1,7 @@
 // AppUI — toolbar, contextual options, panels, modals, toasts and the top bar.
 // It never touches pixels: it calls the Store and lets the engines do the work.
 import { t, setLang, getLang, onLangChange } from '../core/i18n.js';
+import { checkFile, reasonText } from '../engines/file-guard.js';
 import { esc, slider, bindSlider, seg, bindSeg, select, colorField, bindColor } from './ui-kit.js';
 import { queueSave, readQueue, clearQueue, requestBackgroundSync } from '../engines/push-engine.js';
 import { PRESETS } from '../engines/document-engine.js';
@@ -900,7 +901,13 @@ export class AppUI {
   // clipboard — ends up as the same layer with the same checks.
   async importImageFile(file, { name = '' } = {}) {
     if (!file) return { ok: false, reason: 'noFile' };
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { this.toast('loadFailed'); return { ok: false, reason: 'type' }; }
+    // The type the browser reports comes from the extension; the bytes are the real answer.
+    const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
+    if (!guard.ok) {
+      this.toast('loadFailed');
+      this.bus?.emit?.('toast', reasonText(guard.reason, true));
+      return { ok: false, reason: guard.reason, detail: guard };
+    }
     const dataUrl = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
