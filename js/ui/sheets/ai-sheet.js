@@ -4,6 +4,8 @@ import { getLang } from '../../core/i18n.js';
 import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS, serverStatus } from '../../engines/ai-engine.js';
 import { notify } from '../../engines/notify-engine.js';
 import { DESIGN_TYPES } from '../../engines/prompt-engine.js';
+import { imageMessage, shrinkImage, dataUrlBytes } from '../../engines/ai-vision.js';
+import { callAI } from '../../engines/ai-router.js';
 
 const state = { size: 1024, width: 0, height: 0, seed: 0, negative: '', lastImage: null, lastPrompt: '', fromBuilder: false, design: '', titleLayer: null };
 
@@ -82,6 +84,15 @@ export function aiSheet(store, handlers = {}) {
   const keyState = hasKey() ? L('مفتاح محفوظ على الجهاز ده', 'A key is saved on this device') : L('مفيش مفتاح — التوليد المجاني شغال', 'No key — free generation works');
   const html = `
     <div class="group">
+      <h3>${L('وصّف تصميمك بالذكاء', 'Describe your design with AI')}</h3>
+      <p class="small-note">${L('بيبعت التصميم اللي قدامك كصورة (مصغّرة لـ٧٦٨px) لموديل رؤية، ويرجع نقد مختصر. الصورة مش بتتحفظ في أي مكان.', 'Sends the design in front of you as a picture (shrunk to 768px) to a vision model and comes back with a short critique. The picture is not stored anywhere.')}</p>
+      <div class="row wrap" style="gap:6px">
+        <button class="btn" id="ai-look">${L('شوف التصميم وعلّق', 'Look at the design')}</button>
+        <span class="small-note" id="ai-look-note"></span>
+      </div>
+      <p class="small-note" id="ai-look-answer" style="white-space:pre-wrap"></p>
+    </div>
+    <div class="group">
       <h3>${L('توليد صورة بدون مفتاح', 'Generate an image, no key')}</h3>
       <p class="small-note">${L('بيستخدم Pollinations مجانًا. الحد الحقيقي: صورة واحدة كل ٤٥ ثانية لكل شبكة — لو استعجلت، البرنامج هيقولك استنى كام ثانية بدل ما يفشل بصمت.', 'Uses Pollinations for free. Real limit: one image every 45 seconds per network — if you rush it, the editor tells you how long to wait instead of failing silently.')}</p>
       <textarea id="ai-prompt" class="text" rows="3" style="width:100%;direction:ltr" placeholder="a cup of coffee on a wooden table, warm light">${state.lastPrompt}</textarea>
@@ -128,6 +139,35 @@ export function aiSheet(store, handlers = {}) {
     </div>`;
 
   const bind = (root) => {
+    const look = root.querySelector('#ai-look');
+    const lookNote = root.querySelector('#ai-look-note');
+    const lookAnswer = root.querySelector('#ai-look-answer');
+    look?.addEventListener('click', async () => {
+      if (!store || !store.doc) return;
+      look.disabled = true;
+      if (lookAnswer) lookAnswer.textContent = '';
+      try {
+        const { flatten } = await import('../../engines/export-engine.js');
+        const cv = flatten(store.doc, { opaque: true, scale: Math.min(1, 900 / Math.max(1, store.doc.width)) });
+        const raw = cv.toDataURL('image/png');
+        const small = await shrinkImage(raw, { maxSide: 768, quality: 0.8 });
+        if (lookNote) lookNote.textContent = `${Math.round(dataUrlBytes(small) / 1024)} KB · ${L('بيبعت…', 'sending…')}`;
+        const msg = imageMessage(L('وصّف التصميم ده بالعربي في ٥ سطور: النوع، الألوان، التكوين، النص العربي لو موجود، وأهم نقطة تحتاج تحسين.', 'Describe this design in five lines: the type, the colours, the composition, the Arabic text if any, and the single most important thing to improve.'), [small]);
+        const r = await callAI([msg], { cap: 'vision' });
+        if (r.ok) {
+          if (lookAnswer) lookAnswer.textContent = r.text;
+          if (lookNote) lookNote.textContent = `${r.name} · ${r.model} · ${r.ms}ms`;
+        } else {
+          // Say exactly why nothing answered: no key, no usable provider, or the provider refused.
+          const reasons = (r.tried || []).map((t) => `${t.provider}: ${t.skipped || t.why || 'failed'}`).slice(0, 3).join(' · ');
+          if (lookNote) lookNote.textContent = L(`مفيش موديل رؤية متاح دلوقتي${reasons ? ' — ' + reasons : ''}`, `No vision model available right now${reasons ? ' — ' + reasons : ''}`);
+        }
+      } catch (err) {
+        if (lookNote) lookNote.textContent = L(`فشل: ${String((err && err.message) || err)}`, `Failed: ${String((err && err.message) || err)}`);
+      } finally {
+        look.disabled = false;
+      }
+    });
     const note = root.querySelector('#ai-note');
     const preview = root.querySelector('#ai-preview');
     const addBtn = root.querySelector('#ai-add');
