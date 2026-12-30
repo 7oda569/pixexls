@@ -4,6 +4,7 @@
 //   2. did the canvas draw anything?
 //   3. does one real button respond to a real tap?
 //   4. were there zero 4xx/5xx responses, and does every chunk index.html names return 200?
+//   5. does the published site report one version in both status.js and sw.js?
 // Exit code 0 = the site is usable. Anything else = do not tell anyone to open it.
 import puppeteer from 'puppeteer-core';
 const BASE = process.env.BASE || 'https://7oda569.github.io/pixexls';
@@ -68,6 +69,12 @@ const tap = await page.evaluate(async () => {
 });
 note(tap.ok, 'one real button responds to a real tap', JSON.stringify(tap));
 note(bad.length === 0, 'zero failed requests', bad.slice(0, 3).join(' · '));
+
+// 8. one version on the published site: the number the About sheet shows and the number the worker
+// caches under must be the same. They drifted twice while every other check was green.
+const appV = ((await (await fetch(`${BASE}/js/core/status.js`, { cache: 'no-cache' })).text()).match(/VERSION\s*=\s*'([^']+)'/) || [])[1];
+const swV = ((await (await fetch(`${BASE}/sw.js`, { cache: 'no-cache' })).text()).match(/VERSION\s*=\s*'pixexls-([^']+)'/) || [])[1];
+note(!!appV && appV === swV, 'the published version is one number', `status.js ${appV || '?'} · sw.js ${swV || '?'}`);
 await browser.close();
 console.log(fails.length ? `\nGATE FAILED (${fails.length}) — do not tell anyone the site is up.` : '\nGATE PASSED — the published site opens and answers.');
 process.exit(fails.length ? 1 : 0);

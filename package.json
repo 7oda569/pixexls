@@ -7,8 +7,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "mcp": "node mcp/server.mjs",
     "test:mcp": "node tests/mcp-protocol.mjs",
-    "build": "esbuild js/main.js --bundle --format=esm --splitting --outdir=js/build --minify --target=es2020 --legal-comments=none --metafile=.build-meta.json && node scripts/preload.mjs",
-    "gate": "node scripts/deploy-gate.mjs"
+    "build": "esbuild js/main.js --bundle --format=esm --splitting --outdir=js/build --minify --target=es2020 --legal-comments=none --metafile=.build-meta.json && node scripts/version.mjs && node scripts/preload.mjs",
+    "gate": "node scripts/deploy-gate.mjs",
+    "version:check": "node scripts/version.mjs --check"
   },
   "keywords": [],
   "author": "",
