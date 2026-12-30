@@ -458,6 +458,14 @@ export class MobileShell {
           <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
           <button class="chip" id="mtl-save">${L('حفظ الحالة', 'Save state')}</button>
           <button class="chip" id="mtl-key">${L('مفتاح للطبقة', 'Key layer')}</button>
+          <select class="mtl-sel" id="mtl-ease" title="${L('منحنى المفتاح', 'Key easing')}">
+            <option value="linear">${L('خطي', 'Linear')}</option>
+            <option value="ease-in">${L('دخول ناعم', 'Ease in')}</option>
+            <option value="ease-out">${L('خروج ناعم', 'Ease out')}</option>
+            <option value="ease-in-out">${L('ناعم للاتنين', 'Ease both')}</option>
+          </select>
+          <button class="chip" id="mtl-key-del">${L('امسح المفتاح', 'Delete key')}</button>
+          <button class="chip" id="mtl-key-clear">${L('امسح مفاتيحها', 'Clear keys')}</button>
           <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو — الافتراضي بمقاس المستند', 'Video resolution — defaults to the document size')}">
             <option value="0.5">${L('نص المقاس', 'Half size')}</option>
             <option value="0.75">75%</option>
@@ -511,14 +519,27 @@ export class MobileShell {
         const r = this.store.saveCurrentFrame();
         this.ui.toast(r.ok ? 'frameSaved' : (r.reason || 'noFrame'));
       });
+      const easeSel = body.querySelector('#mtl-ease');
       const keyBtn = body.querySelector('#mtl-key');
       if (keyBtn) keyBtn.addEventListener('click', () => {
-        const r = this.store.addLayerKey(null, null, 'linear', null);
+        const ease = (easeSel && easeSel.value) || 'linear';
+        const r = this.store.addLayerKey(null, null, ease, null);
         if (!r.ok) {
           this.ui.toast(r.reason === 'locked' ? L('الطبقة مقفولة', 'That layer is locked') : L('اختار طبقة الأول', 'Select a layer first'));
           return;
         }
         this.ui.toast(`${L('مفتاح عند', 'Key at')} ${(r.time / 1000).toFixed(2)}s`, true);
+      });
+      const keyDel = body.querySelector('#mtl-key-del');
+      if (keyDel) keyDel.addEventListener('click', () => {
+        const r = this.store.removeLayerKey();
+        this.ui.toast(r.ok ? L('المفتاح اتمسح', 'Key deleted') : L('مفيش مفتاح في اللحظة دي', 'No key at this moment'));
+      });
+      const keyClear = body.querySelector('#mtl-key-clear');
+      if (keyClear) keyClear.addEventListener('click', () => {
+        const r = this.store.clearLayerKeys();
+        const n = r && r.removed != null ? r.removed : null;
+        this.ui.toast(n ? L(`اتمسح ${n} مفتاح`, `${n} keys cleared`) : L('مفيش مفاتيح على الطبقة دي', 'This layer has no keys'), true);
       });
       const mp4Btn = body.querySelector('#mtl-mp4');
       if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {

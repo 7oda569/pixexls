@@ -88,6 +88,55 @@ const moved = await page.evaluate(() => {
   return { ok: r.ok, keys, before, at };
 });
 check('a second key is recorded after moving the layer', moved.ok && moved.keys >= 2, JSON.stringify(moved));
+// Easing and key deletion, pressed on the phone.
+const easeSet = await page.evaluate(() => {
+  const sel = document.getElementById('mtl-ease');
+  if (!sel) return { missing: true };
+  const r = sel.getBoundingClientRect();
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  sel.value = 'ease-in-out';
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+  return { onTop: !!hit && (hit === sel || sel.contains(hit)), value: sel.value };
+});
+check('the easing control is reachable on the phone', easeSet.onTop === true, JSON.stringify(easeSet));
+const keyedEase = await page.evaluate(() => {
+  const s = window.__pixexls.store;
+  s.keyTimeMs = 1000;
+  const r = s.addLayerKey(null, null, document.getElementById('mtl-ease').value, null);
+  const keys = s.active.keys || [];
+  return { ok: r.ok, count: keys.length, lastEase: keys.length ? keys[keys.length - 1].ease : null };
+});
+check('a key takes the chosen easing', keyedEase.ok && keyedEase.lastEase === 'ease-in-out', JSON.stringify(keyedEase));
+
+const delPt = await page.evaluate(() => {
+  const b = document.getElementById('mtl-key-del');
+  b.scrollIntoView({ block: 'center' });
+  const r = b.getBoundingClientRect();
+  const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, onTop: !!el && (el === b || b.contains(el)) };
+});
+check('«امسح المفتاح» is reachable', delPt.onTop, JSON.stringify(delPt));
+await page.mouse.click(delPt.x, delPt.y);
+await new Promise(r => setTimeout(r, 500));
+const afterDel = await page.evaluate(() => {
+  const s = window.__pixexls.store;
+  return { keys: (s.active.keys || []).length };
+});
+check('pressing it removes the key at this moment', afterDel.keys === keyedEase.count - 1, JSON.stringify(afterDel));
+
+const clearPt = await page.evaluate(() => {
+  const b = document.getElementById('mtl-key-clear');
+  b.scrollIntoView({ block: 'center' });
+  const r = b.getBoundingClientRect();
+  const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, onTop: !!el && (el === b || b.contains(el)) };
+});
+check('«امسح مفاتيحها» is reachable', clearPt.onTop, JSON.stringify(clearPt));
+await page.mouse.click(clearPt.x, clearPt.y);
+await new Promise(r => setTimeout(r, 500));
+const afterClear = await page.evaluate(() => ({ keys: (window.__pixexls.store.active.keys || []).length }));
+check('pressing it clears every key on the layer', afterClear.keys === 0, JSON.stringify(afterClear));
+
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 const failed = results.filter((r) => !r.p).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
