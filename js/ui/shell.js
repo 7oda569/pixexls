@@ -375,6 +375,7 @@ export class Shell {
         { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
         { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
         { label: L('ميزانيات الأداء', 'Performance budgets'), run: () => this.ui.openSheet('perf') },
+        { label: L('عقود الواجهات البرمجية', 'API contracts'), run: () => this.ui.openSheet('apiContract') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -456,6 +457,7 @@ export class Shell {
         { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
         { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
         { label: L('ميزانيات الأداء', 'Performance budgets'), run: () => this.ui.openSheet('perf') },
+        { label: L('عقود الواجهات البرمجية', 'API contracts'), run: () => this.ui.openSheet('apiContract') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];

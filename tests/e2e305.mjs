@@ -21,17 +21,21 @@ await page.evaluate(() => {
   store.addLayer('shape', { name: 'شكل للاختبار' });
 });
 
-// 1) F2
+// 1) F2 — pressed through the browser's own keyboard, not a synthetic event
+await page.evaluate(() => window.__pixexls.shell.ui.closeSheet?.());
+await wait(400);
+await page.evaluate(() => document.body.focus());
 const f2 = await page.evaluate(async () => {
-  window.__pixexls.shell.ui.closeSheet?.();
-  await new Promise((r) => setTimeout(r, 300));
-  document.body.focus();
-  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
-  await new Promise((r) => setTimeout(r, 500));
-  const input = document.getElementById('layer-rename');
-  return { exists: !!input, focused: document.activeElement === input, sheet: !!document.querySelector('.sheet-body') };
+  const before = { active: document.activeElement?.tagName, input: !!document.getElementById('layer-rename') };
+  return before;
 });
-check('F2 بيفتح خانة إعادة التسمية ويوقف عليها', f2.exists && f2.focused, JSON.stringify(f2));
+await page.keyboard.press('F2');
+await wait(800);
+const f2after = await page.evaluate(() => {
+  const input = document.getElementById('layer-rename');
+  return { exists: !!input, focused: document.activeElement === input, activeId: document.activeElement?.id || document.activeElement?.tagName };
+});
+check('F2 (ضغطة كيبورد حقيقية) بيفتح الخانة ويوقف عليها', f2.input === false && f2after.exists && f2after.focused, JSON.stringify({ before: f2, after: f2after }));
 
 // 2) rename through that field really renames
 const renamed = await page.evaluate(async () => {
@@ -57,13 +61,19 @@ const palette = await page.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 250));
   const labels = [...document.querySelectorAll('#cp-list .cp-label')].map((b) => b.textContent.trim());
   const item = [...document.querySelectorAll('#cp-list .cp-item')].find((b) => /إعادة تسمية الطبقة/.test(b.textContent));
+  const t0 = performance.now();
   item?.click();
-  await new Promise((r) => setTimeout(r, 1400));
+  let focusedAt = null;
+  for (let i = 0; i < 20; i += 1) {
+    await new Promise((r) => setTimeout(r, 50));
+    const el = document.getElementById('layer-rename');
+    if (el && document.activeElement === el) { focusedAt = Math.round(performance.now() - t0); break; }
+  }
   const input = document.getElementById('layer-rename');
-  return { labels, opened: !!input, focused: document.activeElement === input };
+  return { labels, opened: !!input, focused: document.activeElement === input, focusedAt };
 });
 check('وقايمة الأوامر فيها «إعادة تسمية الطبقة»', palette.labels.some((l) => /إعادة تسمية الطبقة/.test(l)), palette.labels.join(' | ').slice(0, 120));
-check('والأمر بيفتح الخانة ويوقف عليها', palette.opened && palette.focused, JSON.stringify({ opened: palette.opened, focused: palette.focused }));
+check('والأمر بيفتح الخانة ويوقف عليها في أقل من ثانية', palette.opened && palette.focused && palette.focusedAt !== null && palette.focusedAt < 1000, `التركيز بعد ${palette.focusedAt}ms`);
 
 // 4) double-click a row
 const dbl = await page.evaluate(async () => {

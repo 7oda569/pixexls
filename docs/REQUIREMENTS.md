@@ -309,7 +309,7 @@
 | 267 | Modular Architecture | Not Started |
 | 268 | Domain-Driven Design | Not Started |
 | 269 | Clean Architecture | Not Started |
-| 270 | API Contracts | Not Started |
+| 270 | API Contracts | Verified |
 | 271 | Backward Compatibility | Not Started |
 | 272 | Database Migrations | Not Started |
 | 273 | Data Versioning | Not Started |
