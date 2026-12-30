@@ -1087,6 +1087,7 @@ export class AppUI {
       const name = await this.store.exportTo(format, quality, options);
       // Honest wording: the file was written, but there was nothing on the canvas to put in it.
       if (this.store._lastExportBlank) this.toast(t('exportedButEmpty') + ` — ${name}`, false);
+      else if (this.store._lastExportLowContrast) this.toast(t('exportLowContrast') + ` — ${name}`, false);
       else this.toast(`${t('exported')}: ${name}`, true);
     } catch (err) {
       if (err && err.reason === 'emptyRender') {

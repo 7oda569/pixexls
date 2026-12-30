@@ -39,6 +39,59 @@ export function documentIsBlank(doc) {
   }
 }
 
+// "It exported" and "you can see it" are different claims. White text on a transparent canvas,
+// exported onto a white page, is a perfectly valid file with nothing visible in it — and the app
+// used to say "exported" with no hint. This measures the content colour against the background that
+// will actually be painted and reports a risk; it warns, it never blocks.
+const _lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const _hex = (v, fallback) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(v || '').trim());
+  if (!m) return fallback;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+// The colour the export will really put behind the artwork.
+export function effectiveExportBackground(doc) {
+  if (doc.background === 'color') return _hex(doc.backgroundColor, [255, 255, 255]);
+  if (doc.background === 'gradient') {
+    const stops = (doc.gradient && (doc.gradient.stops || doc.gradient.colors)) || [];
+    const rgb = stops.map((s) => _hex(s && (s.color || s), null)).filter(Boolean);
+    if (rgb.length) {
+      const n = rgb.length;
+      return [0, 1, 2].map((i) => Math.round(rgb.reduce((a, c) => a + c[i], 0) / n));
+    }
+  }
+  return [255, 255, 255];
+}
+export function exportContrastRisk(doc, { transparent = false } = {}) {
+  try {
+    if (transparent) return { risk: false, reason: 'keepsTransparency', fraction: 0 };
+    const bg = effectiveExportBackground(doc);
+    const bgL = _lum(bg[0], bg[1], bg[2]);
+    const w = Math.max(1, Math.min(240, Math.round(doc.width)));
+    const h = Math.max(1, Math.min(240, Math.round(doc.height)));
+    const probe = makeCanvas(w, h);
+    const ctx = probe.getContext('2d');
+    renderDocument({ ...doc, background: 'transparent', backgroundColor: 'transparent' }, ctx, { scale: w / Math.max(1, doc.width) });
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let seen = 0;
+    let same = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a <= 8) continue;
+      seen += 1;
+      const k = a / 255;
+      const l = _lum(data[i] * k + bg[0] * (1 - k), data[i + 1] * k + bg[1] * (1 - k), data[i + 2] * k + bg[2] * (1 - k));
+      if (Math.abs(l - bgL) < 25.5) same += 1;
+    }
+    if (!seen) return { risk: false, reason: 'noContent', fraction: 0 };
+    const fraction = same / seen;
+    return { risk: fraction >= 0.85, fraction: Math.round(fraction * 1000) / 1000, background: bg, sampled: seen };
+  } catch {
+    return { risk: false, reason: 'probeFailed', fraction: 0 }; // never warn on a failed probe
+  }
+}
+
 export function canvasHasContent(canvas, { transparent = false } = {}) {
   try {
     const ctx = canvas.getContext('2d');

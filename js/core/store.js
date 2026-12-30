@@ -2883,6 +2883,7 @@ export class Store {
 
   async exportTo(format, quality = 0.92, opts = {}) {
     this._lastExportBlank = false;
+    this._lastExportLowContrast = false;
     let result;
     if (format === 'psd') result = await exportPsd(this.doc);
     else if (format === 'svg') result = await exportSvg(this.doc);
@@ -2901,6 +2902,16 @@ export class Store {
       const { documentIsBlank } = await import('../engines/export-engine.js');
       if (documentIsBlank(this.doc)) { result.blank = true; this._lastExportBlank = true; }
     } catch { /* the probe is a warning, never a blocker */ }
+    // A file the person cannot see in is nearly as bad as an empty one: white text flattened onto
+    // white. Same rule — say it, don't block it. JPEG has no alpha, so it is always flattened.
+    if (!result.blank) {
+      try {
+        const { exportContrastRisk } = await import('../engines/export-engine.js');
+        const keepsAlpha = !!opts.transparent && !['jpg', 'jpeg'].includes(format);
+        const risk = exportContrastRisk(this.doc, { transparent: keepsAlpha });
+        if (risk.risk) { result.lowContrast = true; result.contrastFraction = risk.fraction; this._lastExportLowContrast = true; }
+      } catch { /* the probe is a warning, never a blocker */ }
+    }
     downloadBlob(result.blob, result.fileName);
     return result.fileName;
   }
