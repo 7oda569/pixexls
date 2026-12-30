@@ -72,6 +72,19 @@ const inDoc = await page.evaluate(() => {
 });
 check('the curve is stored on the key in the document', inDoc.ease === 'ease-out', JSON.stringify(inDoc));
 
+const shown = await page.evaluate(() => {
+  const sel = document.getElementById('mtl-ease');
+  return sel ? sel.value : 'absent';
+});
+check('the panel shows the curve that is on the key', shown === 'ease-out', shown);
+
+const note = await page.evaluate(() => {
+  const el = document.getElementById('mtl-video-note');
+  return el ? { text: el.textContent.trim(), visible: el.getBoundingClientRect().height > 6 } : null;
+});
+check('the panel says video comes from the saved frame states',
+  !!note && note.visible && /محفوظة|saved/.test(note.text), JSON.stringify(note));
+
 // and it survives into the saved project, which is what an export would read
 await page.evaluate(() => window.__pixexls.store.autosave.flush());
 await new Promise(r => setTimeout(r, 1200));

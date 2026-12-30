@@ -448,7 +448,7 @@ export class MobileShell {
       const videoOk = videoSupported();
       body.innerHTML = `
         <div class="mtl-row">
-          <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
+          <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'} title="${L('الفيديو بيتبني من حالات الإطارات المحفوظة — اضغط «حفظ الحالة» الأول لو التصميم اتغير', 'The video is built from the saved frame states — press "Save state" first if the design changed')}">${L('تصدير فيديو', 'Export video')}</button>
           <button class="chip" id="mtl-gif" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير GIF', 'Export GIF')}</button>
           <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
           <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو — الافتراضي بمقاس المستند', 'Video resolution — defaults to the document size')}">
@@ -471,10 +471,7 @@ export class MobileShell {
           <button class="chip" id="mtl-save">${L('حفظ الحالة', 'Save state')}</button>
           <button class="chip" id="mtl-key">${L('مفتاح للطبقة', 'Key layer')}</button>
           <select class="mtl-sel" id="mtl-ease" title="${L('منحنى المفتاح', 'Key easing')}">
-            <option value="linear">${L('خطي', 'Linear')}</option>
-            <option value="ease-in">${L('دخول ناعم', 'Ease in')}</option>
-            <option value="ease-out">${L('خروج ناعم', 'Ease out')}</option>
-            <option value="ease-in-out">${L('ناعم للاتنين', 'Ease both')}</option>
+            ${['linear', 'ease-in', 'ease-out', 'ease-in-out'].map((v) => `<option value="${v}" ${((this.store.active && (this.store.active.keys || []).find((k) => Math.abs((k.t ?? k.time ?? 0) - (this.store.keyTimeMs ?? 0)) < 2)) || {}).ease === v ? 'selected' : ''}>${v === 'linear' ? L('خطي', 'Linear') : v === 'ease-in' ? L('دخول ناعم', 'Ease in') : v === 'ease-out' ? L('خروج ناعم', 'Ease out') : L('ناعم للاتنين', 'Ease both')}</option>`).join('')}
           </select>
           <button class="chip" id="mtl-key-del">${L('امسح المفتاح', 'Delete key')}</button>
           <button class="chip" id="mtl-key-clear">${L('امسح مفاتيحها', 'Clear keys')}</button>
@@ -490,7 +487,9 @@ export class MobileShell {
           <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
           <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
           <button class="chip" id="mtl-preview">${L('معاينة كبيرة', 'Preview')}</button>
-        </div>`;
+        </div>
+        <p class="small-note" id="mtl-video-note">${L('الفيديو بيتبني من حالات الإطارات المحفوظة — «حفظ الحالة» بيخزّن اللي قدامك.', 'The video is built from the saved frame states — "Save state" stores what is on screen now.')}</p>
+`;
       body.querySelectorAll('[data-mframe]').forEach((b) => b.addEventListener('click', () => {
         this.store.applyFrame(Number(b.dataset.mframe));
         this.renderEditorTab();
