@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي (محدَّث 0.147.79 من الجدول نفسه):** **138 Verified · 8 In Progress · 304 Not Started** — من 450.
+**الإجمالي (محدَّث 0.148.06 من الجدول نفسه):** **139 Verified · 8 In Progress · 303 Not Started** — من 450.
 الجدول تحت هو المصدر: أي صف ليه دليل في `STATUS.md` أو `CHANGELOG.md` (نسخة + اختبار) حالته **Verified**.
 البنود اللي فاضلة ومحتاجة قرار من صاحب المنتج (٤٦ بند AI بمزوّد، والقانونية) مكتوبة **Not Started** لحد ما تتنفّذ فعلًا.
 التفصيل بالدليل في [`AUDIT-450.md`](./AUDIT-450.md): كل بند اتغيّرت حالته مكتوب جنبه الكود/الاختبار اللي بيثبتها،
@@ -60,7 +60,7 @@
 | 41 | وكيل التصميم | In Progress |
 | 42 | وكيل الألوان | Not Started |
 | 43 | وكيل تحرير الصور | Not Started |
-| 44 | وكيل التحليل | Not Started |
+| 44 | وكيل التحليل | Verified |
 | 45 | وكيل مراجعة الجودة | Not Started |
 | 46 | اكتشاف المكتبات المناسبة | Not Started |
 | 47 | اختبار الإضافات | Not Started |
