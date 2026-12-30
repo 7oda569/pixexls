@@ -5,6 +5,7 @@
 // The ffmpeg.wasm wrapper (MIT, © Jerome Wu) is vendored in js/vendor/ffmpeg so its
 // worker is same-origin; only the 33 MB core and wasm are fetched from the CDN.
 import { jobStart, jobPatch, jobClear, framesClear, jobFrames, framePut, yieldToUi, lastError } from './export-job.js';
+import { coverageOf, judgeFrames } from './frame-coverage.js';
 
 // Resolved against the page, not the module: the same code has to work unbundled and inside the
 // single-file build, where import.meta.url points at the bundle.
@@ -150,7 +151,6 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
   let firstRenderError = '';
   let snapshotRejected = 0;
   let usedLive = 0;
-  let renderedCoverage = [];
   for (const fr of plan.perFrame) {
     const firstIndex = first;
     first += fr.samples;
@@ -257,6 +257,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     onProgress?.(startIndex, plan.total);
   }
   let paintedCount;
+  let renderedCoverage = [];
   let persistedFrames = 0;
   let emptyFrames = 0;
   let firstRenderError = '';
