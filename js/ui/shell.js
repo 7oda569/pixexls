@@ -1927,19 +1927,18 @@ export class Shell {
     const store = this.store;
     if (!store?.doc?.activeLayerId) { this.ui.toast?.('noLayer'); return false; }
     this.ui.openSheet('layers');
-    // The panel renders asynchronously (and slower on a real network), so the field is polled for
-    // instead of assumed to exist after a fixed delay.
-    let tries = 0;
+    // The panel renders asynchronously and the first render can be replaced by a second one, which
+    // drops the focus. So the field is polled for a moment and focused whenever it is not the active
+    // element — looking it up fresh each time, because the node itself can be replaced.
+    const started = Date.now();
     const grab = () => {
       const input = document.getElementById('layer-rename');
-      if (input) {
-        input.focus(); input.select?.(); input.scrollIntoView({ block: 'center' });
-        // A second pass: opening the sheet can re-render the properties section right after this
-        // and take the focus with it. Focus twice, then stop.
-        setTimeout(() => { if (document.activeElement !== input && document.contains(input)) input.focus(); }, 260);
-        return;
+      if (input && document.activeElement !== input) {
+        input.focus();
+        input.select?.();
+        input.scrollIntoView({ block: 'center' });
       }
-      if (tries++ < 25) setTimeout(grab, 80);
+      if (Date.now() - started < 1500) setTimeout(grab, 100);
     };
     grab();
     return true;
