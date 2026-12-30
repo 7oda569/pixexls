@@ -25,6 +25,7 @@ export function assetSearchSheet(store) {
         <button class="btn" id="as-m-similar">${L('تشابه بصري', 'Visual similarity')}</button>
       </div>
       <div class="small-note">${L('«تشابه بصري» بيقارن صورة مختارة بباقي صور المستند بمسافة اللون والشكل والضوء — من غير ما تكتب كلمة.', '“Visual similarity” compares one chosen image with the document’s other images by colour, shape and light distance — no words needed.')}</div>
+      <div class="small-note">${L('الصور بس هي اللي بتتقارن. الطبقة اللي بتملا الكانفس (الخلفية) مستثناة — دي ورق التصميم مش صورة جوّاه، فلو عندك صورة واحدة بس مش هتلاقي حاجة تتقارن بيها.', 'Only pictures are compared. The layer that fills the canvas (the backdrop) is excluded — it is the paper, not a picture inside the design — so with a single picture there is nothing to compare it with.')}</div>
       <div class="small-note" id="as-state" role="status" aria-live="polite"></div>
     </div>
     <div class="group" id="as-body" hidden>
@@ -102,7 +103,7 @@ export function assetSearchSheet(store) {
       const activeId = store.doc?.activeLayerId;
       const base = index.find((a) => a.layerId === activeId) || index[0];
       if (!base) {
-        if (st) st.textContent = L('مفيش صور مفهرسة — ضيف صورة الأول.', 'No images indexed — add an image first.');
+        if (st) st.textContent = L('مفيش صور مفهرسة — الخلفية مش محسوبة، فضيف صورة تانية على الكانفس (صورتين على الأقل عشان المقارنة تبقى ليها معنى).', 'No images indexed — the backdrop does not count, so add another picture to the canvas (two at least, so there is something to compare).');
         return;
       }
       baseId = base.id;

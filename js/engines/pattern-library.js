@@ -153,6 +153,7 @@ export function previewPattern(store, id, maxW = 220) {
     const h = Math.max(1, y1 - y0);
     const shifted = made.map((l) => ({ ...l, x: l.x - x0, y: l.y - y0 }));
     const area = { ...temp, width: w, height: h, layers: shifted, background: 'transparent', backgroundColor: 'transparent' };
-    return flatten(area, { opaque: false, scale: Math.min(1, maxW / w) });
+    const canvas = flatten(area, { opaque: false, scale: Math.min(1, maxW / w) });
+    return canvas ? { canvas, w, h } : null;
   } catch { return null; }
 }

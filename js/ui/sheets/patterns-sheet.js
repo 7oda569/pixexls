@@ -52,14 +52,22 @@ export function patternsSheet(store) {
     // The card shows the pattern before it is pressed: same builders, same flatten path as the real
     // insert. Choosing from a name alone meant picking blind.
     list.querySelectorAll('[data-pt-prev]').forEach((box) => {
-      const canvas = previewPattern(store, box.dataset.ptPrev, 132);
-      if (!canvas) return;
+      const prev = previewPattern(store, box.dataset.ptPrev, 132);
+      if (!prev) return;
+      const { canvas, w, h } = prev;
       canvas.style.maxWidth = '100%';
       canvas.style.borderRadius = '10px';
       canvas.style.border = '1px solid var(--line)';
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', L('معاينة النمط', 'Pattern preview'));
       box.appendChild(canvas);
+      // The size it really occupies on the canvas, so a wide band is not mistaken for the whole page.
+      const cap = document.createElement('div');
+      cap.className = 'small-note';
+      cap.style.cssText = 'margin-top:4px;font-size:10px;text-align:center';
+      cap.dir = 'ltr';
+      cap.textContent = `${w}×${h}`;
+      box.appendChild(cap);
     });
     list.querySelectorAll('[data-pt-add]').forEach((b) => {
       b.addEventListener('click', () => {
