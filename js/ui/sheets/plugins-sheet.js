@@ -72,7 +72,7 @@ export function pluginsSheet(store, handlers = {}) {
     </div>
     <div class="group">
       <h3>${L('سجل التشغيل', 'Run log')}</h3>
-      <pre id="pl-log" class="small-note" style="white-space:pre-wrap;direction:ltr;margin:0">${LOG_LINES.length ? LOG_LINES.slice(-12).join('\n') : L('لسه مفيش تشغيل.', 'Nothing has run yet.')}</pre>
+      <pre id="pl-log" class="small-note" style="white-space:pre-wrap;direction:ltr;margin:0"></pre>
     </div>
     <div class="group" id="pl-ask" hidden>
       <h3>${L('صلاحية مطلوبة', 'Permission needed')}</h3>
@@ -85,9 +85,16 @@ export function pluginsSheet(store, handlers = {}) {
 
   const bind = (root) => {
     const logEl = root.querySelector('#pl-log');
+    // The log carries plugin names, file names and error text — all user text. It is written with
+    // textContent only: this line was the fourth injection of the night because the first render of
+    // the panel went through innerHTML while every later line did not.
+    const paintLog = () => {
+      if (logEl) logEl.textContent = LOG_LINES.length ? LOG_LINES.slice(-12).join('\n') : L('لسه مفيش تشغيل.', 'Nothing has run yet.');
+    };
+    paintLog();
     const log = (line) => {
-      LOG_LINES.push(line);
-      if (logEl) logEl.textContent = LOG_LINES.slice(-12).join('\n');
+      LOG_LINES.push(String(line));
+      paintLog();
     };
     let pending = null;
 

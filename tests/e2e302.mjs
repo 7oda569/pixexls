@@ -89,6 +89,54 @@ const pluginPanel = await page.evaluate(async () => {
 });
 check('لوحة الإضافات نضيفة', pluginPanel.imgs === 0 && pluginPanel.styles === 0, JSON.stringify(pluginPanel).slice(0, 140));
 
+
+// ---- Actions, not a still panel -------------------------------------------------------------
+// A panel that is empty when opened cannot leak; the injection of 0.147.52 lived in the run log,
+// which only fills after an action. Every surface below is written by doing the action first.
+const HOSTILE2 = '<style>body{display:none}</style><img src=x onerror=1>';
+const actionLeaks = await page.evaluate(async (hostile) => {
+  const out = [];
+  const P = await import(new URL('js/engines/plugin-engine.js', location.href).href);
+  const store = window.__pixexls.store;
+  const ui = window.__pixexls.shell.ui;
+  // 1) install a plugin with a hostile name/description
+  try { P.uninstallPlugin('qa-log'); } catch { /* none */ }
+  P.installPlugin({ id: 'qa-log', name: hostile, version: hostile, description: hostile, permissions: ['doc:read'], code: "pixexls.notify('ok')" });
+  P.grantPlugin('qa-log', ['doc:read']);
+  // 2) open the panel (first paint) — the log renders from stored lines
+  ui.closeSheet?.(); ui.openSheet('plugins');
+  await new Promise((r) => setTimeout(r, 700));
+  let log = document.getElementById('pl-log');
+  out.push({ surface: 'pl-log@open', leak: !!(log && (log.querySelector('style') || log.querySelector('img'))), hidden: getComputedStyle(document.body).display === 'none', text: (log?.textContent || '').slice(0, 40) });
+  // 3) run it, which writes new log lines
+  const row = document.querySelector('[data-plugin="qa-log"] [data-run]');
+  row?.click();
+  await new Promise((r) => setTimeout(r, 900));
+  log = document.getElementById('pl-log');
+  out.push({ surface: 'pl-log@run', leak: !!(log && (log.querySelector('style') || log.querySelector('img'))), hidden: getComputedStyle(document.body).display === 'none', text: (log?.textContent || '').slice(0, 60) });
+  // 4) rename a layer through the real field in the layers panel
+  ui.closeSheet?.(); ui.openSheet('layers');
+  await new Promise((r) => setTimeout(r, 700));
+  const input = document.getElementById('layer-rename');
+  if (input) { input.value = hostile; input.dispatchEvent(new Event('input', { bubbles: true })); }
+  await new Promise((r) => setTimeout(r, 400));
+  const body = document.querySelector('.sheet-body');
+  out.push({ surface: 'layer-rename', leak: !!body.querySelector('style, img[src="x"]'), hidden: getComputedStyle(document.body).display === 'none', text: (store.doc.layers[0]?.name || '').slice(0, 30) });
+  // 5) save a version with a hostile label and open compare (it renders labels into options)
+  const v = await store.createVersion(hostile).catch(() => null);
+  ui.closeSheet?.(); ui.openSheet('compare');
+  await new Promise((r) => setTimeout(r, 800));
+  const cmp = document.querySelector('.sheet-body');
+  out.push({ surface: 'compare-options', leak: !!cmp.querySelector('style, img[src="x"]'), hidden: getComputedStyle(document.body).display === 'none', text: '' });
+  return out;
+}, HOSTILE2);
+const bad = actionLeaks.filter((r) => r.leak || r.hidden);
+check('الأسطح اللي بتتملا بأكشن نضيفة', bad.length === 0, bad.length ? JSON.stringify(bad) : actionLeaks.map((r) => r.surface).join(' · '));
+// The log must SHOW the payload as characters (that is correct text rendering) and must not have
+// created an element from it — the second half is what the leak check above already proves.
+const runLog = actionLeaks.find((r) => r.surface === 'pl-log@run');
+check('سجل التشغيل بيعرض الاسم كنص مش كوسم', !!runLog && /<style>/.test(runLog.text) && !runLog.leak, runLog ? runLog.text.slice(0, 60) : 'no log');
+
 check('مفيش أخطاء صفحة', errs.length === 0, errs.join(' | ') || 'none');
 
 console.log(`\n${results.filter((r) => r.p).length}/${results.length} passed`);

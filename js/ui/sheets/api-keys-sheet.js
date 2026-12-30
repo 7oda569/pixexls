@@ -11,6 +11,8 @@ const ENDPOINT = 'https://teomcmttjgnibngkgpin.supabase.co/functions/v1/pixexls-
 const REST = 'https://teomcmttjgnibngkgpin.supabase.co/rest/v1';
 const PUBLISHABLE = 'sb_publishable_LxXOxgkqiw_zRK3tNRdKXw_jPVmyrBs';
 
+const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+
 export function apiKeysSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
@@ -177,7 +179,7 @@ values ('my-agent', public.pixexls_api_make_hash('ضع-توكن-طويل-عشو�
       if (!tokens) { tokenList.innerHTML = ''; return; }
       if (!tokens.length) { tokenList.innerHTML = `<p class="small-note">${L('مفيش توكنات.', 'No tokens.')}</p>`; return; }
       tokenList.innerHTML = tokens.map((tk) => `<div class="row" style="gap:6px;align-items:center;justify-content:space-between">
-        <span class="small-note" style="margin:0;direction:ltr">${tk.agent_name} · ${(tk.scopes || []).join('+')} · ${tk.used_today ?? 0}/${tk.daily_limit}</span>
+        <span class="small-note" style="margin:0;direction:ltr">${esc(tk.agent_name)} · ${(tk.scopes || []).join('+')} · ${tk.used_today ?? 0}/${tk.daily_limit}</span>
         <button class="btn" data-api-revoke="${tk.id}">${L('إلغاء', 'Revoke')}</button>
       </div>`).join('');
       tokenList.querySelectorAll('[data-api-revoke]').forEach((btn) => btn.addEventListener('click', async () => {

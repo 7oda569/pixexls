@@ -1,4 +1,5 @@
 // Pixexls bootstrap — wires the engines, the store and the UI together.
+import { esc } from './ui/ui-kit.js';
 import { EventBus } from './core/eventbus.js';
 import { Store } from './core/store.js';
 import { CanvasView } from './ui/canvas-view.js';
@@ -106,7 +107,7 @@ function showRecoveryBanner(doc) {
   el.className = 'recovery-banner';
   el.id = 'recovery-banner';
   el.innerHTML = `
-    <div class="rb-text">فيه نسخة محفوظة من آخر جلسة: <b>${doc.name || 'بدون اسم'}</b></div>
+    <div class="rb-text">فيه نسخة محفوظة من آخر جلسة: <b>${esc(doc.name || 'بدون اسم')}</b></div>
     <div class="rb-actions">
       <button class="rb-btn primary" id="rb-restore">استرجاع النسخة</button>
       <button class="rb-btn" id="rb-fresh">بداية جديدة</button>
