@@ -27,6 +27,41 @@ const boot = async ({ cache, label }) => {
   return { browser, page, client, wall, label };
 };
 
+
+// TTI as the user measures it with his hand: the moment a tap on the real toolbar produces a real
+// change. Polls for the editor chrome, then taps the first tool and waits for the document to change
+// (the tool's own state or the canvas ink). Everything is timed from navigationStart inside the page.
+const measureTTI = (page) => page.evaluate(async () => {
+  const t0 = performance.now();
+  const readyAt = () => !document.getElementById('boot') && document.getElementById('app')?.dataset.screen === 'editor';
+  let readyMs = null;
+  for (let i = 0; i < 400; i++) {
+    if (readyAt()) { readyMs = Math.round(performance.now()); break; }
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  const tool = [...document.querySelectorAll('#toolbar button, .toolbar button, [data-tool]')].find((b) => {
+    const r = b.getBoundingClientRect();
+    if (r.width < 16 || r.height < 16) return false;
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return hit && (hit === b || b.contains(hit));
+  });
+  if (!tool) return { readyMs, ttiMs: null, reason: 'noTool' };
+  const label = (tool.id || tool.dataset.tool || tool.title || '').slice(0, 20);
+  const before = document.querySelector('#view')?.toDataURL().length || 0;
+  const cls = tool.className;
+  tool.click();
+  for (let i = 0; i < 200; i++) {
+    await new Promise((r) => requestAnimationFrame(r));
+    const changedClass = tool.className !== cls;
+    const changedInk = (document.querySelector('#view')?.toDataURL().length || 0) !== before;
+    if (changedClass || changedInk) {
+      return { readyMs, ttiMs: Math.round(performance.now()), label, via: changedClass ? 'tool-state' : 'canvas' };
+    }
+    if (performance.now() - t0 > 8000) break;
+  }
+  return { readyMs, ttiMs: null, label, reason: 'tapDidNothing' };
+});
+
 const summary = (page) => page.evaluate(() => {
   const nav = performance.getEntriesByType('navigation')[0] || {};
   const res = performance.getEntriesByType('resource');
@@ -134,10 +169,12 @@ for (const cold of [true, false]) {
   const { browser, page, client, wall } = await boot({ cache: !cold, label });
   await new Promise((r) => setTimeout(r, 1200));
   const s = await summary(page);
+  const tti = await measureTTI(page);
+  await page.screenshot({ path: `/downloads/perf-${label}-tti.png` });
   const fi = await firstInteraction(page);
   const ai = await aiCost(page, client);
   const el = await elementsCost(page);
-  out.runs[label] = { wallMsToLoadEvent: wall, ...s, firstInteraction: fi, ai, elements: el };
+  out.runs[label] = { wallMsToLoadEvent: wall, ...s, tti, firstInteraction: fi, ai, elements: el };
   await browser.close();
 }
 console.log(JSON.stringify(out, null, 1));

@@ -66,9 +66,15 @@ export function elementsSheet(store, handlers = {}) {
         }
       };
 
-      const run = () => {
+      // The detection on a phone photo takes 0.7–1.5s and it is synchronous, so the panel used to sit
+      // frozen on the old text with no sign of work. Paint the "measuring" line first (two frames, so it
+      // really lands on screen), then measure.
+      const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const run = async () => {
         const doc = store.doc;
         if (!doc) { status.textContent = L('مفيش مستند.', 'No document.'); return; }
+        status.textContent = L('بأقيس الصورة…', 'measuring the image…');
+        await nextFrame();
         const t0 = Date.now();
         const scale = Math.min(1, 900 / Math.max(doc.width, doc.height));
         const canvas = flatten(doc, { scale, opaque: true });
