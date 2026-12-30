@@ -78,6 +78,44 @@ await new Promise(r => setTimeout(r, 600));
 const afterRedo = await painted();
 check('redo paints the cropped design', afterRedo.painted > 1000, JSON.stringify(afterRedo));
 
+// The reported case was a drawn (raster) design: its pixels live in brush ops whose points the
+// crop shifted in place, so the pre-crop history entry pointed at already-shifted points.
+const rasterBefore = await page.evaluate(() => {
+  const s = window.__pixexls.store;
+  const id = s.addLayer('raster');
+  const layer = s.doc.layers.find((l) => l.id === (id && id.id ? id.id : id)) || s.active;
+  layer.w = s.doc.width; layer.h = s.doc.height;
+  layer.ops = [{ type: 'brush', color: '#22d3ee', size: 120, hardness: 1, opacity: 1,
+    points: [{ x: 120, y: 120 }, { x: 900, y: 140 }, { x: 900, y: 900 }, { x: 140, y: 880 }] }];
+  layer.rev = (layer.rev || 0) + 1;
+  s.commit('brush');
+  window.__pixexls.bus.emit('doc:changed', s.doc);
+  window.__pixexls.bus.emit('doc:loaded', s.doc);
+  return { layers: s.doc.layers.length };
+});
+await new Promise(r => setTimeout(r, 700));
+const rBefore = await painted();
+check('raster design paints', rBefore.painted > 2000, JSON.stringify(rBefore));
+const rCrop = await page.evaluate(() => {
+  const s = window.__pixexls.store;
+  window.__preCrop = { w: s.doc.width, h: s.doc.height };
+  s.selection.begin('rect', { x: 200, y: 200 });
+  s.selection.update({ x: 800, y: 800 });
+  s.selection.finish();
+  const r = s.cropToSelection();
+  return { ok: r.ok, w: s.doc.width, h: s.doc.height };
+});
+await new Promise(r => setTimeout(r, 700));
+const rCropPix = await painted();
+check('raster crop keeps its pixels', rCrop.ok && rCropPix.painted > 1000, `${JSON.stringify(rCrop)} ${JSON.stringify(rCropPix)}`);
+await page.evaluate(() => window.__pixexls.store.undo());
+await new Promise(r => setTimeout(r, 800));
+const rUndo = await painted();
+const rDoc = await page.evaluate(() => ({ w: window.__pixexls.store.doc.width, h: window.__pixexls.store.doc.height, pre: window.__preCrop }));
+check('undo after a raster crop restores size and pixels',
+  rDoc.w === rDoc.pre.w && rDoc.h === rDoc.pre.h && rUndo.painted > rBefore.painted * 0.9,
+  `${JSON.stringify(rDoc)} before ${rBefore.painted} after ${rUndo.painted}`);
+
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 const failed = results.filter((r) => !r.p).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
