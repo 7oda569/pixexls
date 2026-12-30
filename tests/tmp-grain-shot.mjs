@@ -1,0 +1,40 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+await p.setViewport({ width: 1280, height: 900 });
+await p.goto('http://127.0.0.1:8123/', { waitUntil: 'load' });
+await new Promise(r => setTimeout(r, 2400));
+await p.evaluate(() => {
+  const s = window.__pixexls.store;
+  s.doc.width = 300; s.doc.height = 300; s.doc.background = 'color'; s.doc.backgroundColor = '#20242c';
+  const id = s.addLayer('shape');
+  const l = s.doc.layers.find((x) => x.id === (id && id.id ? id.id : id)) || s.active;
+  l.x = 60; l.y = 60; l.w = 180; l.h = 180; l.fill = '#e11d48'; l.shape = 'rect'; l.rev = (l.rev || 0) + 1;
+  s.commit('shape');
+  s.saveCurrentFrame(); s.addFrame();
+  s.doc.fxGrain = 70;
+  window.__pixexls.shell.openTimeline();
+});
+await new Promise(r => setTimeout(r, 5200));
+await p.evaluate(() => { document.querySelectorAll('.toast, #toast').forEach((e) => e.remove()); });
+const el = await p.$('.tl-grain');
+if (el) await el.screenshot({ path: '/downloads/tl-grain-panel2.png' });
+const info = await p.evaluate(() => { const r = document.querySelector('.tl-grain').getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
+console.log(JSON.stringify(info));
+await p.screenshot({ path: '/downloads/tl-panel-full.png', clip: { x: 0, y: Math.max(0, info.y - 60), width: 1280, height: 200 } });
+// a grain-painted frame, straight from the shared painter
+const png = await p.evaluate(async () => {
+  const s = window.__pixexls.store;
+  const m = await import(new URL('js/engines/grain-engine.js', document.baseURI).href);
+  const { flatten } = await import(new URL('js/engines/export-engine.js', document.baseURI).href);
+  const cv = flatten(s.doc, { opaque: true, scale: 1 });
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const a = cv.toDataURL('image/png');
+  m.paintGrain(ctx, cv.width, cv.height, 70, m.grainSeed(1, 0));
+  const b = cv.toDataURL('image/png');
+  return { a, b };
+});
+fs.writeFileSync('/downloads/grain-off.png', Buffer.from(png.a.split(',')[1], 'base64'));
+fs.writeFileSync('/downloads/grain-on.png', Buffer.from(png.b.split(',')[1], 'base64'));
+await b.close();
