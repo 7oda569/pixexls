@@ -101,8 +101,13 @@ export function describeCorrection(r, ar = true) {
   const b = r.before, a = r.after;
   const g = (o) => o.mean.map((v) => Math.round(v)).join('/');
   const d = (x) => Math.round(x * 100) / 100;
+  // Numbers are wrapped in LRI/PDI isolates and the change is written as words ("من X إلى Y") instead
+  // of an arrow: in an RTL line the bidi algorithm flips an arrow and the "before" triplet ends up on
+  // the wrong side of it, which reads as if the correction went the other way.
+  const LRI = '\u2066', PDI = '\u2069';
+  const iso = (v) => LRI + v + PDI;
   if (ar) {
-    return `الرمادي قبل ${g(b)} بعد ${g(a)} · الصبغة ${d(b.spread * 100)}% → ${d(a.spread * 100)}% · أسود ${b.black.join('/')} → ${a.black.join('/')} · أبيض ${b.white.join('/')} → ${a.white.join('/')}`;
+    return `الرمادي قبل ${iso(g(b))} بعد ${iso(g(a))} · الصبغة من ${iso(d(b.spread * 100) + '%')} إلى ${iso(d(a.spread * 100) + '%')} · أسود من ${iso(b.black.join('/'))} إلى ${iso(a.black.join('/'))} · أبيض من ${iso(b.white.join('/'))} إلى ${iso(a.white.join('/'))}`;
   }
-  return `grey ${g(b)} → ${g(a)} · cast ${d(b.spread * 100)}% → ${d(a.spread * 100)}% · black ${b.black.join('/')} → ${a.black.join('/')} · white ${b.white.join('/')} → ${a.white.join('/')}`;
+  return `grey ${iso(g(b))} then ${iso(g(a))} · cast from ${iso(d(b.spread * 100) + '%')} to ${iso(d(a.spread * 100) + '%')} · black from ${iso(b.black.join('/'))} to ${iso(a.black.join('/'))} · white from ${iso(b.white.join('/'))} to ${iso(a.white.join('/'))}`;
 }

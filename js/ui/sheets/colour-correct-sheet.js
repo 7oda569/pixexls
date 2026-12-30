@@ -81,6 +81,18 @@ export function colourCorrectSheet(store) {
         fixed.getContext('2d').putImageData(new ImageData(res.data, res.width, res.height), 0, 0);
         sctx.drawImage(fixed, res.width, 0);
         pctx.drawImage(strip, 0, 0, preview.width, preview.height);
+        // Label the two halves on the image itself: the strip is left = before, right = after, and an
+        // RTL header alone would leave the reader guessing which side is which.
+        pctx.font = `600 ${Math.max(11, Math.round(preview.height * 0.09))}px Cairo, sans-serif`;
+        pctx.textAlign = 'center';
+        pctx.textBaseline = 'top';
+        pctx.fillStyle = 'rgba(0,0,0,.55)';
+        const ty = Math.round(preview.height * 0.04);
+        pctx.fillRect(preview.width * 0.02, ty, preview.width * 0.2, Math.round(preview.height * 0.12));
+        pctx.fillRect(preview.width * 0.78, ty, preview.width * 0.2, Math.round(preview.height * 0.12));
+        pctx.fillStyle = '#fff';
+        pctx.fillText(L('قبل', 'before'), preview.width * 0.12, ty + 1);
+        pctx.fillText(L('بعد', 'after'), preview.width * 0.88, ty + 1);
         void left; void esc;
         status.textContent = `${castWord} · ${L('بكسلات مقاسة', 'pixels measured')} ${b.pixels} · ${L('مقصوص', 'clipped')} ${b.clippedLow}%/${b.clippedHigh}%`;
       };

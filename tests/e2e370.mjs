@@ -56,7 +56,7 @@ const panel = await page.evaluate(() => {
   return { status: st ? st.textContent.trim() : '', numbers: nums ? nums.textContent.trim() : '', hasApply: !!document.querySelector('#cc-apply'), hasRun: !!document.querySelector('#cc-run') };
 });
 check('the panel measured the design and says so', panel.status.length > 10 && /بكسلات|pixels/.test(panel.status), panel.status.slice(0, 80));
-check('the panel lists the measured numbers', /→/.test(panel.numbers) && /%/.test(panel.numbers), panel.numbers.slice(0, 90));
+check('the panel lists the measured numbers', /الصبغة|cast/.test(panel.numbers) && /%/.test(panel.numbers) && /125/.test(panel.numbers), panel.numbers.slice(0, 110));
 
 const reach = await page.evaluate(() => {
   const out = [];
