@@ -692,6 +692,11 @@ export class AppUI {
 
   async openSheet(kind, opts = {}) {
     this.hideToast();
+    // The first-run card sits above every panel by design (it is a takeover), so a panel opened while
+    // it is up would render underneath it. Opening a panel is the user moving on: drop the card first.
+    if (typeof document !== 'undefined' && document.getElementById('first-run')) {
+      try { (await import('./first-run.js')).dismissFirstRun(); } catch { /* cosmetic */ }
+    }
     // Error boundary per panel (req. 274): a panel that throws must say so inside the panel and offer
     // a way out, instead of leaving an empty sheet — or taking the whole app down with it.
     let sheet;

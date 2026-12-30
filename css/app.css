@@ -920,8 +920,11 @@ body{padding-top:34px}
 #health-bar .hb-action{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;
   padding:6px 14px;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
 #health-bar .hb-close{border:none;background:transparent;color:inherit;font-size:14px;cursor:pointer;opacity:.7}
+/* The welcome card is a hint, not a gate: the backdrop lets clicks through, so the app stays usable
+   while it is up (it used to swallow every click at z 8950). The first click outside it dismisses it. */
 #first-run{position:fixed;inset:0;z-index:8950;display:flex;align-items:center;justify-content:center;
-  background:rgba(6,8,11,.72);padding:18px}
+  background:rgba(6,8,11,.72);padding:18px;pointer-events:none}
+#first-run .fr-card{pointer-events:auto}
 #first-run .fr-card{max-width:560px;width:100%;background:#12161c;border:1px solid #232a33;border-radius:16px;
   padding:20px 22px;color:#e6edf3;box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:88vh;overflow:auto}
 #first-run h2{margin:0 0 14px;font-size:18px}

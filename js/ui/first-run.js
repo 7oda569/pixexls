@@ -1,5 +1,6 @@
-// First run (req. 341): one short card on the very first visit, with three buttons that do the
-// thing they name. It never blocks the canvas: skip is always there, and it shows once.
+// First run (req. 341): one short card on the very first visit, with three buttons that do the thing
+// they name. It is a hint, not a gate: the backdrop passes clicks through to the app, and the first
+// click outside the card puts it away. It shows once.
 import { getLang } from '../core/i18n.js';
 
 const FLAG = 'pixexls.onboarded';
@@ -11,6 +12,17 @@ export function needsFirstRun() {
 
 export function markOnboarded() {
   try { localStorage.setItem(FLAG, String(Date.now())); } catch { /* private mode: it shows again, no harm */ }
+}
+
+// Opening any panel means the user already moved past the card: it is gone for good, the same as
+// pressing its own skip. A first-run card that outranks every sheet would sit on top of the panel the
+// user just asked for (it did: z 8950 against the sheet's 50) and dim its text.
+export function dismissFirstRun() {
+  const card = typeof document === 'undefined' ? null : document.getElementById('first-run');
+  if (!card) return false;
+  markOnboarded();
+  card.remove();
+  return true;
 }
 
 export function showFirstRun({ store, ui, onPickTemplate = null, onPreview = null } = {}) {
@@ -38,7 +50,15 @@ export function showFirstRun({ store, ui, onPickTemplate = null, onPreview = nul
   ].join('');
   document.body.appendChild(card);
 
-  const close = () => { markOnboarded(); card.remove(); };
+  const outside = (e) => { if (!card.contains(e.target)) close(); };
+  const close = () => {
+    markOnboarded();
+    document.removeEventListener('pointerdown', outside, true);
+    card.remove();
+  };
+  // Clicking anywhere else means the user started working: the card steps aside instead of sitting on
+  // top of whatever they clicked.
+  document.addEventListener('pointerdown', outside, true);
   card.querySelector('#fr-skip').addEventListener('click', close);
   card.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => {
     const s = sizes[Number(b.dataset.size)];

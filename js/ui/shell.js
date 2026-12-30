@@ -1948,6 +1948,8 @@ export class Shell {
 
   openPalette() {
     if (this.paletteEl) { this.closePalette(); return; }
+    // Same reason as openSheet: the command palette must not open under the first-run card.
+    if (document.getElementById('first-run')) import('./first-run.js').then((m) => m.dismissFirstRun()).catch(() => {});
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
     let all = this.paletteCommands().concat(this.paletteDynamic());
