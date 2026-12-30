@@ -40,8 +40,8 @@ export function patternsSheet(store) {
     list.innerHTML = shown.map((p) => `
       <div class="group" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">
         <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
-          <div data-pt-prev="${esc(p.id)}" style="flex:0 0 132px;max-width:132px"></div>
-          <div style="flex:1 1 180px;min-width:0">
+          <div data-pt-prev="${esc(p.id)}" style="flex:0 0 110px;max-width:110px"></div>
+          <div style="flex:1 1 120px;min-width:0">
             <div style="font-weight:600">${esc(ar ? p.nameAr : p.nameEn)}</div>
             <p class="small-note" style="margin:6px 0">${esc(ar ? p.noteAr : p.noteEn)}</p>
             <button class="btn primary" data-pt-add="${esc(p.id)}">${L('أدخل النمط', 'Insert the pattern')}</button>
