@@ -4,7 +4,6 @@
 import { t } from '../../core/i18n.js';
 import { findLayer } from '../../engines/layer-engine.js';
 import { plan, layoutFrom, overflow } from '../../engines/smart-layout.js';
-import { alignRects, distributeRects, gapsBetween } from '../../engines/arrange.js';
 
 export function smartLayoutSheet(store) {
   const doc = store.doc;
@@ -25,23 +24,6 @@ export function smartLayoutSheet(store) {
   };
 
   const html = `
-    <div class="group">
-      <h3 style="margin:0 0 6px">${t('محاذاة وتوزيع', 'Align and distribute')}</h3>
-      <div class="row wrap" id="slx-align">
-        <button class="chip" id="slx-al-left" data-align="left">${t('يسار', 'Left')}</button>
-        <button class="chip" id="slx-al-hcenter" data-align="hcenter">${t('توسيط أفقي', 'Centre H')}</button>
-        <button class="chip" id="slx-al-right" data-align="right">${t('يمين', 'Right')}</button>
-        <button class="chip" id="slx-al-top" data-align="top">${t('فوق', 'Top')}</button>
-        <button class="chip" id="slx-al-vcenter" data-align="vcenter">${t('توسيط رأسي', 'Centre V')}</button>
-        <button class="chip" id="slx-al-bottom" data-align="bottom">${t('تحت', 'Bottom')}</button>
-      </div>
-      <div class="row wrap" id="slx-dist">
-        <button class="chip" id="slx-dist-x">${t('وزّع أفقي', 'Distribute H')}</button>
-        <button class="chip" id="slx-dist-y">${t('وزّع رأسي', 'Distribute V')}</button>
-        <button class="chip" id="slx-al-board" data-board="1" aria-pressed="false">${t('على الصفحة', 'Against artboard')}</button>
-      </div>
-      <div class="hint" id="slx-align-status"></div>
-    </div>
     <div class="group">
       <div class="row wrap" id="slx-modes">
         <button class="chip${mode === 'row' ? ' on' : ''}" data-mode="row">${t('slRow')}</button>
@@ -81,42 +63,6 @@ export function smartLayoutSheet(store) {
         : t('slNeedTwo'));
     };
     refreshCount();
-
-    // ---- align and distribute (item 50) ----
-    const alignStatus = root.querySelector('#slx-align-status');
-    const sayAlign = (msg) => { if (alignStatus) alignStatus.textContent = msg; };
-    let againstBoard = false;
-    root.querySelector('#slx-al-board')?.addEventListener('click', (e) => {
-      againstBoard = !againstBoard;
-      e.currentTarget.classList.toggle('on', againstBoard);
-      e.currentTarget.setAttribute('aria-pressed', String(againstBoard));
-    });
-    const applyRects = (moved, label) => {
-      moved.forEach((r) => store.updateLayer(r.id, { x: r.x, y: r.y }, { commit: false, label }));
-      store.commit(label, { coalesce: false });
-      store.bus.emit('doc:changed', store.doc);
-    };
-    const alignNow = (mode) => {
-      const layers = selected();
-      if (!layers.length) { sayAlign(t('slNeedTwo')); return; }
-      const rects = layers.map((l) => ({ id: l.id, x: l.x, y: l.y, w: l.w, h: l.h }));
-      const bounds = againstBoard ? { left: 0, top: 0, right: store.doc.width, bottom: store.doc.height } : null;
-      const moved = alignRects(rects, mode, { bounds });
-      applyRects(moved, 'align-' + mode);
-      sayAlign(`${t('محاذاة', 'Aligned')} ${layers.length} · ${mode}`);
-    };
-    const distributeNow = (axis) => {
-      const layers = selected();
-      if (layers.length < 3) { sayAlign(t('محتاج ٣ عناصر على الأقل للتوزيع', 'Distribution needs at least 3 items')); return; }
-      const rects = layers.map((l) => ({ id: l.id, x: l.x, y: l.y, w: l.w, h: l.h }));
-      const moved = distributeRects(rects, axis);
-      applyRects(moved, 'distribute-' + axis);
-      const gaps = gapsBetween(moved.map((m) => ({ ...m, w: rects.find((r) => r.id === m.id).w, h: rects.find((r) => r.id === m.id).h })), axis);
-      sayAlign(`${t('توزيع', 'Distributed')} ${layers.length} · ${t('المسافات', 'gaps')} ${gaps.join(' / ')}`);
-    };
-    root.querySelectorAll('#slx-align [data-align]').forEach((b) => b.addEventListener('click', () => alignNow(b.dataset.align)));
-    root.querySelector('#slx-dist-x')?.addEventListener('click', () => distributeNow('x'));
-    root.querySelector('#slx-dist-y')?.addEventListener('click', () => distributeNow('y'));
 
     root.querySelectorAll('#slx-modes [data-mode]').forEach((b) => b.addEventListener('click', () => {
       mode = b.dataset.mode;

@@ -232,59 +232,6 @@ export const GUIDE_TOPICS = [
     ]
   },
   {
-    id: 'language', section: 'start', ar: 'لغة الواجهة', en: 'Interface language',
-    arSteps: [
-      'زرار اللغة في الشريط (أو عرض → «لغة الواجهة») بيفتح لوحة فيها كل اللغات.',
-      'كل لغة مكتوب جنبها اتجاهها (RTL/LTR) ونسبة تغطيتها من نصوص الواجهة — النسبة محسوبة من القواميس نفسها، مش تقدير.',
-      'اللغة بتغيّر نصوص الواجهة واتجاه الصفحة وشكل الأرقام والتواريخ (١٬٢٣٤٫٥ في العربي · 1 234,5 في الفرنساوي).',
-      'لو لغة ناقصة، الناقص بيظهر بالإنجليزي — مش مفتاح فاضي ولا مربع فاضي — واللوحة بتقول كام نص لسه إنجليزي.',
-      'التصميم نفسه مش بيتأثر: ألوانه ونصوصه زي ما هي مهما غيّرت لغة الواجهة.'
-    ],
-    enSteps: [
-      'The language button in the bar (or View → "Interface language") opens a panel with every language.',
-      'Each language shows its direction (RTL/LTR) and its coverage of the interface text — counted from the dictionaries themselves, not estimated.',
-      'The language changes the interface text, the page direction, and how numbers and dates are written (1,234.5 in English · 1 234,5 in French).',
-      'A partial language falls back to English — never an empty key or a blank box — and the panel says how many strings are still English.',
-      'Your design is not affected: its colours and text stay the same whatever language the interface is in.'
-    ]
-  },
-  {
-    id: 'colour-analysis', section: 'layout', ar: 'تحليل الألوان والإضاءة', en: 'Colour and lighting',
-    arSteps: [
-      'صورة → «تحليل الألوان والإضاءة»: بيقرا بكسلات التصميم كله ويطلع البالِت اللي مستخدم فعلًا مع نسبة كل لون.',
-      'الإضاءة بتتقسم تلات درجات: ظل (تحت ٢٠٪ سطوع) · وسط · ضوء (فوق ٨٠٪) — تصميم كله «وسط» بيبان مسطّح.',
-      '«الحرارة» رقم من -٢٥٥ لـ٢٥٥: موجب دافي (أحمر أكتر)، سالب بارد (أزرق أكتر)، وقريب من الصفر محايد.',
-      '«علاقة الألوان» بتحدد: لون واحد · متجاورة · متكاملة · ثلاثية — من درجات الألوان الموجودة فعلًا، مش من نظريات.',
-      '«أقرب لونين» بيوريك أقل تباين بين ألوان البالِت — لو قريب من ١:١ يبقى اللونين بيلخبطوا في التمييز.',
-      '«احفظ البالِت في عيناتي» بيضيف الألوان لشريط العينات، و«انسخ الألوان» بياخد الـhex.'
-    ],
-    enSteps: [
-      'Image → "Colour and lighting": it reads the pixels of the whole design and lists the palette actually used, with each colour’s share.',
-      'Lighting splits into three bands: shadow (under 20% luminance) · midtone · highlight (over 80%) — an all-midtone design reads flat.',
-      'Temperature is a number from −255 to 255: positive is warm (more red), negative is cool (more blue), near zero is neutral.',
-      'Hue relationship names what the colours actually form: monochrome · analogous · complementary · triadic — measured, not asserted.',
-      'Closest two colours shows the smallest contrast inside the palette — near 1:1 means two colours that are hard to tell apart.',
-      'Save the palette to my swatches adds them to the swatch strip, and Copy the colours takes the hex list.'
-    ]
-  },
-  {
-    id: 'color-manage', section: 'export', ar: 'إدارة الألوان (ICC)', en: 'Colour management (ICC)',
-    arSteps: [
-      'لما تستورد صورة، البرنامج بيقرا البروفايل اللوني اللي جواها (اللي بيحدد ألوانها الحقيقية) وبيحفظه على الطبقة.',
-      'صورة → «إدارة الألوان (ICC)»: بتشوف اسم البروفايل ومساحته ونوعه، وهل البناء ده يقدر يحوّله.',
-      '«قِس فرق الألوان» بيوريك أكبر فرق والمتوسط في أول بكسلات قبل ما تحوّل.',
-      '«حوّل الطبقة لـsRGB» بيعيد حساب بكسلات الطبقة بالتحويل الصح (مصفوفة الألوان + منحنى كل قناة)، والبروفايل بيتشال بعدها لأن الألوان بقت sRGB. تراجع واحد بيرجّع الحالة القديمة.',
-      'بروفايلات LUT/CLUT (مطابع CMYK وسكانر) مش مدعومة: محتاجة مُدخِّل جدول ثلاثي الأبعاد (٣٣×٣٣×٣٣ × ٣ ≈ ١٠٧٬٨١١ قيمة لكل اتجاه) — اللوحة بتقول ده صريح بدل ما تعرض زرار مش بيعمل حاجة.'
-    ],
-    enSteps: [
-      'When you import a picture the app reads the colour profile inside it — the thing that defines what its numbers actually mean — and keeps it on the layer.',
-      'Image → "Colour management (ICC)": the profile name, colour space and kind, and whether this build can convert it.',
-      'Measure the colour shift shows the biggest and average difference in the first pixels before you convert.',
-      'Convert the layer to sRGB recomputes the layer pixels with the real transform (colorant matrix plus a curve per channel), then drops the profile because the colours are sRGB now. One undo brings the old state back.',
-      'LUT/CLUT profiles (CMYK presses, scanners) are not supported: they need a 3D CLUT interpolator (33×33×33 × 3 ≈ 107,811 values per direction). The panel says so instead of showing a switch that does nothing.'
-    ]
-  },
-  {
     id: 'local-edit', section: 'draw', ar: 'تعديل جزء من الصورة', en: 'Editing one part of a picture',
     arSteps: [
       'اختار الطبقة، وارسم تحديد (مستطيل أو حبل) حوالين الجزء اللي عايز تعدّله.',

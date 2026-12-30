@@ -1,6 +1,5 @@
 // 3D panel — orbit a WebGL mesh and bake it into the design as an image layer.
 import { getLang } from '../../core/i18n.js';
-import { checkFile, reasonText } from '../../engines/file-guard.js';
 import { createRenderer, renderToDataUrl, MESH_NAMES } from '../../engines/webgl3d-engine.js';
 import { parseGLB } from '../../engines/glb-loader.js';
 import { buildGlb, imageToPngBytes } from '../../engines/glb-export.js';
@@ -125,10 +124,6 @@ export function scene3dSheet(store, handlers = {}) {
     const renderer = createRenderer(canvas);
     if (!renderer) {
       if (note) note.textContent = L('المتصفح ده مش بيدعم WebGL، فمفيش معاينة 3D.', 'This browser has no WebGL, so there is no 3D preview.');
-      // Nothing here can work without a preview: a button that opens a file picker and then does
-      // nothing is worse than a button that is not there (the panel says why right above).
-      root.querySelectorAll('button, input[type="file"]').forEach((el) => { el.disabled = true; });
-      root.querySelectorAll('.group').forEach((g) => g.classList.add('is-off'));
       return;
     }
     renderer.setMesh(state.mesh);
@@ -344,15 +339,9 @@ export function scene3dSheet(store, handlers = {}) {
     const texName = root.querySelector('#sd-tex-name');
     const texClear = root.querySelector('#sd-tex-clear');
     root.querySelector('#sd-texture')?.addEventListener('click', () => texFile?.click());
-    texFile?.addEventListener('change', async () => {
+    texFile?.addEventListener('change', () => {
       const f = texFile.files && texFile.files[0];
       if (!f) return;
-      // Bytes first (req. 336): a renamed page would otherwise reach the image decoder.
-      const guard = await checkFile(f, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-      if (!guard.ok) {
-        if (texName) texName.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${f.name}`;
-        return;
-      }
       const img = new Image();
       const url = URL.createObjectURL(f);
       img.onload = () => {
@@ -383,15 +372,9 @@ export function scene3dSheet(store, handlers = {}) {
     const normName = root.querySelector('#sd-norm-name');
     const normClear = root.querySelector('#sd-norm-clear');
     root.querySelector('#sd-normal')?.addEventListener('click', () => normFile?.click());
-    normFile?.addEventListener('change', async () => {
+    normFile?.addEventListener('change', () => {
       const f = normFile.files && normFile.files[0];
       if (!f) return;
-      // Bytes first (req. 336): a renamed page would otherwise reach the image decoder.
-      const guard = await checkFile(f, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-      if (!guard.ok) {
-        if (normName) normName.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${f.name}`;
-        return;
-      }
       const img = new Image();
       const url = URL.createObjectURL(f);
       img.onload = () => {
@@ -422,15 +405,9 @@ export function scene3dSheet(store, handlers = {}) {
     const envName = root.querySelector('#sd-envmap-name');
     const envClear = root.querySelector('#sd-envmap-clear');
     root.querySelector('#sd-envmap')?.addEventListener('click', () => envFile?.click());
-    envFile?.addEventListener('change', async () => {
+    envFile?.addEventListener('change', () => {
       const f = envFile.files && envFile.files[0];
       if (!f) return;
-      // Bytes first (req. 336): a renamed page would otherwise reach the image decoder.
-      const guard = await checkFile(f, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-      if (!guard.ok) {
-        if (envName) envName.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${f.name}`;
-        return;
-      }
       const img = new Image();
       const url = URL.createObjectURL(f);
       img.onload = () => {
@@ -463,12 +440,6 @@ export function scene3dSheet(store, handlers = {}) {
       const f = file.files && file.files[0];
       if (!f) return;
       const label = root.querySelector('#sd-model');
-      // A .glb has its own signature (req. 336), so a renamed zip is refused before the parser runs.
-      const guard = await checkFile(f, { expect: 'model' }).catch(() => ({ ok: false, reason: 'read' }));
-      if (!guard.ok) {
-        if (label) label.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${f.name}`;
-        return;
-      }
       try {
         const geometry = parseGLB(await f.arrayBuffer());
         state.geometry = geometry;

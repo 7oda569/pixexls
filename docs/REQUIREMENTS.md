@@ -5,9 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي (محدَّث 0.148.06 من الجدول نفسه):** **140 Verified · 7 In Progress · 303 Not Started** — من 450.
-الجدول تحت هو المصدر: أي صف ليه دليل في `STATUS.md` أو `CHANGELOG.md` (نسخة + اختبار) حالته **Verified**.
-البنود اللي فاضلة ومحتاجة قرار من صاحب المنتج (٤٦ بند AI بمزوّد، والقانونية) مكتوبة **Not Started** لحد ما تتنفّذ فعلًا.
+**الإجمالي (جرد 0.143.1):** **105 مكتمل · 44 جزئي · 301 لم يبدأ** — من 450.
 التفصيل بالدليل في [`AUDIT-450.md`](./AUDIT-450.md): كل بند اتغيّرت حالته مكتوب جنبه الكود/الاختبار اللي بيثبتها،
 وكل بند جزئي مكتوب فيه الناقص بالتحديد. الأرقام القديمة (٦٧/٦/٣٧٧) كانت من نسخة أقدم قبل موجة الشغل الأخيرة.
 
@@ -17,10 +15,10 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 1 | تحليل التصميم وفهم مكوناته | Verified |
-| 2 | اكتشاف العناصر والطبقات | Verified |
-| 3 | تحليل الألوان والإضاءة | Verified |
-| 4 | تحليل الريفيرنس | Verified |
+| 1 | تحليل التصميم وفهم مكوناته | In Progress |
+| 2 | اكتشاف العناصر والطبقات | In Progress |
+| 3 | تحليل الألوان والإضاءة | Not Started |
+| 4 | تحليل الريفيرنس | Not Started |
 | 5 | محرك Raster | Verified |
 | 6 | محرك Vector | Verified |
 | 7 | محرك Typography | Verified |
@@ -40,8 +38,8 @@
 | 21 | دعم Smart Objects | Verified |
 | 22 | سجل التراجع والإعادة | Verified |
 | 23 | تنفيذ سلسلة أوامر | In Progress |
-| 24 | اقتراح تحسينات | Verified |
-| 25 | مراجعة النتائج | Verified |
+| 24 | اقتراح تحسينات | Not Started |
+| 25 | مراجعة النتائج | Not Started |
 | 26 | دعم العربية والإنجليزية | Verified |
 | 27 | إدارة المشاريع | Verified |
 | 28 | الحفظ التلقائي | Verified |
@@ -56,25 +54,25 @@
 | 37 | محرك الإضافات | Not Started |
 | 38 | تكامل GitHub | Not Started |
 | 39 | تكامل APIs | Not Started |
-| 40 | تعدد نماذج الذكاء الاصطناعي | Verified |
+| 40 | تعدد نماذج الذكاء الاصطناعي | Not Started |
 | 41 | وكيل التصميم | In Progress |
 | 42 | وكيل الألوان | Not Started |
 | 43 | وكيل تحرير الصور | Not Started |
-| 44 | وكيل التحليل | Verified |
+| 44 | وكيل التحليل | Not Started |
 | 45 | وكيل مراجعة الجودة | Not Started |
 | 46 | اكتشاف المكتبات المناسبة | Not Started |
 | 47 | اختبار الإضافات | Not Started |
 | 48 | بناء الأدوات من داخل البرنامج | Not Started |
-| 49 | نظام Smart Layout | Verified |
-| 50 | Auto Alignment | Verified |
-| 51 | Smart Guides | Verified |
+| 49 | نظام Smart Layout | Not Started |
+| 50 | Auto Alignment | Not Started |
+| 51 | Smart Guides | Not Started |
 | 52 | Grid System | Verified |
-| 53 | Responsive Design | Verified |
-| 54 | Design Tokens | Verified |
+| 53 | Responsive Design | Not Started |
+| 54 | Design Tokens | Not Started |
 | 55 | إزالة التشويش | Verified |
 | 56 | تحسين دقة الصور | Verified |
 | 57 | استعادة الصور القديمة | Not Started |
-| 58 | تصحيح الألوان | Verified |
+| 58 | تصحيح الألوان | Not Started |
 | 59 | معالجة RAW | Not Started |
 | 60 | HDR | Not Started |
 | 61 | تصحيح المنظور | Verified |
@@ -85,24 +83,24 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 64 | Compositing Engine | Verified |
+| 64 | Compositing Engine | Not Started |
 | 65 | RAW Engine | Not Started |
 | 66 | Scientific Image Engine | Not Started |
-| 67 | Chart Engine | Verified |
-| 68 | Document Design Engine | Verified |
-| 69 | Print Design Engine | Verified |
-| 70 | Logo Design Engine | Verified |
-| 71 | Product Design Engine | Verified |
-| 72 | Web Design Engine | Verified |
-| 73 | App Design Engine | Verified |
-| 74 | Technical Drawing Engine | Verified |
+| 67 | Chart Engine | Not Started |
+| 68 | Document Design Engine | Not Started |
+| 69 | Print Design Engine | Not Started |
+| 70 | Logo Design Engine | Not Started |
+| 71 | Product Design Engine | Not Started |
+| 72 | Web Design Engine | Not Started |
+| 73 | App Design Engine | Not Started |
+| 74 | Technical Drawing Engine | Not Started |
 | 75 | 3D Modeling Engine | Not Started |
 | 76 | Materials and Lighting Engine | Not Started |
 | 77 | Animation Engine | Verified |
 | 78 | Video Editing Engine | Not Started |
 | 79 | Audio Engine | Not Started |
 | 80 | Visual Effects Engine | In Progress |
-| 81 | AI Orchestrator | Verified |
+| 81 | AI Orchestrator | Not Started |
 | 82 | AI Vision | Not Started |
 | 83 | AI Design Reasoning | Not Started |
 | 84 | AI Image Editing | Not Started |
@@ -115,14 +113,14 @@
 | 91 | AI Quality Inspector | Not Started |
 | 92 | AI Design Critic | Not Started |
 | 93 | AI Workflow Builder | Not Started |
-| 94 | AI Model Router | Verified |
+| 94 | AI Model Router | Not Started |
 | 95 | AI Model Evaluation | Not Started |
 | 96 | AI Local Inference | Not Started |
 | 97 | AI Knowledge Retrieval | Not Started |
 | 98 | AI Memory Management | Not Started |
 | 99 | AI Agent Collaboration | Not Started |
-| 100 | AI Human Approval | Verified |
-| 101 | Advanced Brush Engine | Verified |
+| 100 | AI Human Approval | Not Started |
+| 101 | Advanced Brush Engine | Not Started |
 | 102 | Advanced Selection Engine | Verified |
 | 103 | Advanced Masking | Verified |
 | 104 | Advanced Layer System | Verified |
@@ -131,13 +129,13 @@
 | 107 | Advanced Typography System | Verified |
 | 108 | Guides and Alignment | Verified |
 | 109 | Vector Shape Engine | Verified |
-| 110 | Advanced Color Management | In Progress |
+| 110 | Advanced Color Management | Not Started |
 | 111 | Universal Document Engine | Verified |
 | 112 | Rendering Architecture | Verified |
 | 113 | GPU Compute | Not Started |
 | 114 | Memory Architecture | Not Started |
 | 115 | Task Scheduler | Not Started |
-| 116 | Background Processing | Verified |
+| 116 | Background Processing | Not Started |
 | 117 | Caching Architecture | Verified |
 | 118 | File Format Engine | Not Started |
 | 119 | Interoperability Layer | Not Started |
@@ -153,7 +151,7 @@
 | 124 | Privacy Management | Not Started |
 | 125 | License Tracking | Not Started |
 | 126 | Compatibility System | Not Started |
-| 127 | Accessibility System | Verified |
+| 127 | Accessibility System | Not Started |
 | 128 | Performance Monitoring | Not Started |
 | 129 | Automated Testing | Not Started |
 | 130 | Crash Monitoring | Not Started |
@@ -168,29 +166,25 @@
 | 139 | Dependency Manager | Not Started |
 | 140 | Compatibility Registry | Not Started |
 | 141 | Update Manager | Not Started |
-| 142 | Migration System | Verified |
+| 142 | Migration System | Not Started |
 | 143 | Documentation Center | Not Started |
-| 144 | Localization System | Verified |
+| 144 | Localization System | Not Started |
 | 145 | Community Hub | Not Started |
-| 146 | Workspace Customization | Verified |
+| 146 | Workspace Customization | Not Started |
 | 147 | Multi-window Interface | Not Started |
 | 148 | Dockable Panels | Not Started |
 | 149 | Command Palette | Verified |
 | 150 | Keyboard Shortcut Editor | Verified |
 | 151 | Contextual Tool Suggestions | Verified |
 | 152 | Interactive Tutorials | Not Started |
-| 153 | Beginner Mode | Verified |
-| 154 | Professional Mode | Verified |
-| 155 | Workspace Profiles | Verified |
-| 156 | History Panel | Verified |
-| 157 | Multi-document Workspace | Verified |
-| 158 | Comparison View | Verified |
-| 159 | Preview System | Verified |
-| 160 | UI Themes | Verified |
-
-**بند ١٤٤ — قرار مكتوب (٣٠ ديسمبر ٢٠٢٦):**
-- **الفرنسية مستبعدة بقرار، مش ناقصة.** السبب: المستخدم عربي (مصر)، والقيمة العملية للفرنسية عنده **صفر**؛ والأسوأ إن ترجمة سريعة غلط أسوأ من نص إنجليزي سليم. `coverage()` الحالي: العربية **٦٢٩/٦٢٩** · الإنجليزية **٦٢٩/٦٢٩** · الفرنسية **١٩٠/٦٢٩ = ٣٠٪** ومعلّمة `available: false` (مش ظاهرة في القائمة) — فاللي بيشوفه المستخدم كامل بلغته.
-- **اللي كان ناقص فعلًا هو النص اللي بره جدول الترجمة**: ٤,٤٢٣ نص عربي خارج التعليقات، منهم **٢,١٣٨** موقع أصلاً ثنائي اللغة بـ`L(عربي, English)` · **٢٨** نص عربي في موضع عرض بدون نسخة إنجليزية · و**٢** توست بمفتاح مش موجود في الجدول (`templatesLoaded` · `noDoc`) كان بيطلع للمستخدم **كلمة إنجليزية خام** و`coverage()` مكانش شايفها. الاتنين اتصلحوا، و`e2e348` بقى يمنع رجوعهم.
+| 153 | Beginner Mode | Not Started |
+| 154 | Professional Mode | Not Started |
+| 155 | Workspace Profiles | Not Started |
+| 156 | History Panel | Not Started |
+| 157 | Multi-document Workspace | Not Started |
+| 158 | Comparison View | Not Started |
+| 159 | Preview System | Not Started |
+| 160 | UI Themes | Not Started |
 
 ## الإدارة والنشر والقدرات المستقبلية (161–200)
 
@@ -244,8 +238,8 @@
 | 201 | Event Bus | Not Started |
 | 202 | State Management | Not Started |
 | 203 | Command Architecture | Verified |
-| 204 | Dependency Graph | Verified |
-| 205 | Resource Registry | Verified |
+| 204 | Dependency Graph | Not Started |
+| 205 | Resource Registry | Not Started |
 | 206 | Schema Validation | Not Started |
 | 207 | Plugin API Versioning | Not Started |
 | 208 | Feature Flags | Not Started |
@@ -282,55 +276,55 @@
 | 239 | GPU Compatibility Testing | Not Started |
 | 240 | AI Output Evaluation | Not Started |
 | 241 | Design Knowledge Graph | Not Started |
-| 242 | Asset Semantic Search | Verified |
-| 243 | Visual Similarity Search | Verified |
-| 244 | Design Pattern Library | Verified |
+| 242 | Asset Semantic Search | Not Started |
+| 243 | Visual Similarity Search | Not Started |
+| 244 | Design Pattern Library | Not Started |
 | 245 | Workflow Recommendation | Not Started |
 | 246 | Context-aware Help | Not Started |
-| 247 | Project Knowledge Index | Verified |
-| 248 | Reference Collections | Verified |
-| 249 | Design Decision History | Verified |
-| 250 | Knowledge Versioning | Verified |
-| 251 | Product Requirements | Verified |
+| 247 | Project Knowledge Index | Not Started |
+| 248 | Reference Collections | Not Started |
+| 249 | Design Decision History | Not Started |
+| 250 | Knowledge Versioning | Not Started |
+| 251 | Product Requirements | Not Started |
 | 252 | Technical Architecture | Not Started |
 | 253 | Data Architecture | Not Started |
 | 254 | Threat Modeling | Not Started |
 | 255 | Cost Modeling | Not Started |
 | 256 | Capacity Planning | Not Started |
-| 257 | Performance Budgets | Verified |
+| 257 | Performance Budgets | Not Started |
 | 258 | Release Management | Not Started |
 | 259 | Beta Testing | Not Started |
 | 260 | User Acceptance Testing | Not Started |
-| 261 | Product Documentation | Verified |
-| 262 | Developer Documentation | Verified |
+| 261 | Product Documentation | Not Started |
+| 262 | Developer Documentation | Not Started |
 | 263 | Support Operations | Not Started |
 | 264 | Feedback Loop | Not Started |
-| 265 | Product Roadmap | Verified |
+| 265 | Product Roadmap | Not Started |
 
 ## النضج الهندسي والذكاء الاصطناعي (266–310)
 
 | # | البند | الحالة |
 |---|---|---|
-| 266 | Architecture Decision Records | Verified |
+| 266 | Architecture Decision Records | Not Started |
 | 267 | Modular Architecture | Not Started |
 | 268 | Domain-Driven Design | Not Started |
 | 269 | Clean Architecture | Not Started |
-| 270 | API Contracts | Verified |
-| 271 | Backward Compatibility | Verified |
+| 270 | API Contracts | Not Started |
+| 271 | Backward Compatibility | Not Started |
 | 272 | Database Migrations | Not Started |
-| 273 | Data Versioning | Verified |
-| 274 | Error Boundaries | Verified |
+| 273 | Data Versioning | Not Started |
+| 274 | Error Boundaries | Not Started |
 | 275 | Graceful Degradation | Verified |
-| 276 | Project File Specification | Verified |
+| 276 | Project File Specification | Not Started |
 | 277 | Asset Referencing | Not Started |
 | 278 | Embedded Assets | Not Started |
 | 279 | Linked Assets | Not Started |
-| 280 | Missing Asset Recovery | Verified |
-| 281 | File Locking | Verified |
+| 280 | Missing Asset Recovery | Not Started |
+| 281 | File Locking | Not Started |
 | 282 | Concurrent Editing | Not Started |
 | 283 | Large File Streaming | Not Started |
-| 284 | File Format Detection | Verified |
-| 285 | Project Integrity Validation | Verified |
+| 284 | File Format Detection | Not Started |
+| 285 | Project Integrity Validation | Not Started |
 | 286 | Transactional Editing | Not Started |
 | 287 | Non-destructive Pipeline | Verified |
 | 288 | Edit Dependency Tracking | Not Started |
@@ -341,21 +335,21 @@
 | 293 | Smart Object Linking | Verified |
 | 294 | Reusable Components | Not Started |
 | 295 | Cross-document Copying | Not Started |
-| 296 | Prompt Versioning | Verified |
+| 296 | Prompt Versioning | Not Started |
 | 297 | AI Task Queue | Not Started |
 | 298 | AI Cost Control | Not Started |
 | 299 | Token Budget Management | Not Started |
-| 300 | Model Failure Recovery | Verified |
-| 301 | AI Result Provenance | Verified |
-| 302 | Human-in-the-loop | Verified |
+| 300 | Model Failure Recovery | Not Started |
+| 301 | AI Result Provenance | Not Started |
+| 302 | Human-in-the-loop | Not Started |
 | 303 | AI Quality Thresholds | Not Started |
 | 304 | Hallucination Detection | Not Started |
 | 305 | AI Evaluation Dataset | Not Started |
-| 306 | Model Capability Registry | Verified |
-| 307 | Prompt Injection Protection | Verified |
-| 308 | AI Permission Boundaries | Verified |
-| 309 | AI Audit Logs | Verified |
-| 310 | AI Fallback Strategy | Verified |
+| 306 | Model Capability Registry | Not Started |
+| 307 | Prompt Injection Protection | Not Started |
+| 308 | AI Permission Boundaries | Not Started |
+| 309 | AI Audit Logs | Not Started |
+| 310 | AI Fallback Strategy | Not Started |
 
 ## التشغيل والأمان وتجربة المستخدم (311–350)
 
@@ -382,25 +376,25 @@
 | 329 | Access Control | Not Started |
 | 330 | Encryption at Rest | Not Started |
 | 331 | Encryption in Transit | Not Started |
-| 332 | Content Security Policy | Verified |
+| 332 | Content Security Policy | Not Started |
 | 333 | Cross-Site Scripting Protection | Not Started |
 | 334 | CSRF Protection | Not Started |
 | 335 | SQL Injection Protection | Not Started |
-| 336 | Upload Security | Verified |
+| 336 | Upload Security | Not Started |
 | 337 | Malware Scanning | Not Started |
 | 338 | Dependency Security | Not Started |
 | 339 | Penetration Testing | Not Started |
 | 340 | Privacy Compliance | Not Started |
-| 341 | First-run Experience | Verified |
+| 341 | First-run Experience | Not Started |
 | 342 | Onboarding System | Not Started |
 | 343 | Empty States | Verified |
 | 344 | Loading States | Verified |
-| 345 | Failure States | Verified |
-| 346 | Offline Indicators | Verified |
-| 347 | Network Recovery | Verified |
+| 345 | Failure States | Not Started |
+| 346 | Offline Indicators | Not Started |
+| 347 | Network Recovery | Not Started |
 | 348 | Accessibility Audit | Not Started |
 | 349 | UX Usability Testing | Not Started |
-| 350 | Design Consistency Audit | Verified |
+| 350 | Design Consistency Audit | Not Started |
 
 ## اختبارات ما قبل الإطلاق (351–380)
 
@@ -448,10 +442,10 @@
 | 385 | Privacy Policy | Not Started |
 | 386 | Terms of Service | Not Started |
 | 387 | Content Policy | Not Started |
-| 388 | Product Website | Verified |
-| 389 | User Guide | Verified |
-| 390 | Help Center | Verified |
-| 391 | Issue Reporting | Verified |
+| 388 | Product Website | Not Started |
+| 389 | User Guide | Not Started |
+| 390 | Help Center | Not Started |
+| 391 | Issue Reporting | Done |
 | 392 | Technical Support | Not Started |
 | 393 | Gradual Rollout | Not Started |
 | 394 | Closed Beta | Not Started |
@@ -472,13 +466,13 @@
 | 404 | Bug Triage | Not Started |
 | 405 | Hotfix Pipeline | Not Started |
 | 406 | Security Patch Management | Not Started |
-| 407 | Update Notifications | Verified |
+| 407 | Update Notifications | Not Started |
 | 408 | Feature Adoption Analytics | Not Started |
 | 409 | Performance Regression Monitoring | Not Started |
 | 410 | Cost Monitoring | Not Started |
 | 411 | Capacity Forecasting | Not Started |
 | 412 | Support Ticket Management | Not Started |
-| 413 | Knowledge Base Updates | Verified |
+| 413 | Knowledge Base Updates | Not Started |
 | 414 | Community Moderation | Not Started |
 | 415 | Plugin Review Operations | Not Started |
 | 416 | Marketplace Moderation | Not Started |
@@ -513,7 +507,7 @@
 | 440 | Third-party Risk Management | Not Started |
 | 441 | Legal Review | Not Started |
 | 442 | Trademark Management | Not Started |
-| 443 | Open-source Compliance | Verified |
+| 443 | Open-source Compliance | Not Started |
 | 444 | Accessibility Maintenance | Not Started |
 | 445 | Sustainability Planning | Not Started |
 | 446 | Team Knowledge Transfer | Not Started |
@@ -608,15 +602,3 @@
 ## ما لم يُنفَّذ بعد (بصراحة)
 
 مجموعات الطبقات، RAW/HDR، الفيديو والأنيميشن والـ3D، الوكلاء الذكية، الإضافات والمتاجر، الحسابات والمزامنة والتعاون، التطبيقات الأصلية.
-
-## أدلة التحقق (٣٠ ديسمبر ٢٠٢٦)
-- **١ تحليل التصميم**: لوحة «قِس التصميم» بـ٨ مقاييس مقاسة — `e2e358` ١٤/١٤ (تصميم سيء متعمّد = ٥ تحذيرات، نضيف = صفر) و`e2e359` ١١/١١ (صورة مسطّحة: OCR → سطور → مقاييس، والتباين من بكسلات السطر نفسه).
-- **٥٠ Auto Alignment**: ٦ محاذاة + توزيع أفقي/رأسي في لوحة «ترتيب» — `e2e360` ١٥/١٥ على المنشور، كل زرار بـ`elementFromPoint`، والإحداثيات مقارَنة بالأرقام.
-- **٥١ Smart Guides**: العتبة بقت ١٠px على الشاشة (كانت ١.٨px تحت الإصبع على زوم ٣٠٪) + مسافات متساوية + محاذاة سحب المجموعات — `e2e357` ٨/٨ بلمس حقيقي.
-- **فئة القيمة الناقصة**: `e2e361` ١٩/١٩ — طبقة نص وطبقة شكل بكل خاصية محذوفة لوحدها (opacity · rotation · scaleX/Y · blend · visible · lineHeight) وكلهم بيرسموا.
-| 1 | تحليل التصميم وفهم مكوناته | ٨ مقاييس مقاسة: تسلسل · تباين من بكسلات اللي تحت النص · هوامش · محاور · مسافات · اتزان · كثافة · تايبوغرافي — على تصميم مفتوح وعلى صورة مسطّحة (سطور OCR) | `engines/design-metrics.js, ui/sheets/metrics-sheet.js` | e2e358 (١٤/١٤) + e2e359 (١١/١١) على المنشور |
-| 50 | Auto Alignment | ٦ محاذاة + توزيع أفقي/رأسي بمسافات متساوية، على صندوق التحديد أو على الصفحة | `engines/arrange.js, ui/sheets/smart-layout-sheet.js` | e2e360 (١٥/١٥) على المنشور |
-| 51 | Smart Guides | عتبة المحاذاة ١٠px على الشاشة (كانت ١.٨px تحت الإصبع على زوم ٣٠٪) + مسافات متساوية + محاذاة سحب المجموعات | `engines/guides-engine.js, ui/canvas-view.js` | e2e357 (٨/٨) بلمس حقيقي على المنشور |
-| 2 | اكتشاف العناصر والطبقات | مناطق مقاسة (ألوان + مكوّنات متصلة + كثافة حواف) بتصنيف خلفية/صورة/نص/شكل/خط + صندوق موضوع، في لوحة «عناصر التصميم» بمعاينة مرسومة | `engines/regions-engine.js, ui/sheets/elements-sheet.js` | e2e362 (١١/١١) + e2e363 (١١/١١) على المنشور |
-| 18 | إزالة عناصر | «امسح» على أي منطقة: قناع + تعبئة انتشارية من الحلقة، طبقة مصحّحة فوق، والتراجع بيرجّع | `engines/remove-engine.js, ui/sheets/elements-sheet.js` | e2e364 (٩/٩) + e2e365 (٨/٨) على المنشور |
-| 19 | إضافة عناصر | «انسخ» أي منطقة مقاسة كطبقة مستقلة بنفس المقاس والمكان (عنصر من صورة ينتقل لتصميم)، + إضافة نص/شكل من الأدوات الموجودة | `ui/sheets/elements-sheet.js` | e2e366 (١٠/١٠) على المنشور |

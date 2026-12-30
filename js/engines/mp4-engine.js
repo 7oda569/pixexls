@@ -5,17 +5,13 @@
 // The ffmpeg.wasm wrapper (MIT, © Jerome Wu) is vendored in js/vendor/ffmpeg so its
 // worker is same-origin; only the 33 MB core and wasm are fetched from the CDN.
 import { jobStart, jobPatch, jobClear, framesClear, jobFrames, framePut, yieldToUi, lastError } from './export-job.js';
-import { coverageOf, judgeFrames } from './frame-coverage.js';
 
 // Resolved against the page, not the module: the same code has to work unbundled and inside the
 // single-file build, where import.meta.url points at the bundle.
 const FFMPEG_ESM = new URL('js/vendor/ffmpeg/index.js', document.baseURI).href;
 const FFMPEG_WORKER = new URL('js/vendor/ffmpeg/worker.js', document.baseURI).href;
-// The core and the helper library are served from this origin too (req. 332 follow-up): with them
-// local, the Content Security Policy lists no external script origin at all. They are still only
-// fetched when someone exports an MP4 — opening the editor downloads none of it.
-const CORE_ESM = new URL('js/vendor/ffmpeg/core', document.baseURI).href;
-const UTIL_ESM = new URL('js/vendor/ffmpeg/util', document.baseURI).href;
+const CORE_ESM = 'https://unpkg.com/@ffmpeg/core@0.13.0/dist/esm';
+const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.13.0/dist/esm';
 
 export const MP4_ENGINE_BYTES = 33.1 * 1024 * 1024;
 
@@ -62,36 +58,9 @@ export function loadMp4Engine(onStatus) {
       onPct?.(1, got, total || got);
       return URL.createObjectURL(blob);
     };
-    // The core is ~35 MB. It is fetched once and kept in Cache Storage, so the second export starts
-    // straight into encoding instead of downloading the engine again on the user's data plan.
-    const CORE_CACHE = 'pixexls-ffmpeg-core-v1';
-    const cachedCore = async (url, mime, onPct) => {
-      try {
-        if (typeof caches !== 'undefined') {
-          const cache = await caches.open(CORE_CACHE);
-          const hit = await cache.match(url);
-          if (hit) {
-            const blob = await hit.blob();
-            if (blob && blob.size > 1024) {
-              onStatus?.('cached', { bytes: blob.size });
-              return URL.createObjectURL(blob);
-            }
-          }
-        }
-      } catch { /* no cache storage (private mode): fall through to the network */ }
-      const objectUrl = await fetchWithProgress(url, mime, onPct);
-      try {
-        if (typeof caches !== 'undefined') {
-          const blob = await (await fetch(objectUrl)).blob();
-          const cache = await caches.open(CORE_CACHE);
-          await cache.put(url, new Response(blob, { headers: { 'content-type': mime } }));
-        }
-      } catch { /* caching is an optimisation, never a blocker */ }
-      return objectUrl;
-    };
     const [coreURL, wasmURL] = await Promise.all([
       toBlobURL(`${CORE_ESM}/ffmpeg-core.js`, 'text/javascript'),
-      cachedCore(`${CORE_ESM}/ffmpeg-core.wasm`, 'application/wasm', (pct, got, total) => {
+      fetchWithProgress(`${CORE_ESM}/ffmpeg-core.wasm`, 'application/wasm', (pct, got, total) => {
         onStatus?.('downloading', { pct, got, total });
       })
     ]);
@@ -143,18 +112,6 @@ function buildPlan(store, scale) {
   return { frames, width, height, fps, perFrame, delays, total: delays.length, totalMs };
 }
 
-// Which document a frame is rendered from. A timeline frame carries the snapshot taken when it was
-// created; if the design was empty at that moment the snapshot stays empty for ever, and every export
-// came out black no matter what the user drew afterwards. The live document wins whenever it has
-// content the snapshot does not.
-export function frameDocument(store, snap) {
-  const live = store?.doc;
-  const snapLayers = (snap && Array.isArray(snap.layers)) ? snap.layers.length : 0;
-  const liveLayers = (live && Array.isArray(live.layers)) ? live.layers.length : 0;
-  if (liveLayers > snapLayers) return { doc: live, source: 'live' };
-  return { doc: snap, source: 'snapshot' };
-}
-
 // Render every output frame straight into ffmpeg's file system, checkpoint it, then hand the
 // page a turn. Nothing is kept in a JS array: a 30 s export used to hold 300 PNGs in memory.
 async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, startIndex = 0, signal } = {}) {
@@ -170,43 +127,19 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
   let done = startIndex;
   let persisted = 0;
   let first = 0;
-  // A frame that paints the background and nothing else is a failed frame, not a black one to ship.
-  // The export used to write those to ffmpeg and report success, so the file was valid, 1080x1080,
-  // H.264 — and entirely black.
-  let emptyFrames = 0;
-  const coverageList = [];
-  let firstRenderError = '';
-  let snapshotRejected = 0;
-  let usedLive = 0;
   for (const fr of plan.perFrame) {
     const firstIndex = first;
     first += fr.samples;
     if (firstIndex + fr.samples <= startIndex) continue; // rendered before the reload
     let doc = null;
     try {
-      const pick = frameDocument(store, plan.frames[fr.index].snap);
-      if (pick.source === 'live') usedLive += 1;
-      doc = validateDocument(JSON.parse(JSON.stringify(pick.doc)));
+      doc = validateDocument(JSON.parse(JSON.stringify(plan.frames[fr.index].snap)));
       // Keys (and a 3D layer's motion) live on the live document, so carry them onto this
       // snapshot — otherwise a frame saved before the keys existed would export as a still.
       carryLayerMotion(store.doc.layers, doc);
       // A 3D layer's textures are data URLs: decode them once for this frame's snapshot.
       await preloadSceneImages(doc.layers || []);
-    } catch (e) {
-      doc = null;
-      snapshotRejected += 1;
-      if (!firstRenderError) firstRenderError = `snapshot: ${String((e && e.message) || e).slice(0, 120)}`;
-    }
-    const hasContent = () => {
-      try {
-        const d = ctx.getImageData(0, 0, width, height).data;
-        const step = Math.max(4, Math.floor(d.length / 4 / 4000) * 4);
-        for (let i = 0; i < d.length; i += step) {
-          if (d[i] > 6 || d[i + 1] > 6 || d[i + 2] > 6) return true;
-        }
-        return false;
-      } catch { return true; }
-    };
+    } catch { doc = null; }
     for (let k = 0; k < fr.samples; k++) {
       const idx = firstIndex + k;
       if (idx < startIndex) continue;
@@ -216,21 +149,12 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, width, height);
       try {
-        if (!doc) throw new Error(firstRenderError || 'noDoc');
+        if (!doc) throw new Error('noDoc');
         renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height), timeMs: at });
-      } catch (e) {
-        if (!firstRenderError) firstRenderError = String((e && e.message) || e);
+      } catch {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, width, height);
-      }
-      try {
-        const cov = coverageOf(ctx.getImageData(0, 0, width, height).data);
-        coverageList.push(cov);
-        if (cov < 0.001) emptyFrames += 1;
-      } catch {
-        coverageList.push(1);
-        if (!hasContent()) emptyFrames += 1;
       }
       const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -244,7 +168,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       await yieldToUi();
     }
   }
-  return { done, persisted, emptyFrames, firstRenderError, snapshotRejected, usedLive, coverageList };
+  return { done, persisted };
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
@@ -284,34 +208,15 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     onProgress?.(startIndex, plan.total);
   }
   let paintedCount;
-  let renderedCoverage = [];
   let persistedFrames = 0;
-  let emptyFrames = 0;
-  let firstRenderError = '';
-  let usedLive = 0;
   try {
     const rendered = await renderFrames(ffmpeg, store, plan, { onProgress, jobId, startIndex, signal });
     paintedCount = rendered.done;
     persistedFrames = rendered.persisted;
-    emptyFrames = rendered.emptyFrames || 0;
-    firstRenderError = rendered.firstRenderError || '';
-    usedLive = rendered.usedLive || 0;
-    renderedCoverage = rendered.coverageList || [];
   } catch (err) {
     const aborted = String(err && err.message) === 'aborted';
     await jobPatch(job && job.id, { status: aborted ? 'paused' : 'failed', done: startIndex, error: String(err && err.message || err).slice(0, 200) });
     return { ok: false, reason: aborted ? 'aborted' : 'renderFailed', message: String(err && err.message || err) };
-  }
-  // Every frame came out as background: the file would be valid, the right size, H.264 — and black.
-  // That is not an export, and the caller has to say so instead of reporting success.
-  // Coverage, not just "every frame is black": a design that lost its images but kept one line of
-  // text used to pass as a successful export. The reference is the document's own best frame, so a
-  // frame keeping under a quarter of it is reported instead of written into an H.264 file.
-  const verdict = judgeFrames(renderedCoverage, Math.max(0, ...(renderedCoverage || [])));
-  if (paintedCount > 0 && (emptyFrames >= paintedCount || verdict.emptyRender)) {
-    const why = firstRenderError || verdict.reason || 'every frame rendered as background';
-    await jobPatch(job && job.id, { status: 'failed', done: paintedCount, error: why });
-    return { ok: false, reason: 'emptyRender', message: why, frames: paintedCount, coverage: renderedCoverage };
   }
   await jobPatch(job && job.id, { status: 'encoding', done: plan.total, total: plan.total });
   onStatus?.('encoding');
@@ -370,11 +275,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     }
     if (written.length) {
       const labels = written.map((w) => `[a${w.index}]`).join('');
-      // A 0.4s soundtrack used to cut a 0.6s animation down to 0.4s, because -shortest stopped at the
-      // shorter stream. Pad the mixed audio to the timeline length first, then -shortest ends on the
-      // video. A bare apad never ends (it pads forever), so it carries an explicit duration.
-      const timelineSec = plan.delays.reduce((sum, d) => sum + Math.max(0.02, d / 1000), 0);
-      filters.push(`${labels}amix=inputs=${written.length}:duration=longest:dropout_transition=0,apad=pad_dur=${timelineSec.toFixed(3)}[aout]`);
+      filters.push(`${labels}amix=inputs=${written.length}:duration=longest:dropout_transition=0[aout]`);
       args.push('-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[aout]');
       args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-crf', String(quality), '-c:a', 'aac', '-b:a', '128k', '-shortest');
     } else {
@@ -386,10 +287,6 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     // Output-side frame rate, kept after every input: an -r placed between inputs becomes an
     // input option for the audio track that follows it, and the audio exports failed that way.
     args.push('-fps_mode', 'cfr', '-r', String(rate));
-    // The concat list holds the last frame one period past the timeline so its duration sticks, which
-    // left the file ~2 frames long (667ms for 600ms of frames). Cap the video at the planned count so
-    // the length matches the timeline exactly; `-t` is not usable here (this build cuts the concat).
-    args.push('-frames:v', String(Math.max(1, plan.delays.length)));
     args.push('-movflags', '+faststart', 'out.mp4');
     await ffmpeg.exec(args);
     const data = await ffmpeg.readFile('out.mp4');
@@ -409,9 +306,6 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
       frames: plan.delays.length,
       resumedFrom: startIndex,
       rendered: paintedCount,
-    coverage: renderedCoverage,
-      emptyFrames,
-      renderedFrom: usedLive ? 'live' : 'snapshot',
       persisted: persistedFrames,
       jobError: lastError || '',
       fps: rate

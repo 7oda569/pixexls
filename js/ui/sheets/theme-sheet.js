@@ -57,8 +57,8 @@ export function themeSheet() {
       return `<li style="display:block">
         <div class="row" style="gap:8px;align-items:baseline">
           <span style="flex:1">${ar ? r.ar : r.en}</span>
-          <span class="small-note" style="white-space:nowrap">${L('أقل كلمة', 'weakest word')}: <strong>${r.min === null ? '—' : r.min + ':1'}</strong> · ${L('تحت ٤٫٥', 'under 4.5')}: <strong>${r.below.length}</strong></span>
-          <span class="small-note" style="white-space:nowrap">${L('أقل رمز', 'weakest icon')}: <strong>${r.icons?.min === null || r.icons?.min === undefined ? '—' : r.icons.min + ':1'}</strong> · ${L('تحت ٣', 'under 3')}: <strong>${r.icons?.below?.length ?? 0}</strong> ${mark}</span>
+          <span class="small-note">${L('أقل كلمة', 'weakest word')}: <strong>${r.min === null ? '—' : r.min + ':1'}</strong> · ${L('تحت ٤٫٥', 'under 4.5')}: <strong>${r.below.length}</strong></span>
+          <span class="small-note">${L('أقل رمز', 'weakest icon')}: <strong>${r.icons?.min === null || r.icons?.min === undefined ? '—' : r.icons.min + ':1'}</strong> · ${L('تحت ٣', 'under 3')}: <strong>${r.icons?.below?.length ?? 0}</strong> ${mark}</span>
         </div>
         ${worst ? `<div class="row wrap" style="gap:8px;margin-top:4px">${worst}</div>` : ''}
         ${iconWorst ? `<div class="row wrap" style="gap:8px;margin-top:2px">${iconWorst}</div>` : ''}

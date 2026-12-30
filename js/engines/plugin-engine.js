@@ -22,11 +22,12 @@ const PERMISSIONS = {
 export const ALLOWED_LAYER_FIELDS = ['x', 'y', 'w', 'h', 'rotation', 'opacity', 'fill', 'color', 'text', 'name', 'visible'];
 
 const RUNTIME = `
-// The sandbox has no network and no storage. Some of these are read-only getters in a module worker,
-// so each one is removed on its own and a refusal is not fatal.
-['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB'].forEach(function (k) {
-  try { Object.defineProperty(self, k, { value: undefined, configurable: true, writable: true }); } catch (e) { /* read-only */ }
-});
+self.fetch = undefined;
+self.XMLHttpRequest = undefined;
+self.WebSocket = undefined;
+self.EventSource = undefined;
+self.importScripts = undefined;
+self.indexedDB = undefined;
 (function () {
   var ops = [];
   var log = [];
@@ -38,31 +39,20 @@ const RUNTIME = `
     addLayer: function (layer) { ops.push({ type: 'addLayer', layer: layer || {} }); },
     deleteLayer: function (id) { ops.push({ type: 'deleteLayer', id: String(id) }); }
   };
-  // The plugin's code runs as a module loaded from a blob URL, not through new Function: that keeps
-  // the page's Content Security Policy free of 'unsafe-eval'. The trade-off is written in the plugin
-  // docs — plugin code is a module body, so a top-level return is a syntax error there.
-  self.onmessage = async function (e) {
+  self.onmessage = function (e) {
     var data = e.data || {};
     if (data.__pixexls !== 'run') return;
     self.__doc = data.doc;
-    self.pixexls = api;
     var perms = data.permissions || [];
     if (perms.indexOf('doc:write') < 0) {
       api.setLayer = api.addLayer = api.deleteLayer = function () { throw new Error('permission denied: doc:write'); };
     }
-    var codeUrl = null;
     try {
-      // Wrapped in a function so plugin code written for the old new Function form still works:
-      // a top-level return, local vars and the pixexls parameter all behave the same, with no eval.
-      var body = 'export default async function (pixexls) {\\n' + data.code + '\\n}';
-      codeUrl = URL.createObjectURL(new Blob([body], { type: 'text/javascript' }));
-      var mod = await import(codeUrl);
-      await mod.default(api);
+      var fn = new Function('pixexls', data.code);
+      fn(api);
       self.postMessage({ __pixexls: 'done', ops: ops, log: log });
     } catch (err) {
       self.postMessage({ __pixexls: 'error', message: String(err && err.message || err), ops: ops, log: log });
-    } finally {
-      if (codeUrl) URL.revokeObjectURL(codeUrl);
     }
   };
   self.postMessage({ __pixexls: 'ready' });
@@ -94,7 +84,7 @@ export function runPlugin(plugin, doc, { timeout = 3000 } = {}) {
     const url = URL.createObjectURL(new Blob([RUNTIME], { type: 'text/javascript' }));
     let worker;
     try {
-      worker = new Worker(url, { type: 'module' });
+      worker = new Worker(url);
     } catch (err) {
       URL.revokeObjectURL(url);
       resolve({ ok: false, reason: 'noWorker' });

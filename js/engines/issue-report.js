@@ -63,9 +63,7 @@ export function collectContext(store, { includeNames = false, panel = null } = {
       layerNames: includeNames ? (doc.layers || []).slice(0, 20).map((l) => l.name || l.type) : undefined
     } : null,
     commands: readLog().slice(0, 12).map((e) => `${e.label}${e.group ? ` (${e.group})` : ''}`),
-    // The last errors the app saw, with the version that produced them: five was too few to see a
-    // pattern, and the list now survives a reload so the report is not empty by the time it is written.
-    errors: errorsSeen().slice(-50).map((e) => new Date(e.at).toISOString().slice(11, 19) + (e.version ? ' [' + e.version + ']' : '') + ' ' + e.message.slice(0, 140)),
+    errors: errorsSeen().slice(-5).map((e) => new Date(e.at).toISOString().slice(11, 19) + ' ' + e.message.slice(0, 140)),
     storageKB: storage
   };
 }

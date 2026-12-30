@@ -106,30 +106,13 @@ export function isolateLtrRuns(text) {
 // ---- font coverage ---------------------------------------------------------------------------
 // A missing character and the guaranteed-missing U+FFFF draw the same tofu. Comparing the two
 // canvases is a real test, not a guess from the font's name.
-// How to name a character in a warning: a private-use or control code has no visible glyph, so the
-// message says "U+E000" instead of an empty pair of quotes.
-export function glyphLabel(ch) {
-  const cp = ch.codePointAt(0);
-  const printable = cp > 0x20 && !(cp >= 0x7f && cp <= 0xa0) && !(cp >= 0xe000 && cp <= 0xf8ff);
-  return printable ? ch : `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
-}
-
-// Characters that never draw a glyph of their own: spaces, marks that combine with the letter before
-// them (Arabic harakat, Hebrew points), joiners, and variation selectors. Checking them reported a
-// false "missing" for every fatha and every ZWJ, which is exactly the noise that makes a warning
-// useless. Emoji are skipped too: a checker running on a machine without an emoji font draws a box
-// for a character the user's phone renders fine.
-const NEVER_OWN_GLYPH = /[\s\u200B-\u200F\u2060-\u206F\uFE00-\uFE0F\uFEFF]/;
-const COMBINING = /\p{M}/u;
-const PICTO = /\p{Extended_Pictographic}/u;
-
 export function probeMissing(text, drawGlyph) {
+  const chars = [...new Set([...String(text || '')])].filter((c) => c.trim());
   const tofu = drawGlyph('\uFFFF');
-  const chars = [...new Set([...String(text || '')])]
-    .filter((c) => !NEVER_OWN_GLYPH.test(c) && !COMBINING.test(c) && !PICTO.test(c));
   return chars.filter((c) => {
+    if (!ARABIC_RE.test(c) && !/[0-9A-Za-z]/.test(c)) return false;
     const sig = drawGlyph(c);
-    return !!sig && !!tofu && sig === tofu;
+    return sig && tofu && sig === tofu;
   });
 }
 

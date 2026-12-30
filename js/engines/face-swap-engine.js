@@ -88,7 +88,7 @@ export async function discoverSpace(url) {
   const cache = readJson(INFO_KEY, {});
   if (cache[url] && cache[url].endpoint) return { ok: true, ...cache[url], cached: true };
   try {
-    const res = await fetch(`${API(url)}/info`, { referrerPolicy: 'no-referrer' });
+    const res = await fetch(`${API(url)}/info`);
     if (!res.ok) return { ok: false, reason: `info${res.status}` };
     const info = await res.json();
     const endpoints = Object.keys(info?.named_endpoints || {});
@@ -228,7 +228,7 @@ export async function shrinkImage(blob, maxSide = 1600) {
 }
 
 export async function downloadResult(url) {
-  const res = await fetch(url, { referrerPolicy: 'no-referrer' });
+  const res = await fetch(url);
   if (!res.ok) return { ok: false, reason: `download${res.status}` };
   const blob = await res.blob();
   return { ok: true, blob };

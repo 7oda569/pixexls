@@ -90,8 +90,7 @@ export function layerBitmap(layer) {
 }
 
 export function drawLayer(ctx, layer, scale = 1) {
-  // Only an explicit false hides a layer: a layer restored from JSON without the field must still draw.
-  if (layer.visible === false || layer.groupHidden) return;
+  if (!layer.visible || layer.groupHidden) return;
   const bitmap = layerBitmap(layer);
   if (!bitmap) return;
   const w = layer.w, h = layer.h;
@@ -100,17 +99,13 @@ export function drawLayer(ctx, layer, scale = 1) {
   const pose = layerAnimated(layer) ? layerPoseAt(layer, renderTimeMs) : null;
   const px = pose ? pose.x : layer.x;
   const py = pose ? pose.y : layer.y;
-  // Every one of these falls back to its neutral value. A missing number here becomes NaN, and a NaN
-  // in the transform makes the whole drawImage a silent no-op — content disappearing from an export.
-  const rot = Number(pose ? pose.rotation : layer.rotation) || 0;
-  const sx = Number(pose ? pose.scaleX : layer.scaleX) || 1;
-  const sy = Number(pose ? pose.scaleY : layer.scaleY) || 1;
-  // A layer whose opacity was never set must still draw. Math.min(1, undefined) is NaN, and a NaN
-  // globalAlpha makes every drawImage a no-op — that is how a text layer vanished from an export.
+  const rot = pose ? pose.rotation : layer.rotation;
+  const sx = pose ? pose.scaleX : (layer.scaleX || 1);
+  const sy = pose ? pose.scaleY : (layer.scaleY || 1);
   const alpha = pose ? pose.opacity : layer.opacity;
   ctx.save();
-  ctx.globalAlpha = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
-  ctx.globalCompositeOperation = (!layer.blend || layer.blend === 'normal') ? 'source-over' : layer.blend;
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.globalCompositeOperation = layer.blend === 'normal' ? 'source-over' : layer.blend;
   ctx.translate(px + w / 2, py + h / 2);
   if (rot) ctx.rotate((rot * Math.PI) / 180);
   ctx.scale(sx, sy);

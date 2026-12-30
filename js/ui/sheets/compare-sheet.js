@@ -4,8 +4,6 @@
 import { getLang } from '../../core/i18n.js';
 import { renderSide, compareDocs, describeDiff } from '../../engines/compare.js';
 
-const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-
 export function compareSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
@@ -124,7 +122,7 @@ export function compareSheet(store) {
       try { versions = await store.listVersions(); } catch { versions = []; }
       if (select) {
         select.innerHTML = versions.length
-          ? versions.map((v) => `<option value="${v.id}">${esc(v.label || v.name || v.id)}${v.at ? ` · ${new Date(v.at).toLocaleDateString('ar-EG')}` : ''}</option>`).join('')
+          ? versions.map((v) => `<option value="${v.id}">${v.label || v.name || v.id}${v.at ? ` · ${new Date(v.at).toLocaleDateString('ar-EG')}` : ''}</option>`).join('')
           : `<option>${L('مفيش إصدارات محفوظة', 'No saved versions')}</option>`;
       }
       paint();

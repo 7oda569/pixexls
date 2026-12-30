@@ -13,12 +13,11 @@ export function aboutSheet() {
   const notYet = NOT_YET.map((n) => `<li><span>${n}</span><span class="badge">${t('notStarted')}</span></li>`).join('');
   const html = `
     <div class="group">
-      <h3>Pixexls · ${VERSION} <span class="small-note" id="about-deployed"></span></h3>
+      <h3>Pixexls · ${VERSION}</h3>
       <p class="small-note">${t('phase1')} — ${t('notYet')}.</p>
     </div>
     <div class="group">
       <h3>${L('ملفاتك على الجهاز', 'Your files on this device')}</h3>
-      <p class="small-note" id="about-deployed-note"></p>
       <p class="small-note" id="compat-line">${L('بنجهّز الأرقام…', 'Reading the numbers…')}</p>
       <div class="row">
         <button class="btn primary" id="compat-migrate" hidden>${L('رقّي المشاريع القديمة', 'Upgrade the older projects')}</button>
@@ -35,13 +34,6 @@ export function aboutSheet() {
     </div>`;
 
   const bind = (root) => {
-    // One number, and it is the version of the code this page is actually running. Fetching a
-    // static file for it (sw.js or status.js) can return a stale CDN copy and show a number that
-    // contradicts the app the person is looking at.
-    const deployed = root.querySelector('#about-deployed-note');
-    if (deployed) {
-      deployed.textContent = L('ده رقم الكود اللي شغال في الصفحة دي دلوقتي', 'This is the version of the code running on this page right now');
-    }
     const line = root.querySelector('#compat-line');
     const note = root.querySelector('#compat-note');
     const btn = root.querySelector('#compat-migrate');

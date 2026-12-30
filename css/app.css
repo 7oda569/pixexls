@@ -1,6 +1,5 @@
 :root{
   --bg:#100e0d; --panel:#191614; --panel-2:#221e1b; --line:#332c26;
-  --field-fill:#2a2420; --field-line:#7a6c5d; --field-ph:#a89a8b;
   --txt:#f4efe8; --muted:#a89a8b; --accent:#e8b464; --accent-2:#c98a3f;
   --danger:#e2635a; --ok:#7bbf6a; --radius:14px;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -75,9 +74,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   background:var(--panel-2);border:1px solid var(--line);backdrop-filter:blur(8px);
 }
 .doc-badge{
-  position:absolute;top:8px;left:8px;font-size:11px;letter-spacing:.2px;color:var(--text,#e6e6e6);
+  position:absolute;top:8px;left:8px;font-size:10px;color:var(--muted);
   background:var(--panel-2);border:1px solid var(--line);padding:3px 7px;border-radius:8px;
-  direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap;width:max-content;overflow:visible;padding:4px 9px;
+  direction:ltr;
 }
 
 /* ---------- options + toolbar ---------- */
@@ -115,16 +114,10 @@ input[type=range]::-webkit-slider-thumb{
   -webkit-appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-7px;
   background:var(--accent);border:2px solid #1a1614;
 }
-/* A field has to be visible without reading what is inside it: the border carries 3:1 against the
-   fill (it was 1.31:1 and the field showed only by its placeholder). #7a6c5d on #2a2420 = 3.25:1,
-   and the fill is a step above the panel so the shape reads even where the border is thin. */
-input[type=number],input[type=text],input[type=url],input[type=email],input[type=search],input[type=password],select,textarea,.input{
-  background:var(--field-fill);border:1px solid var(--field-line);border-radius:9px;
-  padding:7px 8px;font-size:13px;min-width:0;color:inherit;
+input[type=number],input[type=text],input[type=url],input[type=email],select,textarea{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:9px;
+  padding:7px 8px;font-size:13px;min-width:0;
 }
-/* Placeholders were the browser's grey: 3.59:1 on the dark field. --muted is 6.03:1 there, still
-   visibly lighter than typed text (#f4efe8, 14.46:1). */
-::placeholder{color:var(--field-ph);opacity:1}
 input[type=color]{
   -webkit-appearance:none;appearance:none;width:38px;height:34px;border-radius:9px;
   border:1px solid var(--line);background:var(--panel-2);padding:2px;
@@ -215,12 +208,8 @@ body.sheet-open .toast{bottom:calc(var(--sheet-h,40vh) + 10px)}
 .small-note{font-size:11px;color:var(--muted);line-height:1.5}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;font-size:11px}
 .badge{font-size:9px;padding:2px 6px;border-radius:999px;background:var(--panel-3);color:var(--muted);border:1px solid var(--line)}
-.badge.ok{color:var(--ok-ink,var(--ok));border-color:color-mix(in srgb,currentColor 45%,transparent)}
-/* A rejected file says so in words, and the words carry their own per-theme ink: the one fixed red
-   measured under 4.5:1 on the light themes. */
-.note-bad{color:var(--danger-ink,var(--danger))}
-.chip.is-bad{color:var(--danger-ink,var(--danger));border-color:color-mix(in srgb,currentColor 55%,transparent)}
-.badge.wip{color:var(--warn-ink,var(--accent));border-color:color-mix(in srgb,currentColor 45%,transparent)}
+.badge.ok{color:var(--ok);border-color:#2f4a2a}
+.badge.wip{color:var(--accent);border-color:#4a3a22}
 .range-row{display:flex;align-items:center;gap:8px}
 .range-row input[type=range]{flex:1}
 .range-row .num{width:52px;flex:0 0 auto}
@@ -243,7 +232,7 @@ body.sheet-open .toast{bottom:calc(var(--sheet-h,40vh) + 10px)}
    redefine it a second time, which is how a stale dark palette outlived the theme system. */
 body{background:var(--bg);color:var(--txt)}
 #app.app-shell{
-  display:grid;grid-template-rows:46px 38px minmax(0,1fr) 26px;height:100%;height:100dvh;overflow:hidden;
+  display:grid;grid-template-rows:46px 38px 1fr 26px;height:100%;height:100dvh;overflow:hidden;
 }
 .grow{flex:1;min-width:0}
 .only-mobile{display:none}
@@ -329,7 +318,7 @@ body{background:var(--bg);color:var(--txt)}
 .doc-dot{width:6px;height:6px;border-radius:50%;background:var(--purple-2);flex:0 0 auto}
 .doc-tab .doc-name{flex:1;min-width:40px;background:transparent;border:0;font-size:11.5px;padding:2px 0;text-overflow:ellipsis}
 .doc-tab .doc-name:focus{outline:none}
-.doc-tab-close{color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;padding:0}
+.doc-tab-close{color:var(--muted);cursor:pointer;padding:0 2px}
 .doc-tab-add{width:26px;height:26px;border-radius:6px;color:var(--muted);background:var(--panel-2)}
 
 .bottom-panel{display:grid;grid-template-rows:26px auto;background:var(--panel);border-top:1px solid var(--line);max-height:280px}
@@ -350,7 +339,7 @@ body{background:var(--bg);color:var(--txt)}
 .ai-body{padding:10px;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .ai-bubble{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--muted);line-height:1.5}
 .ai-input{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
-.ai-input input{flex:1;min-width:0;background:var(--field-fill);border:1px solid var(--field-line);border-radius:9px;padding:7px 9px;font-size:11.5px;color:inherit}
+.ai-input input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11.5px}
 .ai-send{width:30px;border-radius:9px;background:var(--panel-3);color:var(--muted)}
 .quick-tools{border-top:1px solid var(--line);padding:8px}
 .qt-title{font-size:11px;color:var(--muted);margin-bottom:6px}
@@ -633,43 +622,20 @@ body{background:var(--bg);color:var(--txt)}
   #mobile-editor-panel > *{flex:0 0 auto}
   #mobile-editor-panel > .mep-tabs{flex:0 0 auto;min-height:30px;align-items:flex-end;padding:6px 8px 0;overflow:visible}
   #mobile-editor-panel > .mep-tab{line-height:1.3;padding:5px 10px}
-  #mobile-editor-panel > #mep-body{flex:1 1 auto;min-height:0;overflow-y:auto}
+  #mobile-editor-panel > #mep-body{flex:1 1 auto;min-height:56px}
   #mobile-editor-panel > .mep-actions{flex:0 0 auto}
   #mobile-editor-panel > #options-bar{flex:0 0 auto}
 }
 @media (max-width: 760px){
   .center > #mobile-editor-panel{max-height:250px !important}
-  #mobile-editor-panel > #mep-body{min-height:0 !important;max-height:none !important}
+  #mobile-editor-panel > #mep-body{min-height:76px !important;max-height:none !important}
   #mobile-editor-panel > #options-bar{max-height:64px !important}
   #mobile-editor-panel > .mep-actions{padding:3px 4px 4px !important}
   #mobile-editor-panel > .mep-act{padding:3px 0 !important}
 }
 @media (max-width: 760px){
   #mobile-editor-panel > #options-bar{max-height:80px !important}
-  /* The crop/rotate/flip bar sits at the panel's bottom and the body scrolls under it: without this
-     padding the last row of buttons (the export row) can never be scrolled clear of it, and a tap
-     meant for "export" lands on "flip". */
-  /* The body is the only scroller and it must be allowed to shrink: a min-height here pushed the
-     crop/rotate/flip bar out of the 236px panel, where it was clipped and swallowed taps meant for
-     the export buttons. */
-  #mobile-editor-panel > #mep-body{min-height:0 !important;padding-bottom:8px !important}
-}
-@media (max-width: 760px){
-  /* Eleven filter chips need two rows: the panel grows to fit them rather than hiding the newest
-     ones below a scroll nobody knows about. Capped at 45% of the screen so the canvas stays usable. */
-  .center > #mobile-editor-panel.mep-filters{max-height:min(45vh, 380px) !important}
-  #mobile-editor-panel.mep-filters #mep-body{overflow:visible !important}
-  .mrow-box{display:flex;align-items:flex-end;gap:6px;margin:0 0 8px}
-  .mrow-box .mnum{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-  .mrow-box .mnum span{font-size:10px;color:var(--muted)}
-  .mrow-box .mnum input{width:100%;min-width:0;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 8px;font-size:12px}
-  .mrow-box .mnum-unit{font-size:10px;color:var(--muted);padding-bottom:8px}
-}
-@media (max-width: 760px){
-  /* The timeline tab gets the height its controls need; other tabs stay compact. */
-  .center > #mobile-editor-panel.mep-tall{max-height:min(56vh, 420px) !important}
-  #mobile-editor-panel.mep-tall .mtl-row{gap:4px}
-  #mobile-editor-panel.mep-tall .mtl-row .chip{padding:5px 8px;font-size:11px}
+  #mobile-editor-panel > #mep-body{min-height:72px !important}
 }
 @media (max-width: 760px){
   #mobile-editor-panel > .mep-tabs{min-height:32px !important;padding:4px 8px 0 !important}
@@ -821,11 +787,6 @@ body{background:var(--bg);color:var(--txt)}
 .tl-dur input{width:62px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-family:inherit;font-size:11px;padding:4px 6px}
 
 .tl-loop{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
-/* One row like its neighbours: the label, a 70px slider and the number. A block here grew to 84px
-   and pushed the value under the panel's bottom edge. */
-.tl-grain{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
-.tl-grain input[type=range]{width:70px;min-width:70px}
-.tl-grain #tl-grain-val{font-size:11px;color:var(--txt);min-width:14px;text-align:center}
 
 .mtl-dur{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted)}
 .mtl-dur input{width:58px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-family:inherit;font-size:10.5px;padding:4px 6px}
@@ -930,15 +891,12 @@ body.sheet-open #bp-open, body.sheet-open #task-pill, body.sheet-open #net-pill{
   font:600 12px/1 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
 #net-pill.on{background:#12281f;border-color:#2f6b4f;color:#a7f3d0}
 #doc-tabs{position:fixed;top:0;inset-inline-start:0;inset-inline-end:0;height:34px;display:flex;align-items:flex-end;
-  gap:4px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);z-index:var(--z-float);overflow-x:auto;overflow-y:hidden}
-/* While a panel is open the strip goes under the scrim with everything else: its ✕ must not be
-   clickable behind a sheet, or a mis-tap closes a tab with unsaved work in it. */
-body.sheet-open #doc-tabs,body.sheet-open .doc-tabs{pointer-events:none;opacity:.5;z-index:calc(var(--z-scrim) - 5)}
+  gap:4px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);z-index:8700;overflow-x:auto;overflow-y:hidden}
 #doc-tabs .doc-tab{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:112px;max-width:200px;padding:5px 8px;border:1px solid #232a33;
   border-bottom:none;border-radius:8px 8px 0 0;background:var(--panel-2);color:var(--muted);font:500 12px/1 system-ui,sans-serif;cursor:pointer}
 #doc-tabs .doc-tab.active{background:var(--panel-3);color:var(--txt);border-color:var(--line)}
 #doc-tabs .doc-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;text-align:start}
-#doc-tabs .doc-tab-x{opacity:.55;font-size:11px;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;margin-inline-start:2px;border-radius:6px}
+#doc-tabs .doc-tab-x{opacity:.55;font-size:11px}
 #doc-tabs .doc-tab-x:hover{opacity:1;color:#ff9db1}
 #doc-tabs .doc-tab-add{border:1px dashed var(--line);background:transparent;color:var(--muted);border-radius:8px 8px 0 0;
   padding:5px 10px;font:600 13px/1 system-ui,sans-serif;cursor:pointer}
@@ -952,11 +910,8 @@ body{padding-top:34px}
 #health-bar .hb-action{border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;
   padding:6px 14px;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
 #health-bar .hb-close{border:none;background:transparent;color:inherit;font-size:14px;cursor:pointer;opacity:.7}
-/* The welcome card is a hint, not a gate: the backdrop lets clicks through, so the app stays usable
-   while it is up (it used to swallow every click at z 8950). The first click outside it dismisses it. */
 #first-run{position:fixed;inset:0;z-index:8950;display:flex;align-items:center;justify-content:center;
-  background:rgba(6,8,11,.72);padding:18px;pointer-events:none}
-#first-run .fr-card{pointer-events:auto}
+  background:rgba(6,8,11,.72);padding:18px}
 #first-run .fr-card{max-width:560px;width:100%;background:#12161c;border:1px solid #232a33;border-radius:16px;
   padding:20px 22px;color:#e6edf3;box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:88vh;overflow:auto}
 #first-run h2{margin:0 0 14px;font-size:18px}
@@ -979,52 +934,3 @@ body{padding-top:34px}
 .tool-sep{height:1px;background:var(--line);margin:6px 8px;flex:0 0 auto}
 .toolrail .tool-action{color:var(--purple-2)}
 .toolrail .tool-action:hover{background:var(--panel-3)}
-
-/* A panel section that cannot work in this browser: it stays readable but visibly off, so nothing in
-   it looks clickable (3D without WebGL is the case this was written for). */
-.is-off{opacity:.55}
-.is-off button,.is-off input,.is-off select{pointer-events:none}
-
-
-/* Desktop shell: the document tabs own the first row. Pinned by name so the flexible row stays the
-   workspace — an auto-placed shell put the status bar in the 1fr row and collapsed the workspace to
-   38px with the canvas at 54x54 (5% zoom). The phone layout keeps its own four rows. */
-html{height:100%;overflow:hidden}
-@media (max-width: 760px){
-  /* The tab strip belongs to the desktop shell; the class rule never hid it because the element carries
-     an id, and its 34px pushed the phone page into a scroll. */
-  #doc-tabs{display:none !important}
-}
-@media (min-width: 761px){
-  #app.app-shell{grid-template-rows:34px 46px 38px minmax(0,1fr) 26px}
-  #app.app-shell > .menubar{grid-row:2}
-  #app.app-shell > .toolstrip{grid-row:3}
-  #app.app-shell > .workspace{grid-row:4}
-  #app.app-shell > .statusbar{grid-row:5}
-}
-
-/* After an export: the file may have been blocked by the browser's automatic-download rule, so the
-   bar offers the same file again as a real click. It sits above the phone panel like the toast. */
-#save-again{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + var(--safe-b,0px));
-  display:flex;align-items:center;gap:8px;background:var(--panel-3);border:1px solid var(--line);
-  border-radius:999px;padding:7px 10px;z-index:calc(var(--z-toast) - 1);box-shadow:0 8px 24px rgba(0,0,0,.45);
-  font-size:12px;color:var(--txt);max-width:92vw}
-#save-again .sa-txt{color:var(--muted)}
-#save-again .sa-link{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
-#save-again .sa-x{background:none;border:0;color:var(--muted);font-size:12px;padding:0 2px;cursor:pointer}
-
-/* Boot skeleton — the frame a person sees while the editor bundle is still arriving. No buttons:
-   anything interactive here would be a dead control, which is worse than a short wait. */
-.boot{position:fixed;inset:0;z-index:9999;display:grid;grid-template-rows:46px 1fr 26px;background:var(--bg);color:var(--txt);
-  font-family:Cairo,"Noto Kufi Arabic",system-ui,sans-serif}
-.boot-bar{display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel)}
-.boot-mark{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--accent);color:#10161d;font:700 13px/1 Cairo,sans-serif}
-.boot-name{font:700 14px/1 Cairo,sans-serif}
-.boot-note{margin-inline-start:auto;font:500 11px/1 Cairo,sans-serif;color:var(--muted);animation:boot-pulse 1.4s ease-in-out infinite}
-@keyframes boot-pulse{0%,100%{opacity:.45}50%{opacity:1}}
-.boot-stage{display:grid;place-items:center;padding:16px;background:var(--stage,#141a21)}
-.boot-canvas{width:min(72%,260px);aspect-ratio:3/4;border-radius:10px;background:linear-gradient(160deg,#232b35,#1a2029);box-shadow:0 8px 30px rgba(0,0,0,.35)}
-.boot-foot{display:flex;align-items:center;gap:8px;padding:0 10px;border-top:1px solid var(--line);background:var(--panel)}
-.boot-foot span{height:8px;border-radius:4px;background:var(--panel-3,#2a333f);flex:1}
-.boot-foot span:first-child{flex:0 0 40px}
-@media (prefers-reduced-motion:reduce){.boot-note{animation:none}}

@@ -32,51 +32,6 @@ export function fontStack(family) {
   return (all.find((f) => f.family === family) || all[0]).stack;
 }
 
-// Characters the chosen font cannot draw. The browser draws a hollow box (tofu) for a missing glyph,
-// so the check renders each character and compares it with the font's own "notdef" box: same width
-// and same ink means the font has no drawing for it. A design must never be exported with a box in it
-// and no warning — that is what this exists for.
-const _glyphCache = new Map();
-export function missingGlyphs(text, family, size = 48) {
-  try {
-    const fam = fontStack(family);
-    const key = `${fam}|${size}`;
-    let cache = _glyphCache.get(key);
-    if (!cache) {
-      const cv = document.createElement('canvas');
-      cv.width = 220; cv.height = 80;
-      const ctx = cv.getContext('2d', { willReadFrequently: true });
-      const sig = (ch) => {
-        ctx.clearRect(0, 0, cv.width, cv.height);
-        ctx.font = `${size}px ${fam}`;
-        ctx.fillStyle = '#000';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillText(ch, 10, 60);
-        const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
-        let ink = 0;
-        let hash = 0;
-        for (let i = 3; i < d.length; i += 4) {
-          if (d[i] > 40) { ink += 1; hash = (hash * 31 + i) % 2147483647; }
-        }
-        return { w: Math.round(ctx.measureText(ch).width * 100) / 100, ink, hash };
-      };
-      cache = { sig, notdef: sig('\uE000'), map: new Map() };
-      _glyphCache.set(key, cache);
-    }
-    const out = [];
-    const seen = new Set();
-    for (const ch of String(text || '')) {
-      if (seen.has(ch) || /\s/.test(ch)) continue;
-      seen.add(ch);
-      let got = cache.map.get(ch);
-      if (!got) { got = cache.sig(ch); cache.map.set(ch, got); }
-      const same = got.w === cache.notdef.w && got.ink === cache.notdef.ink && got.hash === cache.notdef.hash;
-      if (same) out.push(ch);
-    }
-    return out;
-  } catch { return []; }
-}
-
 export function wrapLines(ctx, text, maxWidth) {
   const paragraphs = String(text ?? '').split('\n');
   const lines = [];
@@ -156,8 +111,7 @@ export function layoutRich(layer) {
   let current = { segments: [], width: 0, height: 0 };
   // A line's height never drops below the layer's own line height: an empty line used to come out
   // 0 tall, and the line after it was drawn on the same baseline (the overlap the audit found).
-  const lineHeightFactor = Number(layer.lineHeight) || 1.35;
-  const minLineH = Math.max(1, (Number(layer.size) || 12) * lineHeightFactor);
+  const minLineH = Math.max(1, (Number(layer.size) || 12) * (Number(layer.lineHeight) || 1.35));
   const pushLine = () => {
     current.height = Math.max(current.height, minLineH);
     lines.push(current);
@@ -176,7 +130,7 @@ export function layoutRich(layer) {
           if (current.width + width <= maxWidth) {
             current.segments.push({ text: rest, width, style: seg });
             current.width += width;
-            current.height = Math.max(current.height, seg.size * lineHeightFactor);
+            current.height = Math.max(current.height, seg.size * layer.lineHeight);
             break;
           }
           if (current.segments.length) { pushLine(); continue; }
@@ -185,7 +139,7 @@ export function layoutRich(layer) {
           const head = rest.slice(0, cut);
           current.segments.push({ text: head, width: ctx.measureText(head).width, style: seg });
           current.width += ctx.measureText(head).width;
-          current.height = Math.max(current.height, seg.size * lineHeightFactor);
+          current.height = Math.max(current.height, seg.size * layer.lineHeight);
           pushLine();
           rest = rest.slice(cut);
         }
@@ -202,7 +156,7 @@ export function drawRichText(ctx, layer) {
   // Only a layer that actually carries a gradient gets one: asking for a gradient on a plain layer
   // used to hand back a paint the canvas rejects, and the text came out invisible.
   const richGradient = layer.gradient ? gradientStyle(ctx, layer, layer.w, layer.h) : null;
-  const total = lines.reduce((sum, line) => sum + (line.height || layer.size * lineHeightFactor), 0);
+  const total = lines.reduce((sum, line) => sum + (line.height || layer.size * layer.lineHeight), 0);
   ctx.save();
   // Nothing paints outside the layer's own box: a poster can never have one layer's words sitting
   // on top of the layer below it.
@@ -219,7 +173,7 @@ export function drawRichText(ctx, layer) {
   if (fitScale < 1) ctx.scale(fitScale, fitScale);
   let y = verticalStart(layer, total);
   for (const line of lines) {
-    const height = line.height || layer.size * lineHeightFactor;
+    const height = line.height || layer.size * layer.lineHeight;
     const cy = y + height / 2;
     let x;
     if (layer.align === 'left') x = 4;
@@ -259,7 +213,7 @@ export function layoutText(layer) {
   ctx.font = `${layer.size}px ${fontStack(layer.font)}`;
   const maxWidth = Math.max(20, layer.w - 8);
   const lines = wrapLines(ctx, layer.text, maxWidth);
-  const lineH = layer.size * (Number(layer.lineHeight) || 1.35);
+  const lineH = layer.size * layer.lineHeight;
   const widths = lines.map((l) => ctx.measureText(l).width);
   return { lines, lineH, widths, textWidth: Math.max(...widths, 0), textHeight: lines.length * lineH };
 }

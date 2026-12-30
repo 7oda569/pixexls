@@ -2,8 +2,6 @@
 // its layers in the document, so nothing else in the editor needs to know pages exist.
 import { getLang } from '../../core/i18n.js';
 
-const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-
 export function pagesSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
@@ -29,7 +27,7 @@ export function pagesSheet(store) {
       list.innerHTML = pages.map((p, i) => `
         <div class="row wrap" style="gap:6px;align-items:center;margin:6px 0;border:1px solid ${i === active ? 'var(--accent)' : 'var(--line)'};border-radius:10px;padding:8px">
           <strong style="min-width:26px;text-align:center">${i + 1}</strong>
-          <span style="flex:1;min-width:120px">${esc(p.name)}${i === active ? ` · ${L('مفتوحة', 'open')}` : ''}<br><span class="small-note">${(p.layers || []).length} ${L('طبقة', 'layers')}</span></span>
+          <span style="flex:1;min-width:120px">${p.name}${i === active ? ` · ${L('مفتوحة', 'open')}` : ''}<br><span class="small-note">${(p.layers || []).length} ${L('طبقة', 'layers')}</span></span>
           ${i === active ? '' : `<button class="btn" data-open="${i}">${L('افتح', 'Open')}</button>`}
           <button class="btn" data-up="${i}" ${i === 0 ? 'disabled' : ''} title="${L('طلّعها فوق', 'Move up')}">↑</button>
           <button class="btn" data-down="${i}" ${i === pages.length - 1 ? 'disabled' : ''} title="${L('نزّلها تحت', 'Move down')}">↓</button>

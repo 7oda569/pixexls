@@ -62,28 +62,3 @@ export function bindColor(root, id, onChange) {
   if (!input) return;
   input.addEventListener('input', () => onChange(input.value));
 }
-
-// One way to write user text into markup: `html` escapes every interpolation unless it is wrapped in
-// raw(), so a template cannot forget esc() on one value out of six. Interpolating a string that came
-// from a layer name, a document name, a file name or a plugin must go through this.
-const RAW = Symbol('raw');
-export function raw(str) {
-  return { [RAW]: String(str == null ? '' : str) };
-}
-export function html(strings, ...values) {
-  let out = '';
-  strings.forEach((chunk, i) => {
-    out += chunk;
-    if (i >= values.length) return;
-    const v = values[i];
-    if (v && typeof v === 'object' && RAW in v) out += v[RAW];
-    else if (Array.isArray(v)) out += v.map((x) => (x && typeof x === 'object' && RAW in x ? x[RAW] : esc(x))).join('');
-    else out += esc(v == null ? '' : v);
-  });
-  return out;
-}
-// Writing text (never markup) is the safe default for a node that shows user input.
-export function setText(el, str) {
-  if (el) el.textContent = str == null ? '' : String(str);
-  return el;
-}

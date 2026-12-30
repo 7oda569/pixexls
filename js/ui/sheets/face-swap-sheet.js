@@ -1,8 +1,7 @@
 // Face swap panel — a face photo and a target photo go out, one swapped photo comes back as a
 // suggestion the user can keep or throw away. The free Space sends no percentage, so the bar is
 // built from elapsed time against the measured duration and the panel says so.
-import { t, getLang } from '../../core/i18n.js';
-import { checkFile, reasonText } from '../../engines/file-guard.js';
+import { t } from '../../core/i18n.js';
 import { runFaceSwap, failureMessage, SWAP_MODELS } from '../../engines/face-swap-engine.js';
 
 // What each server actually takes, measured. The primary has never returned an image (it answers
@@ -25,7 +24,6 @@ function blobToDataUrl(blob) {
 }
 
 export function faceSwapSheet(store, deps = {}) {
-  const L = (a, e) => (getLang() === 'ar' ? a : e);
   const target = store.faceSwapTarget ? store.faceSwapTarget() : { ok: false, reason: 'noLayer' };
   const canUseLayer = !!target.ok;
   const html = `
@@ -33,10 +31,6 @@ export function faceSwapSheet(store, deps = {}) {
       <h3>${t('faceSwap')}</h3>
       <p class="small-note">${t('faceSwapHint')}</p>
       <p class="small-note" style="color:#d9b48a">${t('faceSwapQualityDown')}</p>
-      <p class="small-note" id="fs-external" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0">
-        ${L('الصورتين بيتبعتوا لمساحة عامة على Hugging Face (', 'Both photos are sent to a public Hugging Face Space (')}<span dir="ltr">tonyassi-face-swap.hf.space</span>${L(') — مش سيرفرنا، ومش بنخزّنهم عندنا. لو الصورة فيها حد مش موافق، متنزّلهاش.', ') — not our server, and we do not store them. If someone in the photo has not agreed, do not upload it.')}
-        <br><span id="fs-retention">${L('الملف الناتج بيرجع من عندهم كرابط، إحنا بنحمّله ونحوّله نسخة محلية — بس المزوّد ممكن يحتفظ بالملف على تخزينه ومش في إيدنا نمسحه.', 'The result comes back as a link from their storage; we download it and keep a local copy — but the provider may keep the file on its storage and we cannot delete it.')}</span>
-      </p>
       <label class="small-note">${t('faceSwapFace')}</label>
       <input type="file" id="fs-face" class="input" accept="image/*">
       <label class="small-note">${t('faceSwapTarget')}</label>
@@ -94,25 +88,6 @@ export function faceSwapSheet(store, deps = {}) {
     let result = null;
     let timer = null;
 
-    // Checked the moment a file is picked, not when Start is pressed: a renamed page left sitting in
-    // the field looks accepted until the user clicks, and that silence is the bug.
-    const picked = { face: null, target: null };
-    const syncGo = () => {
-      const bad = (picked.face && !picked.face.ok) || (picked.target && !picked.target.ok);
-      go.disabled = !!bad;
-    };
-    const checkPick = async (which, input) => {
-      const file = input.files && input.files[0];
-      if (!file) { picked[which] = null; syncGo(); return; }
-      const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-      picked[which] = guard;
-      if (!guard.ok) errorEl.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${file.name}`;
-      else if (errorEl.textContent && /مش عارف نوع الملف|not be read from its contents|مش مسموح|not allowed/.test(errorEl.textContent)) errorEl.textContent = '';
-      syncGo();
-    };
-    faceInput?.addEventListener('change', () => checkPick('face', faceInput));
-    targetInput?.addEventListener('change', () => checkPick('target', targetInput));
-
     function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
 
     function setBar(pct, text) {
@@ -126,21 +101,7 @@ export function faceSwapSheet(store, deps = {}) {
       result = null;
       const faceFile = faceInput.files && faceInput.files[0];
       if (!faceFile) { errorEl.textContent = t('faceSwapNeedFace'); return; }
-      // The bytes decide the type, not the extension (req. 336): a page renamed .png must not be sent
-      // to a model. Both photos are checked before anything leaves the browser.
-      const faceGuard = await checkFile(faceFile, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-      if (!faceGuard.ok) {
-        errorEl.textContent = `${reasonText(faceGuard.reason, getLang() === 'ar')} — ${faceFile.name}`;
-        return;
-      }
       let targetBlob = targetInput.files && targetInput.files[0];
-      if (targetBlob) {
-        const targetGuard = await checkFile(targetBlob, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-        if (!targetGuard.ok) {
-          errorEl.textContent = `${reasonText(targetGuard.reason, getLang() === 'ar')} — ${targetBlob.name || ''}`;
-          return;
-        }
-      }
       if (useLayer.checked && target.ok) {
         const blob = await new Promise((resolve) => {
           const c = target.bitmap;

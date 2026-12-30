@@ -24,8 +24,6 @@ export function filtersSheet(store) {
       ${slider({ id: 'fl-vignette', label: t('vignette'), value: Math.round(f.vignette || 0), min: 0, max: 100 })}
       ${slider({ id: 'fl-denoise', label: t('denoise'), value: Math.round(f.denoise || 0), min: 0, max: 100 })}
       ${slider({ id: 'fl-clarity', label: t('clarity'), value: Math.round(f.clarity || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-chroma', label: getLang() === 'ar' ? 'انحراف لوني (كروماتيك)' : 'Chromatic aberration', value: Math.round(f.chroma || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-disp', label: getLang() === 'ar' ? 'تشويه موجي (displacement)' : 'Displacement', value: Math.round(f.disp || 0), min: 0, max: 100 })}
     </div>
     <div class="group">
       <h3>${t('motionBlur')}</h3>
@@ -49,8 +47,6 @@ export function filtersSheet(store) {
     bindSlider(root, 'fl-vignette', (v) => store.setFilters({ vignette: v }));
     bindSlider(root, 'fl-denoise', (v) => store.setFilters({ denoise: v }));
     bindSlider(root, 'fl-clarity', (v) => store.setFilters({ clarity: v }));
-    bindSlider(root, 'fl-chroma', (v) => store.setFilters({ chroma: v }));
-    bindSlider(root, 'fl-disp', (v) => store.setFilters({ disp: v }));
     bindSlider(root, 'fl-motion', (v) => store.setFilters({ motion: v }));
     bindSlider(root, 'fl-motion-angle', (v) => store.setFilters({ motionAngle: v }));
     bindSlider(root, 'fl-gradmap', (v) => store.setFilters({ gradMap: v }));

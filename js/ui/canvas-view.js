@@ -55,12 +55,6 @@ export class CanvasView {
     stage.addEventListener('pointermove', (e) => this.onMove(e));
     stage.addEventListener('pointerup', (e) => this.onUp(e));
     stage.addEventListener('pointercancel', (e) => this.onUp(e));
-    // A lift the stage never hears (finger released outside the canvas, capture lost when the pointer
-    // left the window) used to leave the stroke as a live preview that the next touch threw away — the
-    // line was visible while dragging and gone on release. Finish the stroke from the window instead.
-    stage.addEventListener('lostpointercapture', (e) => { if (this.pointers.has(e.pointerId)) this.onUp(e); });
-    window.addEventListener('pointerup', (e) => { if (this.pointers.has(e.pointerId)) this.onUp(e); }, true);
-    window.addEventListener('pointercancel', (e) => { if (this.pointers.has(e.pointerId)) this.onUp(e); }, true);
     stage.addEventListener('pointerleave', () => {
       if (!this.pointerDoc) return;
       this.pointerDoc = null;
@@ -254,7 +248,7 @@ export class CanvasView {
     }
 
     if (tool === 'brush' || tool === 'eraser') {
-      let layer = store.active;
+      const layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
       // Painting into the mask instead of the pixels.
@@ -277,18 +271,7 @@ export class CanvasView {
         this.requestRender();
         return;
       }
-      // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
-      // Instead of refusing (which threw the stroke away), add a picture layer above and paint there.
-      // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
-      // Refusing threw the stroke away, so a picture layer is added above and the stroke lands there.
-      if (layer.type !== 'raster') {
-        // No commit here: the stroke's own commit covers the new layer too, so one undo takes both back.
-        const made = store.addLayer('raster', { commit: false });
-        const target = (made && (made.id ? made : store.doc.layers.find((l) => l.id === made))) || store.active;
-        this.bus.emit('toast', 'paintNeedsRaster');
-        if (!target || target.type !== 'raster') return;
-        layer = target;
-      }
+      if (layer.type !== 'raster') { this.bus.emit('toast', 'selectToolFirst'); return; }
       const cfg = tool === 'brush' ? store.toolSettings.brush : store.toolSettings.eraser;
       this.liveLayer = layer;
       this.liveOp = {
@@ -309,19 +292,10 @@ export class CanvasView {
     }
 
     if (tool === 'clone') {
-      let layer = store.active;
+      const layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
-      // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
-      // Instead of refusing (which threw the stroke away), add a picture layer above and paint there.
-      if (layer.type !== 'raster') {
-        // No commit here: the stroke's own commit covers the new layer too, so one undo takes both back.
-        const made = store.addLayer('raster', { commit: false });
-        const target = (made && (made.id ? made : store.doc.layers.find((l) => l.id === made))) || store.active;
-        this.bus.emit('toast', 'paintNeedsRaster');
-        if (!target || target.type !== 'raster') return;
-        layer = target;
-      }
+      if (layer.type !== 'raster') { this.bus.emit('toast', 'selectToolFirst'); return; }
       const cfg = store.toolSettings.clone;
       if (store.clonePickSource) {
         store.setCloneSource(pt.x, pt.y);
@@ -400,7 +374,7 @@ export class CanvasView {
         this.bus.emit('layer:selected', hit.id);
         this.requestRender();
       }
-      let layer = store.active;
+      const layer = store.active;
       if (!layer) { this.bus.emit('toast', 'noLayer'); return; }
       if (layer.locked) { this.bus.emit('toast', 'lockedLayer'); return; }
       if (layer.type === 'path') {
@@ -603,30 +577,13 @@ export class CanvasView {
       const dy = pt.y - this.moveDraft.start.y;
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this.collapseOnUp = false;
       const group = this.moveDraft.startPositions || [];
-      // The threshold is in SCREEN pixels and converted to document units: at 30% zoom a 6px document
-      // threshold is 1.8px under the finger, which never triggers on a phone.
-      const zoom = Math.max(0.05, Number(store.view && store.view.zoom) || 1);
-      const snapThreshold = Math.max(6, Math.round(10 / zoom));
       if (group.length > 1) {
-        // Several layers move together: the group's box snaps, and every layer takes the same delta.
-        let gx1 = Infinity, gy1 = Infinity, gx2 = -Infinity, gy2 = -Infinity;
-        for (const start of group) {
-          gx1 = Math.min(gx1, start.x); gy1 = Math.min(gy1, start.y);
-          gx2 = Math.max(gx2, start.x + (start.w || 0)); gy2 = Math.max(gy2, start.y + (start.h || 0));
-        }
-        const wantBox = { x: gx1 + dx, y: gy1 + dy, w: Math.max(1, gx2 - gx1), h: Math.max(1, gy2 - gy1) };
-        const snap = store.guides && !(store.grid && store.grid.snap)
-          ? computeSnap(store.doc, wantBox, { excludeIds: group.map((g) => g.id), threshold: snapThreshold, zone: store.safeZone })
-          : null;
-        const adx = snap ? snap.x - wantBox.x : 0;
-        const ady = snap ? snap.y - wantBox.y : 0;
         for (const start of group) {
           const layer = store.doc.layers.find((l) => l.id === start.id);
           if (!layer) continue;
-          layer.x = start.x + dx + adx;
-          layer.y = start.y + dy + ady;
+          layer.x = store.snapValue(start.x + dx);
+          layer.y = store.snapValue(start.y + dy);
         }
-        this.guides = snap ? snap.guides : [];
       } else {
         const layer = store.doc.layers.find((l) => l.id === this.moveDraft.id);
         if (!layer) return;
@@ -634,7 +591,7 @@ export class CanvasView {
         // Grid snapping wins when it is on; otherwise the smart guides line the layer up with
         // everything else on the canvas and draw the line they snapped to.
         const snap = store.guides && !(store.grid && store.grid.snap)
-          ? computeSnap(store.doc, want, { excludeIds: [layer.id], threshold: snapThreshold, zone: store.safeZone })
+          ? computeSnap(store.doc, want, { excludeIds: [layer.id], threshold: 6, zone: store.safeZone })
           : null;
         layer.x = snap ? snap.x : want.x;
         layer.y = snap ? snap.y : want.y;

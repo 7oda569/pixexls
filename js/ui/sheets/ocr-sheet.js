@@ -3,7 +3,6 @@
 import { t, getLang } from '../../core/i18n.js';
 import { recognizeImage, ocrSupported } from '../../engines/ocr-engine.js';
 import { layerBitmap } from '../../engines/render-engine.js';
-import { checkFile, reasonText } from '../../engines/file-guard.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
@@ -90,12 +89,6 @@ export function ocrSheet(store, handlers = {}) {
     fileInput?.addEventListener('change', async () => {
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
-      // Bytes first (req. 336): a .png that is really a web page must not reach the recogniser.
-      const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-      if (!guard.ok) {
-        if (status) status.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${file.name}`;
-        return;
-      }
       const dataUrl = await new Promise((res, rej) => {
         const r = new FileReader();
         r.onload = () => res(String(r.result || ''));

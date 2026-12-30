@@ -3,7 +3,6 @@
 import { getLang } from '../../core/i18n.js';
 import { esc } from '../ui-kit.js';
 import { scanAssets, relinkLayer, usePlaceholder, dropLayer } from '../../engines/asset-health.js';
-import { checkFile, reasonText } from '../../engines/file-guard.js';
 
 export function assetsSheet(store, deps = {}) {
   const ar = getLang() === 'ar';
@@ -45,12 +44,6 @@ export function assetsSheet(store, deps = {}) {
         const input = list.querySelector(`[data-ah-file="${id}"]`);
         const file = input && input.files && input.files[0];
         if (!file) { summary.textContent = L('اختار ملف الأول.', 'Pick a file first.'); return; }
-        // Same rule as everywhere else (req. 336): the bytes decide the type, not the extension.
-        const guard = await checkFile(file).catch(() => ({ ok: false, reason: 'read' }));
-        if (!guard.ok) {
-          summary.textContent = `${reasonText(guard.reason, ar)} — ${file.name}`;
-          return;
-        }
         const res = await relinkLayer(store, id, file);
         summary.textContent = res.ok ? L('الملف اتربط والطبقة رجعت ترسم.', 'File linked and the layer draws again.') : L(`مقدرتش أربطه: ${res.reason}`, `Could not link it: ${res.reason}`);
         await run();

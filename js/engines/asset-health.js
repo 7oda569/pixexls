@@ -4,7 +4,6 @@
 // with no explanation. The scan says which, and the fixes never guess: re-link a file, drop in a
 // clearly-marked placeholder, or delete the layer.
 import { ensureRegistry } from './smart-object-engine.js';
-import { fontAvailable } from './resource-registry.js';
 
 const MAX_CHECKED = 80;
 const DECODE_TIMEOUT = 2500;
@@ -105,11 +104,8 @@ export async function scanAssets(doc) {
       else if (!(await decodeVideo(layer.src))) problems.push({ layerId: layer.id, name, kind: 'video', reason: 'unreadable', detail: 'video does not load' });
       continue;
     }
-    // Text layers keep the family in `font`; `fontFamily` was never written by any layer, so this check
-    // could not fire at all. Both names are accepted so old documents still count.
-    const family = String(layer.font || layer.fontFamily || '').trim();
-    if (layer.type === 'text' && family && !(fonts.has(family.toLowerCase()) || fontAvailable(family))) {
-      problems.push({ layerId: layer.id, name, kind: 'font', reason: 'missingFont', detail: `font "${family}" is not in the project`, warnOnly: true });
+    if (layer.type === 'text' && layer.fontFamily && fonts.size && !fonts.has(String(layer.fontFamily).toLowerCase())) {
+      problems.push({ layerId: layer.id, name, kind: 'font', reason: 'missingFont', detail: `font "${layer.fontFamily}" is not in the project`, warnOnly: true });
     }
   }
   return { checked, problems, total: layers.length };

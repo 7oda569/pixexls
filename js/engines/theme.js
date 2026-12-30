@@ -21,14 +21,7 @@ export const THEMES = [
       // Text drawn ON the accent (and on the purple): dark ink on gold, white on deep purple.
       '--on-accent': '#231a10', '--on-purple': '#ffffff',
       // Filled purple buttons carry white text, so they are deeper than the purple used for links.
-      '--purple-btn-1': '#6d4bd6', '--purple-btn-2': '#5b3bbd',
-      // Form fields carry their own three colours, and they travel with the theme: a fill that is
-      // fixed dark while the typed text follows the theme was unreadable on the light theme (1.13:1).
-      // Measured per theme — placeholder/fill, typed text/fill, border/fill, border/panel.
-      '--field-fill': '#2a2420', '--field-line': '#7a6c5d', '--field-ph': '#a89a8b',
-      // Status badges carry words, so their ink travels with the theme: the green that reads on a dark
-      // panel measured 1.65:1 on the light one and 1.56:1 on paper.
-      '--ok-ink': '#6fd18a', '--warn-ink': '#e8b464', '--danger-ink': '#ff8f84'
+      '--purple-btn-1': '#6d4bd6', '--purple-btn-2': '#5b3bbd'
     }
   },
   {
@@ -42,9 +35,7 @@ export const THEMES = [
       '--purple': '#6d28d9', '--purple-2': '#5b21b6', '--purple-dim': '#4c1d95',
       '--bar-1': '#fbf8f3', '--bar-2': '#efeae1', '--search-bg': '#ffffff',
             '--on-accent': '#ffffff', '--on-purple': '#ffffff',
-      '--purple-btn-1': '#5b21b6', '--purple-btn-2': '#4c1d95',
-      '--field-fill': '#fbf9f5', '--field-line': '#8a7f73', '--field-ph': '#5d5449',
-      '--ok-ink': '#14603a', '--warn-ink': '#7a4a00', '--danger-ink': '#a12a1e'
+      '--purple-btn-1': '#5b21b6', '--purple-btn-2': '#4c1d95'
     }
   },
   {
@@ -58,9 +49,7 @@ export const THEMES = [
       '--purple': '#6f8ff0', '--purple-2': '#9db8ff', '--purple-dim': '#4f6ad0',
       '--bar-1': '#111c34', '--bar-2': '#0b1526', '--search-bg': '#0c1425',
       '--on-accent': '#0b1020', '--on-purple': '#ffffff',
-      '--purple-btn-1': '#4658b8', '--purple-btn-2': '#3f4fa8',
-      '--field-fill': '#1d2a45', '--field-line': '#63799f', '--field-ph': '#9fb0cf',
-      '--ok-ink': '#7ee2a8', '--warn-ink': '#9db8ff', '--danger-ink': '#ff9a90'
+      '--purple-btn-1': '#4658b8', '--purple-btn-2': '#3f4fa8'
     }
   },
   {
@@ -74,9 +63,7 @@ export const THEMES = [
       '--purple': '#6d28d9', '--purple-2': '#5b21b6', '--purple-dim': '#4c1d95',
       '--bar-1': '#f8f2e4', '--bar-2': '#eee5d3', '--search-bg': '#fffdf6',
             '--on-accent': '#ffffff', '--on-purple': '#ffffff',
-      '--purple-btn-1': '#5b21b6', '--purple-btn-2': '#4c1d95',
-      '--field-fill': '#fffdf6', '--field-line': '#8a7a5e', '--field-ph': '#5f5140',
-      '--ok-ink': '#175c36', '--warn-ink': '#6b4409', '--danger-ink': '#93231a'
+      '--purple-btn-1': '#5b21b6', '--purple-btn-2': '#4c1d95'
     }
   }
 ];

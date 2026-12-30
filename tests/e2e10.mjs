@@ -16,13 +16,7 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(`${BASE}/index.html`, { waitUntil: 'networkidle2' });
-// The first-run card arrived after this test was written: it covers the toolbar, so a click on the
-// selection tool landed on the card and the tool was never selected. Dismiss it the way a user does.
-await page.evaluate(async () => {
-  try { localStorage.setItem('pixexls.onboarded', String(Date.now())); const r = await navigator.serviceWorker.getRegistrations(); for (const x of r) await x.unregister(); } catch {}
-});
-await page.reload({ waitUntil: 'networkidle2' });
-await new Promise((r) => setTimeout(r, 1500));
+await new Promise((r) => setTimeout(r, 1200));
 
 const box = await page.evaluate(() => {
   const r = document.getElementById('canvas-wrap').getBoundingClientRect();

@@ -4,7 +4,6 @@
 import { t, getLang } from '../../core/i18n.js';
 import { GOALS, plan, run } from '../../engines/orchestrator.js';
 
-const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 export function orchestratorSheet(store, { openSheet = null } = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);

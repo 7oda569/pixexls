@@ -3,7 +3,6 @@
 // Every control calls a real action; anything not built is disabled and
 // labelled «قريبًا». The AI panel never invents answers: it says plainly
 // that no model is connected yet.
-import { dims } from '../core/dims.js';
 import { t, getLang, onLangChange } from '../core/i18n.js';
 import { suggestionsFor } from './suggestions.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
@@ -12,7 +11,6 @@ import { TEMPLATES, buildFromTemplate } from '../engines/templates.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { esc } from './ui-kit.js';
-import { FILTER_KEYS } from '../engines/filter-engine.js';
 
 const QT_ICONS = {
   photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 17l4-4 3 3 3-3 5 5"/>',
@@ -84,6 +82,7 @@ export class MobileShell {
       <div class="mhome-head">
         <span class="brand-mark">P</span>
         <span class="mhome-title">Pixexls</span>
+        <span class="pro-badge">Pro</span>
         <span class="grow"></span>
         <button class="m-icon" id="m-settings" title="${L('إعدادات', 'Settings')}">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-4l-.4 2.1a7 7 0 0 0-1.7 1l-2.3-1-2 3.4L6 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.1h4l.4-2.1a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>
@@ -112,14 +111,6 @@ export class MobileShell {
     host.querySelector('#m-settings').addEventListener('click', () => this.ui.openSheet('about'));
   }
 
-  // Open the editor panel on a given tab (used by the quick tools).
-  mtab(tab) {
-    this.activeTab = tab;
-    const host = document.getElementById('mobile-editor-panel');
-    if (host) host.querySelectorAll('[data-mtab]').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
-    this.renderEditorTab();
-  }
-
   buildQuickTools() {
     const host = document.getElementById('m-quick');
     if (!host) return;
@@ -128,9 +119,8 @@ export class MobileShell {
     const items = [
       { icon: 'photo', label: L('محرر صور', 'Photo Editor'), run: () => { this.go('editor'); this.ui.fileInput.click(); } },
       { icon: 'vector', label: L('تصميم متجه', 'Design Vector'), run: () => { this.go('editor'); this.store.setTool('pen'); this.store.addLayer('path'); } },
-      // Both of these work now: a 3D scene is a real layer type and the video editor is the timeline.
-      { icon: 'cube', label: L('تصميم 3D', '3D Design'), run: () => { this.go('editor'); this.ui.openSheet('scene3d'); } },
-      { icon: 'video', label: L('محرر فيديو', 'Video Editor'), run: () => { this.go('editor'); this.mtab('timeline'); } },
+      { icon: 'cube', label: L('3D Design', '3D Design'), soon: true },
+      { icon: 'video', label: L('Video Editor', 'Video Editor'), soon: true },
       { icon: 'ai', label: L('أدوات AI', 'AI Tools'), run: () => this.go('ai') },
       { icon: 'filters', label: L('فلاتر', 'Filters'), run: () => { this.go('editor'); this.ui.openSheet('filters'); } },
       { icon: 'text', label: L('نص', 'Text'), run: () => { this.go('editor'); this.store.setTool('text'); this.store.addLayer('text'); } },
@@ -240,28 +230,18 @@ export class MobileShell {
   async renderProjects() {
     const host = document.getElementById('projects-body');
     if (!host) return;
-    const ar = getLang() === 'ar';
-    const L = (a, e) => (ar ? a : e);
-    host.innerHTML = `<div class="msection-head"><h3>${t('projects')}</h3><button class="mlink" id="mproj-all-head">${L('إدارة', 'Manage')} ›</button></div><div id="mproj-list"><p class="small-note">…</p></div>`;
+    host.innerHTML = `<div class="msection-head"><h3>${t('projects')}</h3></div><div id="mproj-list"><p class="small-note">…</p></div>`;
     let items = [];
     try { items = await this.store.listProjects(); } catch { items = []; }
     const list = host.querySelector('#mproj-list');
     if (!items.length) {
-      // An empty list with no action is a dead end: offer the two things a person can do here.
-      list.innerHTML = `<p class="small-note">${t('noProjects')}</p>
-        <div class="row wrap" style="gap:6px;margin-top:8px">
-          <button class="btn primary" id="mproj-new">${L('تصميم جديد', 'New design')}</button>
-          <button class="btn" id="mproj-all">${L('إدارة المشاريع', 'Manage projects')}</button>
-        </div>`;
-      list.querySelector('#mproj-new')?.addEventListener('click', () => { this.go('editor'); this.ui.openNewDocModal(); });
-      list.querySelector('#mproj-all')?.addEventListener('click', () => this.ui.openSheet('projects'));
+      list.innerHTML = `<p class="small-note">${t('noProjects')}</p>`;
       return;
     }
-    host.querySelector('#mproj-all-head')?.addEventListener('click', () => this.ui.openSheet('projects'));
     list.innerHTML = items.slice(0, 12).map((p) => `
       <button class="mproj" data-open="${p.id}">
         <span class="mproj-name">${esc(p.name || 'Untitled')}</span>
-        <span class="mproj-meta">${dims(p.width, p.height)}</span>
+        <span class="mproj-meta">${p.width}×${p.height}</span>
       </button>`).join('');
     list.querySelectorAll('[data-open]').forEach((b) => {
       b.addEventListener('click', async () => {
@@ -315,7 +295,7 @@ export class MobileShell {
     const items = suggestionsFor(this.store).slice(0, 3);
     if (!items.length) { host.innerHTML = ''; host.hidden = true; return; }
     host.hidden = false;
-    host.innerHTML = items.map((it, i) => `<button class="m-sg" data-msg="${i}">${esc(it.label)}</button>`).join('');
+    host.innerHTML = items.map((it, i) => `<button class="m-sg" data-msg="${i}">${it.label}</button>`).join('');
     host.querySelectorAll('[data-msg]').forEach((b) => b.addEventListener('click', () => {
       const it = items[Number(b.dataset.msg)];
       if (!it) return;
@@ -389,21 +369,11 @@ export class MobileShell {
   renderEditorTab() {
     const body = document.getElementById('mep-body');
     if (!body) return;
-    // The timeline needs more room than a slider row: give the panel extra height only for that tab,
-    // so its buttons are on screen without the user discovering that the body scrolls.
-    const panel = document.getElementById('mobile-editor-panel');
-    if (panel) {
-      panel.classList.toggle('mep-tall', this.activeTab === 'timeline');
-      // The filters tab holds eleven chips: the panel grows to fit two rows of them instead of making
-      // the user scroll a short body to find the newest effects. Capped so the canvas keeps room.
-      panel.classList.toggle('mep-filters', this.activeTab === 'filters');
-    }
     if (!this.store.doc) { body.innerHTML = ''; return; }
     const layer = this.store.active;
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
-    // The timeline is about the document, not the selected layer: it must open even with nothing selected.
-    if (!layer && this.activeTab !== 'timeline') { body.innerHTML = `<p class="small-note">${t('noLayer')}</p>`; return; }
+    if (!layer) { body.innerHTML = `<p class="small-note">${t('noLayer')}</p>`; return; }
     if (this.activeTab === 'adjust') {
       const a = layer.adjust || {};
       const rows = [
@@ -434,38 +404,12 @@ export class MobileShell {
           if (sl) sl.value = inp.value;
         });
       });
-      // Position and size as numbers: resizing a shape by dragging handles on a 30% zoom canvas is
-      // not something a phone can do. These write the layer, and the panel re-renders after every
-      // document change, so a drag shows up here too.
-      const box = [
-        ['x', L('س', 'X')], ['y', L('ص', 'Y')], ['w', L('عرض', 'W')], ['h', L('ارتفاع', 'H')]
-      ];
-      const boxHtml = `<div class="mrow-box">${box.map(([k, label]) => `
-        <label class="mnum"><span>${label}</span>
-          <input type="number" inputmode="numeric" data-box="${k}" value="${Math.round(Number(layer[k]) || 0)}" aria-label="${label}">
-        </label>`).join('')}<span class="mnum-unit">px</span></div>`;
-      body.insertAdjacentHTML('afterbegin', boxHtml);
-      body.querySelectorAll('[data-box]').forEach((inp) => {
-        inp.addEventListener('change', () => {
-          const key = inp.dataset.box;
-          const v = Math.max(key === 'w' || key === 'h' ? 1 : -99999, Number(inp.value) || 0);
-          this.store.updateLayer(layer.id, { [key]: Math.round(v) }, { label: 'layer-box', coalesce: false });
-        });
-      });
       return;
     }
     if (this.activeTab === 'filters') {
-      // The row is built from the engine's own key list, so a filter added to the panel can never be
-      // missing from the phone: the two used to drift, and the newest effects were reachable only
-      // from «كل الفلاتر».
-      const FLT_LABEL = {
-        blur: t('blur'), sharpen: t('sharpen'), glow: t('glow'), noise: t('noise'), vignette: t('vignette'),
-        motion: t('motionBlur'), gradMap: t('gradMap'), denoise: t('denoise'), clarity: t('clarity'),
-        chroma: L('انحراف لوني', 'Chromatic'), disp: L('تشويه موجي', 'Displacement')
-      };
-      body.innerHTML = `<div class="row wrap">${FILTER_KEYS
-        .map((k) => `<button class="chip" data-flt="${k}">${esc(FLT_LABEL[k] || k)}</button>`).join('')}</div>
-        <div class="row"><button class="chip" id="mep-open-filters">${L('كل الفلاتر', 'All filters')}</button></div>`;
+      body.innerHTML = `<div class="row wrap">${['blur', 'sharpen', 'glow', 'noise', 'vignette', 'clarity', 'denoise']
+        .map((k) => `<button class="chip" data-flt="${k}">${t(k === 'denoise' ? 'denoise' : k)}</button>`).join('')}
+        <button class="chip" id="mep-open-filters">${L('كل الفلاتر', 'All filters')}</button></div>`;
       body.querySelectorAll('[data-flt]').forEach((b) => b.addEventListener('click', () => {
         const key = b.dataset.flt;
         const cur = layer.filters?.[key] || 0;
@@ -499,14 +443,15 @@ export class MobileShell {
       const videoOk = videoSupported();
       body.innerHTML = `
         <div class="mtl-row">
-          <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'} title="${L('الفيديو بيتبني من حالات الإطارات المحفوظة — اضغط «حفظ الحالة» الأول لو التصميم اتغير', 'The video is built from the saved frame states — press "Save state" first if the design changed')}">${L('تصدير فيديو', 'Export video')}</button>
-          <button class="chip" id="mtl-gif" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير GIF', 'Export GIF')}</button>
-          <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
-          <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو — الافتراضي بمقاس المستند', 'Video resolution — defaults to the document size')}">
-            <option value="0.5">${L('نص المقاس', 'Half size')}</option>
-            <option value="0.75">75%</option>
-            <option value="1" selected>${L('بمقاس المستند', 'Document size')}</option>
-          </select>
+          ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
+          <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
+          <button class="chip" id="mtl-dup">${L('تكرار', 'Dup')}</button>
+          <button class="chip" id="mtl-del">${L('حذف', 'Delete')}</button>
+          <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
+          <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
+          <button class="chip" id="mtl-preview">${L('معاينة كبيرة', 'Preview')}</button>
+        </div>
+        <div class="mtl-row">
           <label class="mtl-dur">${L('مدة', 'Duration')}
             <input type="number" id="mtl-dur" min="50" max="5000" step="50" value="${frames[active]?.duration || 200}" /> ms
           </label>
@@ -516,31 +461,14 @@ export class MobileShell {
             <option value="slide">${L('سحب', 'Slide')}</option>
             <option value="wipe">${L('مسح', 'Wipe')}</option>
           </select>
-          <label class="mtl-loop"><input type="checkbox" id="mtl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}</label>
-        </div>
-        <div class="mtl-row">
-          <button class="chip" id="mtl-save">${L('حفظ الحالة', 'Save state')}</button>
-          <button class="chip" id="mtl-key">${L('مفتاح للطبقة', 'Key layer')}</button>
-          <select class="mtl-sel" id="mtl-ease" title="${L('منحنى المفتاح', 'Key easing')}">
-            ${['linear', 'ease-in', 'ease-out', 'ease-in-out'].map((v) => `<option value="${v}" ${((this.store.active && (this.store.active.keys || []).find((k) => Math.abs((k.t ?? k.time ?? 0) - (this.store.keyTimeMs ?? 0)) < 2)) || {}).ease === v ? 'selected' : ''}>${v === 'linear' ? L('خطي', 'Linear') : v === 'ease-in' ? L('دخول ناعم', 'Ease in') : v === 'ease-out' ? L('خروج ناعم', 'Ease out') : L('ناعم للاتنين', 'Ease both')}</option>`).join('')}
+          <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
+          <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
+            <option value="0.5">${L('نص', 'Half')}</option>
+            <option value="0.75" selected>75%</option>
+            <option value="1">${L('كامل', 'Full')}</option>
           </select>
-          <button class="chip" id="mtl-key-del">${L('امسح المفتاح', 'Delete key')}</button>
-          <button class="chip" id="mtl-key-clear">${L('امسح مفاتيحها', 'Clear keys')}</button>
-          <button class="chip" id="mtl-audio">${this.store.audioTracks().length ? L('أضف صوت', 'Add audio') : L('صوت', 'Audio')}</button>
-          <input type="file" id="mtl-audio-file" accept="audio/*" hidden>
-        </div>
-        ${this.store.audioTracks().length ? `<div class="mtl-row" id="mtl-audio-list">${this.store.audioTracks().map((tr) => `<span class="chip mtl-track" data-atrack="${tr.id}"><canvas class="mtl-wave" data-mwave="${tr.id}" width="240" height="26" aria-label="${L('موجّة الصوت', 'Audio waveform')}"></canvas><span class="mtl-tname">${tr.name || L('صوت', 'Audio')}</span> <b data-adel="${tr.id}" role="button" aria-label="${L('احذف المسار', 'Remove track')}">×</b></span>`).join('')}</div>` : ''}
-        <div class="mtl-row">
-          ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
-          <button class="chip" id="mtl-add">${L('إطار جديد', 'New frame')}</button>
-          <button class="chip" id="mtl-dup">${L('تكرار', 'Dup')}</button>
-          <button class="chip" id="mtl-del">${L('حذف', 'Delete')}</button>
-          <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>
-          <button class="chip" id="mtl-play">${L('تشغيل', 'Play')}</button>
-          <button class="chip" id="mtl-preview">${L('معاينة كبيرة', 'Preview')}</button>
-        </div>
-        <p class="small-note" id="mtl-video-note">${L('الفيديو بيتبني من حالات الإطارات المحفوظة — «حفظ الحالة» بيخزّن اللي قدامك.', 'The video is built from the saved frame states — "Save state" stores what is on screen now.')}</p>
-`;
+          <label class="mtl-loop"><input type="checkbox" id="mtl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}</label>
+        </div>`;
       body.querySelectorAll('[data-mframe]').forEach((b) => b.addEventListener('click', () => {
         this.store.applyFrame(Number(b.dataset.mframe));
         this.renderEditorTab();
@@ -572,156 +500,13 @@ export class MobileShell {
         const r = this.store.setFrameDuration(this.store.activeFrame ?? 0, durInput.value);
         if (r.ok) durInput.value = r.duration;
       });
-      // Keyframes are the point of motion graphics, and they were desktop-only.
-      const saveBtn = body.querySelector('#mtl-save');
-      if (saveBtn) saveBtn.addEventListener('click', () => {
-        const r = this.store.saveCurrentFrame();
-        this.ui.toast(r.ok ? 'frameSaved' : (r.reason || 'noFrame'));
-      });
-      const easeSel = body.querySelector('#mtl-ease');
-      if (easeSel) {
-        // The value comes from the key at the playhead; when there is no key there yet, keep showing
-        // what the person last picked instead of jumping back to "linear".
-        const keyHere = (this.store.active && (this.store.active.keys || []).find((k) => Math.abs((k.t ?? k.time ?? 0) - (this.store.keyTimeMs ?? 0)) < 2));
-        easeSel.value = (keyHere && keyHere.ease) || this.lastEase || 'linear';
-        easeSel.addEventListener('change', () => { this.lastEase = easeSel.value; });
-      }
-      const keyBtn = body.querySelector('#mtl-key');
-      if (keyBtn) keyBtn.addEventListener('click', () => {
-        const ease = (easeSel && easeSel.value) || 'linear';
-        const r = this.store.addLayerKey(null, null, ease, null);
-        if (!r.ok) {
-          this.ui.toast(r.reason === 'locked' ? L('الطبقة مقفولة', 'That layer is locked') : L('اختار طبقة الأول', 'Select a layer first'));
-          return;
-        }
-        this.ui.toast(`${L('مفتاح عند', 'Key at')} ${(r.time / 1000).toFixed(2)}s`, true);
-      });
-      // Changing the curve must reach the document, not just the select: the video is exported from
-      // the keys in the document, so a curve that lives only in the panel changes nothing.
-      if (easeSel) easeSel.addEventListener('change', () => {
-        const r = this.store.addLayerKey(null, null, easeSel.value, null);
-        if (!r.ok) { this.ui.toast(r.reason === 'locked' ? L('الطبقة مقفولة', 'That layer is locked') : L('اعمل مفتاح الأول', 'Add a key first')); return; }
-        this.ui.toast(L(`المنحنى اتسجل على المفتاح: ${easeSel.options[easeSel.selectedIndex].text}`, `Curve saved on the key: ${easeSel.options[easeSel.selectedIndex].text}`), true);
-      });
-      const keyDel = body.querySelector('#mtl-key-del');
-      if (keyDel) keyDel.addEventListener('click', () => {
-        const r = this.store.removeLayerKey();
-        this.ui.toast(r.ok ? L('المفتاح اتمسح', 'Key deleted') : L('مفيش مفتاح في اللحظة دي', 'No key at this moment'));
-      });
-      const keyClear = body.querySelector('#mtl-key-clear');
-      if (keyClear) keyClear.addEventListener('click', () => {
-        const r = this.store.clearLayerKeys();
-        const n = r && r.removed != null ? r.removed : null;
-        this.ui.toast(n ? L(`اتمسح ${n} مفتاح`, `${n} keys cleared`) : L('مفيش مفاتيح على الطبقة دي', 'This layer has no keys'), true);
-      });
-      const audioBtn = body.querySelector('#mtl-audio');
-      const audioFile = body.querySelector('#mtl-audio-file');
-      if (audioBtn && audioFile) {
-        audioBtn.addEventListener('click', () => audioFile.click());
-        audioFile.addEventListener('change', () => {
-          const file = audioFile.files && audioFile.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = async () => {
-            const src = String(reader.result || '');
-            let duration = 0;
-            try {
-              const AC = window.AudioContext || window.webkitAudioContext;
-              const ctx = new AC();
-              const buf = await ctx.decodeAudioData(await (await fetch(src)).arrayBuffer());
-              duration = Math.round(buf.duration * 1000);
-              ctx.close();
-            } catch { duration = 0; }
-            const r = this.store.audioTracks().length
-              ? this.store.addAudioTrack({ src, name: file.name, type: file.type, duration })
-              : this.store.setAudio({ src, name: file.name, type: file.type, duration });
-            if (!r || r.ok === false) { this.ui.toast(r && r.reason ? r.reason : L('الملف مش صوت', 'That file is not audio')); return; }
-            this.ui.toast('audioSet');
-            this.renderEditorTab();
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-      body.querySelectorAll('[data-mwave]').forEach((cv) => {
-        const track = this.store.audioTracks().find((t) => t.id === cv.getAttribute('data-mwave'));
-        if (track) drawPhoneWave(cv, track);
-      });
-      body.querySelectorAll('[data-adel]').forEach((b) => b.addEventListener('click', () => {
-        this.store.removeAudioTrack(b.dataset.adel);
-        this.renderEditorTab();
-      }));
-      const mp4Btn = body.querySelector('#mtl-mp4');
-      if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {
-        const label = mp4Btn.textContent;
-        mp4Btn.disabled = true;
-        mp4Btn.textContent = L('بيتصدّر…', 'Exporting…');
-        const note = body.querySelector('#mtl-note') || (() => {
-          const el = document.createElement('p');
-          el.className = 'small-note';
-          el.id = 'mtl-note';
-          body.appendChild(el);
-          return el;
-        })();
-        note.textContent = L('أول مرة هينزّل محرك الفيديو (~٣٥ ميجا) مرة واحدة بس…', 'The first run downloads the video engine (~35 MB), once only…');
-        try {
-          const { runQueued } = await import('../engines/task-queue.js');
-          const { exportFramesMp4 } = await import('../engines/mp4-engine.js');
-          const r = await runQueued({ kind: 'export', label: L('تصدير MP4', 'MP4 export'), run: () => exportFramesMp4(this.store, {
-            scale: Number(body.querySelector('#mtl-vres')?.value) || 1,
-            onStatus: (state, info) => {
-              if (state === 'downloading' && info && info.pct != null) {
-                note.textContent = L(`بينزّل محرك الفيديو — ${Math.round(info.pct * 100)}% · مرة واحدة بس`, `Downloading the video engine — ${Math.round(info.pct * 100)}% · once only`);
-              } else if (state === 'cached') { note.textContent = L('محرك الفيديو محفوظ من المرة اللي فاتت — بيترمّز على طول…', 'Video engine cached from last time — encoding straight away…'); }
-              else if (state === 'starting') { note.textContent = L('بيجهّز محرك الفيديو…', 'Starting the video engine…'); }
-              else if (state === 'encoding') { note.textContent = L('بيترمّز MP4…', 'Encoding MP4…'); }
-            },
-            onProgress: (done, total) => { if (total) note.textContent = `${Math.min(100, Math.round((done / total) * 100))}% · ${done}/${total}`; }
-          }) });
-          if (r.ok) {
-            downloadBlob(r.blob, `${(this.store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.mp4`);
-            note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${dims(r.width, r.height)} · MP4`;
-            this.ui.toast('mp4Exported');
-          } else {
-            note.textContent = r.reason === 'emptyRender'
-              ? L('التصدير طلع فاضي — الإطارات مرسومتش', 'The export came out empty — the frames were not drawn')
-              : L(`التصدير فشل${r.message ? ': ' + r.message : (r.reason ? ': ' + r.reason : '')}`,
-                  `Export failed${r.message ? ': ' + r.message : (r.reason ? ': ' + r.reason : '')}`);
-          }
-        } catch (err) {
-          note.textContent = String((err && err.message) || err);
-        } finally {
-          mp4Btn.textContent = label;
-          mp4Btn.disabled = false;
-        }
-      });
-      const gifBtn = body.querySelector('#mtl-gif');
-      if (gifBtn && !gifBtn.disabled) gifBtn.addEventListener('click', async () => {
-        gifBtn.disabled = true;
-        const label = gifBtn.textContent;
-        gifBtn.textContent = L('بيكتب GIF…', 'Writing GIF…');
-        try {
-          const { exportFramesGif } = await import('../engines/gif-engine.js');
-          const r = await exportFramesGif(this.store, { scale: Number(body.querySelector('#mtl-vres')?.value) || 1 });
-          if (r.ok) {
-            downloadBlob(r.blob, `${(this.store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.gif`);
-            this.ui.toast('gifExported');
-          } else {
-            this.ui.toast(r.reason || 'needTwoFrames');
-          }
-        } catch (err) {
-          this.ui.toast(String((err && err.message) || err));
-        } finally {
-          gifBtn.textContent = label;
-          gifBtn.disabled = false;
-        }
-      });
       const videoBtn = body.querySelector('#mtl-video');
       if (videoBtn && !videoBtn.disabled) videoBtn.addEventListener('click', async () => {
         videoBtn.disabled = true;
         const label = videoBtn.textContent;
         videoBtn.textContent = L('بيسجّل…', 'Recording…');
         const r = await exportFramesVideo(this.store, {
-          scale: Number(body.querySelector('#mtl-vres')?.value) || 1,
+          scale: Number(body.querySelector('#mtl-vres')?.value) || 0.75,
           transition: body.querySelector('#mtl-trans')?.value || 'none',
           steps: 3,
           perFrame: true
@@ -774,7 +559,7 @@ export class MobileShell {
           ${GRADIENTS.map((g) => `<button class="mgrad-sw" data-mgrad="${g.id}" style="background:${gradientCss(g)}"></button>`).join('')}
         </div>
         <div class="mgrad-foot">
-          <span class="mgrad-target">${L('هيتطبّق على:', 'Applies to:')} <b>${esc(name)}</b></span>
+          <span class="mgrad-target">${L('هيتطبّق على:', 'Applies to:')} <b>${name}</b></span>
           <button class="chip" id="mgrad-clear" ${target.has ? '' : 'disabled'}>${L('بدون تدرج', 'No gradient')}</button>
         </div>`;
       body.querySelectorAll('[data-mgrad]').forEach((b) => {
@@ -806,43 +591,5 @@ export class MobileShell {
   syncEditorTabs() {
     if (!this.store.doc) return;
     if (this.screen === 'editor' && this.activeTab) this.renderEditorTab();
-  }
-}
-
-// A compact waveform for the phone: same idea as the desktop one, sized for a chip row.
-const phoneWaveCache = new Map();
-async function drawPhoneWave(canvas, audio) {
-  if (!canvas || !audio || !audio.src) return;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  let peaks = phoneWaveCache.get(audio.src);
-  if (!peaks) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      const ac = new AC();
-      const buf = await ac.decodeAudioData(await (await fetch(audio.src)).arrayBuffer());
-      const data = buf.getChannelData(0);
-      const bars = 120;
-      const step = Math.max(1, Math.floor(data.length / bars));
-      peaks = new Float32Array(bars);
-      for (let i = 0; i < bars; i++) {
-        let max = 0;
-        for (let j = 0; j < step; j++) {
-          const v = Math.abs(data[i * step + j] || 0);
-          if (v > max) max = v;
-        }
-        peaks[i] = max;
-      }
-      ac.close();
-      phoneWaveCache.set(audio.src, peaks);
-    } catch { return; }
-  }
-  for (let i = 0; i < peaks.length; i++) {
-    const x = (i / peaks.length) * w;
-    const amp = Math.max(1, peaks[i] * (h / 2) * 0.95);
-    ctx.fillStyle = 'rgba(150,120,255,.9)';
-    ctx.fillRect(x, h / 2 - amp, Math.max(1, w / peaks.length - 0.6), amp * 2);
   }
 }

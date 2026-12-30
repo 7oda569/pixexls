@@ -22,92 +22,6 @@ export function flatten(doc, { opaque = false, scale = 1 } = {}) {
   return canvas;
 }
 
-// The same rule the video export follows, applied to every image format: a file that holds nothing is
-// not an export. Reads the pixels rather than trusting that a blob came back — a blank canvas encodes
-// into a perfectly valid PNG.
-// Is there anything in this document besides its background? The old check counted the background
-// as content, so every export of an empty document looked successful. This renders the layers with
-// no background at all and looks for a single pixel that is not transparent.
-export function documentIsBlank(doc) {
-  try {
-    const probe = makeCanvas(Math.max(1, Math.min(320, Math.round(doc.width))), Math.max(1, Math.min(320, Math.round(doc.height))));
-    const ctx = probe.getContext('2d');
-    renderDocument({ ...doc, background: 'transparent', backgroundColor: 'transparent' }, ctx, { scale: probe.width / Math.max(1, doc.width) });
-    return !canvasHasContent(probe, { transparent: true });
-  } catch {
-    return false; // never block an export because the probe failed
-  }
-}
-
-// "It exported" and "you can see it" are different claims. White text on a transparent canvas,
-// exported onto a white page, is a perfectly valid file with nothing visible in it — and the app
-// used to say "exported" with no hint. This measures the content colour against the background that
-// will actually be painted and reports a risk; it warns, it never blocks.
-const _lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-const _hex = (v, fallback) => {
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(v || '').trim());
-  if (!m) return fallback;
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-// The colour the export will really put behind the artwork.
-export function effectiveExportBackground(doc) {
-  if (doc.background === 'color') return _hex(doc.backgroundColor, [255, 255, 255]);
-  if (doc.background === 'gradient') {
-    const stops = (doc.gradient && (doc.gradient.stops || doc.gradient.colors)) || [];
-    const rgb = stops.map((s) => _hex(s && (s.color || s), null)).filter(Boolean);
-    if (rgb.length) {
-      const n = rgb.length;
-      return [0, 1, 2].map((i) => Math.round(rgb.reduce((a, c) => a + c[i], 0) / n));
-    }
-  }
-  return [255, 255, 255];
-}
-export function exportContrastRisk(doc, { transparent = false } = {}) {
-  try {
-    if (transparent) return { risk: false, reason: 'keepsTransparency', fraction: 0 };
-    const bg = effectiveExportBackground(doc);
-    const bgL = _lum(bg[0], bg[1], bg[2]);
-    const w = Math.max(1, Math.min(240, Math.round(doc.width)));
-    const h = Math.max(1, Math.min(240, Math.round(doc.height)));
-    const probe = makeCanvas(w, h);
-    const ctx = probe.getContext('2d');
-    renderDocument({ ...doc, background: 'transparent', backgroundColor: 'transparent' }, ctx, { scale: w / Math.max(1, doc.width) });
-    const data = ctx.getImageData(0, 0, w, h).data;
-    let seen = 0;
-    let same = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const a = data[i + 3];
-      if (a <= 8) continue;
-      seen += 1;
-      const k = a / 255;
-      const l = _lum(data[i] * k + bg[0] * (1 - k), data[i + 1] * k + bg[1] * (1 - k), data[i + 2] * k + bg[2] * (1 - k));
-      if (Math.abs(l - bgL) < 25.5) same += 1;
-    }
-    if (!seen) return { risk: false, reason: 'noContent', fraction: 0 };
-    const fraction = same / seen;
-    return { risk: fraction >= 0.85, fraction: Math.round(fraction * 1000) / 1000, background: bg, sampled: seen };
-  } catch {
-    return { risk: false, reason: 'probeFailed', fraction: 0 }; // never warn on a failed probe
-  }
-}
-
-export function canvasHasContent(canvas, { transparent = false } = {}) {
-  try {
-    const ctx = canvas.getContext('2d');
-    const { width, height } = canvas;
-    if (!width || !height) return false;
-    const data = ctx.getImageData(0, 0, width, height).data;
-    const step = Math.max(4, Math.floor((width * height) / 20000) * 4);
-    for (let i = 0; i < data.length; i += step) {
-      const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
-      if (transparent) { if (a > 8) return true; }
-      else if (a > 8 && (r > 6 || g > 6 || b > 6)) return true;
-    }
-    return false;
-  } catch { return true; }
-}
-
 export function canvasToBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
     if (canvas.toBlob) {
@@ -166,11 +80,7 @@ export async function exportImage(doc, format = 'png', quality = 0.92, { scale =
   // A browser without a WebP encoder quietly hands back a PNG: say so instead of shipping a file
   // with the wrong name.
   const fellBack = isWebp && blob.type !== 'image/webp';
-  const hasContent = canvasHasContent(canvas, { transparent: !!transparent && !isJpg });
-  if (!hasContent) return { ok: false, reason: 'emptyRender', canvas, blob: null, fileName: '' };
   return {
-    ok: true,
-    hasContent,
     blob,
     fileName: safeFileName(doc.name, fellBack ? 'png' : (isJpg ? 'jpg' : isWebp ? 'webp' : 'png')),
     canvas,
@@ -320,58 +230,7 @@ export function downloadBlob(blob, fileName) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-  // A download started from code after an await is an "automatic" download to Chrome, and the second
-  // one in the same page can be blocked silently — the user sees "exported" and finds no file. So
-  // every export also leaves a link the person can press: that click is a real gesture, and it can
-  // ask for a save location through the File System Access API when the browser has it.
-  offerSaveLink(blob, fileName);
-}
-
-// The bar is one line, replaces itself, and goes away on its own after a minute.
-export function offerSaveLink(blob, fileName) {
-  try {
-    if (typeof document === 'undefined' || !document.body) return null;
-    document.getElementById('save-again')?.remove();
-    const url = URL.createObjectURL(blob);
-    const bar = document.createElement('div');
-    bar.id = 'save-again';
-    const ar = (document.documentElement.lang || 'ar') !== 'en';
-    bar.innerHTML = `<span class="sa-txt">${ar ? 'لو الملف مش على جهازك:' : 'File not on your device?'}</span>
-      <a class="sa-link" id="save-again-link" href="${url}" download="${String(fileName).replace(/[&<>"]/g, '')}">${ar ? 'احفظ الملف' : 'Save the file'}</a>
-      <a class="sa-open" id="save-again-open" href="${url}" target="_blank" rel="noopener">${ar ? 'افتحه' : 'Open'}</a>
-      <button class="sa-x" id="save-again-close" aria-label="${ar ? 'إغلاق' : 'Close'}">✕</button>`;
-    document.body.appendChild(bar);
-    // Same rule as the toast: never park on top of the phone panel's controls.
-    try {
-      const panel = document.getElementById('mobile-editor-panel');
-      if (panel && panel.offsetParent !== null) {
-        const pr = panel.getBoundingClientRect();
-        if (pr.height > 0) bar.style.bottom = `${Math.max(12, Math.round(window.innerHeight - pr.top + 8))}px`;
-      }
-    } catch { /* keep the default position */ }
-    const drop = () => { bar.remove(); URL.revokeObjectURL(url); };
-    bar.querySelector('#save-again-close').addEventListener('click', drop);
-    bar.querySelector('#save-again-link').addEventListener('click', async (e) => {
-      // A real click can ask for a place to save; the plain download attribute is the fallback.
-      if (typeof window.showSaveFilePicker === 'function') {
-        e.preventDefault();
-        try {
-          const handle = await window.showSaveFilePicker({ suggestedName: fileName });
-          const w = await handle.createWritable();
-          await w.write(blob);
-          await w.close();
-          drop();
-          return;
-        } catch { /* cancelled or refused: fall through to the anchor */ }
-        const a = document.createElement('a');
-        a.href = url; a.download = fileName;
-        document.body.appendChild(a); a.click(); a.remove();
-      }
-    });
-    setTimeout(drop, 60000);
-    return bar;
-  } catch { return null; }
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 export function thumbnail(doc, max = 96) {
