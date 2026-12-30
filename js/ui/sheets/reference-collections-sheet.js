@@ -27,6 +27,10 @@ export function referenceCollectionsSheet(store) {
     const list = root.querySelector('#rc-list');
     const nameInput = root.querySelector('#rc-name');
     let message = '';
+    // A rejected file has to stay visible on the collection it was picked for. Before this the panel only
+    // said it in the top line, which is off-screen once you are down in a collection, so a bad file looked
+    // accepted. Keyed by collection id so a repaint keeps saying it.
+    const blocked = {};
 
     const say = (text) => { message = text; paint(); };
 
@@ -42,10 +46,11 @@ export function referenceCollectionsSheet(store) {
           <div class="row wrap" style="gap:8px;align-items:center">
             <h3 style="margin:0;flex:1">${esc(c.name)}</h3>
             <span class="badge">${c.items.length} ${L('مرجع', 'references')}</span>
-            <label class="chip" for="rc-file-${esc(c.id)}" style="cursor:pointer">${L('أضف مرجع', 'Add a reference')}</label>
+            <label class="chip${blocked[c.id] ? ' is-bad' : ''}" for="rc-file-${esc(c.id)}" style="cursor:pointer" data-rc-pick="${esc(c.id)}">${blocked[c.id] ? L('ملف مرفوض — اختار غيره', 'File rejected — pick another') : L('أضف مرجع', 'Add a reference')}</label>
             <input type="file" id="rc-file-${esc(c.id)}" accept="image/*" hidden>
             <button class="chip" data-rc-del="${esc(c.id)}">${L('احذف المجموعة', 'Delete collection')}</button>
           </div>
+          <div class="small-note note-bad" data-rc-err="${esc(c.id)}" role="status" aria-live="polite" ${blocked[c.id] ? '' : 'hidden'} style="margin-top:6px">${blocked[c.id] ? esc(blocked[c.id]) : ''}</div>
           <div class="row wrap" style="gap:10px;margin-top:10px">
             ${c.items.length ? c.items.map((it) => `
               <figure data-rc-item="${esc(it.id)}" style="margin:0;width:150px">
@@ -67,7 +72,15 @@ export function referenceCollectionsSheet(store) {
           const file = input.files && input.files[0];
           if (!file) return;
           const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
-          if (!guard.ok) { say(`${reasonText(guard.reason, ar)} — ${file.name}`); return; }
+          if (!guard.ok) {
+            // Same wording as the face swap panel, said where the file was picked, and the picker stops
+            // reading "Add a reference" while the picked file is rejected.
+            blocked[c.id] = `${reasonText(guard.reason, ar)} — ${file.name}`;
+            input.value = '';
+            say(blocked[c.id]);
+            return;
+          }
+          delete blocked[c.id];
           const url = URL.createObjectURL(file);
           try {
             const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('decode')); i.src = url; });

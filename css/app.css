@@ -216,6 +216,10 @@ body.sheet-open .toast{bottom:calc(var(--sheet-h,40vh) + 10px)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;font-size:11px}
 .badge{font-size:9px;padding:2px 6px;border-radius:999px;background:var(--panel-3);color:var(--muted);border:1px solid var(--line)}
 .badge.ok{color:var(--ok-ink,var(--ok));border-color:color-mix(in srgb,currentColor 45%,transparent)}
+/* A rejected file says so in words, and the words carry their own per-theme ink: the one fixed red
+   measured under 4.5:1 on the light themes. */
+.note-bad{color:var(--danger-ink,var(--danger))}
+.chip.is-bad{color:var(--danger-ink,var(--danger));border-color:color-mix(in srgb,currentColor 55%,transparent)}
 .badge.wip{color:var(--warn-ink,var(--accent));border-color:color-mix(in srgb,currentColor 45%,transparent)}
 .range-row{display:flex;align-items:center;gap:8px}
 .range-row input[type=range]{flex:1}
