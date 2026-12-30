@@ -14,12 +14,29 @@ await page.goto(BASE + '/', { waitUntil: 'load' });
 await page.evaluate(async () => { try { const r = await navigator.serviceWorker.getRegistrations(); for (const x of r) await x.unregister(); } catch {} });
 await new Promise(r => setTimeout(r, 2400));
 
+// The welcome card is a takeover and it covers the editor tabs on a phone; dismiss it the way a
+// person does before touching the panel.
+const card = await page.evaluate(() => {
+  const el = document.getElementById('first-run');
+  if (!el) return 'none';
+  const btns = [...el.querySelectorAll('button')].map((b) => b.textContent.trim());
+  return { visible: getComputedStyle(el).display !== 'none', btns };
+});
+if (card && card !== 'none' && card.visible) {
+  await page.evaluate(async () => { const m = await import('/js/ui/first-run.js'); m.dismissFirstRun(); });
+  await new Promise(r => setTimeout(r, 400));
+}
+console.log('welcome card:', JSON.stringify(card));
+
 // Open the timeline tab with a real tap.
 const tab = await page.evaluate(() => {
   const b = document.querySelector('[data-mtab="timeline"]');
   if (!b) return null;
+  b.scrollIntoView({ block: 'center' });
   const r = b.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height };
+  const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height,
+    onTop: !!el && (el === b || b.contains(el)), hit: el ? (el.id || el.className || el.tagName) : 'nothing' };
 });
 check('the phone has a timeline tab', !!tab && tab.h > 10, JSON.stringify(tab));
 if (tab) { await page.mouse.click(tab.x, tab.y); await new Promise(r => setTimeout(r, 700)); }
@@ -41,6 +58,11 @@ check('there is a GIF export button on the phone', panel.gif !== 'absent' && pan
 await page.evaluate(() => {
   const s = window.__pixexls.store;
   s.doc.width = 320; s.doc.height = 320;
+  const id = s.addLayer('shape');
+  const layer = s.doc.layers.find((l) => l.id === (id && id.id ? id.id : id)) || s.active;
+  layer.x = 40; layer.y = 40; layer.w = 200; layer.h = 200;
+  layer.fill = '#e11d48'; layer.shape = 'rect'; layer.rev = (layer.rev || 0) + 1;
+  s.commit('shape');
   s.saveCurrentFrame(); s.addFrame();
   window.__pixexls.mobile.renderEditorTab();
 });
@@ -52,6 +74,32 @@ const btn = await page.evaluate(() => {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, disabled: b.disabled };
 });
 check('the GIF button is enabled with frames present', !!btn && !btn.disabled, JSON.stringify(btn));
+// Press the button the way a person does and check a file lands.
+const fs = await import('node:fs');
+const dl = '/tmp/pixexls-dl';
+fs.rmSync(dl, { recursive: true, force: true }); fs.mkdirSync(dl, { recursive: true });
+const cdp = await page.createCDPSession();
+await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
+const clickPt = await page.evaluate(() => {
+  const b = document.getElementById('mtl-gif');
+  b.scrollIntoView({ block: 'center' });
+  const r = b.getBoundingClientRect();
+  const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, onTop: !!el && (el === b || b.contains(el)) };
+});
+check('the GIF button is on top where it is drawn', clickPt.onTop, JSON.stringify(clickPt));
+await page.mouse.click(clickPt.x, clickPt.y);
+await new Promise(r => setTimeout(r, 4000));
+// Headless Chrome saves a blob download under a bare name, so the file name proves nothing here;
+// the app's own confirmation and the engine result are what get checked.
+const files = fs.existsSync(dl) ? fs.readdirSync(dl) : [];
+const toastText = await page.evaluate(() => {
+  const el = document.getElementById('toast');
+  return el ? el.textContent.trim() : '';
+});
+check('pressing it confirms the GIF export to the user',
+  /GIF/.test(toastText) || files.length > 0, `toast="${toastText}" files=${files.join(',') || 'none'}`);
+
 const gif = await page.evaluate(async () => {
   const { exportFramesGif } = await import('/js/engines/gif-engine.js');
   const r = await exportFramesGif(window.__pixexls.store, { scale: 0.5 });

@@ -13,11 +13,12 @@ export function aboutSheet() {
   const notYet = NOT_YET.map((n) => `<li><span>${n}</span><span class="badge">${t('notStarted')}</span></li>`).join('');
   const html = `
     <div class="group">
-      <h3>Pixexls · ${VERSION}</h3>
+      <h3>Pixexls · ${VERSION} <span class="small-note" id="about-deployed"></span></h3>
       <p class="small-note">${t('phase1')} — ${t('notYet')}.</p>
     </div>
     <div class="group">
       <h3>${L('ملفاتك على الجهاز', 'Your files on this device')}</h3>
+      <p class="small-note" id="about-deployed-note"></p>
       <p class="small-note" id="compat-line">${L('بنجهّز الأرقام…', 'Reading the numbers…')}</p>
       <div class="row">
         <button class="btn primary" id="compat-migrate" hidden>${L('رقّي المشاريع القديمة', 'Upgrade the older projects')}</button>
@@ -34,6 +35,20 @@ export function aboutSheet() {
     </div>`;
 
   const bind = (root) => {
+    // The deployed version comes from sw.js: status.js can be served stale from the CDN, and a wrong
+    // number here made it look as if the fix had not shipped.
+    const deployed = root.querySelector('#about-deployed-note');
+    if (deployed) {
+      fetch('sw.js', { cache: 'no-store' })
+        .then((r) => r.text())
+        .then((txt) => {
+          const m = /pixexls-(\d+\.\d+\.\d+)/.exec(txt || '');
+          deployed.textContent = m
+            ? `${L('آخر تحديث منشور', 'Deployed build')}: ${m[1]}`
+            : L('مش قادر أقرا رقم النسخة المنشورة', 'Could not read the deployed build number');
+        })
+        .catch(() => { deployed.textContent = L('مش قادر أقرا رقم النسخة المنشورة', 'Could not read the deployed build number'); });
+    }
     const line = root.querySelector('#compat-line');
     const note = root.querySelector('#compat-note');
     const btn = root.querySelector('#compat-migrate');
