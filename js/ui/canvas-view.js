@@ -55,6 +55,12 @@ export class CanvasView {
     stage.addEventListener('pointermove', (e) => this.onMove(e));
     stage.addEventListener('pointerup', (e) => this.onUp(e));
     stage.addEventListener('pointercancel', (e) => this.onUp(e));
+    // A lift the stage never hears (finger released outside the canvas, capture lost when the pointer
+    // left the window) used to leave the stroke as a live preview that the next touch threw away — the
+    // line was visible while dragging and gone on release. Finish the stroke from the window instead.
+    stage.addEventListener('lostpointercapture', (e) => { if (this.pointers.has(e.pointerId)) this.onUp(e); });
+    window.addEventListener('pointerup', (e) => { if (this.pointers.has(e.pointerId)) this.onUp(e); }, true);
+    window.addEventListener('pointercancel', (e) => { if (this.pointers.has(e.pointerId)) this.onUp(e); }, true);
     stage.addEventListener('pointerleave', () => {
       if (!this.pointerDoc) return;
       this.pointerDoc = null;
