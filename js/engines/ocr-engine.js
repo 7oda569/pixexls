@@ -149,10 +149,9 @@ export async function recognizeImageTiled(dataUrl, { lang = 'ara', rows = 2, col
   const tileH = Math.ceil(H / rows);
   const padX = Math.round(tileW * overlap);
   const padY = Math.round(tileH * overlap);
-  const pieces = [];
-  const words = [];
   const total = rows * cols;
   let done = 0;
+  const tiles = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const sx = Math.max(0, c * tileW - padX);
@@ -168,39 +167,106 @@ export async function recognizeImageTiled(dataUrl, { lang = 'ara', rows = 2, col
       // The panel shows this while it works: a cold first read takes over a second, and silence for a
       // second reads as a dead button.
       onProgress?.({ tile: done, tiles: total, status: 'tile' });
-      if (res && res.ok && (res.text || '').trim()) pieces.push({ row: r, col: c, text: res.text.trim(), confidence: res.confidence });
-      // Words keep their box in the whole image, so the measurement layer can use real line boxes.
-      for (const w of (res && res.words) || []) {
+      if (!res || !res.ok) continue;
+      const words = [];
+      for (const w of res.words || []) {
         const b = w.bbox || {};
         if (!b || !Number(b.x1)) continue;
-        words.push({ text: w.text, confidence: w.confidence, bbox: { x0: sx + Number(b.x0 || 0), y0: sy + Number(b.y0 || 0), x1: sx + Number(b.x1 || 0), y1: sy + Number(b.y1 || 0) } });
+        // A word that runs into the crop edge is a fragment of a bigger one: the tile only saw part of
+        // it. Reading the left half of "عرض خاص" gave "ناص" at 95% confidence — a confident guess at
+        // half a word. Edge words are kept only if another tile also read the same word whole.
+        const touchesLeft = Number(b.x0) <= 2 && sx > 0;
+        const touchesRight = Number(b.x1) >= sw - 2 && sx + sw < W;
+        const touchesTop = Number(b.y0) <= 2 && sy > 0;
+        const touchesBottom = Number(b.y1) >= sh - 2 && sy + sh < H;
+        words.push({
+          text: String(w.text || '').trim(),
+          confidence: Math.round(Number(w.confidence) || 0),
+          edge: touchesLeft || touchesRight || touchesTop || touchesBottom,
+          bbox: { x0: sx + Number(b.x0 || 0), y0: sy + Number(b.y0 || 0), x1: sx + Number(b.x1 || 0), y1: sy + Number(b.y1 || 0) }
+        });
       }
+      tiles.push({ row: r, col: c, text: (res.text || '').trim(), confidence: res.confidence, words });
     }
   }
-  if (!pieces.length) return { ok: false, reason: 'noResult', ms: Math.round(performance.now() - started) };
-  // Reading order, and a line seen twice (because tiles overlap) is kept once.
-  pieces.sort((a, b) => (a.row - b.row) || (a.col - b.col));
-  const seen = new Set();
+  const allWords = tiles.flatMap((t) => t.words);
+  if (!allWords.length) return { ok: false, reason: 'noResult', ms: Math.round(performance.now() - started) };
+
+  // Keep a word if it was read without touching a crop edge, or if another tile read the same word
+  // away from its edge (that is the confirmation a fragment cannot have).
+  const cleanText = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  const confirmed = new Set(allWords.filter((w) => !w.edge).map((w) => cleanText(w.text)));
+  let kept = allWords.filter((w) => !w.edge || confirmed.has(cleanText(w.text)));
+
+  // An edge word that nothing confirmed gets one more chance: crop a padded window around it and read
+  // that. A fragment ("ناص" from half of "عرض خاص") does not survive the re-read; a whole word that
+  // merely happened to sit on a crop line does ("خاص"). This costs one OCR pass per suspect word, and
+  // only when there are suspects.
+  const suspects = allWords.filter((w) => w.edge && !confirmed.has(cleanText(w.text)));
+  if (suspects.length) {
+    const pad = Math.round(Math.min(W, H) * 0.06);
+    for (const w of suspects) {
+      const x0 = Math.max(0, w.bbox.x0 - pad);
+      const y0 = Math.max(0, w.bbox.y0 - pad);
+      const x1 = Math.min(W, w.bbox.x1 + pad);
+      const y1 = Math.min(H, w.bbox.y1 + pad);
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(8, x1 - x0);
+      cv.height = Math.max(8, y1 - y0);
+      cv.getContext('2d').drawImage(img, x0, y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+      const again = await recognizeImage(cv.toDataURL('image/png'), { lang });
+      const seen = cleanText(again && again.text);
+      if (seen && seen.includes(cleanText(w.text))) kept = kept.concat([{ ...w, edge: false }]);
+      onProgress?.({ tile: done, tiles: total, status: 'verify' });
+    }
+  }
+
+  // The same word can be seen by two overlapping tiles: keep one, with the higher confidence.
+  const unique = [];
+  for (const w of kept) {
+    const dup = unique.find((u) => cleanText(u.text) === cleanText(w.text)
+      && Math.abs(u.bbox.y0 - w.bbox.y0) < 24
+      && Math.abs((u.bbox.x0 + u.bbox.x1) / 2 - (w.bbox.x0 + w.bbox.x1) / 2) < 40);
+    if (dup) { if (w.confidence > dup.confidence) Object.assign(dup, w); continue; }
+    unique.push({ ...w });
+  }
+
+  // Words back into lines: group by vertical overlap, then order right to left inside the line.
   const lines = [];
-  for (const piece of pieces) {
-    for (const line of piece.text.split('\n')) {
-      const clean = line.trim();
-      if (!clean) continue;
-      const key = clean.replace(/\s+/g, ' ');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      lines.push({ text: clean, row: piece.row, col: piece.col, confidence: piece.confidence });
+  for (const w of unique.slice().sort((a, b) => (a.bbox.y0 - b.bbox.y0) || (b.bbox.x0 - a.bbox.x0))) {
+    const h = w.bbox.y1 - w.bbox.y0;
+    const line = lines.find((l) => {
+      const overlapY = Math.min(l.y1, w.bbox.y1) - Math.max(l.y0, w.bbox.y0);
+      return overlapY > 0.5 * Math.min(l.y1 - l.y0, h);
+    });
+    if (line) {
+      line.words.push(w);
+      line.x0 = Math.min(line.x0, w.bbox.x0); line.x1 = Math.max(line.x1, w.bbox.x1);
+      line.y0 = Math.min(line.y0, w.bbox.y0); line.y1 = Math.max(line.y1, w.bbox.y1);
+      line.confidence = Math.max(line.confidence, w.confidence);
+    } else {
+      lines.push({ words: [w], x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1, confidence: w.confidence });
     }
   }
+  const outLines = lines
+    .sort((a, b) => a.y0 - b.y0)
+    .map((l, i) => ({
+      text: l.words.slice().sort((a, b) => b.bbox.x0 - a.bbox.x0).map((w) => w.text).join(' '),
+      confidence: l.confidence,
+      x: Math.round(l.x0), y: Math.round(l.y0), w: Math.round(l.x1 - l.x0), h: Math.round(l.y1 - l.y0),
+      line: i
+    }))
+    .filter((l) => l.text.trim());
   return {
     ok: true,
-    text: lines.map((l) => l.text).join('\n'),
-    lines,
-    tiles: pieces.length,
-    words,
+    text: outLines.map((l) => l.text).join('\n'),
+    lines: outLines,
+    tiles: tiles.length,
+    words: unique.map((w) => ({ text: w.text, confidence: w.confidence, bbox: w.bbox })),
+    droppedEdges: allWords.length - kept.length,
     width: W,
     height: H,
-    confidence: Math.max(...pieces.map((p) => p.confidence)),
+    confidence: outLines.length ? Math.max(...outLines.map((l) => l.confidence)) : 0,
     ms: Math.round(performance.now() - started),
     lang
   };

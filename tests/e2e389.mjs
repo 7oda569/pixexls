@@ -72,6 +72,21 @@ check('the panel has the tiled read button', run.present === true);
 check('a progress line appears before the read finishes', run.progressed === true, run.seen.slice(0, 3).join(' → ').slice(0, 120));
 check('the progress line names the block being read', run.seen.some((s) => /بلوك\s*\d|tile\s*\d/.test(s)) === true, (run.seen.find((s) => /بلوك\s*\d|tile\s*\d/.test(s)) || '').slice(0, 60));
 check('the read finished and wrote text', (run.text || '').trim().length > 5, JSON.stringify(run.text.replace(/\s+/g, ' ').slice(0, 70)));
+// The exact text, character for character: a designer copies this and uses it, so one stray fragment
+// at the top ("ناص", half of the headline, read at 95% confidence from a crop edge) ruins the result.
+const exact = await page.evaluate(async () => {
+  const { recognizeImageTiled } = await import(new URL('js/engines/ocr-engine.js', location.href).href);
+  const s = window.__pixexls.store;
+  const cv = document.createElement('canvas');
+  cv.width = s.doc.width; cv.height = s.doc.height;
+  const { renderDocument } = await import(new URL('js/engines/render-engine.js', location.href).href);
+  renderDocument(s.doc, cv.getContext('2d'), { scale: 1, withBackground: true });
+  const r = await recognizeImageTiled(cv.toDataURL('image/png'), { lang: 'ara', rows: 2, cols: 2 });
+  return { text: r.text, lines: r.lines.map((l) => l.text), dropped: r.droppedEdges, words: (r.words || []).length, ms: r.ms };
+});
+console.log('exact text:', JSON.stringify(exact));
+check('the extracted text is exactly the three lines on the poster', JSON.stringify(exact.lines) === JSON.stringify(['عرض خاص', 'خصم كبير هذا الأسبوع', 'اطلب من التطبيق']), JSON.stringify(exact.lines));
+check('no fragment words survive from the crop edges', exact.dropped >= 1, `${exact.dropped} dropped · ${exact.words} words · ${exact.ms}ms`);
 check('the result carries a real measurement from the line boxes', run.measured === true, run.finalStatus.slice(0, 110));
 
 // The numbers behind that line: line boxes → the design metrics, on the same document.
