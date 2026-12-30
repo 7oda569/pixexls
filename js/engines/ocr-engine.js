@@ -68,3 +68,124 @@ export async function terminateOcr() {
 }
 
 export function ocrVendorPath() { return VENDOR; }
+
+// Tesseract reads text best when a character is roughly 30-40px tall. A 120px headline on a poster is
+// far outside that range, so the same image is read at a few scales and the lines are merged by
+// confidence. No model, no download: the same vendored engine, used at sizes it can actually read.
+export async function recognizeImageMultiScale(dataUrl, { lang = 'ara', scales = [1, 0.5, 0.25], onProgress = null } = {}) {
+  if (!ocrSupported()) return { ok: false, reason: 'unsupported' };
+  if (!dataUrl) return { ok: false, reason: 'noImage' };
+  const started = performance.now();
+  const runs = [];
+  for (const scale of scales) {
+    let url = dataUrl;
+    if (scale !== 1) {
+      try { url = await rescaleDataUrl(dataUrl, scale); } catch { continue; }
+    }
+    const r = await recognizeImage(url, { lang, onProgress: scale === 1 ? onProgress : null });
+    if (r && r.ok) runs.push({ scale, text: r.text, confidence: r.confidence, words: r.words, ms: r.ms });
+  }
+  if (!runs.length) return { ok: false, reason: 'noResult', ms: Math.round(performance.now() - started) };
+  // Line by line, the reading with the highest confidence wins; identical lines are kept once.
+  const lines = [];
+  const seen = new Set();
+  const ordered = runs.slice().sort((a, b) => b.confidence - a.confidence);
+  for (const run of ordered) {
+    for (const line of String(run.text || '').split('\n')) {
+      const clean = line.trim();
+      if (!clean) continue;
+      const key = clean.replace(/\s+/g, ' ');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      lines.push({ text: clean, scale: run.scale, confidence: run.confidence });
+    }
+  }
+  return {
+    ok: true,
+    text: lines.map((l) => l.text).join('\n'),
+    lines,
+    runs: runs.map((r) => ({ scale: r.scale, confidence: r.confidence, ms: r.ms, chars: (r.text || '').length })),
+    confidence: Math.max(...runs.map((r) => r.confidence)),
+    bestScale: ordered[0].scale,
+    ms: Math.round(performance.now() - started),
+    lang
+  };
+}
+
+// One image, another size. A canvas keeps the aspect ratio and the pixels; nothing is downloaded.
+async function rescaleDataUrl(dataUrl, scale) {
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = dataUrl;
+  });
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(8, Math.round(img.naturalWidth * scale));
+  cv.height = Math.max(8, Math.round(img.naturalHeight * scale));
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/png');
+}
+
+// Reading a whole poster in one pass loses small text: Tesseract's layout pass treats a thin line as
+// noise next to a 120px headline. Cutting the image into overlapping tiles puts every region at a
+// size the reader can handle, and the pieces are stitched back in reading order. Same engine, same
+// files, zero download.
+export async function recognizeImageTiled(dataUrl, { lang = 'ara', rows = 2, cols = 2, overlap = 0.12, onProgress = null } = {}) {
+  if (!ocrSupported()) return { ok: false, reason: 'unsupported' };
+  if (!dataUrl) return { ok: false, reason: 'noImage' };
+  const started = performance.now();
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = dataUrl;
+  });
+  const W = img.naturalWidth;
+  const H = img.naturalHeight;
+  const tileW = Math.ceil(W / cols);
+  const tileH = Math.ceil(H / rows);
+  const padX = Math.round(tileW * overlap);
+  const padY = Math.round(tileH * overlap);
+  const pieces = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const sx = Math.max(0, c * tileW - padX);
+      const sy = Math.max(0, r * tileH - padY);
+      const sw = Math.min(W - sx, tileW + padX * 2);
+      const sh = Math.min(H - sy, tileH + padY * 2);
+      const cv = document.createElement('canvas');
+      cv.width = sw; cv.height = sh;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      const res = await recognizeImage(cv.toDataURL('image/png'), { lang, onProgress });
+      if (res && res.ok && (res.text || '').trim()) pieces.push({ row: r, col: c, text: res.text.trim(), confidence: res.confidence });
+    }
+  }
+  if (!pieces.length) return { ok: false, reason: 'noResult', ms: Math.round(performance.now() - started) };
+  // Reading order, and a line seen twice (because tiles overlap) is kept once.
+  pieces.sort((a, b) => (a.row - b.row) || (a.col - b.col));
+  const seen = new Set();
+  const lines = [];
+  for (const piece of pieces) {
+    for (const line of piece.text.split('\n')) {
+      const clean = line.trim();
+      if (!clean) continue;
+      const key = clean.replace(/\s+/g, ' ');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      lines.push({ text: clean, row: piece.row, col: piece.col, confidence: piece.confidence });
+    }
+  }
+  return {
+    ok: true,
+    text: lines.map((l) => l.text).join('\n'),
+    lines,
+    tiles: pieces.length,
+    confidence: Math.max(...pieces.map((p) => p.confidence)),
+    ms: Math.round(performance.now() - started),
+    lang
+  };
+}
