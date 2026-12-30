@@ -9,7 +9,10 @@
     "test:mcp": "node tests/mcp-protocol.mjs",
     "build": "esbuild js/main.js --bundle --format=esm --splitting --outdir=js/build --minify --target=es2020 --legal-comments=none --metafile=.build-meta.json && node scripts/version.mjs && node scripts/preload.mjs",
     "gate": "node scripts/deploy-gate.mjs",
-    "version:check": "node scripts/version.mjs --check"
+    "version:check": "node scripts/version.mjs --check",
+    "prepush": "node scripts/prepush-gate.mjs",
+    "prepush:self-test": "node scripts/prepush-gate.mjs --self-test",
+    "publish": "node scripts/publish.mjs"
   },
   "keywords": [],
   "author": "",

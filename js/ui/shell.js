@@ -466,7 +466,7 @@ export class Shell {
         { label: L('مفاتيح الـAPI', 'API keys'), run: () => this.ui.openSheet('apiKeys'), adv: true },
         { label: L('مساعد AI', 'AI assistant'), run: () => this.ui.openSheet('ai') },
         { label: L('المساعد (محادثة)', 'Assistant chat'), run: () => this.ui.openSheet('chat') },
-        { label: L('باني البرومبت', 'Prompt builder'), run: () => this.ui.openSheet('prompt'), adv: true }
+        { label: L('باني البرومبت', 'Prompt builder'), run: () => this.ui.openSheet('prompt') }
       ] },
       { id: 'help', label: L('مساعدة', 'Help'), items: [
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
