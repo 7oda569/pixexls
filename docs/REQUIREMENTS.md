@@ -281,7 +281,7 @@
 | 244 | Design Pattern Library | Verified |
 | 245 | Workflow Recommendation | Not Started |
 | 246 | Context-aware Help | Not Started |
-| 247 | Project Knowledge Index | Not Started |
+| 247 | Project Knowledge Index | Verified |
 | 248 | Reference Collections | Verified |
 | 249 | Design Decision History | Verified |
 | 250 | Knowledge Versioning | Verified |
