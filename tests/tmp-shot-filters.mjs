@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await p.goto('http://127.0.0.1:8123/', { waitUntil: 'load' });
+await p.evaluate(() => { try { localStorage.setItem('pixexls.onboarded', String(Date.now())); } catch {} });
+await p.reload({ waitUntil: 'load' });
+await new Promise(r => setTimeout(r, 2400));
+const t = await p.evaluate(() => { const b = [...document.querySelectorAll('.mep-tab')].find(x => (x.textContent||'').trim() === 'فلاتر'); const r = b.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2 }; });
+await p.mouse.click(t.x, t.y);
+await new Promise(r => setTimeout(r, 900));
+await p.evaluate(() => { document.querySelectorAll('.toast, #toast, .recovery-banner').forEach(e => e.remove()); });
+await p.evaluate(() => { const row = document.querySelector('#mep-body .row'); if (row) row.scrollLeft = row.scrollWidth; });
+const box = await p.evaluate(() => { const el = document.getElementById('mep-body'); const r = el.getBoundingClientRect(); return { x: 0, y: Math.max(0, Math.round(r.top - 60)), width: 390, height: Math.min(844 - Math.max(0, Math.round(r.top - 60)), Math.round(r.height + 200)) }; });
+await p.screenshot({ path: '/downloads/filters-row-mobile.png', clip: box });
+await b.close();

@@ -11,6 +11,7 @@ import { TEMPLATES, buildFromTemplate } from '../engines/templates.js';
 import { renderDocument } from '../engines/render-engine.js';
 import { GRADIENTS, gradientCss, gradientTarget, applyGradient, clearGradient } from './gradient-presets.js';
 import { esc } from './ui-kit.js';
+import { FILTER_KEYS } from '../engines/filter-engine.js';
 
 const QT_ICONS = {
   photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 17l4-4 3 3 3-3 5 5"/>',
@@ -430,8 +431,16 @@ export class MobileShell {
       return;
     }
     if (this.activeTab === 'filters') {
-      body.innerHTML = `<div class="row wrap">${['blur', 'sharpen', 'glow', 'noise', 'vignette', 'clarity', 'denoise']
-        .map((k) => `<button class="chip" data-flt="${k}">${t(k === 'denoise' ? 'denoise' : k)}</button>`).join('')}
+      // The row is built from the engine's own key list, so a filter added to the panel can never be
+      // missing from the phone: the two used to drift, and the newest effects were reachable only
+      // from «كل الفلاتر».
+      const FLT_LABEL = {
+        blur: t('blur'), sharpen: t('sharpen'), glow: t('glow'), noise: t('noise'), vignette: t('vignette'),
+        motion: t('motionBlur'), gradMap: t('gradMap'), denoise: t('denoise'), clarity: t('clarity'),
+        chroma: L('انحراف لوني', 'Chromatic'), disp: L('تشويه موجي', 'Displacement')
+      };
+      body.innerHTML = `<div class="row wrap">${FILTER_KEYS
+        .map((k) => `<button class="chip" data-flt="${k}">${esc(FLT_LABEL[k] || k)}</button>`).join('')}
         <button class="chip" id="mep-open-filters">${L('كل الفلاتر', 'All filters')}</button></div>`;
       body.querySelectorAll('[data-flt]').forEach((b) => b.addEventListener('click', () => {
         const key = b.dataset.flt;
