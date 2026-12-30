@@ -76,9 +76,25 @@ for (const w of [1280, 390]) {
   check(`${w}: زرار التحقق موجود`, !!btn);
   if (btn) {
     await page.mouse.click(btn.x, btn.y);
-    await wait(1500);
+    // The check imports 11 modules, so wait for the result instead of assuming a fixed delay — a fixed
+    // 1.5s passed locally and failed on the published site.
+    await page.waitForFunction(() => /مطابقة|مش مطابق/.test(document.querySelector('#sheet')?.innerText || ''), { timeout: 20000 }).catch(() => {});
     const res = await page.evaluate(() => (document.querySelector('#sheet')?.innerText || ''));
     check(`${w}: التحقق بيرجع نتيجة مطابقة`, /مطابقة/.test(res), (res.match(/كل العقود[^\n]*/) || [''])[0].slice(0, 90));
+  }
+  // Every theme, light first: the panel's words must clear 4.5:1 and its glyphs 3:1 on all four. The
+  // green badge that passed on dark measured 1.65:1 on light and 1.56:1 on paper before this check.
+  for (const theme of ['light', 'sepia', 'dark', 'midnight']) {
+    const m = await page.evaluate(async (base, id) => {
+      const mod = await import(base + '/js/engines/theme.js');
+      mod.applyTheme(id);
+      await new Promise((r) => setTimeout(r, 250));
+      const sheet = document.getElementById('sheet');
+      const m = mod.measureSurface({ root: sheet });
+      return { min: m.min, below: m.below.map((b) => `${b.label} ${b.ratio}`), imin: m.icons.min, ibelow: m.icons.below.length };
+    }, BASE, theme);
+    check(`${w} · ${theme}: أقل تباين نص في اللوحة ≥ 4.5`, m.min !== null && m.min >= 4.5, `${m.min && m.min.toFixed(2)}${m.below.length ? ' · ' + m.below.join(', ') : ''}`);
+    check(`${w} · ${theme}: أقل تباين أيقونة ≥ 3`, m.imin === null || m.imin >= 3, `${m.imin && m.imin.toFixed(2)}`);
   }
   check(`${w}: مفيش أخطاء صفحة`, errs.length === 0, errs.join(' | ').slice(0, 120));
   await page.close();
