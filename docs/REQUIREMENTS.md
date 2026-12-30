@@ -283,7 +283,7 @@
 | 246 | Context-aware Help | Not Started |
 | 247 | Project Knowledge Index | Not Started |
 | 248 | Reference Collections | Not Started |
-| 249 | Design Decision History | Not Started |
+| 249 | Design Decision History | Verified |
 | 250 | Knowledge Versioning | Not Started |
 | 251 | Product Requirements | Not Started |
 | 252 | Technical Architecture | Not Started |

@@ -6,11 +6,13 @@ export class History {
     this.limit = Math.max(50, limit);
     this.stack = [];
     this.labels = [];
+    this.times = [];
     this.index = -1;
   }
   reset(doc, label = 'start') {
     this.stack = [modelDoc(doc)];
     this.labels = [label];
+    this.times = [Date.now()];
     this.index = 0;
   }
   push(doc, label = 'edit') {
@@ -21,9 +23,11 @@ export class History {
     }
     this.stack.push(snap);
     this.labels.push(label);
+    this.times.push(Date.now());
     if (this.stack.length > this.limit) {
       this.stack.shift();
       this.labels.shift();
+      this.times.shift();
     }
     this.index = this.stack.length - 1;
   }
@@ -35,7 +39,7 @@ export class History {
     return validateDocument(this.stack[at]);
   }
   list() {
-    return this.stack.map((_, i) => ({ index: i, label: this.labels[i] || 'edit', active: i === this.index }));
+    return this.stack.map((_, i) => ({ index: i, label: this.labels[i] || 'edit', time: this.times[i] || 0, active: i === this.index }));
   }
   undo() {
     if (this.index <= 0) return null;
