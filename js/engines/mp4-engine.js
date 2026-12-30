@@ -146,6 +146,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
   // The export used to write those to ffmpeg and report success, so the file was valid, 1080x1080,
   // H.264 — and entirely black.
   let emptyFrames = 0;
+  const coverageList = [];
   let firstRenderError = '';
   let snapshotRejected = 0;
   let usedLive = 0;
@@ -169,7 +170,6 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       snapshotRejected += 1;
       if (!firstRenderError) firstRenderError = `snapshot: ${String((e && e.message) || e).slice(0, 120)}`;
     }
-    const coverageList = [];
     const hasContent = () => {
       try {
         const d = ctx.getImageData(0, 0, width, height).data;

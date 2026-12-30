@@ -23,8 +23,14 @@ const card = await page.evaluate(() => {
   return { visible: getComputedStyle(el).display !== 'none', btns };
 });
 if (card && card !== 'none' && card.visible) {
-  await page.evaluate(async () => { const m = await import('/js/ui/first-run.js'); m.dismissFirstRun(); });
-  await new Promise(r => setTimeout(r, 400));
+  // Dismiss it the way a person does: a real click on the card's «don't show again» button.
+  const dismiss = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('#first-run button')].find((x) => /متشوفهاش|don't show|never/i.test(x.textContent));
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  if (dismiss) { await page.mouse.click(dismiss.x, dismiss.y); await new Promise(r => setTimeout(r, 600)); }
 }
 console.log('welcome card:', JSON.stringify(card));
 
@@ -101,7 +107,7 @@ check('pressing it confirms the GIF export to the user',
   /GIF/.test(toastText) || files.length > 0, `toast="${toastText}" files=${files.join(',') || 'none'}`);
 
 const gif = await page.evaluate(async () => {
-  const { exportFramesGif } = await import('/js/engines/gif-engine.js');
+  const { exportFramesGif } = await import(new URL('js/engines/gif-engine.js', document.baseURI).href);
   const r = await exportFramesGif(window.__pixexls.store, { scale: 0.5 });
   return { ok: r.ok, bytes: r.bytes || (r.blob && r.blob.size), reason: r.reason || '' };
 });

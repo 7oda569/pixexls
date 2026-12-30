@@ -464,6 +464,7 @@ export class MobileShell {
           </select>
           <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
           <button class="chip" id="mtl-gif" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير GIF', 'Export GIF')}</button>
+          <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
           <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
             <option value="0.5">${L('نص', 'Half')}</option>
             <option value="0.75" selected>75%</option>
@@ -501,6 +502,47 @@ export class MobileShell {
       if (durInput) durInput.addEventListener('change', () => {
         const r = this.store.setFrameDuration(this.store.activeFrame ?? 0, durInput.value);
         if (r.ok) durInput.value = r.duration;
+      });
+      const mp4Btn = body.querySelector('#mtl-mp4');
+      if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {
+        const label = mp4Btn.textContent;
+        mp4Btn.disabled = true;
+        mp4Btn.textContent = L('بيتصدّر…', 'Exporting…');
+        const note = body.querySelector('#mtl-note') || (() => {
+          const el = document.createElement('p');
+          el.className = 'small-note';
+          el.id = 'mtl-note';
+          body.appendChild(el);
+          return el;
+        })();
+        note.textContent = L('أول مرة هينزّل محرك الفيديو (~٣٥ ميجا) مرة واحدة بس…', 'The first run downloads the video engine (~35 MB), once only…');
+        try {
+          const { runQueued } = await import('../engines/task-queue.js');
+          const { exportFramesMp4 } = await import('../engines/mp4-engine.js');
+          const r = await runQueued({ kind: 'export', label: L('تصدير MP4', 'MP4 export'), run: () => exportFramesMp4(this.store, {
+            scale: Number(body.querySelector('#mtl-vres')?.value) || 0.75,
+            onStatus: (state, info) => {
+              if (state === 'downloading' && info && info.pct != null) {
+                note.textContent = L(`بينزّل محرك الفيديو — ${Math.round(info.pct * 100)}% · مرة واحدة بس`, `Downloading the video engine — ${Math.round(info.pct * 100)}% · once only`);
+              } else if (state === 'encoding') note.textContent = L('بيترمّز MP4…', 'Encoding MP4…');
+            },
+            onProgress: (done, total) => { if (total) note.textContent = `${Math.min(100, Math.round((done / total) * 100))}% · ${done}/${total}`; }
+          }) });
+          if (r.ok) {
+            downloadBlob(r.blob, `${(this.store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.mp4`);
+            note.textContent = `${(r.bytes / 1024).toFixed(0)} KB · ${r.width}×${r.height} · MP4`;
+            this.ui.toast('mp4Exported');
+          } else {
+            note.textContent = r.reason === 'emptyRender'
+              ? L('التصدير طلع فاضي — الإطارات مرسومتش', 'The export came out empty — the frames were not drawn')
+              : (r.message || r.reason || 'renderFailed');
+          }
+        } catch (err) {
+          note.textContent = String((err && err.message) || err);
+        } finally {
+          mp4Btn.textContent = label;
+          mp4Btn.disabled = false;
+        }
       });
       const gifBtn = body.querySelector('#mtl-gif');
       if (gifBtn && !gifBtn.disabled) gifBtn.addEventListener('click', async () => {
