@@ -156,7 +156,8 @@ export function layoutRich(layer) {
   let current = { segments: [], width: 0, height: 0 };
   // A line's height never drops below the layer's own line height: an empty line used to come out
   // 0 tall, and the line after it was drawn on the same baseline (the overlap the audit found).
-  const minLineH = Math.max(1, (Number(layer.size) || 12) * (Number(layer.lineHeight) || 1.35));
+  const lineHeightFactor = Number(layer.lineHeight) || 1.35;
+  const minLineH = Math.max(1, (Number(layer.size) || 12) * lineHeightFactor);
   const pushLine = () => {
     current.height = Math.max(current.height, minLineH);
     lines.push(current);
@@ -175,7 +176,7 @@ export function layoutRich(layer) {
           if (current.width + width <= maxWidth) {
             current.segments.push({ text: rest, width, style: seg });
             current.width += width;
-            current.height = Math.max(current.height, seg.size * layer.lineHeight);
+            current.height = Math.max(current.height, seg.size * lineHeightFactor);
             break;
           }
           if (current.segments.length) { pushLine(); continue; }
@@ -184,7 +185,7 @@ export function layoutRich(layer) {
           const head = rest.slice(0, cut);
           current.segments.push({ text: head, width: ctx.measureText(head).width, style: seg });
           current.width += ctx.measureText(head).width;
-          current.height = Math.max(current.height, seg.size * layer.lineHeight);
+          current.height = Math.max(current.height, seg.size * lineHeightFactor);
           pushLine();
           rest = rest.slice(cut);
         }
@@ -201,7 +202,7 @@ export function drawRichText(ctx, layer) {
   // Only a layer that actually carries a gradient gets one: asking for a gradient on a plain layer
   // used to hand back a paint the canvas rejects, and the text came out invisible.
   const richGradient = layer.gradient ? gradientStyle(ctx, layer, layer.w, layer.h) : null;
-  const total = lines.reduce((sum, line) => sum + (line.height || layer.size * layer.lineHeight), 0);
+  const total = lines.reduce((sum, line) => sum + (line.height || layer.size * lineHeightFactor), 0);
   ctx.save();
   // Nothing paints outside the layer's own box: a poster can never have one layer's words sitting
   // on top of the layer below it.
@@ -218,7 +219,7 @@ export function drawRichText(ctx, layer) {
   if (fitScale < 1) ctx.scale(fitScale, fitScale);
   let y = verticalStart(layer, total);
   for (const line of lines) {
-    const height = line.height || layer.size * layer.lineHeight;
+    const height = line.height || layer.size * lineHeightFactor;
     const cy = y + height / 2;
     let x;
     if (layer.align === 'left') x = 4;
@@ -258,7 +259,7 @@ export function layoutText(layer) {
   ctx.font = `${layer.size}px ${fontStack(layer.font)}`;
   const maxWidth = Math.max(20, layer.w - 8);
   const lines = wrapLines(ctx, layer.text, maxWidth);
-  const lineH = layer.size * layer.lineHeight;
+  const lineH = layer.size * (Number(layer.lineHeight) || 1.35);
   const widths = lines.map((l) => ctx.measureText(l).width);
   return { lines, lineH, widths, textWidth: Math.max(...widths, 0), textHeight: lines.length * lineH };
 }
