@@ -10,6 +10,7 @@ import { ARABIC_FONTS } from '../engines/text-engine.js';
 import { showsTool, showsSheet, getMode, setMode, MODES, ADVANCED_SHEETS } from '../engines/usage-mode.js';
 import { SHEET_COMMANDS, TOOL_COMMANDS, visibleSheetCount } from '../engines/command-index.js';
 import { BRUSH_HEADS } from '../engines/brush-heads.js';
+import { pushRecent } from '../engines/palette.js';
 import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
 
@@ -636,7 +637,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','knowledgeIndex','knowledgeUpdates','ossCompliance','aiRouter','language','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','knowledgeIndex','knowledgeUpdates','ossCompliance','aiRouter','analysisAgent','language','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -669,6 +670,7 @@ export class AppUI {
       case 'knowledgeUpdates': { const m = await import('./sheets/knowledge-updates-sheet.js'); return m.knowledgeUpdatesSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
       case 'ossCompliance': { const m = await import('./sheets/oss-sheet.js'); return m.ossSheet({ openSheet: (id) => this.openSheet(id) }); }
       case 'aiRouter': { const m = await import('./sheets/ai-router-sheet.js'); return m.aiRouterSheet(); }
+      case 'analysisAgent': { const m = await import('./sheets/analysis-agent-sheet.js'); return m.analysisAgentSheet(this.store); }
       case 'language': { const m = await import('./sheets/language-sheet.js'); return m.languageSheet(); }
       case 'colorManage': { const m = await import('./sheets/color-manage-sheet.js'); return m.colorManageSheet(this.store); }
       case 'localEdit': { const m = await import('./sheets/local-edit-sheet.js'); return m.localEditSheet(this.store); }
