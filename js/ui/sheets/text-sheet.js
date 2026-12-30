@@ -57,6 +57,20 @@ export function textSheet(store, layerId = null) {
   };
 
   const html = `
+    <div class="field"><span class="lbl">${t('text')}</span>
+      <textarea id="txt-value" rows="3" maxlength="2000">${esc(layer.text)}</textarea>
+    </div>
+    <div class="row">
+      <div class="field grow"><span class="lbl">${t('font')}</span>
+        ${select({ id: 'txt-font', options: fonts.map((f) => ({ value: f.family, label: f.ar || f.family })), value: layer.font })}
+      </div>
+      ${colorField({ id: 'txt-color', label: t('color'), value: layer.color })}
+    </div>
+    ${slider({ id: 'txt-size', label: t('fontSize'), value: Math.round(layer.size), min: 6, max: 400, step: 1 })}
+    <div class="row wrap" style="gap:6px">
+      <button class="btn" id="txt-fit" title="يختار أكبر مقاس يخلي النص جوه الصندوق">املأ الصندوق بالنص</button>
+      <span class="small-note" id="txt-fit-note">${txtFitNote}</span>
+    </div>
     ${textAiHtml({ ar: (t('text') === 'نص') })}
     <div class="group" id="ar-type">
       <h3>${t('text') === 'نص' ? 'التايبوجرافي العربي' : 'Arabic typography'}</h3>
@@ -77,19 +91,6 @@ export function textSheet(store, layerId = null) {
         <button class="btn" id="tp-clear">${t('text') === 'نص' ? 'شيل المسار' : 'Take it off the path'}</button>
       </div>
     </div>
-    <div class="field"><span class="lbl">${t('text')}</span>
-      <textarea id="txt-value" rows="3" maxlength="2000">${esc(layer.text)}</textarea>
-    </div>
-    <div class="row">
-      <div class="field grow"><span class="lbl">${t('font')}</span>
-        ${select({ id: 'txt-font', options: fonts.map((f) => ({ value: f.family, label: f.ar || f.family })), value: layer.font })}
-      </div>
-      ${colorField({ id: 'txt-color', label: t('color'), value: layer.color })}
-    </div>
-    ${slider({ id: 'txt-size', label: t('fontSize'), value: Math.round(layer.size), min: 6, max: 400, step: 1 })}
-    <div class="row wrap" style="gap:6px">
-      <button class="btn" id="txt-fit" title="يختار أكبر مقاس يخلي النص جوه الصندوق">املأ الصندوق بالنص</button>
-      <span class="small-note" id="txt-fit-note">${txtFitNote}</span>
     </div>
     ${slider({ id: 'txt-line', label: t('lineSpacing'), value: layer.lineHeight, min: 0.8, max: 3, step: 0.05 })}
     ${slider({ id: 'txt-track', label: t('letterSpacing'), value: Math.round(layer.letterSpacing || 0), min: -20, max: 100, step: 1 })}
