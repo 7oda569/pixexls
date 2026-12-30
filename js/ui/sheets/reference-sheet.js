@@ -4,6 +4,7 @@
 import { getLang } from '../../core/i18n.js';
 import { analyseReference, compareWithReference, measureCurrent, applyTemperature, applySaturation } from '../../engines/reference-analysis.js';
 import { addSwatch } from '../../engines/palette.js';
+import { checkFile, reasonText } from '../../engines/file-guard.js';
 
 export function referenceSheet(store) {
   const ar = getLang() === 'ar';
@@ -89,6 +90,12 @@ export function referenceSheet(store) {
 
   async function loadFile(root, file) {
     const state = root.querySelector('#ref-state');
+    // The name is not evidence (req. 336): the first bytes decide whether this is an image at all.
+    const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
+    if (!guard.ok) {
+      if (state) state.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${file.name}`;
+      return;
+    }
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((res, rej) => {
