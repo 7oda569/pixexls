@@ -1085,7 +1085,9 @@ export class AppUI {
     try {
       const options = opts || this.exportOpts || { scale: 1, transparent: false };
       const name = await this.store.exportTo(format, quality, options);
-      this.toast(`${t('exported')}: ${name}`, true);
+      // Honest wording: the file was written, but there was nothing on the canvas to put in it.
+      if (this.store._lastExportBlank) this.toast(t('exportedButEmpty') + ` — ${name}`, false);
+      else this.toast(`${t('exported')}: ${name}`, true);
     } catch (err) {
       if (err && err.reason === 'emptyRender') {
         this.toast(t('exportEmpty') || (getLang() === 'ar' ? 'التصدير طلع فاضي — مفيش محتوى في التصميم' : 'The export came out empty — there is nothing in the design'));

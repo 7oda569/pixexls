@@ -2875,6 +2875,7 @@ export class Store {
   }
 
   async exportTo(format, quality = 0.92, opts = {}) {
+    this._lastExportBlank = false;
     let result;
     if (format === 'psd') result = await exportPsd(this.doc);
     else if (format === 'svg') result = await exportSvg(this.doc);
@@ -2888,6 +2889,11 @@ export class Store {
       err.reason = 'emptyRender';
       throw err;
     }
+    // A blank design is a legitimate thing to export — say so, don't block it.
+    try {
+      const { documentIsBlank } = await import('../engines/export-engine.js');
+      if (documentIsBlank(this.doc)) { result.blank = true; this._lastExportBlank = true; }
+    } catch { /* the probe is a warning, never a blocker */ }
     downloadBlob(result.blob, result.fileName);
     return result.fileName;
   }

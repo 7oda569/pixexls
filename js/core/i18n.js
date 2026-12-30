@@ -167,10 +167,12 @@ Object.assign(dict.en, { ocrLayerAdded: 'The extracted text was added as a text 
 });
 
 Object.assign(dict.ar, {
+  exportedButEmpty: 'اتصدّر — بس التصميم فاضي، مفيش طبقات ظاهرة',
   exportPsd: 'تصدير PSD', exportSvg: 'تصدير SVG (صورة مدمجة)', exportPdf: 'تصدير PDF (صورة)',
   exportHint: 'PSD بيطلع بطبقاته (اسم/شفافية/بلند/إخفاء) — النص والأشكال بيتبقوا صور داخل الطبقة. SVG بيطلع متجهات للنص والأشكال. PDF صفحة واحدة مسطّحة للطباعة.'
 });
 Object.assign(dict.en, {
+  exportedButEmpty: 'Exported — but the design is empty, no visible layers',
   exportPsd: 'Export PSD', exportSvg: 'Export SVG (embedded image)', exportPdf: 'Export PDF (image)',
   exportHint: 'PSD keeps every layer (name/opacity/blend/visibility); text and shapes are baked inside their layer. SVG stays vector for text and shapes. PDF is one flattened print page.'
 });

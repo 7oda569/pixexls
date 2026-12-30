@@ -25,6 +25,20 @@ export function flatten(doc, { opaque = false, scale = 1 } = {}) {
 // The same rule the video export follows, applied to every image format: a file that holds nothing is
 // not an export. Reads the pixels rather than trusting that a blob came back — a blank canvas encodes
 // into a perfectly valid PNG.
+// Is there anything in this document besides its background? The old check counted the background
+// as content, so every export of an empty document looked successful. This renders the layers with
+// no background at all and looks for a single pixel that is not transparent.
+export function documentIsBlank(doc) {
+  try {
+    const probe = makeCanvas(Math.max(1, Math.min(320, Math.round(doc.width))), Math.max(1, Math.min(320, Math.round(doc.height))));
+    const ctx = probe.getContext('2d');
+    renderDocument({ ...doc, background: 'transparent', backgroundColor: 'transparent' }, ctx, { scale: probe.width / Math.max(1, doc.width) });
+    return !canvasHasContent(probe, { transparent: true });
+  } catch {
+    return false; // never block an export because the probe failed
+  }
+}
+
 export function canvasHasContent(canvas, { transparent = false } = {}) {
   try {
     const ctx = canvas.getContext('2d');
