@@ -74,7 +74,7 @@
 | 55 | إزالة التشويش | Verified |
 | 56 | تحسين دقة الصور | Verified |
 | 57 | استعادة الصور القديمة | Not Started |
-| 58 | تصحيح الألوان | Not Started |
+| 58 | تصحيح الألوان | Verified |
 | 59 | معالجة RAW | Not Started |
 | 60 | HDR | Not Started |
 | 61 | تصحيح المنظور | Verified |

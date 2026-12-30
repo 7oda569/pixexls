@@ -34,7 +34,7 @@ const built = await page.evaluate(async () => {
 check('an image layer is in the document', built === 1, `layers ${built}`);
 
 const docStats = () => page.evaluate(async () => {
-  const { flatten } = await import('/js/engines/export-engine.js');
+  const { flatten } = await import(new URL('js/engines/export-engine.js', location.href).href);
   const s = window.__pixexls.store;
   const canvas = flatten(s.doc, { scale: 0.5, opaque: true });
   const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height).data;
