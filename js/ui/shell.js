@@ -370,6 +370,7 @@ export class Shell {
         { label: L('مكتبة الأنماط', 'Pattern library'), run: () => this.ui.openSheet('patterns') },
         { label: L('سجل القرارات', 'Decision history'), run: () => this.ui.openSheet('decisions') },
         { label: L('نسخ المعرفة', 'Knowledge versions'), run: () => this.ui.openSheet('knowledge') },
+        { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
