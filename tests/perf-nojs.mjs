@@ -1,0 +1,23 @@
+import puppeteer from 'puppeteer-core';
+const BASE = process.env.BASE || 'https://7oda569.github.io/pixexls';
+const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const page = await browser.newPage();
+const client = await page.target().createCDPSession();
+await client.send('Network.enable');
+await client.send('Network.setCacheDisabled', { cacheDisabled: true });
+await client.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: Math.round(1.6*1024*1024/8), uploadThroughput: Math.round(750*1024/8) });
+await client.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+await page.setViewport({ width: 360, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setJavaScriptEnabled(false);
+await page.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
+await new Promise(r => setTimeout(r, 2500));
+const paint = await page.evaluate(() => performance.getEntriesByType('paint').map(p => [p.name, Math.round(p.startTime)]));
+const visible = await page.evaluate(() => {
+  const t = document.querySelector('.brand-name');
+  const r = t && t.getBoundingClientRect();
+  const cs = t && getComputedStyle(t);
+  return { text: t ? t.textContent : null, box: r ? [Math.round(r.width), Math.round(r.height), Math.round(r.top)] : null, color: cs ? cs.color : null, opacity: cs ? cs.opacity : null, font: cs ? cs.fontFamily.slice(0, 30) : null };
+});
+await page.screenshot({ path: '/downloads/nojs-view.png' });
+console.log(JSON.stringify({ paint, visible }));
+await browser.close();

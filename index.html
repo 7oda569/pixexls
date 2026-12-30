@@ -20,9 +20,17 @@
   <link rel="preload" href="fonts/cairo-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238b5cf6'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EP%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css" fetchpriority="high">
 </head>
 <body>
+<!-- Boot skeleton: painted from CSS alone, before any JavaScript runs. It is not interactive — there
+     are no buttons here, only the app's own frame and an honest "loading" line — so the first
+     contentful paint does not wait for the 354KB editor bundle. It is removed once the app mounts. -->
+<div id="boot" class="boot" aria-hidden="true">
+  <div class="boot-bar"><span class="boot-mark">P</span><span class="boot-name">Pixexls</span><span class="boot-note">بيتحمّل…</span></div>
+  <div class="boot-stage"><div class="boot-canvas"></div></div>
+  <div class="boot-foot"><span></span><span></span><span></span></div>
+</div>
 <div id="app" class="app-shell">
 
   <!-- ============ menu bar ============ -->

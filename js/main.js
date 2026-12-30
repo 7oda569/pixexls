@@ -70,6 +70,11 @@ const shell = new Shell({ store, bus, ui, view, els });
 ui.shell = shell;
 const mobile = new MobileShell({ store, bus, ui, view, shell });
 
+// The boot skeleton in index.html is what the person sees while this bundle is still arriving. It is
+// removed only after the editor has drawn its own chrome, so the two frames never show at once.
+const dropBootSkeleton = () => { const b = document.getElementById('boot'); if (b) b.remove(); };
+requestAnimationFrame(() => requestAnimationFrame(dropBootSkeleton));
+
 els.zoomIn.addEventListener('click', () => view.zoomAt(1.25));
 els.zoomOut.addEventListener('click', () => view.zoomAt(0.8));
 els.zoomFit.addEventListener('click', () => view.fit());
