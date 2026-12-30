@@ -22,7 +22,7 @@ export function securitySheet(store) {
       <ul class="list-plain" id="sec-list"></ul>
       <div class="small-note">${L('اللي مش مغطى (بصراحة):', 'What it does not cover (plainly):')}</div>
       <ul class="list-plain">
-        <li>${L('«unsafe-eval» مسموح لأن محرّك الإضافات بينفّذ كود الإضافة نفسه بطبيعته — الإضافة اللي بتركبها إنت مسؤوليتك.', '“unsafe-eval” is allowed because the plugin engine runs the plugin’s own code by design — a plugin you install is your responsibility.')}</li>
+        <li>${L('مفيش «unsafe-eval» في السياسة خلاص: كود الإضافة بيتنفّذ كـmodule من blob URL جوّه worker معزول، مش بـeval — الاختبار بيثبت إن الـeval نفسه ممنوع دلوقتي.', 'There is no “unsafe-eval” in the policy any more: plugin code runs as a module from a blob URL inside an isolated worker, not through eval — the self-test shows eval is blocked.')}</li>
         <li>${L('الصفحة مش بتمنع نفسها إنها تتحمّل جوّه iframe — دي محتاجة هيدر من السيرفر، وجيت هَب بيخدّم ملفات ساكنة من غير هيدرات.', 'The page cannot stop itself being framed — that needs a response header, and GitHub Pages serves static files without custom headers.')}</li>
         <li>${L('الطلبات الشبكية مسموحة لأي https (محتاجة للمزوّدين اللي بتستخدمهم) — الحماية هنا على السكربت مش على الاتصال.', 'Network requests are allowed to any https origin (needed for the providers the app uses) — the protection is on scripts, not on connections.')}</li>
       </ul>

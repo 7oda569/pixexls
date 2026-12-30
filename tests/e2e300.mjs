@@ -44,6 +44,9 @@ const measure = async (theme, width) => page.evaluate(async (themeId, w) => {
   };
   const probe = (el, name) => {
     if (!el) return { name, missing: true };
+    // Write a real value first: the light-theme bug had placeholder 7.06 and typed text 1.13, so a
+    // test that only reads the placeholder colour passes while the field is unreadable.
+    if ('value' in el) { try { el.value = el.type === 'number' ? '120' : 'نص مكتوب 123'; } catch { /* readonly */ } }
     const cs = getComputedStyle(el);
     const panel = surfaceOf(el.parentElement || el);
     const fill = opaque(cs.backgroundColor) ? cs.backgroundColor : panel;
@@ -52,6 +55,7 @@ const measure = async (theme, width) => page.evaluate(async (themeId, w) => {
       fill,
       panel,
       typed: ratio(cs.color, fill),
+      typedLen: ('value' in el ? String(el.value || '').length : 1),
       placeholder: ratio(getComputedStyle(el, '::placeholder').color, fill),
       borderFill: ratio(cs.borderTopColor, fill),
       borderPanel: ratio(cs.borderTopColor, panel)
@@ -87,11 +91,15 @@ for (const theme of THEMES) {
     const m = await measure(theme, w);
     const bad = m.fields.filter((f) => f.missing || !(f.typed >= 4.5 && f.placeholder >= 4.5 && f.borderFill >= 3 && f.borderPanel >= 3));
     if (bad.length) allOk = false;
-    report.push({ theme: m.theme, w, bad: bad.map((f) => ({ name: f.name, typed: f.typed, ph: f.placeholder, bFill: f.borderFill, bPanel: f.borderPanel, missing: f.missing })) });
+    report.push({ theme: m.theme, w, fields: m.fields, bad: bad.map((f) => ({ name: f.name, typed: f.typed, ph: f.placeholder, bFill: f.borderFill, bPanel: f.borderPanel, missing: f.missing })) });
     console.log(`  ${m.theme} @${w}: ` + m.fields.map((f) => `${f.name}[نص ${f.typed} · ph ${f.placeholder} · حد ${f.borderFill}/${f.borderPanel}]`).join('  '));
   }
 }
 check('كل الحقول فوق الحدود على الثيمات الأربعة وفي العرضين', allOk, allOk ? '٤ ثيمات × عرضين' : JSON.stringify(report.filter((r) => r.bad.length)));
+
+const typedNumbers = report.map((r) => `${r.theme}@${r.w}: ` + (r.fields || []).map((f) => `${f.name} ${f.typed}`).join(' · '));
+const noLen = report.flatMap((r) => (r.fields || []).filter((f) => !(f.typedLen > 0)).map((f) => `${r.theme}@${r.w}:${f.name}=${f.typedLen}`));
+check('النص المكتوب نفسه مقاس في كل حقل (مش الـplaceholder بس)', report.every((r) => (r.fields || []).length > 0) && noLen.length === 0, noLen.length ? noLen.join(', ') : typedNumbers.slice(0, 1).join(''));
 
 const lightFirst = report.find((r) => r.theme === 'light');
 check('الثيم الفاتح مقاس الأول ومعدّي', !!lightFirst && lightFirst.bad.length === 0, JSON.stringify(lightFirst?.bad || []));
