@@ -25,6 +25,8 @@ const EN = {
   'image-add': 'Add image', 'video-add': 'Add video'
 };
 
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 export function decisionsSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
@@ -56,7 +58,7 @@ export function decisionsSheet(store) {
     return `
       <div class="group" data-dc-row="${e.index}" style="border:1px solid ${e.active ? 'var(--accent,#d9a441)' : 'var(--line)'};border-radius:12px;padding:10px;margin-bottom:8px">
         <div style="font-weight:600">${e.index + 1}. ${name(e.label)} ${e.active ? L('· اللي إنت واقف عليه', '· current') : ''}</div>
-        <div class="small-note" style="margin:4px 0">${when} — ${bits.join(' · ')}</div>
+        <div class="small-note" style="margin:4px 0">${when} — ${esc(bits.join(' · '))}</div>
         <input class="input" type="text" data-dc-note="${e.index}" placeholder="${L('ليه عملت الخطوة دي؟', 'Why did you make this step?')}" value="${(notes[k] || '').replace(/"/g, '&quot;')}" style="width:100%;margin:6px 0" />
         <button class="btn" data-dc-jump="${e.index}" ${e.active ? 'disabled' : ''}>${L('رجّع النسخة دي', 'Restore this version')}</button>
       </div>`;

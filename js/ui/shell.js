@@ -131,6 +131,7 @@ const ICONS = {
   cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
   video: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
   text: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+  shapes: '<rect x="3" y="3" width="9" height="9" rx="2"/><circle cx="16.5" cy="16.5" r="5"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 
@@ -449,6 +450,7 @@ export class Shell {
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
         { label: L('كل الأوامر', 'All commands'), run: A.openMenuSheet },
         { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts },
+        { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];
@@ -1700,8 +1702,8 @@ export class Shell {
       { icon: 'more', label: 'كل الأدوات', run: A.openMenuSheet }
     ];
     host.innerHTML = items.map((it, i) => `
-      <button class="qt" data-qt="${i}" ${it.soon ? 'disabled' : ''}>
-        <svg viewBox="0 0 24 24">${ICONS[it.icon]}</svg>
+      <button class="qt" data-qt="${i}" aria-label="${esc(it.label)}" ${it.soon ? 'disabled' : ''}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[it.icon] || ''}</svg>
         <span>${esc(it.label)}</span>
         ${it.soon ? '<span class="qt-soon">قريبًا</span>' : ''}
       </button>`).join('');

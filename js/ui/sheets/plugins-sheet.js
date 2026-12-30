@@ -24,12 +24,12 @@ export function pluginsSheet(store, handlers = {}) {
   const rowHtml = (p) => `
     <li data-plugin="${p.id}" style="display:block;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)">
       <div class="row" style="gap:6px;align-items:center">
-        <b>${p.name}</b><span class="small-note">v${p.version}</span>
+        <b>${esc(p.name)}</b><span class="small-note">v${esc(p.version)}</span>
         <span class="grow"></span>
         <button class="btn primary" data-run="${p.id}">${L('تشغيل', 'Run')}</button>
         <button class="btn" data-del="${p.id}">${L('حذف', 'Remove')}</button>
       </div>
-      ${p.description ? `<div class="small-note">${p.description}</div>` : ''}
+      ${p.description ? `<div class="small-note">${esc(p.description)}</div>` : ''}
       <div class="row wrap" style="gap:4px;margin-top:4px">${permChips(p)}</div>
     </li>`;
 
