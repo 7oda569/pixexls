@@ -25,6 +25,7 @@ export const SHEET_COMMANDS = [
   { kind: 'adr', ar: 'سجل القرارات الهندسية', en: 'Architecture decisions', group: { ar: 'عرض', en: 'View' }, syn: ['adr', 'قرار', 'قرارات', 'هندسي', 'معمارية', 'ليه', 'decision', 'decisions', 'architecture', 'rationale'] },
   { kind: 'perf', ar: 'ميزانيات الأداء', en: 'Performance budgets', group: { ar: 'عرض', en: 'View' }, syn: ['أداء', 'سرعة', 'ميزانية', 'بطيء', 'حجم', 'ذاكرة', 'performance', 'budget', 'speed', 'memory', 'size'] },
   { kind: 'apiContract', ar: 'عقود الواجهات البرمجية', en: 'API contracts', group: { ar: 'عرض', en: 'View' }, syn: ['عقد', 'عقود', 'api', 'واجهة', 'موديول', 'دوال', 'contract', 'contracts', 'module'] },
+  { kind: 'dependencies', ar: 'خريطة الاعتماد', en: 'Dependency map', group: { ar: 'عرض', en: 'View' }, syn: ['اعتماد', 'خريطة', 'تبعية', 'لو حذفت', 'dependency', 'graph', 'impact', 'dependents'] },
   { kind: 'resources', ar: 'سجل الأصول', en: 'Resource registry', group: { ar: 'عرض', en: 'View' }, syn: ['أصول', 'موارد', 'خطوط', 'صور', 'ناقص', 'registry', 'resources', 'fonts', 'missing'] },
   { kind: 'docsHub', ar: 'مركز المساعدة والتوثيق', en: 'Help center and docs', group: { ar: 'مساعدة', en: 'Help' }, syn: ['مساعدة', 'توثيق', 'دوكيومنتيشن', 'مركز', 'متطلبات', 'خريطة', 'roadmap', 'docs', 'help', 'documentation', 'requirements'] },
   { kind: 'language', ar: 'لغة الواجهة', en: 'Interface language', group: { ar: 'عرض', en: 'View' }, syn: ['لغة', 'لغات', 'ترجمة', 'عربي', 'إنجليزي', 'language', 'locale', 'translation', 'arabic', 'english'] },

@@ -379,6 +379,7 @@ export class Shell {
         { label: L('عقود الواجهات البرمجية', 'API contracts'), run: () => this.ui.openSheet('apiContract') },
         { label: L('مركز المساعدة والتوثيق', 'Help center and docs'), run: () => this.ui.openSheet('docsHub') },
         { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
+        { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -463,6 +464,7 @@ export class Shell {
         { label: L('عقود الواجهات البرمجية', 'API contracts'), run: () => this.ui.openSheet('apiContract') },
         { label: L('مركز المساعدة والتوثيق', 'Help center and docs'), run: () => this.ui.openSheet('docsHub') },
         { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
+        { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];
