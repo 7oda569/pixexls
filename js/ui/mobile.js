@@ -531,7 +531,7 @@ export class MobileShell {
         ${this.store.audioTracks().length ? `<div class="mtl-row" id="mtl-audio-list">${this.store.audioTracks().map((tr) => `<span class="chip mtl-track" data-atrack="${tr.id}"><canvas class="mtl-wave" data-mwave="${tr.id}" width="240" height="26" aria-label="${L('موجّة الصوت', 'Audio waveform')}"></canvas><span class="mtl-tname">${tr.name || L('صوت', 'Audio')}</span> <b data-adel="${tr.id}" role="button" aria-label="${L('احذف المسار', 'Remove track')}">×</b></span>`).join('')}</div>` : ''}
         <div class="mtl-row">
           ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
-          <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
+          <button class="chip" id="mtl-add">${L('إطار جديد', 'New frame')}</button>
           <button class="chip" id="mtl-dup">${L('تكرار', 'Dup')}</button>
           <button class="chip" id="mtl-del">${L('حذف', 'Delete')}</button>
           <button class="chip" id="mtl-tween">${L('انتقال', 'Tween')}</button>

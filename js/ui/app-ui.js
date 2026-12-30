@@ -1160,6 +1160,13 @@ export class AppUI {
 
   toast(text, raw = false) {
     const el = this.els.toast;
+    // The toast parks above whatever the phone panel occupies: it used to sit on the colour and font
+    // row for the whole four seconds, right when the user needed them.
+    try {
+      const panel = document.getElementById('mobile-editor-panel');
+      const shown = panel && panel.offsetParent !== null && panel.getBoundingClientRect().height > 0;
+      el.style.bottom = shown ? `${Math.max(12, Math.round(window.innerHeight - panel.getBoundingClientRect().top + 8))}px` : '';
+    } catch { el.style.bottom = ''; }
     el.textContent = raw ? text : t(text);
     el.dir = raw ? 'ltr' : (getLang() === 'ar' ? 'rtl' : 'ltr');
     el.hidden = false;
