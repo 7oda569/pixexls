@@ -102,7 +102,10 @@ export function elementsSheet(store, handlers = {}) {
                 <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${esc(e.color)};vertical-align:-1px"></span>
                 ${esc(e.color)} · ${L('امتلاء', 'solid')} ${e.fill}% · ${L('حواف', 'edges')} ${e.density}
               </span>
-              ${e.kind === 'background' ? '' : `<button class="chip" id="el-del-${i}" data-del="${i}" style="flex:0 0 auto">${L('امسح', 'Remove')}</button>`}
+              ${e.kind === 'background' ? '' : `<span style="display:flex;gap:4px;flex:0 0 auto">
+                <button class="chip" id="el-copy-${i}" data-copy="${i}">${L('انسخ', 'Copy')}</button>
+                <button class="chip" id="el-del-${i}" data-del="${i}">${L('امسح', 'Remove')}</button>
+              </span>`}
             </div>
           </div>`;
         }).join('');
@@ -146,10 +149,43 @@ export function elementsSheet(store, handlers = {}) {
           status.textContent = L('المسح وقع: ', 'Removal failed: ') + String(err && err.message || err);
         }
       };
+      // Copying an element: its pixels come out of the flattened design as their own layer, placed
+      // exactly where they were. That is how a piece of one picture is reused in another.
+      const copyAt = (index) => {
+        const doc = store.doc;
+        const el = report && report.elements[index];
+        if (!doc || !el) return;
+        try {
+          const scale = Math.min(1, 1400 / Math.max(doc.width, doc.height));
+          const canvas = flatten(doc, { scale, opaque: true });
+          const src = canvas.getContext('2d', { willReadFrequently: true });
+          const sx = Math.round(el.x * scale), sy = Math.round(el.y * scale);
+          const sw = Math.max(1, Math.round(el.w * scale)), sh = Math.max(1, Math.round(el.h * scale));
+          const img = src.getImageData(sx, sy, sw, sh);
+          const piece = document.createElement('canvas');
+          piece.width = sw; piece.height = sh;
+          piece.getContext('2d').putImageData(img, 0, 0);
+          const layer = store.addImageLayer(piece.toDataURL('image/png'), sw, sh, L('عنصر منسوخ', 'copied element'));
+          if (layer) {
+            // addImageLayer centres the layer and commits; move it back into place WITHOUT a second
+            // commit, otherwise undo only steps back to the centred copy instead of removing it.
+            store.updateLayer(layer.id, { x: el.x, y: el.y }, { commit: false, label: 'place-copy' });
+          }
+          store.bus.emit('doc:changed', store.doc);
+          run();
+          status.textContent = `${L('اتنسخ', 'copied')} ${el.w}×${el.h} ${L('كطبقة جديدة على', 'as a new layer at')} (${el.x}, ${el.y})`;
+        } catch (err) {
+          status.textContent = L('النسخ وقع: ', 'Copy failed: ') + String(err && err.message || err);
+        }
+      };
+
       // Delegated: the rows are re-rendered on every measurement, so per-row listeners would be lost.
       list.addEventListener('click', (ev) => {
-        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-del]') : null;
-        if (btn) removeAt(Number(btn.dataset.del));
+        const t = ev.target && ev.target.closest ? ev.target : null;
+        const del = t ? t.closest('[data-del]') : null;
+        const cpy = t ? t.closest('[data-copy]') : null;
+        if (del) removeAt(Number(del.dataset.del));
+        else if (cpy) copyAt(Number(cpy.dataset.copy));
       });
 
       root.querySelector('#el-run')?.addEventListener('click', run);
