@@ -114,14 +114,22 @@ export function glyphLabel(ch) {
   return printable ? ch : `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
 }
 
+// Characters that never draw a glyph of their own: spaces, marks that combine with the letter before
+// them (Arabic harakat, Hebrew points), joiners, and variation selectors. Checking them reported a
+// false "missing" for every fatha and every ZWJ, which is exactly the noise that makes a warning
+// useless. Emoji are skipped too: a checker running on a machine without an emoji font draws a box
+// for a character the user's phone renders fine.
+const NEVER_OWN_GLYPH = /[\s\u200B-\u200F\u2060-\u206F\uFE00-\uFE0F\uFEFF]/;
+const COMBINING = /\p{M}/u;
+const PICTO = /\p{Extended_Pictographic}/u;
+
 export function probeMissing(text, drawGlyph) {
-  // Every visible character is checked, not just Arabic and Latin letters: the glyph that went missing
-  // and drew a box in a real design was "|", a symbol the old filter skipped entirely.
-  const chars = [...new Set([...String(text || '')])].filter((c) => c.trim());
   const tofu = drawGlyph('\uFFFF');
+  const chars = [...new Set([...String(text || '')])]
+    .filter((c) => !NEVER_OWN_GLYPH.test(c) && !COMBINING.test(c) && !PICTO.test(c));
   return chars.filter((c) => {
     const sig = drawGlyph(c);
-    return sig && tofu && sig === tofu;
+    return !!sig && !!tofu && sig === tofu;
   });
 }
 
