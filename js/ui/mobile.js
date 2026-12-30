@@ -444,6 +444,14 @@ export class MobileShell {
       const videoOk = videoSupported();
       body.innerHTML = `
         <div class="mtl-row">
+          <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
+          <button class="chip" id="mtl-gif" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير GIF', 'Export GIF')}</button>
+          <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
+          <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو — الافتراضي بمقاس المستند', 'Video resolution — defaults to the document size')}">
+            <option value="0.5">${L('نص المقاس', 'Half size')}</option>
+            <option value="0.75">75%</option>
+            <option value="1" selected>${L('بمقاس المستند', 'Document size')}</option>
+          </select>
           <label class="mtl-dur">${L('مدة', 'Duration')}
             <input type="number" id="mtl-dur" min="50" max="5000" step="50" value="${frames[active]?.duration || 200}" /> ms
           </label>
@@ -453,9 +461,9 @@ export class MobileShell {
             <option value="slide">${L('سحب', 'Slide')}</option>
             <option value="wipe">${L('مسح', 'Wipe')}</option>
           </select>
-          <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
-          <button class="chip" id="mtl-gif" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير GIF', 'Export GIF')}</button>
-          <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
+          <label class="mtl-loop"><input type="checkbox" id="mtl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}</label>
+        </div>
+        <div class="mtl-row">
           <button class="chip" id="mtl-save">${L('حفظ الحالة', 'Save state')}</button>
           <button class="chip" id="mtl-key">${L('مفتاح للطبقة', 'Key layer')}</button>
           <select class="mtl-sel" id="mtl-ease" title="${L('منحنى المفتاح', 'Key easing')}">
@@ -466,13 +474,10 @@ export class MobileShell {
           </select>
           <button class="chip" id="mtl-key-del">${L('امسح المفتاح', 'Delete key')}</button>
           <button class="chip" id="mtl-key-clear">${L('امسح مفاتيحها', 'Clear keys')}</button>
-          <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو — الافتراضي بمقاس المستند', 'Video resolution — defaults to the document size')}">
-            <option value="0.5">${L('نص المقاس', 'Half size')}</option>
-            <option value="0.75">75%</option>
-            <option value="1" selected>${L('بمقاس المستند', 'Document size')}</option>
-          </select>
-          <label class="mtl-loop"><input type="checkbox" id="mtl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}</label>
+          <button class="chip" id="mtl-audio">${this.store.audioTracks().length ? L('أضف صوت', 'Add audio') : L('صوت', 'Audio')}</button>
+          <input type="file" id="mtl-audio-file" accept="audio/*" hidden>
         </div>
+        ${this.store.audioTracks().length ? `<div class="mtl-row" id="mtl-audio-list">${this.store.audioTracks().map((tr) => `<span class="chip" data-atrack="${tr.id}">${tr.name || L('صوت', 'Audio')} <b data-adel="${tr.id}" role="button" aria-label="${L('احذف المسار', 'Remove track')}">×</b></span>`).join('')}</div>` : ''}
         <div class="mtl-row">
           ${this.store.frames().map((f, i) => `<button class="chip ${i === active ? 'on' : ''}" data-mframe="${i}">${i + 1}</button>`).join('')}
           <button class="chip" id="mtl-add">${L('+ إطار', '+ frame')}</button>
@@ -541,6 +546,38 @@ export class MobileShell {
         const n = r && r.removed != null ? r.removed : null;
         this.ui.toast(n ? L(`اتمسح ${n} مفتاح`, `${n} keys cleared`) : L('مفيش مفاتيح على الطبقة دي', 'This layer has no keys'), true);
       });
+      const audioBtn = body.querySelector('#mtl-audio');
+      const audioFile = body.querySelector('#mtl-audio-file');
+      if (audioBtn && audioFile) {
+        audioBtn.addEventListener('click', () => audioFile.click());
+        audioFile.addEventListener('change', () => {
+          const file = audioFile.files && audioFile.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const src = String(reader.result || '');
+            let duration = 0;
+            try {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              const ctx = new AC();
+              const buf = await ctx.decodeAudioData(await (await fetch(src)).arrayBuffer());
+              duration = Math.round(buf.duration * 1000);
+              ctx.close();
+            } catch { duration = 0; }
+            const r = this.store.audioTracks().length
+              ? this.store.addAudioTrack({ src, name: file.name, type: file.type, duration })
+              : this.store.setAudio({ src, name: file.name, type: file.type, duration });
+            if (!r || r.ok === false) { this.ui.toast(r && r.reason ? r.reason : L('الملف مش صوت', 'That file is not audio')); return; }
+            this.ui.toast('audioSet');
+            this.renderEditorTab();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      body.querySelectorAll('[data-adel]').forEach((b) => b.addEventListener('click', () => {
+        this.store.removeAudioTrack(b.dataset.adel);
+        this.renderEditorTab();
+      }));
       const mp4Btn = body.querySelector('#mtl-mp4');
       if (mp4Btn && !mp4Btn.disabled) mp4Btn.addEventListener('click', async () => {
         const label = mp4Btn.textContent;
