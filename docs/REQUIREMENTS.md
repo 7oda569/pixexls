@@ -209,7 +209,7 @@
 | 177 | Desktop Application | Not Started |
 | 178 | Android Application | Not Started |
 | 179 | Responsive Interface | Verified |
-| 180 | Offline Mode | Not Started |
+| 180 | Offline Mode | Verified |
 | 181 | Cloud Infrastructure | Not Started |
 | 182 | Database Architecture | Not Started |
 | 183 | Object Storage | Not Started |
