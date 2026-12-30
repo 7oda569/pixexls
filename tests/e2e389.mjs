@@ -98,6 +98,17 @@ check('the reader returned word boxes', numbers.words >= 3, `${numbers.words} wo
 check('words became real line boxes', numbers.boxes >= 2, `${numbers.boxes} lines · ${JSON.stringify(numbers.boxSamples || numbers.boxSample)}`);
 check('the design measured from those boxes', !!numbers.verdict && numbers.metrics.length >= 4, `${numbers.verdict} · ${numbers.warnings} warnings · ${numbers.metrics.length} metrics`);
 
+// The result line must be reachable without scrolling: above the buttons, inside the viewport.
+const layout = await page.evaluate(() => {
+  const st = document.getElementById('ocr-status');
+  const firstBtn = document.querySelector('#sheet-body button');
+  if (!st || !firstBtn) return null;
+  const s = st.getBoundingClientRect(), b = firstBtn.getBoundingClientRect();
+  return { statusBottom: Math.round(s.bottom), buttonTop: Math.round(b.top), inViewport: s.top >= 0 && s.bottom <= innerHeight, status: st.textContent.trim().slice(0, 40) };
+});
+check('the result line sits above the buttons', layout && layout.statusBottom <= layout.buttonTop, layout ? `${layout.statusBottom} ≤ ${layout.buttonTop}` : 'no layout');
+check('the result line is on screen without scrolling', layout && layout.inViewport === true, layout ? layout.status : '');
+
 check('no page errors', errs.length === 0, errs.join(' | ').slice(0, 140));
 
 await browser.close();

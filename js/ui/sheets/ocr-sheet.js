@@ -20,22 +20,24 @@ export function ocrSheet(store, handlers = {}) {
   const html = `
     <div class="group">
       <h3>${t('ocrPanel')}</h3>
-      <p class="small-note">${t('ocrHonest')}</p>
-      <p class="small-note">${L('بيشتغل على الجهاز — مفيش مفتاح ولا سيرفر ولا صورة بتطلع من المتصفح.',
-        'Runs on the device - no key, no server, and no image leaves the browser.')}</p>
-      ${!ready ? `<p class="small-note">${L('المتصفح ده مش بيدعم WebAssembly.', 'This browser does not support WebAssembly.')}</p>` : ''}
       ${hasLayer ? `<p class="small-note">${L('الطبقة المفتوحة', 'Open layer')}: <b>${esc(layer.name)}</b> · ${layer.w}×${layer.h}</p>`
         : `<p class="small-note">${L('افتح طبقة الأول (صورة أو نص أو شكل) وبعدين اضغط استخرج.', 'Open a layer first (image, text or shape), then extract.')}</p>`}
-      <div class="row wrap" style="margin-top:8px">
-        <button class="dock-btn primary" id="ocr-run" ${ready && supported ? '' : 'disabled'}>${t('ocrRun')}</button>
-        <button class="dock-btn" id="ocr-run-tiles" ${ready && supported ? '' : 'disabled'} title="${L('بيقسّم التصميم لبلوكات — بيقرا النص الصغير اللي بيضيع في القراءة الواحدة', 'Reads the design in tiles — finds the small text a single pass loses')}">${L('اقرا التصميم كله', 'Read the whole design')}</button>
-        <button class="dock-btn" id="ocr-pick" ${ready ? '' : 'disabled'}>${L('استخرج من صورة مرفوعة', 'Extract from an image')}</button>
-        <button class="dock-btn" id="ocr-copy" ${LAST.text ? '' : 'disabled'}>${t('ocrCopy')}</button>
-        <button class="dock-btn" id="ocr-layer" ${LAST.text ? '' : 'disabled'}>${t('ocrAsLayer')}</button>
+      ${!ready ? `<p class="small-note">${L('المتصفح ده مش بيدعم WebAssembly.', 'This browser does not support WebAssembly.')}</p>` : ''}
+      <!-- The result line sits directly under the actions and above the text box: on a 390px phone the
+           panel is taller than the screen, and a result below five full-width buttons is a result the
+           user has to scroll to find (seen in the 31 Dec screenshot). -->
+      <p class="small-note" id="ocr-status" style="min-height:18px;color:#ffd9a0">${LAST.ms ? `${L('آخر مرة', 'Last run')}: ${LAST.ms}ms · ${L('ثقة', 'confidence')} ${LAST.confidence}%` : ''}</p>
+      <div class="row" style="gap:6px;margin-top:6px">
+        <button class="dock-btn primary grow" id="ocr-run" ${ready && supported ? '' : 'disabled'}>${t('ocrRun')}</button>
+        <button class="dock-btn grow" id="ocr-run-tiles" ${ready && supported ? '' : 'disabled'} title="${L('بيقسّم التصميم لبلوكات — بيقرا النص الصغير اللي بيضيع في القراءة الواحدة', 'Reads the design in tiles — finds the small text a single pass loses')}">${L('اقرا التصميم كله', 'Read the whole design')}</button>
+        <button class="dock-btn grow" id="ocr-pick" ${ready ? '' : 'disabled'} title="${L('استخرج من صورة مرفوعة', 'Extract from an image')}">${L('من صورة', 'From image')}</button>
+      </div>
+      <div class="row" style="gap:6px;margin-top:6px">
+        <button class="dock-btn grow" id="ocr-copy" ${LAST.text ? '' : 'disabled'}>${t('ocrCopy')}</button>
+        <button class="dock-btn grow" id="ocr-layer" ${LAST.text ? '' : 'disabled'}>${t('ocrAsLayer')}</button>
       </div>
       <input type="file" id="ocr-file" accept="image/*" hidden>
-      <p class="small-note">${L('الصفحة المستقلة', 'Standalone page')}: <a href="ocr.html" target="_blank" rel="noopener">ocr.html</a> ${L('— نفس المحرّك من غير ما تفتح المحرر.', '- the same engine without opening the editor.')}</p>
-      <p class="small-note" id="ocr-status">${LAST.ms ? `${L('آخر مرة', 'Last run')}: ${LAST.ms}ms · ${L('ثقة', 'confidence')} ${LAST.confidence}%` : ''}</p>
+      <p class="small-note" style="margin-top:6px">${L('بيشتغل على الجهاز — مفيش مفتاح ولا سيرفر ولا صورة بتطلع من المتصفح.', 'Runs on the device - no key, no server, and no image leaves the browser.')} ${L('الصفحة المستقلة', 'Standalone')}: <a href="ocr.html" target="_blank" rel="noopener">ocr.html</a></p>
     </div>
     <div class="group">
       <textarea id="ocr-text" class="text" rows="9" style="width:100%;font-size:13px;line-height:1.9" spellcheck="false"
