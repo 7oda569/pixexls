@@ -59,7 +59,11 @@ export function securitySheet(store) {
         }).join('')}</ul>`;
       }
       const stopped = res.filter((r) => r.blocked).length;
-      if (state) state.textContent = L(`${stopped} من ${res.length} محاولة اتوقفت. المحاولة اللي عدّت مسموحة بالقصد ومكتوبة فوق.`, `${stopped} of ${res.length} attempts were stopped. The one that got through is allowed on purpose and named above.`);
+      if (state) {
+        state.textContent = stopped === res.length
+          ? L(`كل المحاولات ${res.length} اتوقفت في المتصفح ده — مفيش استثناء.`, `All ${res.length} attempts were stopped in this browser — no exceptions.`)
+          : L(`${stopped} من ${res.length} محاولة اتوقفت. المحاولة اللي عدّت مسموحة بالقصد ومكتوبة فوق.`, `${stopped} of ${res.length} attempts were stopped. The one that got through is allowed on purpose and named above.`);
+      }
     });
   }
 
