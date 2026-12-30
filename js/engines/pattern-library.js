@@ -130,18 +130,29 @@ export function insertPattern(store, id) {
 
 // A miniature of the pattern drawn through the same layer builders and the same flatten path as the
 // real insert — so the card shows what the pattern looks like before it is pressed, not a stock image.
-export function previewPattern(store, id, maxW = 240) {
+export function previewPattern(store, id, maxW = 220) {
   const pattern = patternById(id);
   if (!pattern || !store?.doc) return null;
   const doc = store.doc;
-  const temp = { ...doc, layers: [] };
   try {
     const specs = pattern.build(doc);
-    const layers = specs.map((spec) => {
+    const made = [];
+    const temp = { ...doc, layers: [] };
+    for (const spec of specs) {
       const layer = spec.type === 'text' ? createTextLayer(temp, spec) : createShapeLayer(temp, spec);
       addLayer(temp, layer);
-      return layer;
-    });
-    return flatten({ ...temp, layers, background: 'transparent', backgroundColor: 'transparent' }, { opaque: false, scale: Math.min(1, maxW / Math.max(1, doc.width)) });
+      made.push(layer);
+    }
+    // Crop to the pattern itself, not the whole document: a hero band on a 1080-tall canvas would
+    // otherwise be a stamp in the corner of a mostly empty miniature.
+    const x0 = Math.max(0, Math.floor(Math.min(...made.map((l) => l.x))));
+    const y0 = Math.max(0, Math.floor(Math.min(...made.map((l) => l.y))));
+    const x1 = Math.ceil(Math.max(...made.map((l) => l.x + l.w)));
+    const y1 = Math.ceil(Math.max(...made.map((l) => l.y + l.h)));
+    const w = Math.max(1, x1 - x0);
+    const h = Math.max(1, y1 - y0);
+    const shifted = made.map((l) => ({ ...l, x: l.x - x0, y: l.y - y0 }));
+    const area = { ...temp, width: w, height: h, layers: shifted, background: 'transparent', backgroundColor: 'transparent' };
+    return flatten(area, { opaque: false, scale: Math.min(1, maxW / w) });
   } catch { return null; }
 }

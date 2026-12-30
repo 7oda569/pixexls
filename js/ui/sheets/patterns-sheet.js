@@ -39,16 +39,20 @@ export function patternsSheet(store) {
     const shown = PATTERNS.filter((p) => cat === 'all' || p.cat === cat);
     list.innerHTML = shown.map((p) => `
       <div class="group" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">
-        <div style="font-weight:600">${esc(ar ? p.nameAr : p.nameEn)}</div>
-        <p class="small-note" style="margin:6px 0">${esc(ar ? p.noteAr : p.noteEn)}</p>
-        <div data-pt-prev="${esc(p.id)}" style="margin:8px 0"></div>
-        <button class="btn primary" data-pt-add="${esc(p.id)}">${L('أدخل النمط', 'Insert the pattern')}</button>
+        <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
+          <div data-pt-prev="${esc(p.id)}" style="flex:0 0 132px;max-width:132px"></div>
+          <div style="flex:1 1 180px;min-width:0">
+            <div style="font-weight:600">${esc(ar ? p.nameAr : p.nameEn)}</div>
+            <p class="small-note" style="margin:6px 0">${esc(ar ? p.noteAr : p.noteEn)}</p>
+            <button class="btn primary" data-pt-add="${esc(p.id)}">${L('أدخل النمط', 'Insert the pattern')}</button>
+          </div>
+        </div>
         <div data-pt-out="${esc(p.id)}"></div>
       </div>`).join('');
     // The card shows the pattern before it is pressed: same builders, same flatten path as the real
     // insert. Choosing from a name alone meant picking blind.
     list.querySelectorAll('[data-pt-prev]').forEach((box) => {
-      const canvas = previewPattern(store, box.dataset.ptPrev, 240);
+      const canvas = previewPattern(store, box.dataset.ptPrev, 132);
       if (!canvas) return;
       canvas.style.maxWidth = '100%';
       canvas.style.borderRadius = '10px';
