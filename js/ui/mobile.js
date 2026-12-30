@@ -238,14 +238,24 @@ export class MobileShell {
   async renderProjects() {
     const host = document.getElementById('projects-body');
     if (!host) return;
-    host.innerHTML = `<div class="msection-head"><h3>${t('projects')}</h3></div><div id="mproj-list"><p class="small-note">…</p></div>`;
+    const ar = getLang() === 'ar';
+    const L = (a, e) => (ar ? a : e);
+    host.innerHTML = `<div class="msection-head"><h3>${t('projects')}</h3><button class="mlink" id="mproj-all-head">${L('إدارة', 'Manage')} ›</button></div><div id="mproj-list"><p class="small-note">…</p></div>`;
     let items = [];
     try { items = await this.store.listProjects(); } catch { items = []; }
     const list = host.querySelector('#mproj-list');
     if (!items.length) {
-      list.innerHTML = `<p class="small-note">${t('noProjects')}</p>`;
+      // An empty list with no action is a dead end: offer the two things a person can do here.
+      list.innerHTML = `<p class="small-note">${t('noProjects')}</p>
+        <div class="row wrap" style="gap:6px;margin-top:8px">
+          <button class="btn primary" id="mproj-new">${L('تصميم جديد', 'New design')}</button>
+          <button class="btn" id="mproj-all">${L('إدارة المشاريع', 'Manage projects')}</button>
+        </div>`;
+      list.querySelector('#mproj-new')?.addEventListener('click', () => { this.go('editor'); this.ui.openNewDocModal(); });
+      list.querySelector('#mproj-all')?.addEventListener('click', () => this.ui.openSheet('projects'));
       return;
     }
+    host.querySelector('#mproj-all-head')?.addEventListener('click', () => this.ui.openSheet('projects'));
     list.innerHTML = items.slice(0, 12).map((p) => `
       <button class="mproj" data-open="${p.id}">
         <span class="mproj-name">${esc(p.name || 'Untitled')}</span>
