@@ -13,7 +13,10 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile
 await page.goto(BASE + '/', { waitUntil: 'load' });
 await page.evaluate(async () => { try { localStorage.setItem('pixexls.onboarded', String(Date.now())); } catch {} });
 await page.reload({ waitUntil: 'load' });
-// One full online visit, so the service worker caches the shell and every chunk it loads.
+// One full online visit, then one more reload so the newly installed worker is the one controlling the
+// page (a service worker only takes over a page on a fresh navigation).
+await new Promise((r) => setTimeout(r, 3500));
+await page.reload({ waitUntil: 'load' });
 await new Promise((r) => setTimeout(r, 3500));
 const swReady = await page.evaluate(async () => {
   try { const reg = await navigator.serviceWorker.ready; return !!reg.active; } catch { return false; }
@@ -23,9 +26,11 @@ const cached = await page.evaluate(async () => {
   const keys = await caches.keys();
   let n = 0;
   for (const k of keys) n += (await (await caches.open(k)).keys()).length;
-  return { keys, entries: n };
+  const version = (await import(new URL('js/core/status.js', location.href).href)).VERSION;
+  return { keys, entries: n, version };
 });
-check('the cache holds the shell and the chunks', cached.entries >= 10, `${cached.entries} entries in ${cached.keys.join(',')}`);
+check('the cache belongs to the running release', cached.keys.includes('pixexls-' + cached.version), `cache ${cached.keys.join(',')} · app ${cached.version}`);
+check('the cache holds the shell, the chunks and the fonts', cached.entries >= 100, `${cached.entries} entries`);
 
 // Cut the network and reload.
 await client.send('Network.enable');
