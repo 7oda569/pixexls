@@ -198,9 +198,16 @@ export function pluginsSheet(store, handlers = {}) {
       btn.addEventListener('click', () => {
         const item = PLUGIN_GALLERY.find((g) => g.id === btn.dataset.gallery);
         if (!item) return;
-        const res = installPlugin(item);
+        // installPlugin returns the saved plugin, not an {ok} result: reading .ok made a successful
+        // install report "installFailed" (in English) while the log said it was installed.
+        let res = null;
+        let failure = '';
+        try { res = installPlugin(item); } catch (err) { failure = String((err && err.message) || err); }
+        const installed = !!res && !!res.id;
         log(`${L('اتثبتت', 'Installed')}: ${item.name} v${item.version}`);
-        store.bus.emit('toast', res.ok ? 'اتثبتت: ' + item.name : (res.reason || 'installFailed'), res.ok);
+        store.bus.emit('toast', installed
+          ? L(`اتثبتت: ${item.name}`, `Installed: ${item.name}`)
+          : L(`التثبيت فشل${failure ? ': ' + failure : ''}`, `Install failed${failure ? ': ' + failure : ''}`), installed);
         handlers.refresh?.();
       });
     });

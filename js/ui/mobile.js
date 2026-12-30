@@ -573,7 +573,8 @@ export class MobileShell {
           } else {
             note.textContent = r.reason === 'emptyRender'
               ? L('التصدير طلع فاضي — الإطارات مرسومتش', 'The export came out empty — the frames were not drawn')
-              : (r.message || r.reason || 'renderFailed');
+              : L(`التصدير فشل${r.message ? ': ' + r.message : (r.reason ? ': ' + r.reason : '')}`,
+                  `Export failed${r.message ? ': ' + r.message : (r.reason ? ': ' + r.reason : '')}`);
           }
         } catch (err) {
           note.textContent = String((err && err.message) || err);
