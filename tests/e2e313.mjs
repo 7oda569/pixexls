@@ -71,6 +71,13 @@ const fontImpact = await page.evaluate(() => {
 });
 check('الخط بيعرف مين محتاجه', !!fontImpact && /محتاج الخط ده/.test(fontImpact.text), (fontImpact && fontImpact.text || '').slice(0, 100));
 
+// No button label in this panel may be clipped: a cut label reads as a typo (a scaled-down screenshot
+// made «ابني الخريطة» look like «اسي الخريطة» once, and the fix is to keep this measurable).
+const clipped = await page.evaluate(() => [...document.querySelectorAll('#sheet button')]
+  .filter((b) => (b.textContent || '').trim() && b.scrollWidth > b.clientWidth + 1)
+  .map((b) => (b.textContent || '').trim()));
+check('مفيش نص زرار مقطوع في اللوحة', clipped.length === 0, clipped.join(' · '));
+
 check('مفيش أخطاء صفحة', errs.length === 0, errs.join(' | ').slice(0, 120));
 await browser.close();
 const failed = results.filter((r) => !r.p);
