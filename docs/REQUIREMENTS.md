@@ -284,7 +284,7 @@
 | 247 | Project Knowledge Index | Not Started |
 | 248 | Reference Collections | Not Started |
 | 249 | Design Decision History | Verified |
-| 250 | Knowledge Versioning | Not Started |
+| 250 | Knowledge Versioning | Verified |
 | 251 | Product Requirements | Not Started |
 | 252 | Technical Architecture | Not Started |
 | 253 | Data Architecture | Not Started |
