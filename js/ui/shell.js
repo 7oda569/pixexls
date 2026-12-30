@@ -367,6 +367,7 @@ export class Shell {
         { label: L('محركات التصميم', 'Design engines'), run: () => this.ui.openSheet('engines') },
         { label: L('سلامة المشروع', 'Project safety'), run: () => this.ui.openSheet('projectSafety') },
         { label: L('بحث الأصول', 'Asset search'), run: () => this.ui.openSheet('assetSearch') },
+        { label: L('مكتبة الأنماط', 'Pattern library'), run: () => this.ui.openSheet('patterns') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },

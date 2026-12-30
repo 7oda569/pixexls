@@ -278,7 +278,7 @@
 | 241 | Design Knowledge Graph | Not Started |
 | 242 | Asset Semantic Search | Verified |
 | 243 | Visual Similarity Search | Verified |
-| 244 | Design Pattern Library | Not Started |
+| 244 | Design Pattern Library | Verified |
 | 245 | Workflow Recommendation | Not Started |
 | 246 | Context-aware Help | Not Started |
 | 247 | Project Knowledge Index | Not Started |
