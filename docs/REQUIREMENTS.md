@@ -5,7 +5,7 @@
 
 **مفردات الحالة (حسب المواصفة):** Not Started · In Progress · Implemented · Tested · Verified · Blocked · Not Applicable
 
-**الإجمالي (محدَّث 0.148.06 من الجدول نفسه):** **139 Verified · 8 In Progress · 303 Not Started** — من 450.
+**الإجمالي (محدَّث 0.148.06 من الجدول نفسه):** **140 Verified · 7 In Progress · 303 Not Started** — من 450.
 الجدول تحت هو المصدر: أي صف ليه دليل في `STATUS.md` أو `CHANGELOG.md` (نسخة + اختبار) حالته **Verified**.
 البنود اللي فاضلة ومحتاجة قرار من صاحب المنتج (٤٦ بند AI بمزوّد، والقانونية) مكتوبة **Not Started** لحد ما تتنفّذ فعلًا.
 التفصيل بالدليل في [`AUDIT-450.md`](./AUDIT-450.md): كل بند اتغيّرت حالته مكتوب جنبه الكود/الاختبار اللي بيثبتها،
@@ -170,7 +170,7 @@
 | 141 | Update Manager | Not Started |
 | 142 | Migration System | Verified |
 | 143 | Documentation Center | Not Started |
-| 144 | Localization System | In Progress |
+| 144 | Localization System | Verified |
 | 145 | Community Hub | Not Started |
 | 146 | Workspace Customization | Verified |
 | 147 | Multi-window Interface | Not Started |
@@ -187,6 +187,10 @@
 | 158 | Comparison View | Verified |
 | 159 | Preview System | Verified |
 | 160 | UI Themes | Verified |
+
+**بند ١٤٤ — قرار مكتوب (٣٠ ديسمبر ٢٠٢٦):**
+- **الفرنسية مستبعدة بقرار، مش ناقصة.** السبب: المستخدم عربي (مصر)، والقيمة العملية للفرنسية عنده **صفر**؛ والأسوأ إن ترجمة سريعة غلط أسوأ من نص إنجليزي سليم. `coverage()` الحالي: العربية **٦٢٩/٦٢٩** · الإنجليزية **٦٢٩/٦٢٩** · الفرنسية **١٩٠/٦٢٩ = ٣٠٪** ومعلّمة `available: false` (مش ظاهرة في القائمة) — فاللي بيشوفه المستخدم كامل بلغته.
+- **اللي كان ناقص فعلًا هو النص اللي بره جدول الترجمة**: ٤,٤٢٣ نص عربي خارج التعليقات، منهم **٢,١٣٨** موقع أصلاً ثنائي اللغة بـ`L(عربي, English)` · **٢٨** نص عربي في موضع عرض بدون نسخة إنجليزية · و**٢** توست بمفتاح مش موجود في الجدول (`templatesLoaded` · `noDoc`) كان بيطلع للمستخدم **كلمة إنجليزية خام** و`coverage()` مكانش شايفها. الاتنين اتصلحوا، و`e2e348` بقى يمنع رجوعهم.
 
 ## الإدارة والنشر والقدرات المستقبلية (161–200)
 
