@@ -282,7 +282,8 @@ export class CanvasView {
       // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
       // Refusing threw the stroke away, so a picture layer is added above and the stroke lands there.
       if (layer.type !== 'raster') {
-        const made = store.addLayerAbove ? store.addLayerAbove(layer.id, 'raster') : store.addLayer('raster');
+        // No commit here: the stroke's own commit covers the new layer too, so one undo takes both back.
+        const made = store.addLayer('raster', { commit: false });
         const target = (made && (made.id ? made : store.doc.layers.find((l) => l.id === made))) || store.active;
         this.bus.emit('toast', 'paintNeedsRaster');
         if (!target || target.type !== 'raster') return;
@@ -314,7 +315,8 @@ export class CanvasView {
       // "Pick a tool first" was the wrong story here: the tool is fine, the layer is a shape or text.
       // Instead of refusing (which threw the stroke away), add a picture layer above and paint there.
       if (layer.type !== 'raster') {
-        const made = store.addLayerAbove ? store.addLayerAbove(layer.id, 'raster') : store.addLayer('raster');
+        // No commit here: the stroke's own commit covers the new layer too, so one undo takes both back.
+        const made = store.addLayer('raster', { commit: false });
         const target = (made && (made.id ? made : store.doc.layers.find((l) => l.id === made))) || store.active;
         this.bus.emit('toast', 'paintNeedsRaster');
         if (!target || target.type !== 'raster') return;

@@ -477,6 +477,9 @@ export class Store {
   }
 
   addLayer(type, opts = {}) {
+    // `commit:false` lets a caller create the layer and commit once, together with what it does to it —
+    // otherwise a stroke on a shape layer left an empty picture layer behind after undo.
+    const shouldCommit = opts.commit !== false;
     if (!this.doc) return null;
     let layer;
     if (type === 'path') layer = createPathLayer(this.doc, { name: t('pen'), ...opts });
@@ -485,7 +488,7 @@ export class Store {
     else layer = createRasterLayer(this.doc, { name: t('raster'), ...opts });
     layer.name = uniqueName(this.doc, layer.name);
     addLayer(this.doc, layer);
-    this.commit('add-layer');
+    if (shouldCommit) this.commit('add-layer');
     this.bus.emit('layer:selected', layer.id);
     return layer;
   }
