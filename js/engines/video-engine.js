@@ -3,6 +3,7 @@
 // you can play or share. Honest limits: no audio, and the codec is whatever the
 // browser supports (VP9/VP8 in Chrome and Firefox, nothing in Safari before 16).
 import { renderDocument } from './render-engine.js';
+import { coverageOf, judgeFrames } from './frame-coverage.js';
 import { validateDocument } from './document-engine.js';
 import { drawTransition, TRANSITIONS } from './animation-engine.js';
 
@@ -143,6 +144,7 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
       target.restore();
     };
   };
+  const coverage = [];
   const drawFrame = (snap) => {
     const paint = painter(snap);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

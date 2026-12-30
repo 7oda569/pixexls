@@ -249,6 +249,9 @@ export class Shell {
 
   // ---------- menu bar ----------
   actions() {
+    // L() lives in menuDefs(); these four commands are built here and used to throw after the edit
+    // had already happened, so the toast never appeared and the command looked dead.
+    const L = (a, e) => (getLang() === 'ar' ? a : e);
     const store = this.store;
     const ui = this.ui;
     return {

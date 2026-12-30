@@ -232,8 +232,18 @@ async function boot() {
   } catch { /* onboarding is a bonus, never a blocker */ }
   if (doc && sessionWasUnclean()) showRecoveryBanner(doc);
   markSession('open');
-  window.addEventListener('beforeunload', () => markSession('clean'));
-  window.addEventListener('pagehide', () => markSession('clean'));
+  // The session counts as clean only after the autosave has actually been written. Marking it
+  // first meant the last edit was dropped with no recovery banner. A bfcache pagehide is not a
+  // close at all: the page comes back, so the session must stay 'open'.
+  const closeClean = async (event) => {
+    if (event && event.type === 'pagehide' && event.persisted) return;
+    try {
+      if (store.autosave && typeof store.autosave.flush === 'function') await store.autosave.flush();
+    } catch { /* the flush failing must not leave the session marked clean */ return; }
+    markSession('clean');
+  };
+  window.addEventListener('beforeunload', closeClean);
+  window.addEventListener('pagehide', closeClean);
   window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
   // A brief handed over by the reader tool builds the project once, after the saved document is in
   // place (before that, the restore would overwrite it), then the key is deleted.

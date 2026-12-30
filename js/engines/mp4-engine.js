@@ -149,6 +149,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
   let firstRenderError = '';
   let snapshotRejected = 0;
   let usedLive = 0;
+  let renderedCoverage = [];
   for (const fr of plan.perFrame) {
     const firstIndex = first;
     first += fr.samples;
@@ -168,6 +169,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       snapshotRejected += 1;
       if (!firstRenderError) firstRenderError = `snapshot: ${String((e && e.message) || e).slice(0, 120)}`;
     }
+    const coverageList = [];
     const hasContent = () => {
       try {
         const d = ctx.getImageData(0, 0, width, height).data;
@@ -195,7 +197,14 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, width, height);
       }
-      if (!hasContent()) emptyFrames += 1;
+      try {
+        const cov = coverageOf(ctx.getImageData(0, 0, width, height).data);
+        coverageList.push(cov);
+        if (cov < 0.001) emptyFrames += 1;
+      } catch {
+        coverageList.push(1);
+        if (!hasContent()) emptyFrames += 1;
+      }
       const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
       const bytes = new Uint8Array(await blob.arrayBuffer());
       // Checkpoint first, ffmpeg second: writeFile transfers the buffer to its worker, and a
@@ -208,7 +217,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       await yieldToUi();
     }
   }
-  return { done, persisted, emptyFrames, firstRenderError, snapshotRejected, usedLive };
+  return { done, persisted, emptyFrames, firstRenderError, snapshotRejected, usedLive, coverageList };
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
@@ -259,6 +268,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     emptyFrames = rendered.emptyFrames || 0;
     firstRenderError = rendered.firstRenderError || '';
     usedLive = rendered.usedLive || 0;
+    renderedCoverage = rendered.coverageList || [];
   } catch (err) {
     const aborted = String(err && err.message) === 'aborted';
     await jobPatch(job && job.id, { status: aborted ? 'paused' : 'failed', done: startIndex, error: String(err && err.message || err).slice(0, 200) });
@@ -266,9 +276,14 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
   }
   // Every frame came out as background: the file would be valid, the right size, H.264 — and black.
   // That is not an export, and the caller has to say so instead of reporting success.
-  if (paintedCount > 0 && emptyFrames >= paintedCount) {
-    await jobPatch(job && job.id, { status: 'failed', done: paintedCount, error: firstRenderError || 'emptyRender' });
-    return { ok: false, reason: 'emptyRender', message: firstRenderError || 'every frame rendered as background', frames: paintedCount };
+  // Coverage, not just "every frame is black": a design that lost its images but kept one line of
+  // text used to pass as a successful export. The reference is the document's own best frame, so a
+  // frame keeping under a quarter of it is reported instead of written into an H.264 file.
+  const verdict = judgeFrames(renderedCoverage, Math.max(0, ...(renderedCoverage || [])));
+  if (paintedCount > 0 && (emptyFrames >= paintedCount || verdict.emptyRender)) {
+    const why = firstRenderError || verdict.reason || 'every frame rendered as background';
+    await jobPatch(job && job.id, { status: 'failed', done: paintedCount, error: why });
+    return { ok: false, reason: 'emptyRender', message: why, frames: paintedCount, coverage: renderedCoverage };
   }
   await jobPatch(job && job.id, { status: 'encoding', done: plan.total, total: plan.total });
   onStatus?.('encoding');
@@ -358,6 +373,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
       frames: plan.delays.length,
       resumedFrom: startIndex,
       rendered: paintedCount,
+    coverage: renderedCoverage,
       emptyFrames,
       renderedFrom: usedLive ? 'live' : 'snapshot',
       persisted: persistedFrames,

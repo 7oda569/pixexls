@@ -5,6 +5,8 @@
 // gradients band a little — that is the format, not a bug.
 import { validateDocument } from './document-engine.js';
 import { renderDocument } from './render-engine.js';
+import { coverageOf, judgeFrames } from './frame-coverage.js';
+import { yieldToUi } from './export-job.js';
 
 const MAX_COLORS = 256;
 
@@ -192,6 +194,15 @@ export async function exportFramesGif(store, { scale = 1, loop = true, onProgres
     }
     painted.push(ctx.getImageData(0, 0, width, height).data);
     onProgress?.(i + 1, frames.length);
+    // Yield each frame: a synchronous loop here froze the page (no progress, no cancel).
+    await yieldToUi();
+  }
+  // A GIF whose frames all came out blank is not a GIF of the design: report it, don't hand back
+  // a black file and call it exported.
+  const coverages = painted.map((data) => coverageOf(data));
+  const verdict = judgeFrames(coverages, Math.max(...coverages, 0));
+  if (verdict.emptyRender && verdict.count) {
+    return { ok: false, reason: 'emptyRender', message: verdict.reason, frames: verdict.count, coverage: coverages };
   }
 
   const palette = buildPalette(histogram(painted));
@@ -218,6 +229,7 @@ export async function exportFramesGif(store, { scale = 1, loop = true, onProgres
     width,
     height,
     frames: frames.length,
+    coverage: coverages,
     colors: palette.length
   };
 }

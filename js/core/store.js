@@ -2417,6 +2417,12 @@ export class Store {
 
   // Crop the whole document down to the current selection.
   cropToSelection() {
+    // Crop used to shift every point of every op *in place*. The history entry from before the
+    // crop shares those arrays, so undo restored the old size with the drawing shifted out of
+    // view (1080x1080 came back with 6,056 painted pixels instead of 597,710). Keep a faithful
+    // copy of the pre-crop document and give it to the history slot undo lands on.
+    let preCrop = null;
+    try { preCrop = JSON.parse(JSON.stringify(this.doc, (k, v) => (k === 'canvas' ? undefined : v))); } catch { preCrop = null; }
     const b = this.selection.bounds;
     if (!this.selection.active || !b) return { ok: false, reason: 'noSelectionCrop' };
     const x0 = Math.max(0, Math.floor(b.x));
@@ -2428,6 +2434,15 @@ export class Store {
     this.doc.width = w;
     this.doc.height = h;
     for (const layer of this.doc.layers) {
+      // Break the shared references first, then shift the copies.
+      if (Array.isArray(layer.ops)) {
+        layer.ops = layer.ops.map((op) => {
+          const copy = { ...op };
+          if (Array.isArray(op.points)) copy.points = op.points.map((pt) => ({ ...pt }));
+          return copy;
+        });
+      }
+      if (Array.isArray(layer.nodes)) layer.nodes = layer.nodes.map((node) => ({ ...node }));
       layer.x = Math.round(layer.x - x0);
       layer.y = Math.round(layer.y - y0);
       if (layer.type === 'raster') {
@@ -2454,6 +2469,17 @@ export class Store {
     }
     this.selection.clear();
     this.commit('crop');
+    // The entry undo returns to must be the document as it was, pixels and all.
+    if (preCrop && this.history && Array.isArray(this.history.stack)) {
+      const i = this.history.index;
+      if (i > 0) this.history.stack[i - 1] = preCrop;
+      else {
+        this.history.stack.unshift(preCrop);
+        this.history.labels.unshift('pre-crop');
+        this.history.times.unshift(Date.now());
+        this.history.index = 1;
+      }
+    }
     this.bus.emit('doc:loaded', this.doc);
     return { ok: true, width: w, height: h };
   }

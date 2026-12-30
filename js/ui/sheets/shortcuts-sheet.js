@@ -72,6 +72,13 @@ export function shortcutsSheet() {
       }
       capturing = null;
     };
+    const repaint = (id) => {
+      if (!id) return;
+      const el = host.querySelector(`[data-kbd="${id}"]`);
+      if (!el) return;
+      el.classList.remove('capturing');
+      el.textContent = specLabel(loadBindings()[id]);
+    };
     const onKey = (e) => {
       if (!capturing) return;
       e.preventDefault();
@@ -87,6 +94,7 @@ export function shortcutsSheet() {
       const before = loadBindings();
       const previous = before[capturing];
       const conflict = findConflict(capturing, spec, before);
+      try {
       saveBinding(capturing, spec);
       if (conflict) {
         // Swap instead of leaving two actions on one key (a reset would collide
@@ -98,7 +106,11 @@ export function shortcutsSheet() {
         if (other && note) note.textContent = L(`الاختصارين اتبدّلوا بين «${nameOf(ACTIONS.find((a) => a.id === capturing))}» و«${other.ar}».`, `The two shortcuts were swapped between "${nameOf(ACTIONS.find((a) => a.id === capturing))}" and "${other.en}".`);
       }
       repaint(capturing);
-      stopCapture();
+      } finally {
+        // The listener is on window with capture: if this is skipped, the next key the user
+        // presses anywhere is eaten and recorded as a shortcut.
+        stopCapture();
+      }
     };
     if (window.__kbCaptureCleanup) window.__kbCaptureCleanup();
     window.addEventListener('keydown', onKey, true);
@@ -114,6 +126,8 @@ export function shortcutsSheet() {
     host.querySelectorAll('[data-reset]').forEach((btn) => btn.addEventListener('click', () => {
       resetBinding(btn.dataset.reset);
       repaint(btn.dataset.reset);
+      const note = host.querySelector('#kb-note');
+      if (note) note.textContent = L('رجع للافتراضي', 'Reset to default');
     }));
     const all = host.querySelector('#kb-reset-all');
     if (all) all.addEventListener('click', () => {
