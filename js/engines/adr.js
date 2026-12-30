@@ -125,6 +125,29 @@ export const ADRS = [
   }
 ];
 
+// Superseding a decision (req. 266): a record is never rewritten in place. The old one keeps its text
+// and its date and moves to `status: 'superseded'`; the new one carries `supersedes: 'ADR-0xx'`. This
+// check is what makes that a real procedure instead of a convention someone has to remember.
+export function validate(list = ADRS) {
+  const problems = [];
+  const ids = new Set();
+  for (const a of list) {
+    if (!a || !a.id) { problems.push('record without an id'); continue; }
+    if (ids.has(a.id)) problems.push(`duplicate id ${a.id}`);
+    ids.add(a.id);
+    if (a.supersedes && !list.some((x) => x && x.id === a.supersedes)) problems.push(`${a.id} supersedes ${a.supersedes}, which does not exist`);
+    if (a.supersedes === a.id) problems.push(`${a.id} supersedes itself`);
+    if (a.status === 'superseded' && !list.some((x) => x && x.supersedes === a.id)) problems.push(`${a.id} is superseded but nothing supersedes it`);
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+// The decision in force right now: the accepted records, minus any that a newer one replaced.
+export function active(list = ADRS) {
+  const replaced = new Set(list.filter((a) => a && a.supersedes).map((a) => a.supersedes));
+  return list.filter((a) => a && a.status !== 'superseded' && !replaced.has(a.id));
+}
+
 export function byId(id) {
   return ADRS.find((a) => a.id === id) || null;
 }

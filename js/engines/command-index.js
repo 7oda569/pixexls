@@ -25,6 +25,7 @@ export const SHEET_COMMANDS = [
   { kind: 'adr', ar: 'سجل القرارات الهندسية', en: 'Architecture decisions', group: { ar: 'عرض', en: 'View' }, syn: ['adr', 'قرار', 'قرارات', 'هندسي', 'معمارية', 'ليه', 'decision', 'decisions', 'architecture', 'rationale'] },
   { kind: 'perf', ar: 'ميزانيات الأداء', en: 'Performance budgets', group: { ar: 'عرض', en: 'View' }, syn: ['أداء', 'سرعة', 'ميزانية', 'بطيء', 'حجم', 'ذاكرة', 'performance', 'budget', 'speed', 'memory', 'size'] },
   { kind: 'apiContract', ar: 'عقود الواجهات البرمجية', en: 'API contracts', group: { ar: 'عرض', en: 'View' }, syn: ['عقد', 'عقود', 'api', 'واجهة', 'موديول', 'دوال', 'contract', 'contracts', 'module'] },
+  { kind: 'knowledgeUpdates', ar: 'تحديثات قاعدة المعرفة', en: 'Knowledge base updates', group: { ar: 'عرض', en: 'View' }, syn: ['تحديث', 'قاعدة معرفة', 'قديم', 'متأخر', 'updates', 'stale', 'knowledge base'] },
   { kind: 'knowledgeIndex', ar: 'فهرس معرفة المشروع', en: 'Project knowledge index', group: { ar: 'عرض', en: 'View' }, syn: ['معرفة', 'فهرس', 'بحث', 'قرارات', 'مراجع', 'knowledge', 'index', 'search'] },
   { kind: 'referenceSets', ar: 'مجموعات المراجع', en: 'Reference collections', group: { ar: 'عرض', en: 'View' }, syn: ['مراجع', 'مجموعة', 'مرجع', 'ألوان', 'reference', 'collections', 'moodboard'] },
   { kind: 'workspaces', ar: 'مساحات العمل', en: 'Workspace profiles', group: { ar: 'عرض', en: 'View' }, syn: ['مساحة', 'مساحات', 'تخطيط', 'لوحات', 'workspace', 'profiles', 'layout', 'preset'] },

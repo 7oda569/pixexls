@@ -44,6 +44,7 @@ export function adrSheet() {
           <span class="mono small-note" dir="ltr">${esc(a.id)}</span>
           <b style="flex:1;min-width:0">${esc(a.title)}</b>
           <span class="badge ok">${esc(ar ? (STATUS[a.status] || [a.status])[0] : (STATUS[a.status] || [null, a.status])[1])}</span>
+          ${a.supersedes ? `<span class="small-note">${L('بيستبدل', 'supersedes')} <span dir="ltr">${esc(a.supersedes)}</span></span>` : ''}
           <span class="small-note mono" dir="ltr">${esc(a.date)}</span>
         </div>
         <div class="small-note" style="margin-top:6px"><b>${L('السياق', 'Context')}:</b> ${esc(a.context)}</div>
