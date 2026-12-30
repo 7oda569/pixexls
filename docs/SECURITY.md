@@ -12,7 +12,7 @@
 
 ```
 default-src 'self';
-script-src  'self' blob: 'wasm-unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net;
+script-src  'self' blob: 'wasm-unsafe-eval';
 style-src   'self' 'unsafe-inline';
 img-src     'self' data: blob: https:;
 media-src   'self' data: blob:;

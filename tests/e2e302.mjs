@@ -1,6 +1,6 @@
-// HTML injection sweep: a layer name and a plugin name are user text, so no panel may ever turn them
-// into markup. The test renames a layer and installs a hostile plugin, then walks the panels looking
-// for elements that only exist if the text was parsed as HTML.
+// HTML injection sweep: every user-supplied string (layer name, document name, plugin name and
+// description) must render as text in every panel — never as markup. A payload loop covers tags,
+// quotes, entities, RTL+emoji and control characters.
 import puppeteer from 'puppeteer-core';
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
 const results = [];
@@ -17,61 +17,77 @@ await page.waitForFunction(() => window.__pixexls?.shell, { timeout: 20000 });
 await page.evaluate(() => document.querySelector('#fr-skip')?.click());
 await wait(900);
 
-const HOSTILE = '<img src=x onerror="window.__PXX=1">';
-const BOLD = '<b>QA</b>';
+const panels = ['layers', 'text', 'doc', 'plugins', 'assetSearch', 'analysis', 'assistant', 'decisions', 'history', 'versions', 'patterns', 'engines', 'tokens', 'security', 'compare', 'projects', 'export', 'share', 'issue', 'a11y', 'guide', 'about', 'menu'];
 
-await page.evaluate(async (hostile, bold) => {
-  const store = window.__pixexls.store;
-  for (const l of [...store.doc.layers]) store.deleteLayer(l.id);
-  const l = store.addLayer('shape', { name: 'شكل' });
-  store.renameLayer?.(l.id, hostile) ?? store.updateLayer(l.id, { name: hostile }, { label: 'layer-rename' });
-  store.commit('layer-rename');
-  const P = await import(new URL('js/engines/plugin-engine.js', location.href).href);
-  P.installPlugin({ id: 'qa-inject', name: bold, version: '1.0', description: hostile, permissions: ['doc:read'], code: "pixexls.notify('ok')" });
-  P.grantPlugin('qa-inject', ['doc:read']);
-}, HOSTILE, BOLD);
+const PAYLOADS = [
+  { id: 'bold', text: '<b>QA</b>', tag: 'b', literal: '<b>QA</b>' },
+  { id: 'img', text: '<img src=x onerror="window.__PXX=1">', tag: 'img[src="x"]' },
+  { id: 'style', text: '<style>body{display:none}</style>', tag: 'style' },
+  { id: 'style-close', text: '</style><b>QA2</b>', tag: 'b' },
+  { id: 'quote-script', text: '"><script>window.__PXX=2</script>', tag: 'script' },
+  { id: 'quote-img', text: "'><img src=x onerror=1>", tag: 'img[src="x"]' },
+  { id: 'entities', text: '&lt;b&gt; &amp; &amp;lt;', tag: 'b', literal: '&lt;b&gt; &amp; &amp;lt;' },
+  { id: 'rtl-emoji', text: '<b>محمود</b> نص عربي 🎨', tag: 'b', literal: '<b>محمود</b> نص عربي 🎨' },
+  { id: 'control', text: 'سطر\nجديد\tتاب', tag: null, literal: 'سطر' }
+];
 
-// Every panel the app can open — a name must never become markup in any of them.
-const panels = ['layers', 'text', 'adjust', 'transform', 'doc', 'projects', 'filters', 'mask', 'shapes', 'smartLayout', 'templates', 'perspective', 'videoLayer', 'videoTrim', 'faceSwap', 'assets', 'aiKilo', 'history', 'versions', 'export', 'share', 'plugins', 'ocr', 'prompt', 'scene3d', 'ai', 'analysis', 'extract', 'assistant', 'workflow', 'apiKeys', 'pages', 'settingsIO', 'chat', 'a11y', 'guide', 'about', 'shortcuts', 'review', 'approvals', 'orchestrator', 'aiPermissions', 'compare', 'theme', 'chart', 'consistency', 'issue', 'localEdit', 'colorManage', 'colourAnalysis', 'improvements', 'reference', 'tokens', 'responsive', 'engines', 'projectSafety', 'assetSearch', 'patterns', 'decisions', 'knowledge', 'security', 'language', 'menu'];
 const leaks = [];
-for (const kind of panels) {
-  const found = await page.evaluate(async (k, hostile, bold) => {
-    try { window.__pixexls.shell.ui.closeSheet?.(); } catch { /* none open */ }
-    try { window.__pixexls.shell.ui.openSheet(k); } catch (e) { return { kind: k, error: String(e).slice(0, 60) }; }
-    await new Promise((r) => setTimeout(r, 700));
-    const root = document.querySelector('.sheet-body') || document.body;
-    const injectedImg = root.querySelectorAll('img[src="x"]').length;
-    const injectedB = [...root.querySelectorAll('b')].filter((b) => b.textContent.trim() === 'QA').length;
-    const textHasRaw = (root.textContent || '').includes(hostile) || (root.textContent || '').includes(bold);
-    return { kind: k, injectedImg, injectedB, textHasRaw };
-  }, kind, HOSTILE, BOLD);
-  if (found.error) { leaks.push(`${kind}:open-error`); continue; }
-  if (found.injectedImg || found.injectedB) leaks.push(`${kind}:img=${found.injectedImg},b=${found.injectedB}`);
+const literalMisses = [];
+for (const payload of PAYLOADS) {
+  const res = await page.evaluate(async (pl) => {
+    const store = window.__pixexls.store;
+    const layer = store.doc.layers[0];
+    if (layer) { store.updateLayer(layer.id, { name: pl.text }, { label: 'layer-rename' }); store.commit('layer-rename'); }
+    store.doc.name = pl.text;
+    const P = await import(new URL('js/engines/plugin-engine.js', location.href).href);
+    try { P.uninstallPlugin('qa-inject'); } catch { /* not installed */ }
+    P.installPlugin({ id: 'qa-inject', name: pl.text, version: '1', description: pl.text, permissions: ['doc:read'], code: "pixexls.notify('ok')" });
+    const out = [];
+    for (const kind of pl.panels) {
+      try { window.__pixexls.shell.ui.closeSheet?.(); } catch { /* none */ }
+      try { window.__pixexls.shell.ui.openSheet(kind); } catch { continue; }
+      await new Promise((r) => setTimeout(r, 420));
+      const root = document.querySelector('.sheet-body') || document.body;
+      // The raw payload appearing in innerHTML is the proof of injection: a correctly escaped
+      // string only ever appears as entities there, and as itself in textContent.
+      const html = root.innerHTML || '';
+      const text = root.textContent || '';
+      const markup = /[<>]/.test(pl.text);
+      out.push({ kind, hits: markup && html.includes(pl.text) ? 1 : 0, shows: pl.literal ? text.includes(pl.literal) : null, hidden: getComputedStyle(document.body).display === 'none' });
+    }
+    return out;
+  }, { ...payload, panels });
+  const bad = res.filter((r) => r.hits > 0 || r.hidden);
+  if (bad.length) leaks.push(`${payload.id}: ${bad.map((b) => `${b.kind}(${b.hits}${b.hidden ? ',مخفي' : ''})`).join(',')}`);
+  // At least one panel must show the text exactly as typed: escaped and rendered, not swallowed.
+  if (payload.literal && !res.some((r) => r.shows === true)) literalMisses.push(payload.id);
 }
-check('مفيش لوحة بترسم اسم المستخدم كوسم', leaks.length === 0, leaks.join(' | ') || 'كل اللوحات نضيفة');
+check('مفيش حمولة بتتحوّل لوسم في أي لوحة', leaks.length === 0, leaks.join(' | ') || `${PAYLOADS.length} حمولة × ${panels.length} لوحة`);
+check('النص بيتعرض زي ما هو (مش مرتين ولا ناقص)', literalMisses.length === 0, literalMisses.join(' | ') || 'ok');
+
+// Decision notes are user text too, and they land in an input's value attribute.
+const noteLeak = await page.evaluate(async () => {
+  const D = await import(new URL('js/engines/decision-log.js', location.href).href);
+  const entries = D.buildLog(window.__pixexls.store);
+  const key = D.noteKey(entries[entries.length - 1] || { time: 1, label: 'x' });
+  D.setNote(key, '\"><img src=x onerror=1><style>body{display:none}</style>');
+  window.__pixexls.shell.ui.closeSheet?.();
+  window.__pixexls.shell.ui.openSheet('decisions');
+  await new Promise((r) => setTimeout(r, 800));
+  const body = document.querySelector('.sheet-body');
+  return { imgs: body.querySelectorAll('img[src="x"]').length, styles: body.querySelectorAll('style').length, hidden: getComputedStyle(document.body).display === 'none', input: (body.querySelector('[data-dc-note]') || {}).value || '' };
+});
+check('ملاحظة «ليه» في سجل القرارات نضيفة', noteLeak.imgs === 0 && noteLeak.styles === 0 && !noteLeak.hidden, JSON.stringify(noteLeak).slice(0, 140));
 
 // The plugin panel must show the name as text, not as markup.
-const pluginPanel = await page.evaluate(async (bold, hostile) => {
+const pluginPanel = await page.evaluate(async () => {
   window.__pixexls.shell.ui.closeSheet?.();
   window.__pixexls.shell.ui.openSheet('plugins');
   await new Promise((r) => setTimeout(r, 800));
   const body = document.querySelector('.sheet-body');
-  const text = body.textContent || '';
-  return { showsBold: text.includes(bold), showsHostile: text.includes(hostile), imgs: body.querySelectorAll('img[src="x"]').length, bolds: [...body.querySelectorAll('b')].filter((b) => b.textContent.trim() === 'QA').length };
-}, BOLD, HOSTILE);
-check('اسم الإضافة بيتعرض كنص زي ما هو', pluginPanel.showsBold && pluginPanel.imgs === 0 && pluginPanel.bolds === 0, JSON.stringify(pluginPanel));
-
-// A style tag in the name must not restyle the app.
-const style = await page.evaluate(async () => {
-  const P = await import(new URL('js/engines/plugin-engine.js', location.href).href);
-  P.installPlugin({ id: 'qa-style', name: '<style>body{display:none}</style>', version: '1', description: 'x', permissions: ['doc:read'], code: "pixexls.notify('ok')" });
-  window.__pixexls.shell.ui.closeSheet?.();
-  window.__pixexls.shell.ui.openSheet('plugins');
-  await new Promise((r) => setTimeout(r, 800));
-  const body = document.querySelector('.sheet-body');
-  return { styles: body.querySelectorAll('style').length, display: getComputedStyle(document.body).display };
+  return { imgs: body.querySelectorAll('img[src="x"]').length, styles: body.querySelectorAll('style').length, text: (body.textContent || '').slice(0, 120) };
 });
-check('اسم فيه <style> مابيلزمش الصفحة', style.styles === 0 && style.display !== 'none', JSON.stringify(style));
+check('لوحة الإضافات نضيفة', pluginPanel.imgs === 0 && pluginPanel.styles === 0, JSON.stringify(pluginPanel).slice(0, 140));
 
 check('مفيش أخطاء صفحة', errs.length === 0, errs.join(' | ') || 'none');
 

@@ -10,8 +10,11 @@ import { jobStart, jobPatch, jobClear, framesClear, jobFrames, framePut, yieldTo
 // single-file build, where import.meta.url points at the bundle.
 const FFMPEG_ESM = new URL('js/vendor/ffmpeg/index.js', document.baseURI).href;
 const FFMPEG_WORKER = new URL('js/vendor/ffmpeg/worker.js', document.baseURI).href;
-const CORE_ESM = 'https://unpkg.com/@ffmpeg/core@0.13.0/dist/esm';
-const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.13.0/dist/esm';
+// The core and the helper library are served from this origin too (req. 332 follow-up): with them
+// local, the Content Security Policy lists no external script origin at all. They are still only
+// fetched when someone exports an MP4 — opening the editor downloads none of it.
+const CORE_ESM = new URL('js/vendor/ffmpeg/core', document.baseURI).href;
+const UTIL_ESM = new URL('js/vendor/ffmpeg/util', document.baseURI).href;
 
 export const MP4_ENGINE_BYTES = 33.1 * 1024 * 1024;
 
