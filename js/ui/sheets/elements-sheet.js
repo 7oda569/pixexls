@@ -11,7 +11,6 @@ import { flatten } from '../../engines/export-engine.js';
 import { detectElements, subjectBox } from '../../engines/regions-engine.js';
 import { removeRegion } from '../../engines/remove-engine.js';
 
-let carryNote = null;
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
 const KIND_LABEL = {
@@ -67,10 +66,15 @@ export function elementsSheet(store, handlers = {}) {
         }
       };
 
+      // The detection on a phone photo takes 0.7–1.5s and it is synchronous, so the panel used to sit
+      // frozen on the old text with no sign of work. Paint the "measuring" line first (two frames, so it
+      // really lands on screen), then measure.
       const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const run = () => {
+      const run = async () => {
         const doc = store.doc;
         if (!doc) { status.textContent = L('مفيش مستند.', 'No document.'); return; }
+        status.textContent = L('بأقيس الصورة…', 'measuring the image…');
+        await nextFrame();
         const t0 = Date.now();
         const scale = Math.min(1, 900 / Math.max(doc.width, doc.height));
         const canvas = flatten(doc, { scale, opaque: true });
@@ -84,7 +88,6 @@ export function elementsSheet(store, handlers = {}) {
         report = res;
         const took = Date.now() - t0;
         const subject = subjectBox(res);
-        // If an action just happened, its line outranks the measurement line for a couple of seconds.
         status.textContent = `${L('اتلقى', 'Found')} ${res.elements.length} ${L('منطقة', 'regions')} · ${L('القياس', 'measured')} ${took}ms · ${L('الحساسية', 'tolerance')} ${tolerance}`;
         previewGroup.hidden = false;
         drawPreview(canvas, res);
@@ -145,8 +148,7 @@ export function elementsSheet(store, handlers = {}) {
           // state after the layer was added, so undo had nothing to go back to.
           store.addImageLayer(out.toDataURL('image/png'), doc.width, doc.height, L('منطقة ممسوحة', 'removed region'));
           store.bus.emit('doc:changed', store.doc);
-          // Measure again first, then say what happened: run() is async now (it paints «بأقيس» first),
-          // so without the await its own status line overwrote the removal message.
+          // Measure again first, then say what happened: run() writes its own status line.
           run();
           status.textContent = `${L('اتشال', 'removed')} ${res.removed} ${L('بكسل', 'px')} · ${L('الحشو مقابل الحلقة', 'fill vs ring')} ${res.fillVsRing} · ${Date.now() - t0}ms`;
         } catch (err) {
@@ -177,11 +179,7 @@ export function elementsSheet(store, handlers = {}) {
           }
           store.bus.emit('doc:changed', store.doc);
           run();
-          // `doc:changed` rebuilds this panel and the rebuilt panel's autorun measures again ~60ms later,
-          // so the line is written once more after that.
-          const copiedMsg = `${L('اتنسخ', 'copied')} ${el.w}×${el.h} ${L('كطبقة جديدة على', 'as a new layer at')} (${el.x}, ${el.y})`;
-          status.textContent = copiedMsg;
-          setTimeout(() => { const node = document.querySelector('#el-status'); if (node) node.textContent = copiedMsg; }, 140);
+          status.textContent = `${L('اتنسخ', 'copied')} ${el.w}×${el.h} ${L('كطبقة جديدة على', 'as a new layer at')} (${el.x}, ${el.y})`;
         } catch (err) {
           status.textContent = L('النسخ وقع: ', 'Copy failed: ') + String(err && err.message || err);
         }
@@ -196,15 +194,7 @@ export function elementsSheet(store, handlers = {}) {
         else if (cpy) copyAt(Number(cpy.dataset.copy));
       });
 
-      // The detection on a phone photo takes 0.7–1.5s and it is synchronous, so pressing the button used
-      // to leave the panel frozen on the old text with no sign of work. Paint the line, let it land
-      // (two frames), then measure. The action paths below still call run() synchronously.
-      root.querySelector('#el-run')?.addEventListener('click', async () => {
-        carryNote = null;
-        status.textContent = L('بأقيس الصورة…', 'measuring the image…');
-        await nextFrame();
-        run();
-      });
+      root.querySelector('#el-run')?.addEventListener('click', run);
       root.querySelector('#el-tolerance')?.addEventListener('click', () => {
         tolerance = tolerance === 48 ? 24 : 48;
         status.textContent = `${L('الحساسية', 'tolerance')} ${tolerance}`;

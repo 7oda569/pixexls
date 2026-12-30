@@ -669,7 +669,7 @@ export class AppUI {
       case 'docsHub': { const m = await import('./sheets/docs-hub-sheet.js'); return m.docsHubSheet(); }
       case 'resources': { const m = await import('./sheets/resource-sheet.js'); return m.resourceSheet(this.store); }
       case 'dependencies': { const m = await import('./sheets/dependency-sheet.js'); return m.dependencySheet(this.store); }
-      case 'workspaces': { if (!this.shell && typeof this.ensureShell === 'function') { try { await this.ensureShell(); } catch { /* opens without the shell */ } } const m = await import('./sheets/workspace-sheet.js'); return m.workspaceSheet(this.store, { shell: this.shell }); }
+      case 'workspaces': { const m = await import('./sheets/workspace-sheet.js'); return m.workspaceSheet(this.store, { shell: this.shell }); }
       case 'referenceSets': { const m = await import('./sheets/reference-collections-sheet.js'); return m.referenceCollectionsSheet(this.store); }
       case 'knowledgeIndex': { const m = await import('./sheets/knowledge-index-sheet.js'); return m.knowledgeIndexSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
       case 'knowledgeUpdates': { const m = await import('./sheets/knowledge-updates-sheet.js'); return m.knowledgeUpdatesSheet(this.store, { openSheet: (id) => this.openSheet(id) }); }
@@ -690,9 +690,6 @@ export class AppUI {
         const mode = getMode();
         // On a phone the menu bar is hidden, so the five menus live here: the same rows, the same
         // actions, reachable from ☰. Without this the whole File/Edit/Image menu tree was desktop-only.
-        // Shell may still be arriving: wait for it rather than drawing an empty menu, so no row is
-        // ever shown missing or dead.
-        if (!this.shell && typeof this.ensureShell === 'function') { try { await this.ensureShell(); } catch { /* menu still opens without the shell rows */ } }
         const menus = (this.shell && typeof this.shell.menuDefs === 'function') ? this.shell.menuDefs() : [];
         const menuHtml = menus.map((m) => {
           const rows = (m.items || []).filter((it) => it && !it.sep && typeof it.run === 'function');
