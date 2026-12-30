@@ -65,6 +65,9 @@ onLangChange((lang) => {
 
 const ui = new AppUI({ store, bus, view, els });
 const shell = new Shell({ store, bus, ui, view, els });
+// The panel layer needs the menu definitions: on a phone the menu bar is hidden and the same rows
+// are rendered inside the ☰ panel.
+ui.shell = shell;
 const mobile = new MobileShell({ store, bus, ui, view, shell });
 
 els.zoomIn.addEventListener('click', () => view.zoomAt(1.25));

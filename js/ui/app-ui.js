@@ -683,9 +683,20 @@ export class AppUI {
         // Beginner mode hides the machinery, not the design tools: the rows stay one switch away.
         const items = MENU_ITEMS.filter((m) => showsSheet(m.kind));
         const mode = getMode();
+        // On a phone the menu bar is hidden, so the five menus live here: the same rows, the same
+        // actions, reachable from ☰. Without this the whole File/Edit/Image menu tree was desktop-only.
+        const menus = (this.shell && typeof this.shell.menuDefs === 'function') ? this.shell.menuDefs() : [];
+        const menuHtml = menus.map((m) => {
+          const rows = (m.items || []).filter((it) => it && !it.sep && typeof it.run === 'function');
+          if (!rows.length) return '';
+          return `<div class="group" data-menu-group="${m.id}">
+            <strong style="display:block;font-size:12px;margin-bottom:6px">${m.label}</strong>
+            <div class="row wrap">${rows.map((it, i) => `<button class="chip" data-menu-run="${m.id}:${i}">${it.label}</button>`).join('')}</div>
+          </div>`;
+        }).join('');
         return {
           title: t('menu'),
-          html: `<div class="group">
+          html: `${menuHtml}<div class="group">
             <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
               <strong style="flex:1;min-width:110px;font-size:12px">${t('usageMode')}</strong>
               ${MODES.map((m) => `<button class="chip ${m.id === mode ? 'on' : ''}" data-mode="${m.id}">${t(m.id === 'beginner' ? 'modeBeginner' : 'modeExpert')}</button>`).join('')}
@@ -695,6 +706,15 @@ export class AppUI {
             <div class="row wrap">${items.map((m) => `<button class="chip" data-open-sheet="${m.kind}">${t(m.label)}</button>`).join('')}</div>
           </div>`,
           bind: (root) => {
+            root.querySelectorAll('[data-menu-run]').forEach((b) => b.addEventListener('click', () => {
+              const [menuId, idx] = String(b.dataset.menuRun).split(':');
+              const menu = menus.find((m) => m.id === menuId);
+              const rows = menu ? (menu.items || []).filter((it) => it && !it.sep && typeof it.run === 'function') : [];
+              const item = rows[Number(idx)];
+              if (!item) return;
+              this.closeSheet();
+              try { item.run(); } catch (err) { this.toast(String((err && err.message) || err)); }
+            }));
             root.querySelectorAll('[data-open-sheet]').forEach((b) => b.addEventListener('click', () => this.openSheet(b.dataset.openSheet)));
             root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
               const next = setMode(b.dataset.mode);
