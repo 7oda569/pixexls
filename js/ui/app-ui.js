@@ -70,6 +70,7 @@ const MENU_ITEMS = [
   { kind: 'resources', label: 'resourcesMenu' },
   { kind: 'dependencies', label: 'dependenciesMenu' },
   { kind: 'workspaces', label: 'workspacesMenu' },
+  { kind: 'referenceSets', label: 'referenceSetsMenu' },
   { kind: 'language', label: 'languageMenu' },
   { kind: 'filters', label: 'filters' },
   { kind: 'mask', label: 'mask' },
@@ -632,7 +633,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','language','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','language','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -660,6 +661,7 @@ export class AppUI {
       case 'resources': { const m = await import('./sheets/resource-sheet.js'); return m.resourceSheet(this.store); }
       case 'dependencies': { const m = await import('./sheets/dependency-sheet.js'); return m.dependencySheet(this.store); }
       case 'workspaces': { const m = await import('./sheets/workspace-sheet.js'); return m.workspaceSheet(this.store, { shell: this.shell }); }
+      case 'referenceSets': { const m = await import('./sheets/reference-collections-sheet.js'); return m.referenceCollectionsSheet(this.store); }
       case 'language': { const m = await import('./sheets/language-sheet.js'); return m.languageSheet(); }
       case 'colorManage': { const m = await import('./sheets/color-manage-sheet.js'); return m.colorManageSheet(this.store); }
       case 'localEdit': { const m = await import('./sheets/local-edit-sheet.js'); return m.localEditSheet(this.store); }

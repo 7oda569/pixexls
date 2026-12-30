@@ -381,6 +381,7 @@ export class Shell {
         { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
         { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
         { label: L('مساحات العمل', 'Workspace profiles'), run: () => this.ui.openSheet('workspaces') },
+        { label: L('مجموعات المراجع', 'Reference collections'), run: () => this.ui.openSheet('referenceSets') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -467,6 +468,7 @@ export class Shell {
         { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
         { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
         { label: L('مساحات العمل', 'Workspace profiles'), run: () => this.ui.openSheet('workspaces') },
+        { label: L('مجموعات المراجع', 'Reference collections'), run: () => this.ui.openSheet('referenceSets') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];

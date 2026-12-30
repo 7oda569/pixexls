@@ -181,6 +181,9 @@ export function validateDocument(input) {
         addedAt: String(raw.reference.addedAt || new Date().toISOString())
       }
       : null,
+    // Reference collections (req. 248) are part of the project: without this line they would be written
+    // on save and dropped on load, which is exactly what the first version of the test caught.
+    referenceCollections: sanitizeReferenceCollections(raw.referenceCollections),
     smartObjects: sanitizeSmartRegistry(raw.smartObjects),
     smartLayout: sanitizeSmartLayout(raw.smartLayout),
     resizeBase: raw.resizeBase && Number(raw.resizeBase.width) > 0 && Number(raw.resizeBase.height) > 0
@@ -576,6 +579,23 @@ export function sanitizeSmartLayout(v) {
   };
 }
 
+// Collections keep a small thumbnail and the numbers measured when the reference was added; anything
+// else (a full-size photo, a foreign key) is dropped rather than carried into every snapshot.
+export function sanitizeReferenceCollections(input) {
+  if (!Array.isArray(input)) return [];
+  return input.slice(0, 20).map((c, i) => ({
+    id: String(c && c.id || `ref-${i + 1}`).slice(0, 40),
+    name: String(c && c.name || '').slice(0, 60),
+    items: (Array.isArray(c && c.items) ? c.items : []).slice(0, 60).filter((it) => it && typeof it.thumb === 'string' && it.thumb.startsWith('data:image/')).map((it, j) => ({
+      id: String(it.id || `refitem-${i + 1}-${j + 1}`).slice(0, 48),
+      name: String(it.name || '').slice(0, 80),
+      thumb: it.thumb,
+      analysis: it.analysis && typeof it.analysis === 'object' ? it.analysis : null,
+      addedAt: Number(it.addedAt) || 0
+    }))
+  })).filter((c) => c.name);
+}
+
 export function modelDoc(doc) {
   const snap = {
     version: DOC_VERSION,
@@ -606,6 +626,9 @@ export function modelDoc(doc) {
       }))
       : null,
     reference: doc.reference || null,
+    // Reference collections (req. 248) belong to the project: they survive save, reload and undo like
+    // any other part of the document, so they are in the model and not only in the browser.
+    referenceCollections: sanitizeReferenceCollections(doc.referenceCollections),
     activeLayerId: doc.activeLayerId,
     // A smart layout is part of the document, not a transient UI state: it has to survive undo,
     // redo, save and reload, or a resize after reopening would forget the arrangement (req. 49).

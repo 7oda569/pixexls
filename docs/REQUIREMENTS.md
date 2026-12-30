@@ -282,7 +282,7 @@
 | 245 | Workflow Recommendation | Not Started |
 | 246 | Context-aware Help | Not Started |
 | 247 | Project Knowledge Index | Not Started |
-| 248 | Reference Collections | Not Started |
+| 248 | Reference Collections | Verified |
 | 249 | Design Decision History | Verified |
 | 250 | Knowledge Versioning | Verified |
 | 251 | Product Requirements | Verified |

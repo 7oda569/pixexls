@@ -25,6 +25,7 @@ export const SHEET_COMMANDS = [
   { kind: 'adr', ar: 'سجل القرارات الهندسية', en: 'Architecture decisions', group: { ar: 'عرض', en: 'View' }, syn: ['adr', 'قرار', 'قرارات', 'هندسي', 'معمارية', 'ليه', 'decision', 'decisions', 'architecture', 'rationale'] },
   { kind: 'perf', ar: 'ميزانيات الأداء', en: 'Performance budgets', group: { ar: 'عرض', en: 'View' }, syn: ['أداء', 'سرعة', 'ميزانية', 'بطيء', 'حجم', 'ذاكرة', 'performance', 'budget', 'speed', 'memory', 'size'] },
   { kind: 'apiContract', ar: 'عقود الواجهات البرمجية', en: 'API contracts', group: { ar: 'عرض', en: 'View' }, syn: ['عقد', 'عقود', 'api', 'واجهة', 'موديول', 'دوال', 'contract', 'contracts', 'module'] },
+  { kind: 'referenceSets', ar: 'مجموعات المراجع', en: 'Reference collections', group: { ar: 'عرض', en: 'View' }, syn: ['مراجع', 'مجموعة', 'مرجع', 'ألوان', 'reference', 'collections', 'moodboard'] },
   { kind: 'workspaces', ar: 'مساحات العمل', en: 'Workspace profiles', group: { ar: 'عرض', en: 'View' }, syn: ['مساحة', 'مساحات', 'تخطيط', 'لوحات', 'workspace', 'profiles', 'layout', 'preset'] },
   { kind: 'dependencies', ar: 'خريطة الاعتماد', en: 'Dependency map', group: { ar: 'عرض', en: 'View' }, syn: ['اعتماد', 'خريطة', 'تبعية', 'لو حذفت', 'dependency', 'graph', 'impact', 'dependents'] },
   { kind: 'resources', ar: 'سجل الأصول', en: 'Resource registry', group: { ar: 'عرض', en: 'View' }, syn: ['أصول', 'موارد', 'خطوط', 'صور', 'ناقص', 'registry', 'resources', 'fonts', 'missing'] },
