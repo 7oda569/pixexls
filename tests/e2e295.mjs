@@ -57,9 +57,13 @@ const panel = await page.evaluate(async () => {
   const cards = [...body.querySelectorAll('[data-pt-add]')].map((b) => b.dataset.ptAdd);
   const before = window.__pixexls.store.doc.layers.length;
   body.querySelector('[data-pt-add="card"]')?.click();
-  await new Promise((r) => setTimeout(r, 800));
-  const result = body.querySelector('#pt-result')?.textContent?.trim() || '';
+  await new Promise((r) => setTimeout(r, 1300));
+  const cardOut = body.querySelector('[data-pt-out="card"]');
+  const result = cardOut?.textContent?.trim() || '';
   const state = body.querySelector('#pt-state')?.textContent?.trim() || '';
+  const rRect = cardOut?.getBoundingClientRect();
+  const stateVisible = !!rRect && rRect.top >= 0 && rRect.bottom <= window.innerHeight;
+  const previewShown = !!cardOut?.querySelector('canvas');
   const store = window.__pixexls.store;
   const names = store.doc.layers.slice(before).map((l) => l.name);
   const cats = [...body.querySelectorAll('[data-pt-cat]')].map((b) => b.textContent.trim());
@@ -67,12 +71,14 @@ const panel = await page.evaluate(async () => {
   nav?.click();
   await new Promise((r) => setTimeout(r, 600));
   const afterFilter = [...body.querySelectorAll('[data-pt-add]')].map((b) => b.dataset.ptAdd);
-  return { cards, result, state, names, cats, afterFilter };
+  return { cards, result, state, names, cats, afterFilter, stateVisible, previewShown };
 });
 check('اللوحة بتعرض الأنماط الستة', panel.cards.length === 6, panel.cards.join(','));
 check('والفلتر بيقلّل القايمة', panel.afterFilter.length === 2 && panel.afterFilter.every((id) => ['navbar', 'footer'].includes(id)), panel.afterFilter.join(','));
 check('وزرار الإدخال بيضيف طبقات بأسمائها', panel.names.length === 4 && panel.names.every((n) => /بطاقة/.test(n)), panel.names.join(' | '));
 check('وبيقول كام طبقة اتضافت', /اتضاف/.test(panel.result) && /\d/.test(panel.result), panel.result);
+check('والتأكيد ظاهر تحت الزرار من غير تمرير', panel.stateVisible && /اتضاف/.test(panel.result), panel.result);
+check('والمعاينة بتترسم فعلًا', panel.previewShown, String(panel.previewShown));
 
 const search = await page.evaluate(async () => {
   window.__pixexls.shell.ui.closeSheet?.();

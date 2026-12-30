@@ -24,8 +24,6 @@ export function patternsSheet(store) {
     </div>
     <div class="group">
       <div id="pt-list"></div>
-      <div id="pt-preview"></div>
-      <div class="small-note" id="pt-result"></div>
     </div>`;
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -44,30 +42,38 @@ export function patternsSheet(store) {
         <div style="font-weight:600">${esc(ar ? p.nameAr : p.nameEn)}</div>
         <p class="small-note" style="margin:6px 0">${esc(ar ? p.noteAr : p.noteEn)}</p>
         <button class="btn primary" data-pt-add="${esc(p.id)}">${L('أدخل النمط', 'Insert the pattern')}</button>
+        <div data-pt-out="${esc(p.id)}"></div>
       </div>`).join('');
     list.querySelectorAll('[data-pt-add]').forEach((b) => {
       b.addEventListener('click', () => {
         const res = insertPattern(store, b.dataset.ptAdd);
-        const out = root.querySelector('#pt-result');
+        // The answer goes right under the button that was pressed, inside the card the eye is already
+        // on: the list is long enough that a line at the bottom of the sheet is off screen.
+        const out = list.querySelector(`[data-pt-out="${b.dataset.ptAdd}"]`);
         if (!out) return;
-        out.textContent = res.ok
+        const msg = res.ok
           ? L(`اتضاف ${res.added} طبقة (${res.before} → ${res.after}). تراجع واحد بيرجّعهم.`, `${res.added} layers added (${res.before} → ${res.after}). One undo takes them back.`)
           : L('مش قادر أضيف النمط ده.', 'Could not insert that pattern.');
-        // The sheet covers the canvas, so the inserted pattern is shown here as real pixels of the
-        // layers that were just added — otherwise "it worked" is a sentence with nothing behind it.
-        const preview = root.querySelector('#pt-preview');
-        if (preview && res.ok) {
-          try {
-            const ids = new Set(res.layers.map((l) => l.id));
-            const temp = { ...store.doc, background: 'transparent', backgroundColor: 'transparent', layers: store.doc.layers.filter((l) => ids.has(l.id)) };
-            const canvas = flatten(temp, { opaque: false, scale: Math.min(1, 320 / Math.max(1, store.doc.width)) });
-            preview.innerHTML = `<div class="small-note" style="margin-bottom:4px">${L('اللي اتضاف فعلًا', 'What was actually added')}</div>`;
-            canvas.style.maxWidth = '100%';
-            canvas.style.borderRadius = '10px';
-            canvas.style.border = '1px solid var(--line)';
-            preview.appendChild(canvas);
-          } catch { preview.innerHTML = ''; }
-        }
+        out.innerHTML = `<div class="small-note" role="status" aria-live="polite" style="margin-top:6px">${esc(msg)}</div>`;
+        // The sheet covers the canvas, so the pattern is shown here as real pixels of the layers that
+        // were just added — otherwise "it worked" is a sentence with nothing behind it.
+        if (!res.ok) return;
+        try {
+          const ids = new Set(res.layers.map((l) => l.id));
+          const temp = { ...store.doc, background: 'transparent', backgroundColor: 'transparent', layers: store.doc.layers.filter((l) => ids.has(l.id)) };
+          const canvas = flatten(temp, { opaque: false, scale: Math.min(1, 300 / Math.max(1, store.doc.width)) });
+          const box = document.createElement('div');
+          box.style.marginTop = '8px';
+          box.innerHTML = `<div class="small-note" style="margin-bottom:4px">${L('اللي اتضاف فعلًا', 'What was actually added')}</div>`;
+          canvas.style.maxWidth = '100%';
+          canvas.style.borderRadius = '10px';
+          canvas.style.border = '1px solid var(--line)';
+          box.appendChild(canvas);
+          out.appendChild(box);
+          // Bring the answer into view: the card that was pressed can sit at the bottom edge, and a
+          // confirmation nobody sees is the same as no confirmation.
+          out.scrollIntoView({ block: 'center' });
+        } catch { /* the count line above is still the answer */ }
       });
     });
     const state = root.querySelector('#pt-state');
