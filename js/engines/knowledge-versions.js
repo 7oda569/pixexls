@@ -67,14 +67,18 @@ export function diff(a, b) {
     for (const k of ['colours', 'type', 'spacing', 'radius']) {
       const A = ta[k] || [];
       const B = tb[k] || [];
-      const added = B.filter((x) => !A.some((y) => y.name === x.name && y.value === x.value));
-      const removed = A.filter((x) => !B.some((y) => y.name === x.name && y.value === x.value));
-      if (added.length || removed.length) {
-        const bits = [];
-        for (const x of added) bits.push(`+ ${tokenLine(x)}`);
-        for (const x of removed) bits.push(`− ${tokenLine(x)}`);
-        out.push({ section: k, label: SECTION[k] || k, detail: bits.join(' · ') });
+      const added = B.filter((x) => !A.some((y) => y.name === x.name));
+      const removed = A.filter((x) => !B.some((y) => y.name === x.name));
+      const bits = [];
+      // Same name in both: show the old value and the new one, so the row reads as a change and not
+      // as two unrelated entries with plus and minus signs.
+      for (const x of A) {
+        const y = B.find((b2) => b2.name === x.name);
+        if (y && y.value !== x.value) bits.push(`${x.name}: ${x.value} ← ${y.value}`);
       }
+      for (const x of added) bits.push(`+ ${tokenLine(x)}`);
+      for (const x of removed) bits.push(`− ${tokenLine(x)}`);
+      if (bits.length) out.push({ section: k, label: SECTION[k] || k, detail: bits.join(' · ') });
     }
     if (ta.base !== tb.base || ta.baseSource !== tb.baseSource) {
       out.push({ section: 'base', label: SECTION.base, detail: `${ta.base ?? '—'} ← ${tb.base ?? '—'} (${ta.baseSource || '—'} ← ${tb.baseSource || '—'})` });
