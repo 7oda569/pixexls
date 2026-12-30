@@ -373,7 +373,8 @@ export class MobileShell {
     const layer = this.store.active;
     const ar = getLang() === 'ar';
     const L = (a, e) => (ar ? a : e);
-    if (!layer) { body.innerHTML = `<p class="small-note">${t('noLayer')}</p>`; return; }
+    // The timeline is about the document, not the selected layer: it must open even with nothing selected.
+    if (!layer && this.activeTab !== 'timeline') { body.innerHTML = `<p class="small-note">${t('noLayer')}</p>`; return; }
     if (this.activeTab === 'adjust') {
       const a = layer.adjust || {};
       const rows = [
@@ -462,6 +463,7 @@ export class MobileShell {
             <option value="wipe">${L('مسح', 'Wipe')}</option>
           </select>
           <button class="chip" id="mtl-video" ${frames.length >= 2 && videoOk ? '' : 'disabled'}>${L('تصدير فيديو', 'Export video')}</button>
+          <button class="chip" id="mtl-gif" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير GIF', 'Export GIF')}</button>
           <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
             <option value="0.5">${L('نص', 'Half')}</option>
             <option value="0.75" selected>75%</option>
@@ -499,6 +501,27 @@ export class MobileShell {
       if (durInput) durInput.addEventListener('change', () => {
         const r = this.store.setFrameDuration(this.store.activeFrame ?? 0, durInput.value);
         if (r.ok) durInput.value = r.duration;
+      });
+      const gifBtn = body.querySelector('#mtl-gif');
+      if (gifBtn && !gifBtn.disabled) gifBtn.addEventListener('click', async () => {
+        gifBtn.disabled = true;
+        const label = gifBtn.textContent;
+        gifBtn.textContent = L('بيكتب GIF…', 'Writing GIF…');
+        try {
+          const { exportFramesGif } = await import('../engines/gif-engine.js');
+          const r = await exportFramesGif(this.store, { scale: Number(body.querySelector('#mtl-vres')?.value) || 0.75 });
+          if (r.ok) {
+            downloadBlob(r.blob, `${(this.store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.gif`);
+            this.ui.toast('gifExported');
+          } else {
+            this.ui.toast(r.reason || 'needTwoFrames');
+          }
+        } catch (err) {
+          this.ui.toast(String((err && err.message) || err));
+        } finally {
+          gifBtn.textContent = label;
+          gifBtn.disabled = false;
+        }
       });
       const videoBtn = body.querySelector('#mtl-video');
       if (videoBtn && !videoBtn.disabled) videoBtn.addEventListener('click', async () => {
