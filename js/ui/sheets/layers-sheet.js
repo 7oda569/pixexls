@@ -6,6 +6,10 @@ import { allPresets, savePreset, removePreset, findPreset, presetPatch } from '.
 let fxPresetNote = '';
 import { esc, slider, bindSlider, select } from '../ui-kit.js';
 import { BLEND_MODES } from '../../engines/layer-engine.js';
+
+// The four non-separable modes need their own labels: `hue`/`saturation`/`color` are also adjustment
+// names, and reusing those keys would print the adjustment label in the blend list.
+const BLEND_LABEL = { hue: 'hueBlend', saturation: 'saturationBlend', color: 'colorBlend', luminosity: 'luminosityBlend' };
 import { layerBitmap } from '../../engines/render-engine.js';
 
 function thumbFor(layer) {
@@ -190,7 +194,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <input type="text" id="layer-rename" value="${esc(active.name)}" maxlength="60"></div>
       ${slider({ id: 'layer-opacity', label: t('opacity'), value: Math.round(active.opacity * 100), min: 0, max: 100, step: 1 })}
       <div class="field"><span class="lbl">${t('blendMode')}</span>
-        ${select({ id: 'layer-blend', options: BLEND_MODES.map((b) => ({ value: b, label: t(b.replace(/-([a-z])/g, (m, c) => c.toUpperCase())) || b })), value: active.blend })}
+        ${select({ id: 'layer-blend', options: BLEND_MODES.map((b) => ({ value: b, label: t(BLEND_LABEL[b] || b.replace(/-([a-z])/g, (m, c) => c.toUpperCase())) || b })), value: active.blend })}
       </div>
     </div>` : ''}
     ${!compact && active ? `<div class="group">

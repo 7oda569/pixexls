@@ -209,6 +209,7 @@ export function validateDocument(input) {
 }
 
 const BLENDS = new Set(['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten',
+  'hue', 'saturation', 'color', 'luminosity',
   'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion']);
 
 function num(v, fallback) {
