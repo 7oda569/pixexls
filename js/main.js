@@ -4,7 +4,6 @@ import { EventBus } from './core/eventbus.js';
 import { Store } from './core/store.js';
 import { CanvasView } from './ui/canvas-view.js';
 import { AppUI } from './ui/app-ui.js';
-import { Shell } from './ui/shell.js';
 import { MobileShell } from './ui/mobile.js';
 import { setLang, getLang, onLangChange, t as tRaw, n as nRaw, d as dRaw, coverage, LOCALES } from './core/i18n.js';
 import { storage } from './engines/storage-engine.js';
@@ -64,11 +63,22 @@ onLangChange((lang) => {
 });
 
 const ui = new AppUI({ store, bus, view, els });
-const shell = new Shell({ store, bus, ui, view, els });
+// Shell is 102KB of the 354KB entry (menus, docked panels, status bar). On a phone none of it is on
+// screen before the editor is used, so it loads right after the core instead of blocking the first
+// interaction. Nothing here is a dead control: the menu sheet awaits ensureShell() before it draws,
+// and the phone's editor bar wires undo/redo straight to the store.
+let shell = null;
+const ensureShell = async () => {
+  if (shell) return shell;
+  const m = await import('./ui/shell.js');
+  shell = new m.Shell({ store, bus, ui, view, els });
+  ui.shell = shell;
+  return shell;
+};
+ui.ensureShell = ensureShell;
 // The panel layer needs the menu definitions: on a phone the menu bar is hidden and the same rows
 // are rendered inside the ☰ panel.
-ui.shell = shell;
-const mobile = new MobileShell({ store, bus, ui, view, shell });
+const mobile = new MobileShell({ store, bus, ui, view, getShell: () => shell });
 
 // The boot skeleton in index.html is what the person sees while this bundle is still arriving. It is
 // removed only after the editor has drawn its own chrome, so the two frames never show at once.
@@ -221,9 +231,11 @@ async function boot() {
   }
   els.docName.value = store.doc.name;
   ui.refreshAll();
-  shell.renderSide();
-  shell.renderBottom();
-  shell.updateStatus();
+  // The docked panels and the status bar are Shell's; they arrive right after the core has painted.
+  const sh = await ensureShell();
+  sh.renderSide();
+  sh.renderBottom();
+  sh.updateStatus();
   mobile.renderEditorTab();
   requestAnimationFrame(() => {
     view.setDocument(store.doc);
@@ -256,7 +268,7 @@ async function boot() {
   };
   window.addEventListener('beforeunload', closeClean);
   window.addEventListener('pagehide', closeClean);
-  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
+  window.__pixexls = { store, bus, view, ui, get shell() { return shell; }, ensureShell, mobile, videoEngine, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
   // A brief handed over by the reader tool builds the project once, after the saved document is in
   // place (before that, the restore would overwrite it), then the key is deleted.
   try {
@@ -268,8 +280,8 @@ async function boot() {
       view.setDocument(store.doc);
       view.fit();
       ui.refreshAll();
-      shell.renderSide();
-      shell.renderBottom();
+      shell?.renderSide();
+      shell?.renderBottom();
       const ar = getLang() === 'ar';
       ui.toast(ar
         ? `مشروع من البريف: ${r.w}×${r.h} · هامش ${r.margin}px · ${r.colors} لون`

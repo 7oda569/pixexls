@@ -26,12 +26,14 @@ const QT_ICONS = {
 };
 
 export class MobileShell {
-  constructor({ store, bus, ui, view, shell }) {
+  constructor({ store, bus, ui, view, shell, getShell }) {
     this.store = store;
     this.bus = bus;
     this.ui = ui;
     this.view = view;
-    this.shell = shell;
+    // Shell loads after the core now; it is resolved on demand, never assumed present.
+    this.shell = shell || null;
+    this.getShell = getShell || (() => this.shell);
     this.screen = 'editor';
     this.templateThumbs = new Map();
     this.mount();
@@ -298,11 +300,12 @@ export class MobileShell {
   buildEditorBar() {
     const bar = document.getElementById('mobile-editor-bar');
     if (!bar) return;
-    const A = this.shell.actions();
+    // Undo/redo go straight to the store: the editor bar must work the moment it is on screen, without
+    // waiting for Shell (which now loads after the core).
     const wire = (id, fn) => { const el = bar.querySelector(id); if (el) el.addEventListener('click', fn); };
     wire('#me-close', () => this.go('home'));
-    wire('#me-undo', A.undo);
-    wire('#me-redo', A.redo);
+    wire('#me-undo', () => { if (!this.store.undo()) this.ui.toast('nothingToUndo'); });
+    wire('#me-redo', () => { if (!this.store.redo()) this.ui.toast('nothingToRedo'); });
     wire('#me-layers', () => this.ui.openSheet('layers'));
     wire('#me-export', () => this.ui.openSheet('export'));
     wire('#me-ai', () => this.go('ai'));
