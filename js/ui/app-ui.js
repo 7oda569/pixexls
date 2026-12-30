@@ -1,5 +1,6 @@
 // AppUI — toolbar, contextual options, panels, modals, toasts and the top bar.
 // It never touches pixels: it calls the Store and lets the engines do the work.
+import { canvasMeasurer, probeMissing, glyphLabel } from '../engines/arabic-type.js';
 import { dims } from '../core/dims.js';
 import { t, setLang, getLang, onLangChange } from '../core/i18n.js';
 import { checkFile, reasonText } from '../engines/file-guard.js';
@@ -1084,12 +1085,34 @@ export class AppUI {
     }
   }
 
+  // Text the chosen font cannot draw becomes a box in the file. Checked before the export runs, named
+  // in the toast, and never blocking: the user's file still gets written.
+  missingGlyphReport() {
+    const doc = this.store && this.store.doc;
+    if (!doc || typeof document === 'undefined') return [];
+    const out = [];
+    for (const layer of doc.layers || []) {
+      if (layer.type !== 'text' || layer.visible === false || !(layer.text || '').trim()) continue;
+      try {
+        const measure = canvasMeasurer(layer.font || 'Cairo', Math.round(layer.size || 48));
+        const missing = probeMissing(layer.text, measure.drawGlyph);
+        if (missing.length) out.push({ id: layer.id, name: layer.name || layer.text.slice(0, 16), missing });
+      } catch { /* a font that cannot be measured is not a reason to stop an export */ }
+    }
+    return out;
+  }
+
   async exportAs(format, quality = 0.92, opts = null) {
     try {
       const options = opts || this.exportOpts || { scale: 1, transparent: false };
+      const glyphGaps = this.missingGlyphReport();
       const name = await this.store.exportTo(format, quality, options);
       // Honest wording: the file was written, but there was nothing on the canvas to put in it.
       if (this.store._lastExportBlank) this.toast(t('exportedButEmpty') + ` — ${name}`, false);
+      else if (glyphGaps.length) {
+        const list = glyphGaps.map((g) => `${g.name}: ${g.missing.map((c) => `"${glyphLabel(c)}"`).join(' ')}`).join(' · ');
+        this.toast((getLang() === 'ar' ? 'اتصدّر، بس الخط ناقصه حروف هتطلع مربعات — ' : 'Exported, but the font is missing characters that draw as boxes — ') + list + ` — ${name}`, false);
+      }
       else if (this.store._lastExportLowContrast) this.toast(t('exportLowContrast') + ` — ${name}`, false);
       else this.toast(`${t('exported')}: ${name}`, true);
     } catch (err) {

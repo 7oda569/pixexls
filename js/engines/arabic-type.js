@@ -106,11 +106,20 @@ export function isolateLtrRuns(text) {
 // ---- font coverage ---------------------------------------------------------------------------
 // A missing character and the guaranteed-missing U+FFFF draw the same tofu. Comparing the two
 // canvases is a real test, not a guess from the font's name.
+// How to name a character in a warning: a private-use or control code has no visible glyph, so the
+// message says "U+E000" instead of an empty pair of quotes.
+export function glyphLabel(ch) {
+  const cp = ch.codePointAt(0);
+  const printable = cp > 0x20 && !(cp >= 0x7f && cp <= 0xa0) && !(cp >= 0xe000 && cp <= 0xf8ff);
+  return printable ? ch : `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+}
+
 export function probeMissing(text, drawGlyph) {
+  // Every visible character is checked, not just Arabic and Latin letters: the glyph that went missing
+  // and drew a box in a real design was "|", a symbol the old filter skipped entirely.
   const chars = [...new Set([...String(text || '')])].filter((c) => c.trim());
   const tofu = drawGlyph('\uFFFF');
   return chars.filter((c) => {
-    if (!ARABIC_RE.test(c) && !/[0-9A-Za-z]/.test(c)) return false;
     const sig = drawGlyph(c);
     return sig && tofu && sig === tofu;
   });

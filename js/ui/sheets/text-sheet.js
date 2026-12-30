@@ -8,7 +8,7 @@ let txtStyleNote = '';
 let txtFitNote = '';
 import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
 import { textAiHtml, bindTextAi } from '../text-ai-block.js';
-import { isArabic, canvasMeasurer, justifyBlock, probeMissing, toArabicDigits, toWesternDigits, isolateLtrRuns } from '../../engines/arabic-type.js';
+import { isArabic, canvasMeasurer, justifyBlock, probeMissing, glyphLabel, toArabicDigits, toWesternDigits, isolateLtrRuns } from '../../engines/arabic-type.js';
 
 export function textSheet(store, layerId = null) {
   const layer = store.doc.layers.find((l) => l.id === (layerId || store.doc.activeLayerId));
@@ -60,6 +60,7 @@ export function textSheet(store, layerId = null) {
     <div class="field"><span class="lbl">${t('text')}</span>
       <textarea id="txt-value" rows="3" maxlength="2000">${esc(layer.text)}</textarea>
     </div>
+    <p class="small-note" id="txt-missing" hidden style="color:#f59e0b;margin:0 0 8px"></p>
     <div class="row">
       <div class="field grow"><span class="lbl">${t('font')}</span>
         ${select({ id: 'txt-font', options: fonts.map((f) => ({ value: f.family, label: f.ar || f.family })), value: layer.font })}
@@ -171,9 +172,9 @@ export function textSheet(store, layerId = null) {
       const { start, end } = selection(root);
       store.clearTextRuns(end > start ? { start, end } : {});
     });
-    value.addEventListener('input', () => store.updateLayer(layer.id, { text: value.value }, { label: 'text-value' }));
+    value.addEventListener('input', () => { store.updateLayer(layer.id, { text: value.value }, { label: 'text-value' }); checkCoverage(); });
     const font = root.querySelector('#txt-font');
-    font.addEventListener('change', () => store.updateLayer(layer.id, { font: font.value }, { label: 'text-font', coalesce: false }));
+    font.addEventListener('change', () => { store.updateLayer(layer.id, { font: font.value }, { label: 'text-font', coalesce: false }); checkCoverage(); });
     bindColor(root, 'txt-color', (v) => store.updateLayer(layer.id, { color: v }, { label: 'text-color' }));
     bindSlider(root, 'txt-size', (v) => store.updateLayer(layer.id, { size: v }, { label: 'text-size' }));
     bindSlider(root, 'txt-line', (v) => store.updateLayer(layer.id, { lineHeight: v }, { label: 'text-line' }));
@@ -207,6 +208,25 @@ export function textSheet(store, layerId = null) {
     // ---- Arabic typography ----
     const arNote = root.querySelector('#ar-note');
     const arOut = root.querySelector('#ar-out');
+
+    // Font coverage, checked by itself instead of behind a button: a character the font does not have
+    // draws a box in the design and in the export, and the user should see that the moment they type it.
+    const missingLine = root.querySelector('#txt-missing');
+    const checkCoverage = () => {
+      if (!missingLine) return [];
+      let missing = [];
+      try {
+        const measure = canvasMeasurer(layer.font || 'Cairo', Math.round(layer.size || 48));
+        missing = probeMissing(layer.text || '', measure.drawGlyph);
+      } catch { missing = []; }
+      missingLine.hidden = missing.length === 0;
+      missingLine.textContent = missing.length
+        ? `${t('text') === 'نص' ? 'الخط ناقصه حروف:' : 'Missing from this font:'} ${missing.map((c) => `"${glyphLabel(c)}"`).join(' ')} ${t('text') === 'نص' ? '— هيتحوّل لمربع في التصميم وفي التصدير. غيّر الخط أو شيل الحرف.' : '— it draws as a box in the design and in the export. Change the font or remove the character.'}`
+        : '';
+      return missing;
+    };
+    setTimeout(checkCoverage, 30);
+    store.bus.on?.('doc:changed', checkCoverage);
     // Always read the layer as it is now: the panel can outlive several edits.
     const currentText = () => String(((store.doc.layers || []).find((l) => l.id === layer.id) || layer).text || '');
     const arText = currentText();
