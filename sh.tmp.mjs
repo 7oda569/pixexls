@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage(); await p.setViewport({ width: 1280, height: 1400 });
+await p.setBypassServiceWorker().catch(()=>{});
+await p.goto('https://7oda569.github.io/pixexls/site/', { waitUntil: 'load' });
+await new Promise(r=>setTimeout(r,1200));
+await p.screenshot({ path: '/downloads/qa15-site-1280.png' });
+await p.evaluate(()=>window.scrollTo(0, 1500)); await new Promise(r=>setTimeout(r,700));
+await p.screenshot({ path: '/downloads/qa15-site-not-1280.png' });
+await b.close();
