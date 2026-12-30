@@ -6,6 +6,10 @@ import { renameSync } from 'node:fs';
 const BASE = process.env.BASE || 'http://127.0.0.1:8123';
 const results = [];
 const check = (n, p, d = '') => { results.push({ n, p }); console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); };
+// A check that cannot run here is printed as skipped, never counted as a pass: 6/6 must not read as if
+// every check ran when two of them need a file to move on disk.
+const skipped = [];
+const skip = (n, why) => { skipped.push(n); console.log(`SKIP  ${n} — متخطى — ${why}`); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -72,7 +76,10 @@ check('مستند مش موجود بيرجع فشل بسببه', ghost.ok === fa
 
 // And the panel draws that failure. Locally the file is moved away for the check and put back in a
 // finally; on the published site nothing can be moved, so the engine check above carries it.
-if (!process.env.BASE) {
+if (process.env.BASE) {
+  skip('اللوحة بتقول إن مستند فشل وليه (404 حقيقي)', 'محتاج ملف يتحرك على القرص');
+  skip('ونفس اللوحة شغالة على 390 في حالة الفشل', 'محتاج ملف يتحرك على القرص');
+} else {
   renameSync('docs/TESTING.md', 'docs/TESTING.md.bak');
   try {
     const p2 = await browser.newPage();
@@ -94,5 +101,5 @@ if (!process.env.BASE) {
 check('مفيش أخطاء صفحة', errs.length === 0, errs.join(' | ').slice(0, 120));
 await browser.close();
 const failed = results.filter((r) => !r.p);
-console.log(`\n${results.length - failed.length}/${results.length} passed`);
+console.log(`\n${results.length - failed.length}/${results.length} passed${skipped.length ? ` · ${skipped.length} skipped` : ''}`);
 process.exit(failed.length ? 1 : 0);

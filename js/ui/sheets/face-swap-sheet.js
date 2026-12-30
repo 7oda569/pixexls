@@ -35,6 +35,7 @@ export function faceSwapSheet(store, deps = {}) {
       <p class="small-note" style="color:#d9b48a">${t('faceSwapQualityDown')}</p>
       <p class="small-note" id="fs-external" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0">
         ${L('الصورتين بيتبعتوا لمساحة عامة على Hugging Face (', 'Both photos are sent to a public Hugging Face Space (')}<span dir="ltr">tonyassi-face-swap.hf.space</span>${L(') — مش سيرفرنا، ومش بنخزّنهم عندنا. لو الصورة فيها حد مش موافق، متنزّلهاش.', ') — not our server, and we do not store them. If someone in the photo has not agreed, do not upload it.')}
+        <br><span id="fs-retention">${L('الملف الناتج بيرجع من عندهم كرابط، إحنا بنحمّله ونحوّله نسخة محلية — بس المزوّد ممكن يحتفظ بالملف على تخزينه ومش في إيدنا نمسحه.', 'The result comes back as a link from their storage; we download it and keep a local copy — but the provider may keep the file on its storage and we cannot delete it.')}</span>
       </p>
       <label class="small-note">${t('faceSwapFace')}</label>
       <input type="file" id="fs-face" class="input" accept="image/*">

@@ -85,6 +85,12 @@ const warn = await page.evaluate(() => {
   const r = el.getBoundingClientRect();
   return { text: el.textContent || '', visible: el.offsetParent !== null && r.height > 8, before: el.compareDocumentPosition(document.querySelector('#fs-face')) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false };
 });
+const retention = await page.evaluate(() => {
+  const el = document.querySelector('#fs-retention');
+  if (!el) return null;
+  return { text: el.textContent || '', visible: el.offsetParent !== null && el.getBoundingClientRect().height > 6 };
+});
+check('وسطر الاحتفاظ عند المزوّد ظاهر كمان', !!retention && retention.visible && /مش في إيدنا نمسحه/.test(retention.text), (retention && retention.text || '').slice(0, 60));
 check('تحذير المزوّد الخارجي ظاهر فوق خانات الرفع', !!warn && warn.visible && warn.before && /Hugging Face/.test(warn.text), (warn && warn.text || '').slice(0, 60));
 await (await page.$('#fs-face')).uploadFile('/tmp/fake.png');
 await wait(900);
