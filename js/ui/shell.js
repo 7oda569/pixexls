@@ -372,6 +372,7 @@ export class Shell {
         { label: L('سجل القرارات', 'Decision history'), run: () => this.ui.openSheet('decisions') },
         { label: L('نسخ المعرفة', 'Knowledge versions'), run: () => this.ui.openSheet('knowledge') },
         { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
+        { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -451,6 +452,7 @@ export class Shell {
         { label: L('كل الأوامر', 'All commands'), run: A.openMenuSheet },
         { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts },
         { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
+        { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];

@@ -305,7 +305,7 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 266 | Architecture Decision Records | Not Started |
+| 266 | Architecture Decision Records | Verified |
 | 267 | Modular Architecture | Not Started |
 | 268 | Domain-Driven Design | Not Started |
 | 269 | Clean Architecture | Not Started |
