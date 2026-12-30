@@ -2855,6 +2855,13 @@ export class Store {
     else if (format === 'pdf') result = await exportPdf(this.doc, quality, opts);
     else if (format === 'pdf-text') result = await exportVectorPdf(this.doc, quality, opts);
     else result = await exportImage(this.doc, format, quality, opts);
+    // The rule for every format, not just video: an empty render is not an export, and the person is
+    // told why instead of getting a valid file with nothing in it.
+    if (result && result.ok === false && result.reason === 'emptyRender') {
+      const err = new Error('emptyRender');
+      err.reason = 'emptyRender';
+      throw err;
+    }
     downloadBlob(result.blob, result.fileName);
     return result.fileName;
   }

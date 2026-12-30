@@ -22,6 +22,25 @@ export function flatten(doc, { opaque = false, scale = 1 } = {}) {
   return canvas;
 }
 
+// The same rule the video export follows, applied to every image format: a file that holds nothing is
+// not an export. Reads the pixels rather than trusting that a blob came back — a blank canvas encodes
+// into a perfectly valid PNG.
+export function canvasHasContent(canvas, { transparent = false } = {}) {
+  try {
+    const ctx = canvas.getContext('2d');
+    const { width, height } = canvas;
+    if (!width || !height) return false;
+    const data = ctx.getImageData(0, 0, width, height).data;
+    const step = Math.max(4, Math.floor((width * height) / 20000) * 4);
+    for (let i = 0; i < data.length; i += step) {
+      const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+      if (transparent) { if (a > 8) return true; }
+      else if (a > 8 && (r > 6 || g > 6 || b > 6)) return true;
+    }
+    return false;
+  } catch { return true; }
+}
+
 export function canvasToBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
     if (canvas.toBlob) {
@@ -80,7 +99,11 @@ export async function exportImage(doc, format = 'png', quality = 0.92, { scale =
   // A browser without a WebP encoder quietly hands back a PNG: say so instead of shipping a file
   // with the wrong name.
   const fellBack = isWebp && blob.type !== 'image/webp';
+  const hasContent = canvasHasContent(canvas, { transparent: !!transparent && !isJpg });
+  if (!hasContent) return { ok: false, reason: 'emptyRender', canvas, blob: null, fileName: '' };
   return {
+    ok: true,
+    hasContent,
     blob,
     fileName: safeFileName(doc.name, fellBack ? 'png' : (isJpg ? 'jpg' : isWebp ? 'webp' : 'png')),
     canvas,

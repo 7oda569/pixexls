@@ -1048,7 +1048,12 @@ export class Shell {
               title="${L('فيه تصدير MP4 وقف — يكمّل من آخر إطار اتعمل', 'An MP4 export stopped — continue from the last finished frame')}">${L('كمّل التصدير', 'Resume export')}</button>
             <button class="chip" id="tl-gif" ${store.frames().length >= 1 ? '' : 'disabled'}
               title="${L('GIF متحرك بكل الإطارات — ٢٥٦ لون', 'Animated GIF of every frame — 256 colours')}">${L('GIF متحرك', 'Animated GIF')}</button>
-            <span class="small-note" id="tl-video-note"></span>
+            <span class="small-note" id="tl-video-note">${(() => {
+              const n = store.frames().length;
+              if (n < 2) return L('الفيديو محتاج إطارين على الأقل — زوّد إطار من الخط الزمني', 'Video needs at least two frames — add one on the timeline');
+              if (!videoSupported()) return L('المتصفح ده مش بيدعم تسجيل الفيديو — MP4 وGIF لسه شغالين', 'This browser cannot record video — MP4 and GIF still work');
+              return '';
+            })()}</span>
           </div>
           <div class="tl-group">
             <span class="tl-glabel">${L('تأثير على كل الإطارات', 'Effect on every frame')}</span>

@@ -115,6 +115,18 @@ function buildPlan(store, scale) {
   return { frames, width, height, fps, perFrame, delays, total: delays.length, totalMs };
 }
 
+// Which document a frame is rendered from. A timeline frame carries the snapshot taken when it was
+// created; if the design was empty at that moment the snapshot stays empty for ever, and every export
+// came out black no matter what the user drew afterwards. The live document wins whenever it has
+// content the snapshot does not.
+export function frameDocument(store, snap) {
+  const live = store?.doc;
+  const snapLayers = (snap && Array.isArray(snap.layers)) ? snap.layers.length : 0;
+  const liveLayers = (live && Array.isArray(live.layers)) ? live.layers.length : 0;
+  if (liveLayers > snapLayers) return { doc: live, source: 'live' };
+  return { doc: snap, source: 'snapshot' };
+}
+
 // Render every output frame straight into ffmpeg's file system, checkpoint it, then hand the
 // page a turn. Nothing is kept in a JS array: a 30 s export used to hold 300 PNGs in memory.
 async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, startIndex = 0, signal } = {}) {
@@ -130,24 +142,32 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
   let done = startIndex;
   let persisted = 0;
   let first = 0;
+  // A frame that paints the background and nothing else is a failed frame, not a black one to ship.
+  // The export used to write those to ffmpeg and report success, so the file was valid, 1080x1080,
+  // H.264 — and entirely black.
+  let emptyFrames = 0;
+  let firstRenderError = '';
+  let snapshotRejected = 0;
+  let usedLive = 0;
   for (const fr of plan.perFrame) {
     const firstIndex = first;
     first += fr.samples;
     if (firstIndex + fr.samples <= startIndex) continue; // rendered before the reload
     let doc = null;
     try {
-      doc = validateDocument(JSON.parse(JSON.stringify(plan.frames[fr.index].snap)));
+      const pick = frameDocument(store, plan.frames[fr.index].snap);
+      if (pick.source === 'live') usedLive += 1;
+      doc = validateDocument(JSON.parse(JSON.stringify(pick.doc)));
       // Keys (and a 3D layer's motion) live on the live document, so carry them onto this
       // snapshot — otherwise a frame saved before the keys existed would export as a still.
       carryLayerMotion(store.doc.layers, doc);
       // A 3D layer's textures are data URLs: decode them once for this frame's snapshot.
       await preloadSceneImages(doc.layers || []);
-    } catch { doc = null; }
-    // A frame that paints the background and nothing else is a failed frame, not a black one to ship.
-    // The export used to write those to ffmpeg and report success, so the file was valid, 1080x1080,
-    // H.264 — and entirely black.
-    let emptyFrames = 0;
-    let firstRenderError = '';
+    } catch (e) {
+      doc = null;
+      snapshotRejected += 1;
+      if (!firstRenderError) firstRenderError = `snapshot: ${String((e && e.message) || e).slice(0, 120)}`;
+    }
     const hasContent = () => {
       try {
         const d = ctx.getImageData(0, 0, width, height).data;
@@ -167,7 +187,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, width, height);
       try {
-        if (!doc) throw new Error('noDoc');
+        if (!doc) throw new Error(firstRenderError || 'noDoc');
         renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height), timeMs: at });
       } catch (e) {
         if (!firstRenderError) firstRenderError = String((e && e.message) || e);
@@ -188,7 +208,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       await yieldToUi();
     }
   }
-  return { done, persisted, emptyFrames, firstRenderError };
+  return { done, persisted, emptyFrames, firstRenderError, snapshotRejected, usedLive };
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
@@ -231,12 +251,14 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
   let persistedFrames = 0;
   let emptyFrames = 0;
   let firstRenderError = '';
+  let usedLive = 0;
   try {
     const rendered = await renderFrames(ffmpeg, store, plan, { onProgress, jobId, startIndex, signal });
     paintedCount = rendered.done;
     persistedFrames = rendered.persisted;
     emptyFrames = rendered.emptyFrames || 0;
     firstRenderError = rendered.firstRenderError || '';
+    usedLive = rendered.usedLive || 0;
   } catch (err) {
     const aborted = String(err && err.message) === 'aborted';
     await jobPatch(job && job.id, { status: aborted ? 'paused' : 'failed', done: startIndex, error: String(err && err.message || err).slice(0, 200) });
@@ -337,6 +359,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
       resumedFrom: startIndex,
       rendered: paintedCount,
       emptyFrames,
+      renderedFrom: usedLive ? 'live' : 'snapshot',
       persisted: persistedFrames,
       jobError: lastError || '',
       fps: rate

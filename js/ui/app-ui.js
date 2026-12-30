@@ -1067,6 +1067,10 @@ export class AppUI {
       const name = await this.store.exportTo(format, quality, options);
       this.toast(`${t('exported')}: ${name}`, true);
     } catch (err) {
+      if (err && err.reason === 'emptyRender') {
+        this.toast(t('exportEmpty') || (getLang() === 'ar' ? 'التصدير طلع فاضي — مفيش محتوى في التصميم' : 'The export came out empty — there is nothing in the design'));
+        return;
+      }
       console.error(err);
       this.toast('saveFailed');
     }
@@ -1078,6 +1082,7 @@ export class AppUI {
       const options = opts || this.exportOpts || { scale: 1, transparent: false };
       const { exportImage } = await import('../engines/export-engine.js');
       const res = await exportImage(this.store.doc, 'png', 0.92, { scale: options.scale, transparent: options.transparent, bleed: options.bleed });
+      if (res && res.ok === false) { this.toast(getLang() === 'ar' ? 'مفيش حاجة تتنقل — التصميم فاضي' : 'Nothing to copy — the design is empty'); return { ok: false, reason: res.reason }; }
       const hasApi = typeof navigator !== 'undefined' && navigator.clipboard && typeof window.ClipboardItem === 'function';
       if (!hasApi) { this.toast('copyImageUnsupported'); return { ok: false, reason: 'noClipboardApi' }; }
       await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': res.blob })]);
