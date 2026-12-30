@@ -359,6 +359,10 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     // Output-side frame rate, kept after every input: an -r placed between inputs becomes an
     // input option for the audio track that follows it, and the audio exports failed that way.
     args.push('-fps_mode', 'cfr', '-r', String(rate));
+    // The concat list holds the last frame one period past the timeline so its duration sticks, which
+    // left the file ~2 frames long (667ms for 600ms of frames). Cap the video at the planned count so
+    // the length matches the timeline exactly; `-t` is not usable here (this build cuts the concat).
+    args.push('-frames:v', String(Math.max(1, plan.delays.length)));
     args.push('-movflags', '+faststart', 'out.mp4');
     await ffmpeg.exec(args);
     const data = await ffmpeg.readFile('out.mp4');

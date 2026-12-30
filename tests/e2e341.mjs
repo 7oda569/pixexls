@@ -115,8 +115,8 @@ const seconds = probed ? Number(probed) : 0;
 // couple of frames long — but it must never be SHORTER than the frames asked for, which is how a
 // scene went missing.
 const ms = Math.round(seconds * 1000);
-check('the file lasts at least as long as the frames asked for, and not more than two frames longer',
-  !!probed && ms >= expected - 10 && ms <= expected + 100,
+check('the file lasts exactly as long as the frames asked for (within one frame)',
+  !!probed && ms >= expected - 10 && ms <= expected + 40,
   `frames ${expected}ms · file ${ms}ms`);
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 const failed = results.filter((r) => !r.p).length;

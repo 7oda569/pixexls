@@ -82,7 +82,6 @@ export class MobileShell {
       <div class="mhome-head">
         <span class="brand-mark">P</span>
         <span class="mhome-title">Pixexls</span>
-        <span class="pro-badge">Pro</span>
         <span class="grow"></span>
         <button class="m-icon" id="m-settings" title="${L('إعدادات', 'Settings')}">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-4l-.4 2.1a7 7 0 0 0-1.7 1l-2.3-1-2 3.4L6 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.1h4l.4-2.1a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>
@@ -111,6 +110,14 @@ export class MobileShell {
     host.querySelector('#m-settings').addEventListener('click', () => this.ui.openSheet('about'));
   }
 
+  // Open the editor panel on a given tab (used by the quick tools).
+  mtab(tab) {
+    this.activeTab = tab;
+    const host = document.getElementById('mobile-editor-panel');
+    if (host) host.querySelectorAll('[data-mtab]').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
+    this.renderEditorTab();
+  }
+
   buildQuickTools() {
     const host = document.getElementById('m-quick');
     if (!host) return;
@@ -119,8 +126,9 @@ export class MobileShell {
     const items = [
       { icon: 'photo', label: L('محرر صور', 'Photo Editor'), run: () => { this.go('editor'); this.ui.fileInput.click(); } },
       { icon: 'vector', label: L('تصميم متجه', 'Design Vector'), run: () => { this.go('editor'); this.store.setTool('pen'); this.store.addLayer('path'); } },
-      { icon: 'cube', label: L('3D Design', '3D Design'), soon: true },
-      { icon: 'video', label: L('Video Editor', 'Video Editor'), soon: true },
+      // Both of these work now: a 3D scene is a real layer type and the video editor is the timeline.
+      { icon: 'cube', label: L('تصميم 3D', '3D Design'), run: () => { this.go('editor'); this.ui.openSheet('scene3d'); } },
+      { icon: 'video', label: L('محرر فيديو', 'Video Editor'), run: () => { this.go('editor'); this.mtab('timeline'); } },
       { icon: 'ai', label: L('أدوات AI', 'AI Tools'), run: () => this.go('ai') },
       { icon: 'filters', label: L('فلاتر', 'Filters'), run: () => { this.go('editor'); this.ui.openSheet('filters'); } },
       { icon: 'text', label: L('نص', 'Text'), run: () => { this.go('editor'); this.store.setTool('text'); this.store.addLayer('text'); } },
@@ -528,6 +536,13 @@ export class MobileShell {
         this.ui.toast(r.ok ? 'frameSaved' : (r.reason || 'noFrame'));
       });
       const easeSel = body.querySelector('#mtl-ease');
+      if (easeSel) {
+        // The value comes from the key at the playhead; when there is no key there yet, keep showing
+        // what the person last picked instead of jumping back to "linear".
+        const keyHere = (this.store.active && (this.store.active.keys || []).find((k) => Math.abs((k.t ?? k.time ?? 0) - (this.store.keyTimeMs ?? 0)) < 2));
+        easeSel.value = (keyHere && keyHere.ease) || this.lastEase || 'linear';
+        easeSel.addEventListener('change', () => { this.lastEase = easeSel.value; });
+      }
       const keyBtn = body.querySelector('#mtl-key');
       if (keyBtn) keyBtn.addEventListener('click', () => {
         const ease = (easeSel && easeSel.value) || 'linear';

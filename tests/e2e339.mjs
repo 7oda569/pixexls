@@ -72,6 +72,16 @@ const inDoc = await page.evaluate(() => {
 });
 check('the curve is stored on the key in the document', inDoc.ease === 'ease-out', JSON.stringify(inDoc));
 
+// After an unrelated edit the panel must still show the curve that is stored, not "linear".
+await page.evaluate(() => {
+  const s = window.__pixexls.store;
+  s.updateLayer(s.active.id, { x: 40 }, { label: 'nudge' });
+  window.__pixexls.mobile.renderEditorTab();
+});
+await new Promise(r => setTimeout(r, 400));
+const afterEdit = await page.evaluate(() => ({ value: document.getElementById('mtl-ease').value }));
+check('the curve survives an unrelated edit and re-render', afterEdit.value === 'ease-out', JSON.stringify(afterEdit));
+
 const shown = await page.evaluate(() => {
   const sel = document.getElementById('mtl-ease');
   return sel ? sel.value : 'absent';
