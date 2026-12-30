@@ -55,7 +55,7 @@ export function securitySheet(store) {
           const word = r.expectedAllowed
             ? L('مسموح بالقصد (الإضافات)', 'allowed on purpose (plugins)')
             : r.blocked ? L('اتوقف ✔', 'blocked ✔') : L('عدّى ✘', 'got through ✘');
-          return `<li><span>${r.label}</span><span class="small-note" style="color:${ok ? 'var(--ok,#7bd88f)' : 'var(--bad,#ff9db1)'}">${word}</span></li>`;
+          return `<li><span>${esc(r.label)}</span><span class="small-note" style="color:${ok ? 'var(--ok,#7bd88f)' : 'var(--bad,#ff9db1)'}">${word}</span></li>`;
         }).join('')}</ul>`;
       }
       const stopped = res.filter((r) => r.blocked).length;
