@@ -102,9 +102,11 @@ export function drawLayer(ctx, layer, scale = 1) {
   const rot = pose ? pose.rotation : layer.rotation;
   const sx = pose ? pose.scaleX : (layer.scaleX || 1);
   const sy = pose ? pose.scaleY : (layer.scaleY || 1);
+  // A layer whose opacity was never set must still draw. Math.min(1, undefined) is NaN, and a NaN
+  // globalAlpha makes every drawImage a no-op — that is how a text layer vanished from an export.
   const alpha = pose ? pose.opacity : layer.opacity;
   ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.globalAlpha = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
   ctx.globalCompositeOperation = layer.blend === 'normal' ? 'source-over' : layer.blend;
   ctx.translate(px + w / 2, py + h / 2);
   if (rot) ctx.rotate((rot * Math.PI) / 180);

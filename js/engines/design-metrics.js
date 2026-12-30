@@ -357,6 +357,43 @@ export function measureFlat({ width, height, boxes, sampleUnder = null, backgrou
   return { ...res, source: 'image', boxes: layers.length };
 }
 
+// OCR words → lines. Words are grouped when their vertical spans overlap by more than half of the
+// shorter one; each line's box is the union, so the measurement uses the line as the design unit.
+export function lineBoxes(words, { minConfidence = 40 } = {}) {
+  const list = (words || [])
+    .filter((w) => w && w.bbox && w.text && (w.confidence == null || w.confidence >= minConfidence))
+    .map((w) => ({
+      text: String(w.text).trim(),
+      x: Number(w.bbox.x0) || 0, y: Number(w.bbox.y0) || 0,
+      x1: Number(w.bbox.x1) || 0, y1: Number(w.bbox.y1) || 0,
+      confidence: w.confidence
+    }))
+    .filter((w) => w.x1 > w.x && w.y1 > w.y)
+    .sort((a, b) => (a.y - b.y) || (a.x - b.x));
+  const lines = [];
+  for (const w of list) {
+    const h = w.y1 - w.y;
+    const line = lines.find((l) => {
+      const overlap = Math.min(l.y1, w.y1) - Math.max(l.y, w.y);
+      return overlap > 0.5 * Math.min(l.y1 - l.y, h);
+    });
+    if (line) {
+      line.x = Math.min(line.x, w.x); line.y = Math.min(line.y, w.y);
+      line.x1 = Math.max(line.x1, w.x1); line.y1 = Math.max(line.y1, w.y1);
+      line.words.push(w);
+    } else {
+      lines.push({ x: w.x, y: w.y, x1: w.x1, y1: w.y1, words: [w] });
+    }
+  }
+  return lines.map((l, i) => ({
+    id: `line-${i}`,
+    // Arabic lines read right to left, so the visual order is reversed before display.
+    text: l.words.slice().sort((a, b) => b.x - a.x).map((w) => w.text).join(' '),
+    x: l.x, y: l.y, w: l.x1 - l.x, h: l.y1 - l.y,
+    size: Math.round((l.y1 - l.y) * 0.72)
+  }));
+}
+
 export function reportLines(report) {
   const ar = { ok: 'سليم', minor: 'ملاحظات بسيطة', major: 'مشاكل واضحة', none: 'مفيش قياس' };
   const out = [`النتيجة: ${ar[report.verdict] || report.verdict} · ${report.warnings} تحذير من ${report.metrics.length} مقياس`];
