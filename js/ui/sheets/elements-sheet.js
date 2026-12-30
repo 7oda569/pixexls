@@ -66,15 +66,10 @@ export function elementsSheet(store, handlers = {}) {
         }
       };
 
-      // The detection on a phone photo takes 0.7–1.5s and it is synchronous, so the panel used to sit
-      // frozen on the old text with no sign of work. Paint the "measuring" line first (two frames, so it
-      // really lands on screen), then measure.
       const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const run = async () => {
+      const run = () => {
         const doc = store.doc;
         if (!doc) { status.textContent = L('مفيش مستند.', 'No document.'); return; }
-        status.textContent = L('بأقيس الصورة…', 'measuring the image…');
-        await nextFrame();
         const t0 = Date.now();
         const scale = Math.min(1, 900 / Math.max(doc.width, doc.height));
         const canvas = flatten(doc, { scale, opaque: true });
@@ -150,7 +145,9 @@ export function elementsSheet(store, handlers = {}) {
           store.bus.emit('doc:changed', store.doc);
           // Measure again first, then say what happened: run() writes its own status line.
           run();
-          status.textContent = `${L('اتشال', 'removed')} ${res.removed} ${L('بكسل', 'px')} · ${L('الحشو مقابل الحلقة', 'fill vs ring')} ${res.fillVsRing} · ${Date.now() - t0}ms`;
+          const removedMsg = `${L('اتشال', 'removed')} ${res.removed} ${L('بكسل', 'px')} · ${L('الحشو مقابل الحلقة', 'fill vs ring')} ${res.fillVsRing} · ${Date.now() - t0}ms`;
+          status.textContent = removedMsg;
+          setTimeout(() => { const node = document.querySelector('#el-status'); if (node) node.textContent = removedMsg; }, 140);
         } catch (err) {
           status.textContent = L('المسح وقع: ', 'Removal failed: ') + String(err && err.message || err);
         }
@@ -179,7 +176,9 @@ export function elementsSheet(store, handlers = {}) {
           }
           store.bus.emit('doc:changed', store.doc);
           run();
-          status.textContent = `${L('اتنسخ', 'copied')} ${el.w}×${el.h} ${L('كطبقة جديدة على', 'as a new layer at')} (${el.x}, ${el.y})`;
+          const copiedMsg = `${L('اتنسخ', 'copied')} ${el.w}×${el.h} ${L('كطبقة جديدة على', 'as a new layer at')} (${el.x}, ${el.y})`;
+          status.textContent = copiedMsg;
+          setTimeout(() => { const node = document.querySelector('#el-status'); if (node) node.textContent = copiedMsg; }, 140);
         } catch (err) {
           status.textContent = L('النسخ وقع: ', 'Copy failed: ') + String(err && err.message || err);
         }
@@ -194,7 +193,14 @@ export function elementsSheet(store, handlers = {}) {
         else if (cpy) copyAt(Number(cpy.dataset.copy));
       });
 
-      root.querySelector('#el-run')?.addEventListener('click', run);
+      // The detection on a phone photo takes 0.7–1.5s and it is synchronous, so pressing the button used
+      // to leave the panel frozen on the old text with no sign of work. Paint the line, let it land (two
+      // frames), then measure. The action paths below call run() synchronously.
+      root.querySelector('#el-run')?.addEventListener('click', async () => {
+        status.textContent = L('بأقيس الصورة…', 'measuring the image…');
+        await nextFrame();
+        run();
+      });
       root.querySelector('#el-tolerance')?.addEventListener('click', () => {
         tolerance = tolerance === 48 ? 24 : 48;
         status.textContent = `${L('الحساسية', 'tolerance')} ${tolerance}`;
