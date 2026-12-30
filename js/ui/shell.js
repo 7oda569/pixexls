@@ -446,6 +446,7 @@ export class Shell {
         { label: L('لوحة الإضافات', 'Plugins panel'), run: () => this.ui.openSheet('plugins'), adv: true },
         { label: L('استخرج النص من صورة (OCR)', 'Extract text from an image (OCR)'), run: () => this.ui.openSheet('ocr') },
         { label: L('قِس التصميم (٨ مقاييس بأرقام)', 'Measure the design (8 numbered metrics)'), run: () => this.ui.openSheet('metrics') },
+        { label: L('عناصر التصميم (مناطق مقاسة)', 'Design elements (measured regions)'), run: () => this.ui.openSheet('elements') },
         { label: L('شيل الخلفية بموديل (على الجهاز)', 'Remove background with a model (on device)'), run: async () => {
           const btnLabel = 'bg-model';
           const r = await this.store.removeBackgroundWithModel({ onProgress: () => {} });
