@@ -74,6 +74,25 @@ if (secondBar) {
   check('pressing the link also saves a copy', files() > n0, `${n0} → ${files()}`);
 }
 
+
+// The bar must not park on the phone panel: it once covered the tab row.
+const cover = await page.evaluate(() => {
+  const bar = document.getElementById('save-again');
+  if (!bar) return { shown: false };
+  const br = bar.getBoundingClientRect();
+  const panel = document.getElementById('mobile-editor-panel');
+  const pr = panel.getBoundingClientRect();
+  const covered = [];
+  for (const el of document.querySelectorAll('#mobile-editor-panel button, #mobile-editor-panel input')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (cx >= br.left && cx <= br.right && cy >= br.top && cy <= br.bottom) covered.push((el.id || el.textContent || '').trim().slice(0, 14));
+  }
+  return { shown: true, barBottom: Math.round(br.bottom), panelTop: Math.round(pr.top), covered: covered.slice(0, 5) };
+});
+check('the save bar sits above the phone panel, covering no control', cover.shown && cover.barBottom <= cover.panelTop + 2 && cover.covered.length === 0, JSON.stringify(cover));
+
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 const failed = results.filter((r) => !r.p).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

@@ -342,6 +342,14 @@ export function offerSaveLink(blob, fileName) {
       <a class="sa-open" id="save-again-open" href="${url}" target="_blank" rel="noopener">${ar ? 'افتحه' : 'Open'}</a>
       <button class="sa-x" id="save-again-close" aria-label="${ar ? 'إغلاق' : 'Close'}">✕</button>`;
     document.body.appendChild(bar);
+    // Same rule as the toast: never park on top of the phone panel's controls.
+    try {
+      const panel = document.getElementById('mobile-editor-panel');
+      if (panel && panel.offsetParent !== null) {
+        const pr = panel.getBoundingClientRect();
+        if (pr.height > 0) bar.style.bottom = `${Math.max(12, Math.round(window.innerHeight - pr.top + 8))}px`;
+      }
+    } catch { /* keep the default position */ }
     const drop = () => { bar.remove(); URL.revokeObjectURL(url); };
     bar.querySelector('#save-again-close').addEventListener('click', drop);
     bar.querySelector('#save-again-link').addEventListener('click', async (e) => {
