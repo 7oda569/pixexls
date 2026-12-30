@@ -2,13 +2,29 @@
 // updates): a crash that leaves a blank screen with no explanation, and a new version that never
 // tells you it is ready.
 import { getLang } from '../core/i18n.js';
+import { VERSION } from '../core/status.js';
 
 const L = (ar, en) => (getLang() === 'ar' ? ar : en);
 
 let bar = null;
 let lastShown = 0;
 let repeats = 0;
+// The last errors survive a reload. A crash the person cannot reproduce an hour later is useless to
+// them and to us, so the list is written to the device with the version that produced it: the report
+// panel then shows what actually happened instead of an empty list.
+const SEEN_KEY = 'pixexls.errors.v1';
+const SEEN_CAP = 50;
 const seen = [];
+function loadSeen() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+    if (Array.isArray(raw)) for (const e of raw.slice(-SEEN_CAP)) if (e && e.message) seen.push(e);
+  } catch { /* private mode or corrupt: start empty */ }
+}
+function saveSeen() {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_CAP))); } catch { /* best effort */ }
+}
+loadSeen();
 
 function ensureBar() {
   if (bar || typeof document === 'undefined') return bar;
@@ -54,8 +70,9 @@ export function dismissBar() {
 // not a modal, and the same error repeating does not stack up.
 export function reportError(err, { saveFirst = null } = {}) {
   const message = String((err && (err.message || err.reason?.message || err.reason)) || err || 'unknown');
-  seen.push({ message, at: Date.now() });
-  if (seen.length > 20) seen.shift();
+  seen.push({ message: message.slice(0, 300), at: Date.now(), version: VERSION });
+  while (seen.length > SEEN_CAP) seen.shift();
+  saveSeen();
   const now = Date.now();
   if (now - lastShown < 4000) {
     // A second crash in quick succession must not be swallowed: keep the bar up even when the
