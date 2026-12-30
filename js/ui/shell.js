@@ -380,6 +380,7 @@ export class Shell {
         { label: L('مركز المساعدة والتوثيق', 'Help center and docs'), run: () => this.ui.openSheet('docsHub') },
         { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
         { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
+        { label: L('مساحات العمل', 'Workspace profiles'), run: () => this.ui.openSheet('workspaces') },
         { label: L('الفلاتر واللوكات', 'Filters & looks'), run: A.openFilters },
         { label: L('تصحيح المنظور', 'Perspective'), run: A.openPerspective, adv: true },
         { label: L('تبديل وش', 'Face swap'), run: A.openFaceSwap, adv: true },
@@ -465,6 +466,7 @@ export class Shell {
         { label: L('مركز المساعدة والتوثيق', 'Help center and docs'), run: () => this.ui.openSheet('docsHub') },
         { label: L('سجل الأصول', 'Resource registry'), run: () => this.ui.openSheet('resources') },
         { label: L('خريطة الاعتماد', 'Dependency map'), run: () => this.ui.openSheet('dependencies') },
+        { label: L('مساحات العمل', 'Workspace profiles'), run: () => this.ui.openSheet('workspaces') },
         { label: L('الإبلاغ عن مشكلة', 'Report an issue'), run: () => this.ui.openSheet('issue') }
       ] }
     ];
@@ -775,11 +777,18 @@ export class Shell {
   }
 
   // ---------- bottom panel ----------
+  // The restored panel has to look selected too — the same rule as the side tabs.
+  syncBottomTabs() {
+    const tabs = document.getElementById('bottom-tabs');
+    if (!tabs) return;
+    tabs.querySelectorAll('[data-btab]').forEach((b) => b.classList.toggle('active', b.dataset.btab === this.docked.bottom));
+  }
+
   bindBottomTabs() {
     const tabs = document.getElementById('bottom-tabs');
     if (!tabs) return;
     // The restored panel has to look selected too, not just be the one rendered.
-    tabs.querySelectorAll('[data-btab]').forEach((b) => b.classList.toggle('active', b.dataset.btab === this.docked.bottom));
+    this.syncBottomTabs();
     tabs.querySelectorAll('[data-btab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.dataset.soon) { this.ui.toast('comingSoon'); return; }

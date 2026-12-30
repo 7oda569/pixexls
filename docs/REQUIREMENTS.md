@@ -179,7 +179,7 @@
 | 152 | Interactive Tutorials | Not Started |
 | 153 | Beginner Mode | Not Started |
 | 154 | Professional Mode | Not Started |
-| 155 | Workspace Profiles | Not Started |
+| 155 | Workspace Profiles | Verified |
 | 156 | History Panel | Not Started |
 | 157 | Multi-document Workspace | Not Started |
 | 158 | Comparison View | Not Started |
