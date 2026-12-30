@@ -22,7 +22,9 @@ const boot = async ({ cache, label }) => {
     } catch {}
   });
   const t0 = Date.now();
-  await page.goto(BASE + '/', { waitUntil: 'load', timeout: 90000 });
+  // Poll for readiness from the earliest possible moment: waiting for `load` first would make the TTI
+  // number just "when the harness started looking", not when the editor actually became usable.
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded', timeout: 90000 });
   const wall = Date.now() - t0;
   return { browser, page, client, wall, label };
 };
@@ -32,32 +34,41 @@ const boot = async ({ cache, label }) => {
 // change. Polls for the editor chrome, then taps the first tool and waits for the document to change
 // (the tool's own state or the canvas ink). Everything is timed from navigationStart inside the page.
 const measureTTI = (page) => page.evaluate(async () => {
-  const t0 = performance.now();
-  const readyAt = () => !document.getElementById('boot') && document.getElementById('app')?.dataset.screen === 'editor';
+  // Ready = the boot skeleton is gone and the editor screen is up.
   let readyMs = null;
-  for (let i = 0; i < 400; i++) {
-    if (readyAt()) { readyMs = Math.round(performance.now()); break; }
+  for (let i = 0; i < 500; i++) {
+    const app = document.getElementById('app');
+    if (!document.getElementById('boot') && app && app.dataset.screen === 'editor') { readyMs = Math.round(performance.now()); break; }
     await new Promise((r) => setTimeout(r, 25));
   }
-  const tool = [...document.querySelectorAll('#toolbar button, .toolbar button, [data-tool]')].find((b) => {
+  if (readyMs === null) return { readyMs: null, ttiMs: null, reason: 'neverReady' };
+  // Pick the first control the finger would actually hit: it must be the top element at its centre.
+  const candidates = [...document.querySelectorAll('#app button, #app [role="button"], .card button')];
+  const target = candidates.find((b) => {
     const r = b.getBoundingClientRect();
-    if (r.width < 16 || r.height < 16) return false;
+    if (r.width < 24 || r.height < 24 || r.top < 0 || r.bottom > innerHeight) return false;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return hit && (hit === b || b.contains(hit));
   });
-  if (!tool) return { readyMs, ttiMs: null, reason: 'noTool' };
-  const label = (tool.id || tool.dataset.tool || tool.title || '').slice(0, 20);
-  const before = document.querySelector('#view')?.toDataURL().length || 0;
-  const cls = tool.className;
-  tool.click();
-  for (let i = 0; i < 200; i++) {
+  if (!target) return { readyMs, ttiMs: null, reason: 'noReachableControl' };
+  const label = (target.id || target.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 22);
+  const snap = () => ({
+    cls: target.className,
+    sheet: !!document.querySelector('#sheet.open, #sheet:not([hidden])') && (document.querySelector('#sheet')?.getBoundingClientRect().height || 0) > 80,
+    ink: document.querySelector('#view')?.toDataURL().length || 0,
+    boot: !!document.getElementById('boot'),
+    screen: document.getElementById('app')?.dataset.screen || ''
+  });
+  const before = snap();
+  target.click();
+  for (let i = 0; i < 240; i++) {
     await new Promise((r) => requestAnimationFrame(r));
-    const changedClass = tool.className !== cls;
-    const changedInk = (document.querySelector('#view')?.toDataURL().length || 0) !== before;
-    if (changedClass || changedInk) {
-      return { readyMs, ttiMs: Math.round(performance.now()), label, via: changedClass ? 'tool-state' : 'canvas' };
-    }
-    if (performance.now() - t0 > 8000) break;
+    const now = snap();
+    const via = now.sheet !== before.sheet ? 'sheet-opened'
+      : now.ink !== before.ink ? 'canvas-changed'
+        : now.cls !== before.cls ? 'control-state'
+          : now.screen !== before.screen ? 'screen-changed' : null;
+    if (via) return { readyMs, ttiMs: Math.round(performance.now()), label, via };
   }
   return { readyMs, ttiMs: null, label, reason: 'tapDidNothing' };
 });
@@ -167,10 +178,10 @@ const elementsCost = async (page) => page.evaluate(async () => {
 for (const cold of [true, false]) {
   const label = cold ? 'cold' : 'warm';
   const { browser, page, client, wall } = await boot({ cache: !cold, label });
-  await new Promise((r) => setTimeout(r, 1200));
-  const s = await summary(page);
   const tti = await measureTTI(page);
   await page.screenshot({ path: `/downloads/perf-${label}-tti.png` });
+  await page.waitForFunction(() => document.readyState === 'complete', { timeout: 60000 }).catch(() => {});
+  const s = await summary(page);
   const fi = await firstInteraction(page);
   const ai = await aiCost(page, client);
   const el = await elementsCost(page);
