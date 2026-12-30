@@ -78,12 +78,36 @@ if (hasInput) {
 // Face swap: both photos are checked before anything is sent anywhere.
 await openSheet('faceSwap');
 check('لوحة تبديل الوش فيها خانتين', !!(await page.$('#fs-face')) && !!(await page.$('#fs-target')));
+// The warning has to be visible where the photos are picked, not buried in a policy page.
+const warn = await page.evaluate(() => {
+  const el = document.querySelector('#fs-external');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { text: el.textContent || '', visible: el.offsetParent !== null && r.height > 8, before: el.compareDocumentPosition(document.querySelector('#fs-face')) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false };
+});
+check('تحذير المزوّد الخارجي ظاهر فوق خانات الرفع', !!warn && warn.visible && warn.before && /Hugging Face/.test(warn.text), (warn && warn.text || '').slice(0, 60));
 await (await page.$('#fs-face')).uploadFile('/tmp/fake.png');
+await wait(900);
+// The refusal has to be visible before any button is pressed, and Start must be off while it stands.
+const early = await page.evaluate(() => ({
+  err: document.querySelector('#fs-error')?.textContent || '',
+  goDisabled: !!document.querySelector('#fs-go')?.disabled
+}));
+check('تبديل الوش بيرفض المزيف لحظة الاختيار (قبل أي ضغط)', /مش عارف نوع الملف/.test(early.err), early.err.slice(0, 70));
+check('وزرار «ابدأ التبديل» مقفول والخانة غلط', early.goDisabled === true);
+await (await page.$('#fs-face')).uploadFile('/tmp/real.png');
+await wait(900);
+const fixed = await page.evaluate(() => ({
+  err: document.querySelector('#fs-error')?.textContent || '',
+  goDisabled: !!document.querySelector('#fs-go')?.disabled
+}));
+check('ولما الصورة تبقى سليمة الزرار بيتفتح', fixed.goDisabled === false, fixed.err.slice(0, 40));
+await (await page.$('#fs-target')).uploadFile('/tmp/fake.png');
+await wait(900);
+const badTarget = await page.evaluate(() => ({ err: document.querySelector('#fs-error')?.textContent || '', goDisabled: !!document.querySelector('#fs-go')?.disabled }));
+check('ونفس الحكم على الصورة الهدف', /مش عارف نوع الملف/.test(badTarget.err) && badTarget.goDisabled === true, badTarget.err.slice(0, 60));
 await (await page.$('#fs-target')).uploadFile('/tmp/real.png');
-await page.evaluate(() => document.querySelector('#fs-go')?.click());
-await wait(1200);
-const fsErr = await page.evaluate(() => document.querySelector('#fs-error')?.textContent || '');
-check('تبديل الوش بيرفض الصورة المزيفة', /مش عارف نوع الملف/.test(fsErr), fsErr.slice(0, 70));
+await wait(900);
 
 // 3D panel: the model, the texture, the normal map and the environment photo all read bytes.
 await openSheet('scene3d');

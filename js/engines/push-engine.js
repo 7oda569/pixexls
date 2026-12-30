@@ -82,6 +82,7 @@ async function rpc(config, fn, body) {
   if (!config.url || !config.anonKey) return { ok: false, reason: 'notConfigured' };
   try {
     const res = await fetch(rpcUrl(config, fn), {
+      referrerPolicy: 'no-referrer',
       method: 'POST',
       headers: { 'content-type': 'application/json', apikey: config.anonKey, authorization: `Bearer ${config.anonKey}` },
       body: JSON.stringify(body)

@@ -285,7 +285,7 @@
 | 248 | Reference Collections | Not Started |
 | 249 | Design Decision History | Verified |
 | 250 | Knowledge Versioning | Verified |
-| 251 | Product Requirements | Not Started |
+| 251 | Product Requirements | Verified |
 | 252 | Technical Architecture | Not Started |
 | 253 | Data Architecture | Not Started |
 | 254 | Threat Modeling | Not Started |
@@ -295,11 +295,11 @@
 | 258 | Release Management | Not Started |
 | 259 | Beta Testing | Not Started |
 | 260 | User Acceptance Testing | Not Started |
-| 261 | Product Documentation | Not Started |
-| 262 | Developer Documentation | Not Started |
+| 261 | Product Documentation | Verified |
+| 262 | Developer Documentation | Verified |
 | 263 | Support Operations | Not Started |
 | 264 | Feedback Loop | Not Started |
-| 265 | Product Roadmap | Not Started |
+| 265 | Product Roadmap | Verified |
 
 ## النضج الهندسي والذكاء الاصطناعي (266–310)
 
@@ -444,7 +444,7 @@
 | 387 | Content Policy | Not Started |
 | 388 | Product Website | Not Started |
 | 389 | User Guide | Not Started |
-| 390 | Help Center | Not Started |
+| 390 | Help Center | Verified |
 | 391 | Issue Reporting | Done |
 | 392 | Technical Support | Not Started |
 | 393 | Gradual Rollout | Not Started |

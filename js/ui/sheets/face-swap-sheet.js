@@ -25,6 +25,7 @@ function blobToDataUrl(blob) {
 }
 
 export function faceSwapSheet(store, deps = {}) {
+  const L = (a, e) => (getLang() === 'ar' ? a : e);
   const target = store.faceSwapTarget ? store.faceSwapTarget() : { ok: false, reason: 'noLayer' };
   const canUseLayer = !!target.ok;
   const html = `
@@ -32,6 +33,9 @@ export function faceSwapSheet(store, deps = {}) {
       <h3>${t('faceSwap')}</h3>
       <p class="small-note">${t('faceSwapHint')}</p>
       <p class="small-note" style="color:#d9b48a">${t('faceSwapQualityDown')}</p>
+      <p class="small-note" id="fs-external" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0">
+        ${L('الصورتين بيتبعتوا لمساحة عامة على Hugging Face (', 'Both photos are sent to a public Hugging Face Space (')}<span dir="ltr">tonyassi-face-swap.hf.space</span>${L(') — مش سيرفرنا، ومش بنخزّنهم عندنا. لو الصورة فيها حد مش موافق، متنزّلهاش.', ') — not our server, and we do not store them. If someone in the photo has not agreed, do not upload it.')}
+      </p>
       <label class="small-note">${t('faceSwapFace')}</label>
       <input type="file" id="fs-face" class="input" accept="image/*">
       <label class="small-note">${t('faceSwapTarget')}</label>
@@ -88,6 +92,25 @@ export function faceSwapSheet(store, deps = {}) {
     const preview = root.querySelector('#fs-preview');
     let result = null;
     let timer = null;
+
+    // Checked the moment a file is picked, not when Start is pressed: a renamed page left sitting in
+    // the field looks accepted until the user clicks, and that silence is the bug.
+    const picked = { face: null, target: null };
+    const syncGo = () => {
+      const bad = (picked.face && !picked.face.ok) || (picked.target && !picked.target.ok);
+      go.disabled = !!bad;
+    };
+    const checkPick = async (which, input) => {
+      const file = input.files && input.files[0];
+      if (!file) { picked[which] = null; syncGo(); return; }
+      const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
+      picked[which] = guard;
+      if (!guard.ok) errorEl.textContent = `${reasonText(guard.reason, getLang() === 'ar')} — ${file.name}`;
+      else if (errorEl.textContent && /مش عارف نوع الملف|not be read from its contents|مش مسموح|not allowed/.test(errorEl.textContent)) errorEl.textContent = '';
+      syncGo();
+    };
+    faceInput?.addEventListener('change', () => checkPick('face', faceInput));
+    targetInput?.addEventListener('change', () => checkPick('target', targetInput));
 
     function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
 

@@ -106,11 +106,32 @@ export function cooldownLeft() {
   return Math.max(0, FREE_COOLDOWN_MS - (Date.now() - lastFreeCall));
 }
 
-export function freeImageUrl(prompt, { width = 1024, height = 1024, seed = 0, negative = '' } = {}) {
-  const q = encodeURIComponent(String(prompt || '').slice(0, 900));
+// The prompt goes in the request body, never in the URL: a URL lands in server logs, browser history
+// and Referer headers, and a prompt is the user's own words. POST is accepted by the provider (checked
+// against the live endpoint), so nothing has to travel in the path.
+export const FREE_IMAGE_ENDPOINT = 'https://image.pollinations.ai/';
+
+export function freeImageRequest(prompt, { width = 1024, height = 1024, seed = 0, negative = '' } = {}) {
+  const body = {
+    prompt: String(prompt || '').slice(0, 900),
+    width: Math.round(width),
+    height: Math.round(height),
+    nologo: true,
+    seed: Number(seed) || 0
+  };
   const neg = String(negative || '').trim();
-  return `https://image.pollinations.ai/prompt/${q}?width=${Math.round(width)}&height=${Math.round(height)}&nologo=true&seed=${seed}`
-    + (neg ? `&negative_prompt=${encodeURIComponent(neg.slice(0, 400))}` : '');
+  if (neg) body.negative_prompt = neg.slice(0, 400);
+  return {
+    url: FREE_IMAGE_ENDPOINT,
+    init: {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      mode: 'cors',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer'
+    }
+  };
 }
 
 export async function generateImage(prompt, opts = {}) {
@@ -126,9 +147,9 @@ export async function generateImage(prompt, opts = {}) {
   const wait = cooldownLeft();
   if (wait > 0) return { ok: false, reason: 'rateLimited', retryAfterMs: wait };
   lastFreeCall = Date.now();
-  const url = freeImageUrl(text, { width, height, seed: opts.seed || 0, negative: opts.negative || '' });
+  const req = freeImageRequest(text, { width, height, seed: opts.seed || 0, negative: opts.negative || '' });
   try {
-    const res = await fetch(url, { mode: 'cors' });
+    const res = await fetch(req.url, req.init);
     if (!res.ok) {
       let message = '';
       try { const body = await res.json(); message = body?.error?.message || body?.error || ''; } catch { /* not json */ }
