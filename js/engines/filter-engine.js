@@ -2,10 +2,10 @@
 // Non-destructive: the parameters live on the layer and the result is cached per revision.
 import { makeCanvas } from './canvas-factory.js';
 
-export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap', 'denoise', 'clarity'];
+export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap', 'denoise', 'clarity', 'chroma'];
 
 export function defaultFilters() {
-  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464', denoise: 0, clarity: 0 };
+  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464', denoise: 0, clarity: 0, chroma: 0 };
 }
 
 export function isIdentityFilters(f) {
@@ -56,6 +56,34 @@ function glow(src, amount) {
   ctx.globalAlpha = Math.min(1, amount);
   ctx.drawImage(halo, 0, 0);
   ctx.restore();
+  return out;
+}
+
+// Chromatic aberration: red and blue are sampled a few pixels apart from green, like a lens that
+// does not bring every colour to the same point. Done pixel by pixel so it behaves the same on a
+// photo, a shape or white text on transparency (the composite approach left text untouched).
+function chromatic(src, px) {
+  const w = src.width, h = src.height;
+  const sctx = src.getContext('2d', { willReadFrequently: true });
+  const data = sctx.getImageData(0, 0, w, h).data;
+  const out = makeCanvas(w, h);
+  const octx = out.getContext('2d');
+  const img = octx.createImageData(w, h);
+  const d = img.data;
+  const shift = Math.max(1, Math.round(px));
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const i = (row + x) * 4;
+      const xr = Math.min(w - 1, x + shift);
+      const xb = Math.max(0, x - shift);
+      d[i] = data[(row + xr) * 4];
+      d[i + 1] = data[i + 1];
+      d[i + 2] = data[(row + xb) * 4 + 2];
+      d[i + 3] = data[i + 3];
+    }
+  }
+  octx.putImageData(img, 0, 0);
   return out;
 }
 
@@ -206,6 +234,9 @@ export function applyFilters(srcCanvas, filters) {
   if (filters.denoise > 0) canvas = denoise(canvas, filters.denoise);
   if (filters.clarity > 0) canvas = clarity(canvas, filters.clarity);
   if (filters.motion > 0) canvas = motionBlur(canvas, filters.motion / 2, filters.motionAngle || 0);
+  // Scaled to the layer, not a fixed pixel count: 12px on a 300px thumbnail is a smear, and on a
+  // 2000px photo it is invisible.
+  if (filters.chroma > 0) canvas = chromatic(canvas, Math.max(1, Math.round((filters.chroma / 100) * Math.max(8, Math.max(canvas.width, canvas.height) * 0.03))));
   if (filters.gradMap > 0) canvas = gradientMap(canvas, filters.gradMap, filters.gradFrom || '#1b1b3a', filters.gradTo || '#e8b464');
   return canvas;
 }
