@@ -1514,6 +1514,13 @@ export class Shell {
           const { loadMp4Engine } = await import('../engines/mp4-engine.js');
           await loadMp4Engine();
         });
+      } else if (r.reason === 'emptyRender') {
+        // The file would have been a valid, correctly sized, entirely black MP4 — so it is not called
+        // an export. The reason is the real one: whatever made the frame render fail.
+        this.ui.toast(ar ? 'التصدير طلع فاضي — الإطارات مرسمتش' : 'The export came out empty — the frames did not render');
+        if (note) note.textContent = ar
+          ? `التصدير طلع فاضي (${r.frames || 0} إطار كله خلفية) — السبب: ${r.message || 'رسم الإطار فشل'}`
+          : `The export came out empty (${r.frames || 0} frames, all background) — reason: ${r.message || 'frame render failed'}`;
       } else {
         this.ui.toast(r.reason || 'noFrames');
         if (note) note.textContent = ar ? 'تصدير MP4 فشل' : 'MP4 export failed';

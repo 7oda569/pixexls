@@ -143,6 +143,21 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       // A 3D layer's textures are data URLs: decode them once for this frame's snapshot.
       await preloadSceneImages(doc.layers || []);
     } catch { doc = null; }
+    // A frame that paints the background and nothing else is a failed frame, not a black one to ship.
+    // The export used to write those to ffmpeg and report success, so the file was valid, 1080x1080,
+    // H.264 — and entirely black.
+    let emptyFrames = 0;
+    let firstRenderError = '';
+    const hasContent = () => {
+      try {
+        const d = ctx.getImageData(0, 0, width, height).data;
+        const step = Math.max(4, Math.floor(d.length / 4 / 4000) * 4);
+        for (let i = 0; i < d.length; i += step) {
+          if (d[i] > 6 || d[i + 1] > 6 || d[i + 2] > 6) return true;
+        }
+        return false;
+      } catch { return true; }
+    };
     for (let k = 0; k < fr.samples; k++) {
       const idx = firstIndex + k;
       if (idx < startIndex) continue;
@@ -154,11 +169,13 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       try {
         if (!doc) throw new Error('noDoc');
         renderDocument(doc, ctx, { scale: Math.min(width / doc.width, height / doc.height), timeMs: at });
-      } catch {
+      } catch (e) {
+        if (!firstRenderError) firstRenderError = String((e && e.message) || e);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, width, height);
       }
+      if (!hasContent()) emptyFrames += 1;
       const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
       const bytes = new Uint8Array(await blob.arrayBuffer());
       // Checkpoint first, ffmpeg second: writeFile transfers the buffer to its worker, and a
@@ -171,7 +188,7 @@ async function renderFrames(ffmpeg, store, plan, { onProgress, jobId = null, sta
       await yieldToUi();
     }
   }
-  return { done, persisted };
+  return { done, persisted, emptyFrames, firstRenderError };
 }
 
 // Frames -> MP4 blob. Honest limits: no audio, and the first run downloads the engine.
@@ -212,14 +229,24 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
   }
   let paintedCount;
   let persistedFrames = 0;
+  let emptyFrames = 0;
+  let firstRenderError = '';
   try {
     const rendered = await renderFrames(ffmpeg, store, plan, { onProgress, jobId, startIndex, signal });
     paintedCount = rendered.done;
     persistedFrames = rendered.persisted;
+    emptyFrames = rendered.emptyFrames || 0;
+    firstRenderError = rendered.firstRenderError || '';
   } catch (err) {
     const aborted = String(err && err.message) === 'aborted';
     await jobPatch(job && job.id, { status: aborted ? 'paused' : 'failed', done: startIndex, error: String(err && err.message || err).slice(0, 200) });
     return { ok: false, reason: aborted ? 'aborted' : 'renderFailed', message: String(err && err.message || err) };
+  }
+  // Every frame came out as background: the file would be valid, the right size, H.264 — and black.
+  // That is not an export, and the caller has to say so instead of reporting success.
+  if (paintedCount > 0 && emptyFrames >= paintedCount) {
+    await jobPatch(job && job.id, { status: 'failed', done: paintedCount, error: firstRenderError || 'emptyRender' });
+    return { ok: false, reason: 'emptyRender', message: firstRenderError || 'every frame rendered as background', frames: paintedCount };
   }
   await jobPatch(job && job.id, { status: 'encoding', done: plan.total, total: plan.total });
   onStatus?.('encoding');
@@ -309,6 +336,7 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
       frames: plan.delays.length,
       resumedFrom: startIndex,
       rendered: paintedCount,
+      emptyFrames,
       persisted: persistedFrames,
       jobError: lastError || '',
       fps: rate
