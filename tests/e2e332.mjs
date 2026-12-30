@@ -69,6 +69,7 @@ console.log('note:', note);
 check('the export finished with a real answer', /KB|فاضي|renderFailed|خطأ|error/i.test(note), note);
 const ok = /KB/.test(note);
 check('the MP4 came out with a size', ok, note);
+check('the MP4 matches the document size by default', /320×320/.test(note), note);
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 const failed = results.filter((r) => !r.p).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

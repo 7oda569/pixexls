@@ -127,6 +127,13 @@ const gif = await page.evaluate(async () => {
   return { ok: r.ok, bytes: r.bytes || (r.blob && r.blob.size), reason: r.reason || '' };
 });
 check('a GIF export runs on the phone viewport', gif.ok === true && gif.bytes > 0, JSON.stringify(gif));
+const gifSize = await page.evaluate(async () => {
+  const { exportFramesGif } = await import(new URL('js/engines/gif-engine.js', document.baseURI).href);
+  const r = await exportFramesGif(window.__pixexls.store, {});
+  return { ok: r.ok, w: r.width, h: r.height, docW: window.__pixexls.store.doc.width, docH: window.__pixexls.store.doc.height };
+});
+check('the GIF comes out at the document size by default',
+  gifSize.ok && gifSize.w === gifSize.docW && gifSize.h === gifSize.docH, JSON.stringify(gifSize));
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 const failed = results.filter((r) => !r.p).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

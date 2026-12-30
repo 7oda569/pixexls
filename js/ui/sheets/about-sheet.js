@@ -35,19 +35,12 @@ export function aboutSheet() {
     </div>`;
 
   const bind = (root) => {
-    // The deployed version comes from sw.js: status.js can be served stale from the CDN, and a wrong
-    // number here made it look as if the fix had not shipped.
+    // One number, and it is the version of the code this page is actually running. Fetching a
+    // static file for it (sw.js or status.js) can return a stale CDN copy and show a number that
+    // contradicts the app the person is looking at.
     const deployed = root.querySelector('#about-deployed-note');
     if (deployed) {
-      fetch('sw.js', { cache: 'no-store' })
-        .then((r) => r.text())
-        .then((txt) => {
-          const m = /pixexls-(\d+\.\d+\.\d+)/.exec(txt || '');
-          deployed.textContent = m
-            ? `${L('آخر تحديث منشور', 'Deployed build')}: ${m[1]}`
-            : L('مش قادر أقرا رقم النسخة المنشورة', 'Could not read the deployed build number');
-        })
-        .catch(() => { deployed.textContent = L('مش قادر أقرا رقم النسخة المنشورة', 'Could not read the deployed build number'); });
+      deployed.textContent = L('ده رقم الكود اللي شغال في الصفحة دي دلوقتي', 'This is the version of the code running on this page right now');
     }
     const line = root.querySelector('#compat-line');
     const note = root.querySelector('#compat-note');

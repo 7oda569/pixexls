@@ -458,10 +458,10 @@ export class MobileShell {
           <button class="chip" id="mtl-mp4" ${frames.length >= 1 ? '' : 'disabled'}>${L('تصدير MP4', 'Export MP4')}</button>
           <button class="chip" id="mtl-save">${L('حفظ الحالة', 'Save state')}</button>
           <button class="chip" id="mtl-key">${L('مفتاح للطبقة', 'Key layer')}</button>
-          <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو', 'Video resolution')}">
-            <option value="0.5">${L('نص', 'Half')}</option>
-            <option value="0.75" selected>75%</option>
-            <option value="1">${L('كامل', 'Full')}</option>
+          <select class="mtl-sel" id="mtl-vres" title="${L('دقة الفيديو — الافتراضي بمقاس المستند', 'Video resolution — defaults to the document size')}">
+            <option value="0.5">${L('نص المقاس', 'Half size')}</option>
+            <option value="0.75">75%</option>
+            <option value="1" selected>${L('بمقاس المستند', 'Document size')}</option>
           </select>
           <label class="mtl-loop"><input type="checkbox" id="mtl-loop" ${this.loopPlayback ? 'checked' : ''} /> ${L('تكرار', 'Loop')}</label>
         </div>
@@ -537,7 +537,7 @@ export class MobileShell {
           const { runQueued } = await import('../engines/task-queue.js');
           const { exportFramesMp4 } = await import('../engines/mp4-engine.js');
           const r = await runQueued({ kind: 'export', label: L('تصدير MP4', 'MP4 export'), run: () => exportFramesMp4(this.store, {
-            scale: Number(body.querySelector('#mtl-vres')?.value) || 0.75,
+            scale: Number(body.querySelector('#mtl-vres')?.value) || 1,
             onStatus: (state, info) => {
               if (state === 'downloading' && info && info.pct != null) {
                 note.textContent = L(`بينزّل محرك الفيديو — ${Math.round(info.pct * 100)}% · مرة واحدة بس`, `Downloading the video engine — ${Math.round(info.pct * 100)}% · once only`);
@@ -568,7 +568,7 @@ export class MobileShell {
         gifBtn.textContent = L('بيكتب GIF…', 'Writing GIF…');
         try {
           const { exportFramesGif } = await import('../engines/gif-engine.js');
-          const r = await exportFramesGif(this.store, { scale: Number(body.querySelector('#mtl-vres')?.value) || 0.75 });
+          const r = await exportFramesGif(this.store, { scale: Number(body.querySelector('#mtl-vres')?.value) || 1 });
           if (r.ok) {
             downloadBlob(r.blob, `${(this.store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.gif`);
             this.ui.toast('gifExported');
@@ -588,7 +588,7 @@ export class MobileShell {
         const label = videoBtn.textContent;
         videoBtn.textContent = L('بيسجّل…', 'Recording…');
         const r = await exportFramesVideo(this.store, {
-          scale: Number(body.querySelector('#mtl-vres')?.value) || 0.75,
+          scale: Number(body.querySelector('#mtl-vres')?.value) || 1,
           transition: body.querySelector('#mtl-trans')?.value || 'none',
           steps: 3,
           perFrame: true
