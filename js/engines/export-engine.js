@@ -320,7 +320,50 @@ export function downloadBlob(blob, fileName) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  // A download started from code after an await is an "automatic" download to Chrome, and the second
+  // one in the same page can be blocked silently — the user sees "exported" and finds no file. So
+  // every export also leaves a link the person can press: that click is a real gesture, and it can
+  // ask for a save location through the File System Access API when the browser has it.
+  offerSaveLink(blob, fileName);
+}
+
+// The bar is one line, replaces itself, and goes away on its own after a minute.
+export function offerSaveLink(blob, fileName) {
+  try {
+    if (typeof document === 'undefined' || !document.body) return null;
+    document.getElementById('save-again')?.remove();
+    const url = URL.createObjectURL(blob);
+    const bar = document.createElement('div');
+    bar.id = 'save-again';
+    const ar = (document.documentElement.lang || 'ar') !== 'en';
+    bar.innerHTML = `<span class="sa-txt">${ar ? 'لو الملف مش على جهازك:' : 'File not on your device?'}</span>
+      <a class="sa-link" id="save-again-link" href="${url}" download="${String(fileName).replace(/[&<>"]/g, '')}">${ar ? 'احفظ الملف' : 'Save the file'}</a>
+      <a class="sa-open" id="save-again-open" href="${url}" target="_blank" rel="noopener">${ar ? 'افتحه' : 'Open'}</a>
+      <button class="sa-x" id="save-again-close" aria-label="${ar ? 'إغلاق' : 'Close'}">✕</button>`;
+    document.body.appendChild(bar);
+    const drop = () => { bar.remove(); URL.revokeObjectURL(url); };
+    bar.querySelector('#save-again-close').addEventListener('click', drop);
+    bar.querySelector('#save-again-link').addEventListener('click', async (e) => {
+      // A real click can ask for a place to save; the plain download attribute is the fallback.
+      if (typeof window.showSaveFilePicker === 'function') {
+        e.preventDefault();
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: fileName });
+          const w = await handle.createWritable();
+          await w.write(blob);
+          await w.close();
+          drop();
+          return;
+        } catch { /* cancelled or refused: fall through to the anchor */ }
+        const a = document.createElement('a');
+        a.href = url; a.download = fileName;
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+    });
+    setTimeout(drop, 60000);
+    return bar;
+  } catch { return null; }
 }
 
 export function thumbnail(doc, max = 96) {

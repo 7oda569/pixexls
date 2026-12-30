@@ -463,8 +463,8 @@ export class MobileShell {
         chroma: L('انحراف لوني', 'Chromatic'), disp: L('تشويه موجي', 'Displacement')
       };
       body.innerHTML = `<div class="row wrap">${FILTER_KEYS
-        .map((k) => `<button class="chip" data-flt="${k}">${esc(FLT_LABEL[k] || k)}</button>`).join('')}
-        <button class="chip" id="mep-open-filters">${L('كل الفلاتر', 'All filters')}</button></div>`;
+        .map((k) => `<button class="chip" data-flt="${k}">${esc(FLT_LABEL[k] || k)}</button>`).join('')}</div>
+        <div class="row"><button class="chip" id="mep-open-filters">${L('كل الفلاتر', 'All filters')}</button></div>`;
       body.querySelectorAll('[data-flt]').forEach((b) => b.addEventListener('click', () => {
         const key = b.dataset.flt;
         const cur = layer.filters?.[key] || 0;
