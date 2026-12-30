@@ -53,3 +53,16 @@ if (!page.includes(cssStart)) {
 page = page.replace(new RegExp(`${cssStart}[\\s\\S]*?${cssEnd}`), `${cssStart}\n<style>\n${css}\n</style>\n${cssEnd}`);
 fs.writeFileSync(htmlPath, page);
 console.log(`inline css: ${(css.length / 1024).toFixed(1)}KB inlined, request removed`);
+
+// Offline needs the real asset list, not just the shell: the build emits ~46 chunks and two fonts, and
+// relying on the browser's HTTP cache for them means offline breaks the day that cache is evicted.
+// Only what THIS build produced: js/build keeps every hashed chunk from previous releases, and listing
+// them all put 3,541 files (89MB of stale chunks) into the offline cache. The metafile names the real ones.
+let precache = [];
+try {
+  const meta = JSON.parse(fs.readFileSync('.build-meta.json', 'utf8'));
+  precache = Object.keys(meta.outputs).map((k) => './' + k.split(path.sep).join('/'));
+} catch { /* no metafile: fall back to the shell only, which still opens the app */ }
+for (const f of fs.readdirSync('fonts')) if (f.endsWith('.woff2')) precache.push('./fonts/' + f);
+fs.writeFileSync('precache.json', JSON.stringify(precache, null, 0));
+console.log(`precache: ${precache.length} files listed`);

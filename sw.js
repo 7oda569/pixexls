@@ -3,7 +3,7 @@
 // fallback: a new release is picked up on the next load instead of waiting for a
 // cache version bump. Images and icons stay cache-first (they rarely change).
 // Keep VERSION in step with the app version in js/core/status.js (e2e98 checks it).
-const VERSION = 'pixexls-0.148.41';
+const VERSION = 'pixexls-0.148.42';
 const SHELL = [
   './',
   './index.html',
@@ -15,7 +15,18 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    // The shell first, then every chunk and font the build produced (precache.json). Without the
+    // second list, offline only worked while the browser's HTTP cache happened to still hold them.
+    await cache.addAll(SHELL);
+    try {
+      const extra = await fetch('./precache.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : []));
+      // addAll rejects the whole batch if one file 404s, so each one is added on its own.
+      await Promise.all(extra.map((u) => cache.add(u).catch(() => {})));
+    } catch { /* no manifest: the shell alone still opens the app */ }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
