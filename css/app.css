@@ -919,7 +919,10 @@ h3, .sheet h3 { text-wrap: balance }
 #bp-open:hover{background:#1f2630}
 /* A panel is a modal surface: the floating preview button must not float over it (seen in the
    smart-layout screenshot, 29 Dec). It comes back as soon as the panel closes. */
-body.sheet-open #bp-open, body.sheet-open #task-pill, body.sheet-open #net-pill{display:none}
+/* The offline pill is deliberately NOT hidden here: it used to vanish the moment a panel opened,
+   which is exactly when someone is working and needs to know the connection is gone. It sits at the
+   top of the screen, above the bottom panel, so it never covers anything. */
+body.sheet-open #bp-open, body.sheet-open #task-pill{display:none}
 #bp-open span[aria-hidden]{color:#7ee2b8}
 @media (max-width:600px){#bp-open{bottom:88px;padding:8px 12px;font-size:12px}}
 #task-pill{position:fixed;top:56px;inset-inline-end:18px;z-index:var(--z-float);padding:7px 12px;border-radius:999px;
