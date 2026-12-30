@@ -66,9 +66,9 @@ export function showFirstRun({ store, ui, onPickTemplate = null, onPreview = nul
       store.resizeCanvas(s.w, s.h);
       store.commit('first-run-size', { coalesce: false });
     }
-    markOnboarded();
-    card.querySelectorAll('[data-size]').forEach((x) => x.classList.remove('on'));
-    b.classList.add('on');
+    // Picking a size is the end of the card: it used to stay on the canvas, so the next taps landed
+    // on the card and did nothing. A hint never asks the user to close it themselves.
+    close();
   }));
   card.querySelector('#fr-template').addEventListener('click', async () => {
     markOnboarded();

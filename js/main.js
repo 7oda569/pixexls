@@ -99,7 +99,11 @@ function showMigrationNotice(mig) {
   document.body.appendChild(el);
   const refresh = () => window.__pixexls?.ui?.reserveFloaters?.();
   refresh();
-  el.querySelector('#mig-ok').addEventListener('click', () => { el.remove(); refresh(); });
+  // It says one thing and nothing else: it goes away by itself, and the details stay in settings.
+  // A banner that waits for «تمام» is a banner that sits on the canvas until the user works it out.
+  const drop = () => { if (el.parentNode) { el.remove(); refresh(); } };
+  el.querySelector('#mig-ok').addEventListener('click', drop);
+  setTimeout(drop, 6000);
 }
 
 function markSession(state) {
