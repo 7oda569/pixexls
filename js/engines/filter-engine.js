@@ -2,10 +2,10 @@
 // Non-destructive: the parameters live on the layer and the result is cached per revision.
 import { makeCanvas } from './canvas-factory.js';
 
-export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap', 'denoise', 'clarity', 'chroma'];
+export const FILTER_KEYS = ['blur', 'sharpen', 'glow', 'noise', 'vignette', 'motion', 'gradMap', 'denoise', 'clarity', 'chroma', 'disp'];
 
 export function defaultFilters() {
-  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464', denoise: 0, clarity: 0, chroma: 0 };
+  return { blur: 0, sharpen: 0, glow: 0, noise: 0, vignette: 0, motion: 0, motionAngle: 0, gradMap: 0, gradFrom: '#1b1b3a', gradTo: '#e8b464', denoise: 0, clarity: 0, chroma: 0, disp: 0 };
 }
 
 export function isIdentityFilters(f) {
@@ -81,6 +81,42 @@ function chromatic(src, px) {
       d[i + 1] = data[i + 1];
       d[i + 2] = data[(row + xb) * 4 + 2];
       d[i + 3] = data[i + 3];
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  return out;
+}
+
+
+// Displacement: a wave that pushes every pixel sideways, like heat haze or a ripple on glass. Done
+// pixel by pixel with nearest sampling, so white text on transparency stays text (it moves, it does
+// not smear into a blur) and a shape keeps a hard edge.
+function displaced(src, amp, period) {
+  const w = src.width, h = src.height;
+  const sctx = src.getContext('2d', { willReadFrequently: true });
+  const data = sctx.getImageData(0, 0, w, h).data;
+  const out = makeCanvas(w, h);
+  const octx = out.getContext('2d');
+  const img = octx.createImageData(w, h);
+  const d = img.data;
+  const a = Math.max(1, amp);
+  const per = Math.max(16, period);
+  const twoPi = Math.PI * 2;
+  const dxRow = new Float32Array(h);
+  for (let y = 0; y < h; y++) dxRow[y] = Math.sin((twoPi * y) / per) * a;
+  const dyCol = new Float32Array(w);
+  for (let x = 0; x < w; x++) dyCol[x] = Math.sin((twoPi * x) / per) * a;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const sx = Math.min(w - 1, Math.max(0, Math.round(x + dxRow[y])));
+      const sy = Math.min(h - 1, Math.max(0, Math.round(y + dyCol[x])));
+      const si = (sy * w + sx) * 4;
+      const i = (row + x) * 4;
+      d[i] = data[si];
+      d[i + 1] = data[si + 1];
+      d[i + 2] = data[si + 2];
+      d[i + 3] = data[si + 3];
     }
   }
   octx.putImageData(img, 0, 0);
@@ -237,6 +273,12 @@ export function applyFilters(srcCanvas, filters) {
   // Scaled to the layer, not a fixed pixel count: 12px on a 300px thumbnail is a smear, and on a
   // 2000px photo it is invisible.
   if (filters.chroma > 0) canvas = chromatic(canvas, Math.max(1, Math.round((filters.chroma / 100) * Math.max(8, Math.max(canvas.width, canvas.height) * 0.03))));
+  // Same scaling rule as chroma: the wave is proportional to the layer, so it reads the same on a
+  // thumbnail and on a full-size photo.
+  if (filters.disp > 0) {
+    const side = Math.min(canvas.width, canvas.height);
+    canvas = displaced(canvas, Math.max(1, Math.round((filters.disp / 100) * Math.max(3, side * 0.05))), Math.max(24, Math.round(side / 2)));
+  }
   if (filters.gradMap > 0) canvas = gradientMap(canvas, filters.gradMap, filters.gradFrom || '#1b1b3a', filters.gradTo || '#e8b464');
   return canvas;
 }
