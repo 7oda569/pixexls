@@ -7,6 +7,10 @@ const SIGNATURES = [
   { kind: 'jpeg', bytes: [0xff, 0xd8, 0xff], mime: 'image/jpeg' },
   { kind: 'gif', bytes: [0x47, 0x49, 0x46, 0x38], mime: 'image/gif' },
   { kind: 'webp', bytes: [0x52, 0x49, 0x46, 0x46], extra: { at: 8, bytes: [0x57, 0x45, 0x42, 0x50] }, mime: 'image/webp' },
+  // The formats a phone camera and a designer's asset folder actually contain. BMP and AVIF were
+  // rejected before this, and an SVG was rejected because it is text, not a byte signature.
+  { kind: 'bmp', bytes: [0x42, 0x4d], mime: 'image/bmp' },
+  { kind: 'avif', extra: { at: 4, bytes: [0x66, 0x74, 0x79, 0x70] }, mime: 'image/avif' },
   { kind: 'glb', bytes: [0x67, 0x6c, 0x54, 0x46], mime: 'model/gltf-binary' },
   { kind: 'mp4', extra: { at: 4, bytes: [0x66, 0x74, 0x79, 0x70] }, mime: 'video/mp4' },
   { kind: 'pdf', bytes: [0x25, 0x50, 0x44, 0x46], mime: 'application/pdf' },
@@ -22,10 +26,10 @@ export const LIMITS = {
   other: 60 * 1024 * 1024
 };
 
-const KIND_LIMIT = { png: 'image', jpeg: 'image', webp: 'image', gif: 'image', glb: 'model', mp4: 'video', pdf: 'other', json: 'project' };
+const KIND_LIMIT = { png: 'image', jpeg: 'image', webp: 'image', gif: 'image', bmp: 'image', avif: 'image', svg: 'image', glb: 'model', mp4: 'video', pdf: 'other', json: 'project' };
 
 export const ACCEPTED = {
-  image: ['png', 'jpeg', 'webp'],
+  image: ['png', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'svg'],
   video: ['mp4'],
   model: ['glb'],
   project: ['json']
@@ -44,8 +48,18 @@ function matches(headBytes, sig) {
   return true;
 }
 
+// An SVG is text: `<svg` or an XML prologue followed by `<svg`. It is decoded through <img>, which does
+// not run scripts, so it is as safe here as a PNG.
+function looksLikeSvg(bytes) {
+  const n = Math.min(bytes.length, 512);
+  let text = '';
+  for (let i = 0; i < n; i += 1) text += String.fromCharCode(bytes[i]);
+  return /<svg[\s>]/i.test(text);
+}
+
 export function sniffBytes(bytes) {
   if (!bytes || !bytes.length) return null;
+  if (looksLikeSvg(bytes)) return 'svg';
   const first = head(bytes, 16);
   for (const sig of SIGNATURES) {
     if (sig.extra) {

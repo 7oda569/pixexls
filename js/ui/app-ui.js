@@ -16,6 +16,12 @@ import { pushRecent } from '../engines/palette.js';
 import { matchAction, isTypingTarget } from '../core/shortcuts.js';
 import { suggestionsFor } from './suggestions.js';
 
+// Every image the browser itself can decode is importable. It used to be png/jpeg/webp only, so a
+// dropped GIF, AVIF, BMP or SVG was silently ignored — the file dialog did not even offer them.
+const IMPORTABLE = /^image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon)$/;
+const IMPORT_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/svg+xml';
+const isImportableImage = (f) => IMPORTABLE.test(f.type || '');
+
 const TOOLS = [
   { id: 'move', icon: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>' },
   { id: 'brush', icon: '<path d="M4 20c3 1 5-1 5-4 0-2-2-3-3-2"/><path d="M14 4l6 6-8 6-4-4z"/>' },
@@ -120,7 +126,7 @@ export class AppUI {
     this.currentSheet = null;
     this.fileInput = document.createElement('input');
     this.fileInput.type = 'file';
-    this.fileInput.accept = 'image/png,image/jpeg,image/webp';
+    this.fileInput.accept = IMPORT_ACCEPT;
     // Several photos at once is the normal case when importing; each becomes its own layer.
     this.fileInput.multiple = true;
     this.fileInput.style.display = 'none';
@@ -978,7 +984,11 @@ export class AppUI {
     });
     if (!img) { this.toast('loadFailed'); return { ok: false, reason: 'decode' }; }
     const label = name || String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 40) || 'Image';
-    const layer = this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, label);
+    // An SVG with a viewBox but no width/height decodes with naturalWidth 0, which used to make a
+    // zero-size layer that could not be seen or selected. Fall back to a usable canvas size.
+    const w = img.naturalWidth || 1024;
+    const h = img.naturalHeight || 1024;
+    const layer = this.store.addImageLayer(dataUrl, w, h, label);
     this.toast('imported');
     return { ok: true, layer };
   }
@@ -996,7 +1006,7 @@ export class AppUI {
       // project without the system file dialog, and the only way to test file migration by hand.
       const project = files.find((f) => /\.json$/i.test(f.name) || f.type === 'application/json');
       if (project) { await this.handleProjectImport(project); return; }
-      const images = files.filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
+      const images = files.filter(isImportableImage);
       if (!images.length) { this.toast('loadFailed'); return; }
       for (const file of images.slice(0, 8)) await this.importImageFile(file);
     });
@@ -1016,12 +1026,12 @@ export class AppUI {
     this.fileInput.value = '';
     if (this.projectMode) {
       this.projectMode = false;
-      this.fileInput.accept = 'image/png,image/jpeg,image/webp';
+      this.fileInput.accept = IMPORT_ACCEPT;
       if (files[0]) await this.handleProjectImport(files[0]);
       return;
     }
     if (!files.length) return;
-    const images = files.filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
+    const images = files.filter(isImportableImage);
     if (!images.length) { this.toast('loadFailed'); return; }
     const mode = this.importMode || 'add';
     this.importMode = 'add';
