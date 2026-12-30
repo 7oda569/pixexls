@@ -2802,7 +2802,14 @@ export class Store {
   saveCurrentFrame() {
     const frames = this.frames();
     const i = this.activeFrame ?? 0;
-    if (!frames[i]) return { ok: false, reason: 'noFrame' };
+    // On a document with no frames yet, "Save state" is the first frame — returning noFrame there
+    // threw the person's first state away and left every later export one frame short.
+    if (!frames[i]) {
+      frames.push({ id: makeId('frame'), name: 'إطار 1', duration: 200, snap: this.snapshotForFrame() });
+      this.activeFrame = frames.length - 1;
+      this.commit('frame-add', { coalesce: false });
+      return { ok: true, created: true, index: frames.length - 1 };
+    }
     frames[i].snap = this.snapshotForFrame();
     this.commit('frame-save', { coalesce: false });
     return { ok: true };

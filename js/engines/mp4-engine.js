@@ -343,7 +343,11 @@ export async function exportFramesMp4(store, { scale = 1, fps = 15, crf = 26, on
     }
     if (written.length) {
       const labels = written.map((w) => `[a${w.index}]`).join('');
-      filters.push(`${labels}amix=inputs=${written.length}:duration=longest:dropout_transition=0[aout]`);
+      // A 0.4s soundtrack used to cut a 0.6s animation down to 0.4s, because -shortest stopped at the
+      // shorter stream. Pad the mixed audio to the timeline length first, then -shortest ends on the
+      // video. A bare apad never ends (it pads forever), so it carries an explicit duration.
+      const timelineSec = plan.delays.reduce((sum, d) => sum + Math.max(0.02, d / 1000), 0);
+      filters.push(`${labels}amix=inputs=${written.length}:duration=longest:dropout_transition=0,apad=pad_dur=${timelineSec.toFixed(3)}[aout]`);
       args.push('-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[aout]');
       args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-crf', String(quality), '-c:a', 'aac', '-b:a', '128k', '-shortest');
     } else {
