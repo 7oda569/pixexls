@@ -3,6 +3,7 @@
 // you can play or share. Honest limits: no audio, and the codec is whatever the
 // browser supports (VP9/VP8 in Chrome and Firefox, nothing in Safari before 16).
 import { renderDocument } from './render-engine.js';
+import { coverageOf, judgeFrames } from './frame-coverage.js';
 import { validateDocument } from './document-engine.js';
 import { drawTransition, TRANSITIONS } from './animation-engine.js';
 
@@ -143,11 +144,22 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
       target.restore();
     };
   };
+  // Every frame is measured as it is drawn: coverage is the share of pixels that carry something, so
+  // a video whose images silently vanished can be compared with what the editor is showing instead of
+  // being reported as a success because the file had bytes in it.
+  const coverages = [];
+  const measure = () => {
+    try {
+      const data = ctx.getImageData(0, 0, width, height).data;
+      coverages.push(coverageOf(data));
+    } catch { /* a tainted canvas cannot be read; the export itself is unaffected */ }
+  };
   const drawFrame = (snap) => {
     const paint = painter(snap);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
     paint(ctx, 0, 0);
+    measure();
   };
   const tick = Math.max(16, Math.round(1000 / fps));
   const kind = TRANSITIONS.includes(transition) ? transition : 'none';
@@ -189,9 +201,21 @@ export async function exportFramesVideo(store, { fps = 6, scale = 1, transition 
   rec.stop();
   await stopped;
   const blob = new Blob(chunks, { type: mime });
+  // The reference: what the document looks like when the editor draws it, measured the same way.
+  let reference = 0;
+  try {
+    const refCanvas = document.createElement('canvas');
+    refCanvas.width = width; refCanvas.height = height;
+    const rctx = refCanvas.getContext('2d');
+    renderDocument(base, rctx, { scale: Math.min(width / base.width, height / base.height) });
+    reference = coverageOf(rctx.getImageData(0, 0, width, height).data);
+  } catch { reference = 0; }
+  const judged = judgeFrames(coverages, reference);
+  const lostFrames = judged.emptyRender || judged.lost > 0;
   return {
-    ok: blob.size > 0,
-    reason: blob.size ? undefined : 'emptyVideo',
+    ok: blob.size > 0 && !lostFrames,
+    reason: blob.size ? (lostFrames ? 'framesLost' : undefined) : 'emptyVideo',
+    coverage: { frames: judged.count, reference: Math.round(reference * 1000) / 1000, worst: Math.round(judged.worst * 1000) / 1000, lost: judged.lost, blank: judged.blank },
     blob,
     mime,
     bytes: blob.size,

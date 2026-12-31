@@ -38,7 +38,10 @@ export function judgeFrames(coverages, reference) {
     worst,
     best,
     reference: ref,
-    emptyRender: allBlank || mostlyLost,
-    reason: allBlank ? 'every frame rendered as background' : (mostlyLost ? 'frames kept less than a quarter of the document content' : ''),
+    // A document with nothing in it renders blank frames by definition: that is not a lost export.
+    // Only a document that HAS visible content and still produced blank frames is a failure.
+    emptyRender: (allBlank && ref >= 0.02) || mostlyLost,
+    reason: (allBlank && ref >= 0.02) ? 'every frame rendered as background'
+      : (mostlyLost ? 'frames kept less than a quarter of the document content' : ''),
   };
 }

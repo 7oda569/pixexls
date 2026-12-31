@@ -4360,13 +4360,23 @@
       ],
       "format": "esm"
     },
+    "js/engines/frame-coverage.js": {
+      "bytes": 2208,
+      "imports": [],
+      "format": "esm"
+    },
     "js/engines/video-engine.js": {
-      "bytes": 8987,
+      "bytes": 10405,
       "imports": [
         {
           "path": "js/engines/render-engine.js",
           "kind": "import-statement",
           "original": "./render-engine.js"
+        },
+        {
+          "path": "js/engines/frame-coverage.js",
+          "kind": "import-statement",
+          "original": "./frame-coverage.js"
         },
         {
           "path": "js/engines/document-engine.js",
@@ -5432,14 +5442,14 @@
       "inputs": {},
       "bytes": 246
     },
-    "js/build/issue-report-sheet-6GKARFHQ.js": {
+    "js/build/issue-report-sheet-ECIAH37A.js": {
       "imports": [
         {
           "path": "js/build/chunk-V6TDIHZ3.js",
           "kind": "import-statement"
         },
         {
-          "path": "js/build/chunk-5YR4MLGK.js",
+          "path": "js/build/chunk-6UNDHUKE.js",
           "kind": "import-statement"
         },
         {
@@ -5749,7 +5759,7 @@
       },
       "bytes": 1570
     },
-    "js/build/knowledge-updates-sheet-FT7IDRXE.js": {
+    "js/build/knowledge-updates-sheet-YBRBMCQF.js": {
       "imports": [
         {
           "path": "js/build/chunk-6ON4KEX7.js",
@@ -5760,7 +5770,7 @@
           "kind": "import-statement"
         },
         {
-          "path": "js/build/chunk-5YR4MLGK.js",
+          "path": "js/build/chunk-6UNDHUKE.js",
           "kind": "import-statement"
         },
         {
@@ -7187,10 +7197,10 @@
       "inputs": {},
       "bytes": 246
     },
-    "js/build/pack3-XNDRQ7G3.js": {
+    "js/build/pack3-67QMS5QW.js": {
       "imports": [
         {
-          "path": "js/build/chunk-5YR4MLGK.js",
+          "path": "js/build/chunk-6UNDHUKE.js",
           "kind": "import-statement"
         },
         {
@@ -7371,7 +7381,7 @@
       },
       "bytes": 117553
     },
-    "js/build/chunk-5YR4MLGK.js": {
+    "js/build/chunk-6UNDHUKE.js": {
       "imports": [],
       "exports": [
         "a",
@@ -9333,7 +9343,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9365,7 +9375,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9373,7 +9383,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9381,7 +9391,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9389,11 +9399,11 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9409,7 +9419,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9433,7 +9443,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9577,7 +9587,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/knowledge-updates-sheet-FT7IDRXE.js",
+          "path": "js/build/knowledge-updates-sheet-YBRBMCQF.js",
           "kind": "dynamic-import"
         },
         {
@@ -9605,7 +9615,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/issue-report-sheet-6GKARFHQ.js",
+          "path": "js/build/issue-report-sheet-ECIAH37A.js",
           "kind": "dynamic-import"
         },
         {
@@ -9613,7 +9623,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-XNDRQ7G3.js",
+          "path": "js/build/pack3-67QMS5QW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9751,7 +9761,7 @@
           "bytesInOutput": 2404
         },
         "js/ui/app-ui.js": {
-          "bytesInOutput": 53771
+          "bytesInOutput": 53773
         },
         "js/core/key-log.js": {
           "bytesInOutput": 294
@@ -9766,10 +9776,13 @@
           "bytesInOutput": 2437
         },
         "js/engines/video-engine.js": {
-          "bytesInOutput": 4150
+          "bytesInOutput": 4583
+        },
+        "js/engines/frame-coverage.js": {
+          "bytesInOutput": 719
         },
         "js/ui/shell.js": {
-          "bytesInOutput": 108495
+          "bytesInOutput": 108496
         },
         "js/ui/mobile.js": {
           "bytesInOutput": 24924
@@ -9778,7 +9791,7 @@
           "bytesInOutput": 9363
         }
       },
-      "bytes": 349708
+      "bytes": 350863
     },
     "js/build/chunk-6M3Z5DKU.js": {
       "imports": [],
