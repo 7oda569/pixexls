@@ -226,8 +226,48 @@ export function provenance(result) {
 }
 
 // --- the call (94 · 300 · 310): try the routed list in order, stop at the first real answer.
-export async function callAI(messages, { cap = 'text', fetchImpl, now = new Date(), timeoutMs = 20000 } = {}) {
+// A transient failure (network, 429, 5xx, timeout) is retried on the SAME provider once before the
+// list moves on; a definite refusal (401/403/404) is never retried, because repeating it only burns
+// the person's rate limit for the same answer.
+const RETRY_DELAYS_MS = [400, 900];
+export function isTransient(why) {
+  const w = String(why || '');
+  if (w === 'no-fetch' || w === 'timeout' || w === 'empty') return w !== 'no-fetch';
+  const m = /^http-(\d+)$/.exec(w);
+  if (!m) return true; // a thrown network error has no status
+  const code = Number(m[1]);
+  return code === 429 || code >= 500;
+}
+
+// Why nothing worked, in words the person can act on instead of a bare "no provider". Exported so
+// the message itself is tested with the cases that are hard to reach from the live registry.
+export function explainFailure(tried = []) {
+  // Real failures first: if a provider answered and refused, that is the reason — not the ones that
+  // were never tried for lack of a key.
+  const failed = tried.filter((t) => t.ok === false && t.why);
+  if (failed.length) {
+    // One line per provider, not one per attempt.
+    const seen = new Map();
+    for (const t of failed) if (!seen.has(t.provider)) seen.set(t.provider, t.why);
+    const named = [...seen].slice(0, 3).map(([provider, why]) => `${provider}: ${why}`).join(' · ');
+    return { why: 'no-provider', message: `كل المزوّدين فشلوا (${named}) — جرّب تاني بعد شوية.` };
+  }
+  const skipped = tried.filter((t) => t.skipped).map((t) => t.skipped);
+  if (skipped.length && skipped.every((r) => /مفتاح/.test(r))) {
+    return { why: 'missing-key', message: 'المزوّد ده محتاج مفتاح. حط مفتاحك في «مفاتيح API» — المفتاح بيفضل على جهازك.' };
+  }
+  if (skipped.length && skipped.every((r) => /مش متحقق/.test(r))) {
+    return { why: 'unverified', message: 'مفيش مزوّد متحقق منه متاح دلوقتي.' };
+  }
+  if (skipped.length) {
+    return { why: 'unavailable', message: `المزوّدين مش متاحين دلوقتي (${skipped.slice(0, 2).join(' · ')}) — جرّب تاني بعد شوية.` };
+  }
+  return { why: 'no-provider', message: 'مفيش مزوّد متاح دلوقتي — جرّب تاني بعد شوية.' };
+}
+
+export async function callAI(messages, { cap = 'text', fetchImpl, now = new Date(), timeoutMs = 20000, maxAttempts = 2, sleep } = {}) {
   const f = fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
+  const wait = sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   // Content may be parts (text + image_url): the injection guard only reads the words.
   const guard = guardInput(messageText(messages));
   if (!guard.ok) {
@@ -236,39 +276,50 @@ export async function callAI(messages, { cap = 'text', fetchImpl, now = new Date
   }
   const order = route(cap, { now });
   const tried = [];
+  let retries = 0;
   for (const cand of order) {
     if (!cand.usable) { tried.push({ provider: cand.provider, model: cand.model, skipped: cand.reasons.join(' · ') }); continue; }
     const p = REGISTRY.find((x) => x.id === cand.provider);
-    const t0 = Date.now();
-    try {
-      if (!f) throw new Error('no-fetch');
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
-      const res = await f(`${p.base}${p.base.endsWith('/') ? '' : '/'}chat/completions`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model: cand.model, messages, max_tokens: 400 }),
-        signal: ctrl ? ctrl.signal : undefined
-      });
-      if (timer) clearTimeout(timer);
-      if (!res.ok) throw new Error(`http-${res.status}`);
-      const json = await res.json();
-      const text = json?.choices?.[0]?.message?.content;
-      if (!text || !String(text).trim()) throw new Error('empty');
-      const ms = Date.now() - t0;
-      recordSpend(p.id, now);
-      noteSuccess(p.id);
-      const out = { ok: true, text: String(text).trim(), provider: p.id, name: p.name, model: cand.model, ms, at: Date.now() };
-      logEvent({ kind: 'ok', provider: p.id, model: cand.model, ms, cap });
-      tried.push({ provider: p.id, model: cand.model, ok: true, ms });
-      return { ...out, tried };
-    } catch (e) {
-      const ms = Date.now() - t0;
-      const why = String(e && e.message ? e.message : e);
-      noteFailure(p.id, why);
-      logEvent({ kind: 'fail', provider: p.id, model: cand.model, why, ms, cap });
-      tried.push({ provider: p.id, model: cand.model, ok: false, why, ms });
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const t0 = Date.now();
+      try {
+        if (!f) throw new Error('no-fetch');
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        const res = await f(`${p.base}${p.base.endsWith('/') ? '' : '/'}chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ model: cand.model, messages, max_tokens: 400 }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error(`http-${res.status}`);
+        const json = await res.json();
+        const text = json?.choices?.[0]?.message?.content;
+        if (!text || !String(text).trim()) throw new Error('empty');
+        const ms = Date.now() - t0;
+        recordSpend(p.id, now);
+        noteSuccess(p.id);
+        const out = { ok: true, text: String(text).trim(), provider: p.id, name: p.name, model: cand.model, ms, at: Date.now(), attempts: attempt, retries };
+        logEvent({ kind: 'ok', provider: p.id, model: cand.model, ms, cap, attempt });
+        tried.push({ provider: p.id, model: cand.model, ok: true, ms, attempt });
+        return { ...out, tried };
+      } catch (e) {
+        const ms = Date.now() - t0;
+        const why = String(e && e.message ? e.message : e);
+        const transient = isTransient(why) && attempt < maxAttempts;
+        logEvent({ kind: transient ? 'retry' : 'fail', provider: p.id, model: cand.model, why, ms, cap, attempt });
+        tried.push({ provider: p.id, model: cand.model, ok: false, why, ms, attempt, retrying: transient });
+        if (transient) {
+          retries += 1;
+          await wait(RETRY_DELAYS_MS[Math.min(attempt - 1, RETRY_DELAYS_MS.length - 1)]);
+          continue;
+        }
+        noteFailure(p.id, why);
+        break;
+      }
     }
   }
-  return { ok: false, why: 'no-provider', tried };
+  const explained = explainFailure(tried);
+  return { ok: false, ...explained, tried, retries };
 }
