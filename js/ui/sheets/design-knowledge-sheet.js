@@ -11,8 +11,9 @@ export function designKnowledgeSheet() {
   const gaps = conflicts();
   // The source mixes arrays, strings and nested objects for the same field, so nothing here may
   // assume a shape: read whatever is there and print it readably.
-  const asList = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x)))
-    : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${typeof x === 'object' ? JSON.stringify(x) : x}`)
+  const sizeLabel = (x) => (x && x.w && x.h ? `${x.label || ''} ${x.w}×${x.h}`.trim() : '');
+  const asList = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? (sizeLabel(x) || JSON.stringify(x)) : String(x)))
+    : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${Array.isArray(x) ? asList(x).join(' · ') : typeof x === 'object' ? JSON.stringify(x) : x}`)
     : v ? [String(v)] : []);
   const asText = (v) => asList(v).join(' · ');
   const bySection = new Map();
