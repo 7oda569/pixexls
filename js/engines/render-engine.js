@@ -30,6 +30,55 @@ export function getRenderTime() { return renderTimeMs; }
 // real canvas before rendering.
 const CACHE_KEYS = ['canvas', 'bitmap', '_shapeCanvas', '_textCanvas', '_pathCanvas', '_rasterCanvas'];
 
+// Cache budget (req. 114). Every layer keeps one cached canvas so a frame does not re-render it; at
+// 1080x1080 that is 4MB per layer, and nothing used to give it back. The budget is counted in pixels
+// (4 bytes each) and the least recently drawn layers give their canvas back first. Dropping a cache is
+// safe: the next draw rebuilds it from the layer's own data, so the picture never changes — it only
+// costs a rebuild for the layer that was dropped.
+let cacheBudgetPx = 40 * 1000 * 1000; // ~160MB of canvas
+const lastDrawn = new WeakMap();
+let drawTick = 0;
+
+export function setCacheBudget(px) {
+  const n = Number(px);
+  if (Number.isFinite(n) && n > 0) cacheBudgetPx = n;
+  return cacheBudgetPx;
+}
+
+export function getCacheBudget() {
+  return cacheBudgetPx;
+}
+
+const cacheCanvasOf = (layer) => CACHE_KEYS.find((k) => layer && layer[k] && typeof layer[k].getContext === 'function');
+
+export function cacheStats(layers = []) {
+  let px = 0;
+  let cached = 0;
+  for (const layer of layers) {
+    const key = cacheCanvasOf(layer);
+    if (!key) continue;
+    px += (layer[key].width || 0) * (layer[key].height || 0);
+    cached += 1;
+  }
+  return { px, cached, budget: cacheBudgetPx };
+}
+
+// Give back the least recently drawn caches until the document fits the budget again. Layers that are
+// hidden or not on screen go first: they cost the least to rebuild.
+export function trimCaches(layers = []) {
+  const stats = cacheStats(layers);
+  if (stats.px <= cacheBudgetPx) return { dropped: 0, px: stats.px };
+  const order = [...layers].filter((l) => cacheCanvasOf(l))
+    .sort((a, b) => (lastDrawn.get(a) || 0) - (lastDrawn.get(b) || 0));
+  let dropped = 0;
+  for (const layer of order) {
+    if (cacheStats(layers).px <= cacheBudgetPx) break;
+    const key = cacheCanvasOf(layer);
+    if (key) { delete layer[key]; dropped += 1; }
+  }
+  return { dropped, px: cacheStats(layers).px };
+}
+
 export function sanitizeLayerCaches(layer) {
   if (!layer) return layer;
   for (const key of Object.keys(layer)) {
@@ -92,6 +141,7 @@ export function layerBitmap(layer) {
 
 export function drawLayer(ctx, layer, scale = 1) {
   if (!layer.visible || layer.groupHidden) return;
+  lastDrawn.set(layer, (drawTick += 1));
   const bitmap = layerBitmap(layer);
   if (!bitmap) return;
   const w = layer.w, h = layer.h;
@@ -178,6 +228,9 @@ export function renderDocument(doc, ctx, { scale = 1, withBackground = true, tim
     else drawLayer(ctx, layer, scale);
   }
   ctx.restore();
+  // After the frame, not during it: the picture is already drawn, so dropping a cache here can never
+  // change what the user sees — only what the next frame has to rebuild.
+  trimCaches(doc.layers);
 }
 
 // Layer bounds in document space (used by the transform overlay).
