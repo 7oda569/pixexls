@@ -9,6 +9,7 @@ import {
 import { FORMATS, GENRES, recommend } from '../../engines/cinematic-knowledge.js';
 import { tasteWeights, tasteSummary } from '../../engines/design-references.js';
 import { generateDirections, gapsFor } from '../../engines/cinematic-directions.js';
+import { buildPrompt, scoreDirection, PROVIDERS } from '../../engines/cinematic-prompt.js';
 
 export function cinematicSheet(store) {
   const ar = getLang() === 'ar';
@@ -205,10 +206,54 @@ export function cinematicSheet(store) {
             <div class="small-note">${L('التايبوغرافي', 'Type')}: ${d.typography}</div>
             <div class="small-note">${L('الأثر', 'Feel')}: ${d.emotion}</div>
             <div class="small-note">${L('مستند على', 'Leans on')}: ${d.leansOn.length ? d.leansOn.join(' · ') : L('مفيش مرجع لسه — الاتجاه من قواعد الجانر', 'no reference yet — from the genre rules')}</div>
+            <div class="row wrap" style="gap:6px;margin-top:8px">
+              <button class="chip" data-prompt="${i}">${L('ابنِ البرومبت', 'Build the prompt')}</button>
+              <button class="chip" data-score="${i}">${L('قيّم الاتجاه', 'Score it')}</button>
+              <button class="chip" data-transfer="${i}">${L('انقل للمحرر', 'Send to the editor')}</button>
+            </div>
+            <div class="small-note" data-out="${i}" style="margin-top:6px"></div>
           </div>`).join('');
       }
+      root.__directions = res.directions;
+      root.__format = formatId;
+      root.__genre = genreId;
       const gaps = gapsFor(res.directions);
       if (note) note.textContent = `${res.count} ${L('اتجاه · كلهم مختلفين في التكوين', 'directions · all different in composition')}${gaps.length ? ` · ${L('ينفع تزوّد مراجع لـ', 'more references would sharpen')}: ${gaps.join(' · ')}` : ''}`;
+    });
+    // Part 4 actions: a prompt, a score, or a real move into the editor — each says what it did.
+    root.querySelector('#cn-directions')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-prompt],[data-score],[data-transfer]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.prompt ?? btn.dataset.score ?? btn.dataset.transfer);
+      const d = (root.__directions || [])[idx];
+      const out = root.querySelector(`[data-out="${idx}"]`);
+      if (!d || !out) return;
+
+      if (btn.dataset.prompt !== undefined) {
+        const pr = buildPrompt(d, { provider: 'pollinations', formatId: root.__format, genreId: root.__genre });
+        out.innerHTML = pr.ok
+          ? `<b>${L('البرومبت', 'Prompt')}</b> (${pr.chars}/${pr.maxChars})<br>${pr.prompt}<br>${pr.negativesSupported ? `<b>${L('سلبي', 'Negative')}</b>: ${pr.negative}<br>` : `<i>${L('المزوّد ده مش بيدعم قيود سلبية', 'This provider does not take negative constraints')}</i><br>`}${pr.note}`
+          : L('مقدرتش أبني برومبت', 'Could not build a prompt');
+        return;
+      }
+      if (btn.dataset.score !== undefined) {
+        const sc = scoreDirection(d, { genreId: root.__genre, weights: tasteWeights() });
+        out.innerHTML = `<b>${L('التقييم', 'Score')}: ${sc.overall}/100</b><br>${sc.criteria.map((c) => `${c.ar} ${c.score}`).join(' · ')}<br><i>${sc.disclaimer}</i>`;
+        return;
+      }
+      // Transfer: a real text layer with the direction's name, on the document, as one undo step.
+      try {
+        const layer = store.addLayer('text', { text: d.title, size: 96, color: '#ffffff', commit: false });
+        if (layer) {
+          layer.x = Math.round(store.doc.width * 0.08);
+          layer.y = Math.round(store.doc.height * 0.72);
+          layer.w = Math.round(store.doc.width * 0.84);
+          store.commit('cinematic-transfer');
+          out.textContent = L(`اتنقل: طبقة نص «${d.title}» على المستند — تراجع واحد بيشيلها`, `Sent: a text layer “${d.title}” on the document — one undo removes it`);
+        } else out.textContent = L('مقدرتش أنقل — افتح مستند الأول', 'Could not send — open a document first');
+      } catch (err) {
+        out.textContent = L('مقدرتش أنقل', 'Could not send');
+      }
     });
     root.querySelector('#cn-clear')?.addEventListener('click', () => {
       clearReferences();
