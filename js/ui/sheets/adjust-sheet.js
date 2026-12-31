@@ -3,6 +3,7 @@
 import { t } from '../../core/i18n.js';
 import { slider, bindSlider } from '../ui-kit.js';
 import { buildCurveLUT, isIdentity } from '../../engines/color-engine.js';
+import { histogramFromImageData, crushWithLevels, sourceForHistogram } from '../../engines/histogram.js';
 
 export function adjustSheet(store) {
   const layer = store.active;
@@ -19,6 +20,8 @@ export function adjustSheet(store) {
     </div>
     <div class="group">
       <h3>${t('levels')}</h3>
+      <div class="curves-wrap"><canvas id="hist-canvas" width="512" height="160"></canvas></div>
+      <p class="small-note" id="hist-note" style="margin:4px 0 8px"></p>
       ${slider({ id: 'lv-inBlack', label: t('blackPoint'), value: lv.inBlack, min: 0, max: 254 })}
       ${slider({ id: 'lv-inWhite', label: t('whitePoint'), value: lv.inWhite, min: 1, max: 255 })}
       ${slider({ id: 'lv-gamma', label: t('gamma'), value: lv.gamma, min: 0.1, max: 4, step: 0.05 })}
@@ -46,9 +49,91 @@ export function adjustSheet(store) {
       outBlack: Number(root.querySelector('#lv-outBlack').value),
       outWhite: Number(root.querySelector('#lv-outWhite').value)
     });
+    // ---- Histogram: the pixels the Levels sliders are about to cut ----
+    // The bars are the *input* distribution (what is in the picture now); the two markers move with the
+    // sliders and the readout says how much of the picture the current setting crushes. Saying "the
+    // histogram updates live" when the bars are the source would be a lie, so the readout carries it.
+    const histCanvas = root.querySelector('#hist-canvas');
+    const histNote = root.querySelector('#hist-note');
+    let hist = null;
+    let histSource = '';
+    const drawHist = () => {
+      if (!histCanvas) return;
+      const ctx = histCanvas.getContext('2d');
+      const W = histCanvas.width, H = histCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      ctx.fillRect(0, 0, W, H);
+      if (!hist || !hist.pixels) {
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '16px system-ui';
+        ctx.fillText('مفيش بكسل يتقاس', 12, H / 2);
+        if (histNote) histNote.textContent = '';
+        return;
+      }
+      // Scale to the 99.5th percentile bin, not to the tallest one: a flat background makes one bin
+      // enormous and would flatten the rest of the picture to nothing.
+      const sorted = Array.from(hist.luma).sort((a, b) => a - b);
+      const ceiling = Math.max(1, sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.995))] || 1);
+      const xOf = (i) => Math.round((i / hist.bins) * W);
+      const yOf = (v) => H - Math.round(Math.min(1, v / ceiling) * (H - 8));
+      // Luma as a filled silhouette (how a histogram reads at a glance)…
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let i = 0; i < hist.bins; i++) ctx.lineTo(xOf(i), yOf(hist.luma[i]));
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(232,180,100,0.45)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232,180,100,0.95)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // …and the three channels as thin outlines, so a colour cast is visible without hiding the luma.
+      for (const [arr, colour] of [[hist.r, 'rgba(239,68,68,0.75)'], [hist.g, 'rgba(34,197,94,0.75)'], [hist.b, 'rgba(96,165,250,0.85)']]) {
+        ctx.beginPath();
+        for (let i = 0; i < hist.bins; i++) {
+          const x = xOf(i), y = yOf(arr[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      const lv = levels();
+      const markerX = (v) => Math.round((Math.max(0, Math.min(255, v)) / 255) * (W - 1));
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      for (const v of [lv.inBlack, lv.inWhite]) {
+        const x = markerX(v);
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1;
+      for (const v of [lv.outBlack, lv.outWhite]) {
+        const x = markerX(v);
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      const crush = crushWithLevels(hist, lv);
+      if (histNote) {
+        const src = histSource === 'layer' ? 'الطبقة النشطة' : 'التصميم كله';
+        histNote.textContent = `${src} · ${hist.pixels.toLocaleString('en')} بكسل · متوسط ${Math.round(hist.mean)}/255 · أسود صافي ${hist.clipped.shadows.toFixed(1)}% · أبيض صافي ${hist.clipped.highlights.toFixed(1)}% · الإعداد الحالي بيحرق ${crush.shadows}% في الأسود و${crush.highlights}% في الأبيض`;
+      }
+      histCanvas.dataset.crush = String(crush.shadows + crush.highlights);
+    };
+    const measureHist = () => {
+      try {
+        const src = sourceForHistogram(store, store.doc);
+        if (!src) { hist = null; histSource = ''; drawHist(); return; }
+        histSource = src.kind;
+        hist = histogramFromImageData(src.image);
+      } catch { hist = null; }
+      drawHist();
+    };
+
     for (const id of ['lv-inBlack', 'lv-inWhite', 'lv-gamma', 'lv-outBlack', 'lv-outWhite']) {
-      bindSlider(root, id, () => store.setAdjust({ levels: levels() }));
+      bindSlider(root, id, () => { store.setAdjust({ levels: levels() }); drawHist(); });
     }
+    measureHist();
     root.querySelector('#adj-reset').addEventListener('click', () => {
       store.resetAdjust();
       root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));

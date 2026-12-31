@@ -555,7 +555,7 @@
 | 102 | Advanced Selection Engine | Advanced Selection Engine: تحديد جديد/إضافة/طرح مع قص الرسم (even-odd) | `engines/selection-engine.js` | Implemented |
 | 103 | Advanced Masking | Advanced Masking: ماسك قابل لإعادة البناء + ماسك من صورة (إزالة الخلفية) | `engines/mask-engine.js` | Implemented |
 | 104 | Advanced Layer System | Advanced Layer System: دمج لأسفل + تسطيح الكل مع الحفاظ على الشكل والتراجع | `core/store.js, ui/sheets/layers-sheet.js` | Implemented |
-| 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves | `engines/color-engine.js, ui/sheets/adjust-sheet.js` | Implemented |
+| 105 | Color Adjustment System | Color Adjustment System: سطوع/تباين/تشبع/Hue/Levels/Curves + هيستوجرام حيّ وقراءة الحرق | `engines/color-engine.js, engines/histogram.js, ui/sheets/adjust-sheet.js` | Verified (`e2e396`) |
 | 106 | Filter Engine | Filter Engine: خمسة فلاتر حقيقية على مستوى البكسل مع كاش | `engines/filter-engine.js` | Implemented |
 | 107 | Advanced Typography System | Advanced Typography: تنسيق جزء من النص (عريض/مائل/لون/حجم) مع لفّ أسطر عربي/إنجليزي | `engines/text-engine.js, ui/sheets/text-sheet.js` | Implemented |
 | 108 | Guides and Alignment (جزء): شبكة + محاذاة للشبكة + محاذاة/توزيع الطبقات — الأدلة الحرة (guides) بقت موجودة: إضافة/حذف/مسح + لزق الطبقات عليها + حفظها مع المستند (e2e203) | ui/canvas-view.js, ui/sheets/layers-sheet.js | Implemented |
