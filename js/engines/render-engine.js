@@ -1,5 +1,6 @@
 // Render Engine — composites layers with transforms, opacity and blend modes.
 import { ensureCanvas, makeCanvas } from './canvas-factory.js';
+import { paintGrain, grainSeed } from './grain-engine.js';
 import { hasMask, renderMask } from './mask-engine.js';
 import { replayOps } from './paint-engine.js';
 import { adjustedCanvas, gradientTinted, applyAdjust, isIdentity } from './color-engine.js';
@@ -228,6 +229,15 @@ export function renderDocument(doc, ctx, { scale = 1, withBackground = true, tim
     else drawLayer(ctx, layer, scale);
   }
   ctx.restore();
+  // Animated grain is a property of the frame, not of a layer, so it is painted after the picture is
+  // complete and in device pixels. The seed comes from the time, so the same moment always paints the
+  // same grain (a preview and its export match) and the next frame never repeats the last one.
+  if (Number(doc.fxGrain) > 0) {
+    const gw = Math.max(1, Math.round(doc.width * scale));
+    const gh = Math.max(1, Math.round(doc.height * scale));
+    const seed = grainSeed(timeMs == null ? 0 : Math.round(timeMs / 16));
+    paintGrain(ctx, gw, gh, doc.fxGrain, seed);
+  }
   // After the frame, not during it: the picture is already drawn, so dropping a cache here can never
   // change what the user sees — only what the next frame has to rebuild.
   trimCaches(doc.layers);
