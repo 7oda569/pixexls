@@ -8,6 +8,7 @@ import {
 } from '../../engines/cinematic-references.js';
 import { FORMATS, GENRES, recommend } from '../../engines/cinematic-knowledge.js';
 import { tasteWeights, tasteSummary } from '../../engines/design-references.js';
+import { generateDirections, gapsFor } from '../../engines/cinematic-directions.js';
 
 export function cinematicSheet(store) {
   const ar = getLang() === 'ar';
@@ -86,6 +87,16 @@ export function cinematicSheet(store) {
         </select>
       </div>
       <div class="small-note" id="cn-genre-info" style="margin-top:8px"></div>
+    </div>
+    <div class="group">
+      <h3>${L('مولّد الاتجاهات', 'Direction generator')}</h3>
+      <p class="small-note">${L('بيولّد اتجاهات مختلفة في التكوين فعلًا — مش نفس الكادر بلون تاني. كل اتجاه بيقول على أنهي مرجع استند.', 'It produces directions that differ in composition, not the same frame in another colour. Each one says which reference it leaned on.')}</p>
+      <div class="row wrap" style="gap:6px;margin-top:8px">
+        <button class="btn primary" id="cn-gen">${L('ولّد اتجاهات', 'Generate directions')}</button>
+        <span class="small-note">${L('بيستخدم الصيغة والجانر اللي فوق', 'Uses the format and genre chosen above')}</span>
+      </div>
+      <div id="cn-directions" style="margin-top:10px"></div>
+      <p class="small-note" id="cn-gen-note" role="status" aria-live="polite"></p>
     </div>
     <div class="group">
       <h3>${L('الناقص', 'Still missing')}</h3>
@@ -167,6 +178,37 @@ export function cinematicSheet(store) {
       if (!box) return;
       if (!g) { box.textContent = ''; return; }
       box.innerHTML = `<b>${g.language}</b><br>${L('البالِت', 'Palette')}: ${g.palette}<br>${L('الإضاءة', 'Lighting')}: ${g.lighting}<br>${L('التايبوغرافي', 'Type')}: ${g.type}`;
+    });
+    // Directions: the format and genre picked above, the roles the references actually fill, and a seed
+    // that changes when the person presses again — same press, same directions.
+    let genSeed = 1;
+    root.querySelector('#cn-gen')?.addEventListener('click', async () => {
+      const box = root.querySelector('#cn-directions');
+      const note = root.querySelector('#cn-gen-note');
+      const formatId = root.querySelector('#cn-format')?.value || 'film-poster';
+      const genreId = root.querySelector('#cn-genre')?.value || 'drama';
+      const grouped = byRole();
+      const res = generateDirections({ formatId, genreId, roles: grouped, seed: genSeed, count: 5 });
+      genSeed += 1;
+      if (!res.ok) { if (note) note.textContent = L('اختار صيغة وجانر الأول', 'Pick a format and a genre first'); return; }
+      if (box) {
+        box.innerHTML = res.directions.map((d, i) => `
+          <div style="border:1px solid var(--panel-3);border-radius:10px;padding:10px;margin-bottom:8px">
+            <div class="row" style="gap:8px"><b style="flex:1">${i + 1}. ${d.title}</b><span class="small-note">${d.strategy}</span></div>
+            <div class="small-note" style="margin-top:6px">${L('الفكرة', 'Idea')}: ${d.idea}</div>
+            <div class="small-note">${L('الميتافور', 'Metaphor')}: ${d.metaphor}</div>
+            <div class="small-note">${L('التكوين', 'Composition')}: ${d.composition}</div>
+            <div class="small-note">${L('نقطة التركيز', 'Focal point')}: ${d.focalPoint} · ${L('الشخصية', 'Character')}: ${d.characterPlacement}</div>
+            <div class="small-note">${L('الخلفية', 'Background')}: ${d.background}</div>
+            <div class="small-note">${L('البالِت', 'Palette')}: ${d.palette}</div>
+            <div class="small-note">${L('الإضاءة', 'Lighting')}: ${d.lighting}</div>
+            <div class="small-note">${L('التايبوغرافي', 'Type')}: ${d.typography}</div>
+            <div class="small-note">${L('الأثر', 'Feel')}: ${d.emotion}</div>
+            <div class="small-note">${L('مستند على', 'Leans on')}: ${d.leansOn.length ? d.leansOn.join(' · ') : L('مفيش مرجع لسه — الاتجاه من قواعد الجانر', 'no reference yet — from the genre rules')}</div>
+          </div>`).join('');
+      }
+      const gaps = gapsFor(res.directions);
+      if (note) note.textContent = `${res.count} ${L('اتجاه · كلهم مختلفين في التكوين', 'directions · all different in composition')}${gaps.length ? ` · ${L('ينفع تزوّد مراجع لـ', 'more references would sharpen')}: ${gaps.join(' · ')}` : ''}`;
     });
     root.querySelector('#cn-clear')?.addEventListener('click', () => {
       clearReferences();
