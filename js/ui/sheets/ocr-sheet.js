@@ -26,6 +26,10 @@ export function ocrSheet(store, handlers = {}) {
       <!-- The result line sits directly under the actions and above the text box: on a 390px phone the
            panel is taller than the screen, and a result below five full-width buttons is a result the
            user has to scroll to find (seen in the 31 Dec screenshot). -->
+      <!-- The reader shipped with the Arabic recogniser only. A Latin word read with an Arabic model
+           comes back as noise, so the panel says which language it reads instead of letting the
+           person discover it in the output. -->
+      <p class="small-note" id="ocr-lang-note">${L('القارئ بيقرا نص عربي. النص الإنجليزي بيطلع غلط لحد ما يتضاف مدرّب إنجليزي.', 'This reader reads Arabic. English text comes back wrong until an English model is added.')}</p>
       <p class="small-note" id="ocr-status" style="min-height:18px;color:#ffd9a0">${LAST.ms ? `${L('آخر مرة', 'Last run')}: ${LAST.ms}ms · ${L('ثقة', 'confidence')} ${LAST.confidence}%` : ''}</p>
       <div class="row" style="gap:6px;margin-top:6px">
         <button class="dock-btn primary grow" id="ocr-run" ${ready && supported ? '' : 'disabled'}>${t('ocrRun')}</button>
