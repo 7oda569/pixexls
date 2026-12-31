@@ -2,6 +2,34 @@
 // carries the numbers it would change. Nothing here says a design is "bad": a different choice is
 // not a fault, so findings are ranked by how much they hurt reading or balance, with a confidence.
 
+import { verdictFor, ruleById } from './design-knowledge.js';
+
+// Every finding names the rule it came from, and the rule decides what the finding may call itself.
+// Most of these rules are unofficial or under review in the source, so most findings come out as a
+// SUGGESTION — that is the honest result, not a downgrade to hide.
+const ISSUE_RULES = {
+  contrast: ['r21'],
+  margin: ['r24', 'r144', 'r132'],
+  balance: ['r21'],
+  nearAlign: ['r8'],
+  empty: ['r21'],
+  crowded: ['r21'],
+  textSize: ['r1', 'r5']
+};
+
+function cite(issue) {
+  const key = String(issue.id).split(':')[0];
+  const rules = ISSUE_RULES[key] || [];
+  return { ...issue, rules, verdict: verdictFor(rules) };
+}
+
+// The numbers a suggestion moves toward, read out of the knowledge base rather than invented here.
+export function specFor(kind) {
+  const ids = kind === 'geometry' ? ['r24'] : kind === 'typography' ? ['r1', 'r5'] : [];
+  const found = ids.map(ruleById).filter(Boolean).map((r) => `${r.id}: ${r.value || r.text}`);
+  return found.length ? found.join(' · ') : '';
+}
+
 const textLayers = (doc) => (doc.layers || []).filter((l) => l.type === 'text' && l.visible !== false);
 
 function box(l) {
@@ -103,7 +131,7 @@ export function diagnose({ doc, analysis } = {}) {
   }
 
   issues.sort((a, b) => b.severity - a.severity || b.confidence - a.confidence);
-  return { issues, version: 1 };
+  return { issues: issues.map(cite), version: 2 };
 }
 
 // Each suggestion is a concrete, reversible change with the numbers before and after.
@@ -131,6 +159,7 @@ export function suggestFixes({ doc, analysis, diagnosis } = {}) {
       if (moves.length) {
         out.push({
           id: 'fix-margin', kind: 'geometry', confidence: 0.8,
+          rules: ['r24'], spec: specFor('geometry'), verdict: verdictFor(['r24']),
           title: 'رتّب الهوامش',
           why: `يرفع أقل هامش من ${Math.min(g.margins.left, g.margins.top, g.margins.right, g.margins.bottom)}px لـ${target}px.`,
           changes: moves.map((m) => ({ layerId: m.id, before: m.from, after: m.to }))
@@ -146,6 +175,7 @@ export function suggestFixes({ doc, analysis, diagnosis } = {}) {
       if (changes.length) {
         out.push({
           id: 'fix-contrast', kind: 'colour', confidence: 0.7,
+          rules: ['r21'], spec: specFor('colour'), verdict: verdictFor(['r21']),
           title: 'ارفع تباين النص',
           why: `النص هيبقى ${target} على خلفية ${c.background ? c.background.hex : '#FFFFFF'} — تباين ${target === '#141414' ? 'أعلى' : 'أوضح'} من الحالي.`,
           changes
@@ -157,6 +187,7 @@ export function suggestFixes({ doc, analysis, diagnosis } = {}) {
       if (Math.abs(dx) >= 8) {
         out.push({
           id: 'fix-balance', kind: 'composition', confidence: 0.45,
+          rules: ['r21'], spec: specFor('composition'), verdict: verdictFor(['r21']),
           title: 'عدّل التوازن',
           why: `إزاحة ${dx}px للجهة الأقل وزنًا تقرّب مركز الثقل من المنتصف.`,
           changes: (doc.layers || []).filter((l) => l.visible !== false && l.w > 0).slice(0, 8).map((l) => ({

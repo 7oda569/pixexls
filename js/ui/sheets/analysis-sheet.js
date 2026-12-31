@@ -194,6 +194,7 @@ export function analysisSheet(store, handlers = {}) {
                 <div>${i.title}</div>
                 <div class="small-note">${i.why}</div>
                 <div class="small-note">${L('الحل', 'Fix')}: ${i.fix} · ${L('ثقة', 'confidence')} ${i.confidence}</div>
+                ${i.verdict ? `<div class="small-note" style="margin-top:4px">${i.verdict.kind === 'error' ? L('خطأ', 'Error') : L('اقتراح', 'Suggestion')} · ${L('القواعد', 'Rules')}: ${(i.rules || []).join(' · ') || '—'} — ${i.verdict.why}</div>` : ''}
               </div>
             </div>`).join('')
           : `<p class="small-note">${L('مفيش مشاكل قابلة للقياس في التصميم ده.', 'No measurable issues in this design.')}</p>`;
@@ -208,6 +209,7 @@ export function analysisSheet(store, handlers = {}) {
               <button class="btn primary" data-apply="${f.id}">${L('طبّق', 'Apply')}</button>
             </div>
             <div class="small-note">${f.why}</div>
+            ${f.verdict ? `<div class="small-note">${f.verdict.kind === 'error' ? L('خطأ', 'Error') : L('اقتراح', 'Suggestion')} · ${L('القواعد', 'Rules')}: ${(f.rules || []).join(' · ')}${f.spec ? ` · ${L('المقاس من القاعدة', 'Size from the rule')}: ${f.spec}` : ''}</div>` : ''}
             <div id="fix-preview-${f.id}" class="small-note" style="white-space:pre-wrap"></div>
           </div>`).join('');
         const stagedBar = root.querySelector('#an-staged');
