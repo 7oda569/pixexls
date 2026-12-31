@@ -50,9 +50,20 @@ export async function enhancePrompt(text, kind = 'image') {
       return { ok: false, reason: 'failed', message: String(err && err.message || err), text: source };
     }
   }
+  // The user's own Worker first: free and keyless. The configured model (if any) stays as the
+  // fallback for the day the Worker is down.
+  const proxyText = await import('./proxy-text.js');
+  const viaWorker = await proxyText.generateText({
+    prompt: `${kind === 'image' ? 'برومبت صورة' : 'برومبت'}: ${source}`,
+    system: ENHANCE_SYSTEM
+  });
+  if (viaWorker.ok) return { ok: true, text: viaWorker.text, provider: 'worker' };
+
   const settings = readSettings();
   const usable = settings.mode === 'proxy' || (settings.mode === 'openai' && !!settings.endpoint);
-  if (!usable) return { ok: false, reason: 'noModel', text: source };
+  if (!usable) {
+    return { ok: false, reason: viaWorker.reason === 'network' ? 'network' : 'noModel', text: source, message: viaWorker.message || '' };
+  }
   const r = await chatComplete([
     { role: 'system', content: ENHANCE_SYSTEM },
     { role: 'user', content: `${kind === 'image' ? 'برومبت صورة' : 'برومبت'}: ${source}` }
@@ -212,7 +223,15 @@ async function proxyChat(messages, opts) {
 export async function chatComplete(messages, opts = {}) {
   const settings = readSettings();
   if (settings.mode === 'proxy') return proxyChat(messages, opts);
-  if (settings.mode !== 'openai' || !settings.endpoint) return { ok: false, reason: 'notConfigured' };
+  if (settings.mode !== 'openai' || !settings.endpoint) {
+    // No endpoint and no key configured: the user's own Worker answers, free, and the local path
+    // stays as the fallback for when it is unreachable.
+    const proxyText = await import('./proxy-text.js');
+    const { prompt, system } = proxyText.messagesToPrompt(messages);
+    const viaWorker = await proxyText.generateText({ prompt, system, maxTokens: opts.maxTokens || 400, model: opts.model });
+    if (viaWorker.ok) return { ok: true, text: viaWorker.text, model: viaWorker.model, provider: 'worker' };
+    return { ok: false, reason: viaWorker.reason === 'rateLimited' ? 'quota' : 'notConfigured', message: viaWorker.message || '' };
+  }
   const base = String(settings.endpoint).replace(/\/+$/, '');
   const url = /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
   try {

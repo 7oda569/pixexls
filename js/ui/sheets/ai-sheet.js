@@ -102,7 +102,7 @@ export function aiSheet(store, handlers = {}) {
         <input type="text" class="text" id="ai-headline" style="flex:1;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="${L('اكتب العنوان هنا — بيتكتب على التصميم فورًا', 'Type the headline here — it lands on the design as you type')}">
       </div>
       <p class="small-note" id="ai-note">${keyState}</p>
-      <p class="small-note" id="ai-quota">${(() => { const q = proxyQuota(); return L(`فاضل ~${q.left} صورة النهاردة — مجاني ومن غير أي مفتاح على جهازك.`, `~${q.left} images left today — free, with no key on your device.`); })()}</p>
+      <p class="small-note" id="ai-quota">${(() => { const q = proxyQuota(); return L(`فاضل ~${q.left} صورة النهاردة (تقديري) — مجاني ومن غير أي مفتاح على جهازك.`, `~${q.left} images left today (estimated) — free, with no key on your device.`); })()}</p>
       <p class="small-note">${L('الصور بتيجي من سيرفرك: ١٠٢٤×١٠٢٤ ومن غير أي لوجو. لو حد الصور اليومي خلص، Pollinations بتشتغل احتياطي وبتحط علامة صغيرة في الركن — الزرار ده بيشيلها.', 'Images come from your own server: 1024×1024 with no logo. If the daily allowance runs out, Pollinations takes over as the fallback and adds a small corner mark — this button removes it.')}</p>
       <div id="ai-preview" style="margin-top:8px"></div>
     </div>
@@ -174,7 +174,7 @@ export function aiSheet(store, handlers = {}) {
         if (debrandBtn) debrandBtn.hidden = false;
         if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}${r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ثانية` : ''}${r.provider === 'pollinations' ? ' · Pollinations (الاحتياطي)' : ''}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''}${r.provider === 'pollinations' ? ' · Pollinations (fallback)' : ''}`);
         const qEl = root.querySelector('#ai-quota');
-        if (qEl) { const q = proxyQuota(); qEl.textContent = L(`فاضل ~${q.left} صورة النهاردة — مجاني ومن غير أي مفتاح على جهازك.`, `~${q.left} images left today — free, with no key on your device.`); }
+        if (qEl) { const q = proxyQuota(); qEl.textContent = L(`فاضل ~${q.left} صورة النهاردة (تقديري) — مجاني ومن غير أي مفتاح على جهازك.`, `~${q.left} images left today (estimated) — free, with no key on your device.`); }
         notify(L('الصورة جاهزة', 'Your image is ready'), prompt.slice(0, 80), { tag: 'ai-image' });
         return;
       }
