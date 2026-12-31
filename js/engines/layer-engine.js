@@ -220,7 +220,10 @@ export function createGroup(doc, name) {
     id: makeId('group'),
     name: name || uniqueGroupName(doc, 'مجموعة'),
     visible: true,
-    collapsed: false
+    collapsed: false,
+    // A group's own opacity and blend: the children keep theirs, and these multiply on top.
+    opacity: 1,
+    blend: 'normal'
   };
   if (!Array.isArray(doc.groups)) doc.groups = [];
   doc.groups.push(group);

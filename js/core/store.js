@@ -1119,7 +1119,7 @@ export class Store {
     const target = layerId || this.doc.activeLayerId;
     if (target) {
       const layer = findLayer(this.doc, target);
-      if (layer) { layer.group = group.id; layer.groupHidden = !group.visible; }
+      if (layer) { layer.group = group.id; layer.groupHidden = !group.visible; layer.groupOpacity = group.opacity == null ? 1 : group.opacity; layer.groupBlend = group.blend || 'normal'; }
     }
     this.commit('add-group');
     return group;
@@ -1131,6 +1131,34 @@ export class Store {
     group.name = String(name || '').slice(0, 60) || group.name;
     this.commit('rename-group');
     return true;
+  }
+
+  // Group opacity and blend are derived onto every child, the same way groupHidden already is: the
+  // renderer draws one flat list of layers and must not have to look the group up per layer.
+  setGroupOpacity(id, value) {
+    const group = findGroup(this.doc, id);
+    if (!group) return false;
+    group.opacity = Math.max(0, Math.min(1, Number(value)));
+    for (const layer of groupLayers(this.doc, id)) layer.groupOpacity = group.opacity;
+    this.commit('group-opacity');
+    return group.opacity;
+  }
+
+  setGroupBlend(id, blend) {
+    const group = findGroup(this.doc, id);
+    if (!group) return false;
+    group.blend = String(blend || 'normal');
+    for (const layer of groupLayers(this.doc, id)) layer.groupBlend = group.blend;
+    this.commit('group-blend');
+    return group.blend;
+  }
+
+  setGroupCollapsed(id, collapsed) {
+    const group = findGroup(this.doc, id);
+    if (!group) return false;
+    group.collapsed = collapsed !== false;
+    this.commit('group-collapsed');
+    return group.collapsed;
   }
 
   setGroupVisible(id, visible) {

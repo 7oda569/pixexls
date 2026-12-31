@@ -33,7 +33,7 @@ const out = await page.evaluate(async (seconds, size) => {
   const res = await exportMp4WebCodecs(stub, { scale: 1, fps: 30, onProgress: () => {} });
   const ms = Math.round(performance.now() - t0);
   clearInterval(iv);
-  return { ok: !!res.ok, reason: res.reason || null, frames: res.frames, bytes: res.bytes, ms, perFrameMs: res.frames ? Math.round((ms / res.frames) * 10) / 10 : null, longestBlockMs: Math.round(longest) };
+  return { ok: !!res.ok, reason: res.reason || null, frames: res.frames, bytes: res.bytes, codec: res.codec || null, bitrate: res.bitrate || null, ms, perFrameMs: res.frames ? Math.round((ms / res.frames) * 10) / 10 : null, longestBlockMs: Math.round(longest) };
 }, SECONDS, H);
 console.log(JSON.stringify(out));
 await browser.close();

@@ -77,11 +77,14 @@ export function layersSheet(store, { compact = false } = {}) {
       </span>
       <div class="layer-meta">
         <div class="layer-name">${esc(group.name)}</div>
-        <div class="layer-sub">${count} ${t('layersCount')}</div>
+        <div class="layer-sub">${count} ${t('layersCount')} · ${L('شفافية', 'opacity')} ${Math.round((group.opacity == null ? 1 : group.opacity) * 100)}%${group.blend && group.blend !== 'normal' ? ' · ' + group.blend : ''}</div>
       </div>
       <div class="layer-btns">
         <button class="mini-btn ${group.visible ? 'on' : ''}" data-gact="visible" title="${t('visible')}">
           <svg viewBox="0 0 24 24">${group.visible ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M3 3l18 18"/><path d="M2 12s3.5-7 10-7c2 0 3.7.7 5.2 1.7M22 12s-3.5 7-10 7c-2 0-3.7-.7-5.2-1.7"/>'}</svg>
+        </button>
+        <button class="mini-btn" data-gact="fade" title="${L('شفافية المجموعة', 'Group opacity')}">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
         </button>
         <button class="mini-btn" data-gact="del" title="${t('ungroup')}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
       </div>
@@ -577,6 +580,13 @@ export function layersSheet(store, { compact = false } = {}) {
           if (act === 'visible') store.setGroupVisible(gid, !group.visible);
           if (act === 'collapse') store.setGroupCollapsed(gid, !group.collapsed);
           if (act === 'del') store.deleteGroup(gid);
+          // One tap steps the group's opacity down: 100 → 75 → 50 → 25 → 100, with the number shown in
+          // the group's own line, so the control says what it did instead of opening a panel for one value.
+          if (act === 'fade') {
+            const now = Math.round((group.opacity == null ? 1 : group.opacity) * 100);
+            const next = now <= 25 ? 100 : now <= 50 ? 25 : now <= 75 ? 50 : 75;
+            store.setGroupOpacity(gid, next / 100);
+          }
           rerender();
         });
       });

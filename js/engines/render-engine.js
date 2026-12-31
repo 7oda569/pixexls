@@ -103,10 +103,14 @@ export function drawLayer(ctx, layer, scale = 1) {
   const rot = pose ? pose.rotation : layer.rotation;
   const sx = pose ? pose.scaleX : (layer.scaleX || 1);
   const sy = pose ? pose.scaleY : (layer.scaleY || 1);
-  const alpha = pose ? pose.opacity : layer.opacity;
+  // The group's opacity multiplies the layer's own; its blend only takes over when the layer is normal,
+  // so a layer that already says "multiply" is not overruled by its folder.
+  const groupOpacity = layer.groupOpacity == null ? 1 : Math.max(0, Math.min(1, layer.groupOpacity));
+  const alpha = (pose ? pose.opacity : layer.opacity) * groupOpacity;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  ctx.globalCompositeOperation = layer.blend === 'normal' ? 'source-over' : layer.blend;
+  const blend = layer.blend && layer.blend !== 'normal' ? layer.blend : (layer.groupBlend || 'normal');
+  ctx.globalCompositeOperation = blend === 'normal' ? 'source-over' : blend;
   ctx.translate(px + w / 2, py + h / 2);
   if (rot) ctx.rotate((rot * Math.PI) / 180);
   ctx.scale(sx, sy);

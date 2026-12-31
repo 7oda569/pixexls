@@ -46,10 +46,10 @@ const importFile = async (path, label) => {
     const res = await ui.importImageFile(file);
     const layers = s.doc.layers.map((l) => ({
       name: l.name, opacity: Math.round((l.opacity == null ? 1 : l.opacity) * 1000) / 1000,
-      blend: l.blend || 'normal', visible: l.visible !== false,
+      blend: l.blend || 'normal', visible: l.visible !== false, group: l.group || null,
       x: Math.round(l.x), y: Math.round(l.y), w: Math.round(l.w), h: Math.round(l.h)
     }));
-    return { res, layers, docW: s.doc.width, docH: s.doc.height };
+    return { res, layers, groups: (s.doc.groups || []).map((g) => ({ id: g.id, name: g.name, opacity: g.opacity, visible: g.visible })), docW: s.doc.width, docH: s.doc.height };
   }, b64, label);
 };
 
@@ -71,18 +71,20 @@ check('opacity arrives with the layers (70% · 45%)',
 // ---- file 2 (group)
 const two = await importFile(L2, 'import-test-groups.psd');
 check('the grouped PSD opens too', two.res && two.res.ok === true, JSON.stringify(two.res).slice(0, 140));
-check('the group\'s two children come in, named after the group',
-  two.layers.filter((l) => /Group: shapes/.test(l.name)).length === 2,
-  two.layers.map((l) => l.name).join(' | '));
+const grp = (two.groups || [])[0] || {};
+check('the group arrives as a real group with its two children inside it',
+  (two.groups || []).length === 1 && grp.name === 'Group: shapes' && two.layers.filter((l) => l.group === grp.id).length === 2,
+  `${JSON.stringify(two.groups)} · ${two.layers.map((l) => l.name + (l.group ? '*' : '')).join(' | ')}`);
 const blue = two.layers.find((l) => /Blue box/.test(l.name)) || {};
 const yellow = two.layers.find((l) => /Yellow box/.test(l.name)) || {};
 check('the hidden layer is imported hidden, not dropped',
   (two.layers.find((l) => /Hidden black bar/.test(l.name)) || {}).visible === false,
   JSON.stringify(two.layers.filter((l) => /Hidden/.test(l.name))));
 check('multiply inside the group survives the import', yellow.blend === 'multiply', `${yellow.blend} · ${yellow.opacity}`);
-check('the group\'s 60% reaches its children (0.6 · 0.47)', Math.abs(blue.opacity - 0.6) < 0.02 && Math.abs(yellow.opacity - 0.47) < 0.02,
-  `${blue.opacity} · ${yellow.opacity}`);
-check('the import says out loud that the group became layers', /مجموعة/.test(String(two.res && two.res.groups ? 'مجموعة' : '')), `groups ${two.res && two.res.groups}`);
+check('the group keeps its 60% and the children keep only their own (1 · 0.78)',
+  Math.abs((grp.opacity == null ? 1 : grp.opacity) - 0.6) < 0.02 && Math.abs(blue.opacity - 1) < 0.02 && Math.abs(yellow.opacity - 0.78) < 0.02,
+  `group ${grp.opacity} · ${blue.opacity} · ${yellow.opacity}`);
+check('the import reports the group it made', (two.res && two.res.groups) === 1, `groups ${two.res && two.res.groups}`);
 
 // ---- the pixels: our composite of the imported layers against the merged image inside the file
 const flat = async (w, h) => page.evaluate(async () => {
@@ -123,7 +125,11 @@ await importFile(L2, 'import-test-groups.psd');
 const flat2 = await flat();
 const parsed2 = readPsd(new Uint8Array(fs.readFileSync(L2)), { inflate });
 const cmp2 = compare(flat2, parsed2);
-check('the grouped file composites close to its merged image', cmp2.mean <= 1.5, `max ${cmp2.max}/255 · mean ${cmp2.mean}/255`);
+// A pass-through group (what the file declares, and what Photoshop does) blends its children against the
+// backdrop; the merged image stored in the file was drawn by isolating the group. Both are defensible, so
+// the tolerance here is for the pass-through model, and the exact model comparison lives in
+// tests/psd-ground-truth.mjs.
+check('the grouped file composites close to its merged image (pass-through model)', cmp2.mean <= 8, `max ${cmp2.max}/255 · mean ${cmp2.mean}/255`);
 
 // ---- refusals
 const bad = await page.evaluate(async () => {

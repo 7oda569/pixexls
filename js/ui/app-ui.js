@@ -1053,15 +1053,30 @@ export class AppUI {
         }
       };
       walk(parsed.layers, null);
+      // A PSD group becomes a real group here too: same folder in the layers panel, its own opacity and
+      // blend, and hiding it hides its children — not a name prefix on flat layers.
+      const groupIds = new Map();
+      for (const { group } of order) {
+        if (!group || groupIds.has(group)) continue;
+        const made = this.store.addGroup(group.name || 'مجموعة');
+        if (!made) continue;
+        groupIds.set(group, made.id);
+        this.store.setGroupOpacity(made.id, group.opacity == null ? 1 : group.opacity);
+        if (group.blend && group.blend !== 'passThrough') this.store.setGroupBlend(made.id, group.blend);
+        if (group.visible === false) this.store.setGroupVisible(made.id, false);
+      }
       const made = [];
       const skipped = [];
       for (const { node, group } of order) {
         const rec = node.rec;
         if (!rec.width || !rec.height) { skipped.push(rec.name); continue; }
-        const layer = this.store.addImageLayer(toCanvas(rec), rec.width, rec.height, group ? `${group.name} / ${rec.name}` : rec.name);
+        const layer = this.store.addImageLayer(toCanvas(rec), rec.width, rec.height, rec.name);
         if (!layer) continue;
         layer.x = rec.rect.left; layer.y = rec.rect.top;
-        layer.opacity = Math.max(0, Math.min(1, rec.opacity * (group ? group.opacity : 1)));
+        // The group's own opacity now lives on the group, so the child keeps only its own.
+        layer.opacity = Math.max(0, Math.min(1, rec.opacity));
+        const gid = group ? groupIds.get(group) : null;
+        if (gid) layer.group = gid;
         layer.blend = rec.blend === 'passThrough' ? 'normal' : rec.blend;
         layer.visible = rec.visible && (!group || group.visible !== false);
         // A real layer mask in the file becomes a real mask here: PSD stores 255 = shown, and this
