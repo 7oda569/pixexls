@@ -6,6 +6,8 @@ import {
   ROLES, list, addReference, setRole, removeReference, moveReference, clearReferences,
   budget, byRole, missingRoles, onReferencesChange
 } from '../../engines/cinematic-references.js';
+import { FORMATS, GENRES, recommend } from '../../engines/cinematic-knowledge.js';
+import { tasteWeights, tasteSummary } from '../../engines/design-references.js';
 
 export function cinematicSheet(store) {
   const ar = getLang() === 'ar';
@@ -55,6 +57,35 @@ export function cinematicSheet(store) {
       <h3>${L('المراجع', 'References')} ${items.length ? `(${items.length})` : ''}</h3>
       ${items.length ? `<ul class="list-plain" id="cn-list">${rows}</ul>` : `<p class="small-note">${L('مفيش مراجع لسه. ابدأ بصورة واحدة وحدّد دورها.', 'No references yet. Start with one picture and give it a role.')}</p>`}
       <div class="row wrap" style="gap:6px;margin-top:8px">${roleChips}</div>
+    </div>
+    <div class="group">
+      <h3>${L('الأنسب لذوقك', 'Closest to your taste')}</h3>
+      <p class="small-note">${L('محسوبة من مراجعك المحفوظة', 'Counted from the references you saved')}: ${tasteSummary(ar)}</p>
+      <ul class="list-plain">
+        ${recommend(tasteWeights(), 5).map((r) => `<li><div class="row" style="gap:8px"><span style="flex:1">${ar ? r.ar : r.en} <span class="small-note">(${r.kind === 'format' ? L('صيغة', 'format') : L('جانر', 'genre')})</span></span><span class="small-note">${Math.round(r.fit * 100)}%</span></div></li>`).join('')}
+      </ul>
+    </div>
+    <div class="group">
+      <h3>${L('الصيغ', 'Formats')} (${FORMATS.length})</h3>
+      <div class="row wrap" style="gap:6px">${FORMATS.map((f) => `<span class="chip" style="cursor:default">${ar ? f.ar : f.en}</span>`).join(' ')}</div>
+      <div style="margin-top:10px">
+        <select class="sel" id="cn-format" aria-label="${L('تفاصيل صيغة', 'Format details')}">
+          <option value="">${L('اختار صيغة تشوف لغتها البصرية', 'Pick a format to see its visual language')}</option>
+          ${FORMATS.map((f) => `<option value="${f.id}">${ar ? f.ar : f.en}</option>`).join('')}
+        </select>
+      </div>
+      <div class="small-note" id="cn-format-info" style="margin-top:8px"></div>
+    </div>
+    <div class="group">
+      <h3>${L('الجانرات', 'Genres')} (${GENRES.length})</h3>
+      <div class="row wrap" style="gap:6px">${GENRES.map((g) => `<span class="chip" style="cursor:default">${ar ? g.ar : g.en}</span>`).join(' ')}</div>
+      <div style="margin-top:10px">
+        <select class="sel" id="cn-genre" aria-label="${L('تفاصيل جانر', 'Genre details')}">
+          <option value="">${L('اختار جانر تشوف لغته البصرية', 'Pick a genre to see its visual language')}</option>
+          ${GENRES.map((g) => `<option value="${g.id}">${ar ? g.ar : g.en}</option>`).join('')}
+        </select>
+      </div>
+      <div class="small-note" id="cn-genre-info" style="margin-top:8px"></div>
     </div>
     <div class="group">
       <h3>${L('الناقص', 'Still missing')}</h3>
@@ -122,6 +153,21 @@ export function cinematicSheet(store) {
     root.querySelectorAll('[data-down]').forEach((btn) => btn.addEventListener('click', () => {
       moveReference(btn.dataset.down, 1); refresh();
     }));
+    // The knowledge library: a format's language on demand, in the same panel the references live in.
+    root.querySelector('#cn-format')?.addEventListener('change', (e) => {
+      const box = root.querySelector('#cn-format-info');
+      const f = FORMATS.find((x) => x.id === e.target.value);
+      if (!box) return;
+      if (!f) { box.textContent = ''; return; }
+      box.innerHTML = `<b>${f.purpose}</b><br>${L('التكوين', 'Structure')}: ${f.structure.join(' · ')}<br>${L('المعايير', 'Criteria')}: ${f.criteria.join(' · ')}<br>${L('البالِت', 'Palette')}: ${f.palette}<br>${L('الإضاءة', 'Lighting')}: ${f.lighting}<br>${L('التايبوغرافي', 'Type')}: ${f.type}`;
+    });
+    root.querySelector('#cn-genre')?.addEventListener('change', (e) => {
+      const box = root.querySelector('#cn-genre-info');
+      const g = GENRES.find((x) => x.id === e.target.value);
+      if (!box) return;
+      if (!g) { box.textContent = ''; return; }
+      box.innerHTML = `<b>${g.language}</b><br>${L('البالِت', 'Palette')}: ${g.palette}<br>${L('الإضاءة', 'Lighting')}: ${g.lighting}<br>${L('التايبوغرافي', 'Type')}: ${g.type}`;
+    });
     root.querySelector('#cn-clear')?.addEventListener('click', () => {
       clearReferences();
       say(L('القائمة اتفضّت', 'The list is empty'));
