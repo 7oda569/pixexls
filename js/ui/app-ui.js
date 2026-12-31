@@ -86,6 +86,7 @@ const MENU_ITEMS = [
   { kind: 'colourAnalysis', label: 'colourAnalysisMenu' },
   { kind: 'improvements', label: 'improvementsMenu' },
   { kind: 'cinematic', label: 'cinematicMenu' },
+  { kind: 'designKnowledge', label: 'designKnowledgeMenu' },
   { kind: 'reference', label: 'referenceMenu' },
   { kind: 'tokens', label: 'tokensMenu' },
   { kind: 'responsive', label: 'responsiveMenu' },
@@ -691,6 +692,7 @@ export class AppUI {
       case 'colourAnalysis': { const m = await import('./sheets/colour-analysis-sheet.js'); return m.colourAnalysisSheet(this.store); }
       case 'improvements': { const m = await import('./sheets/improvements-sheet.js'); return m.improvementsSheet(this.store); }
       case 'cinematic': { const m = await import('./sheets/cinematic-sheet.js'); return m.cinematicSheet(this.store); }
+      case 'designKnowledge': { const m = await import('./sheets/design-knowledge-sheet.js'); return m.designKnowledgeSheet(this.store); }
       case 'reference': { const m = await import('./sheets/reference-sheet.js'); return m.referenceSheet(this.store); }
       case 'tokens': { const m = await import('./sheets/tokens-sheet.js'); return m.tokensSheet(this.store); }
       case 'responsive': { const m = await import('./sheets/responsive-sheet.js'); return m.responsiveSheet(this.store); }

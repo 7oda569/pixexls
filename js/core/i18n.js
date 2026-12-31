@@ -895,3 +895,6 @@ Object.assign(dict.fr, { aiDone: "Terminé — le résultat est sur le calque" }
 Object.assign(dict.ar, { cinematicMenu: "الاستوديو السينمائي" });
 Object.assign(dict.en, { cinematicMenu: "Cinematic studio" });
 Object.assign(dict.fr, { cinematicMenu: "Studio cinématographique" });
+Object.assign(dict.ar, { designKnowledgeMenu: "معرفة التصميم" });
+Object.assign(dict.en, { designKnowledgeMenu: "Design knowledge" });
+Object.assign(dict.fr, { designKnowledgeMenu: "Connaissance du design" });

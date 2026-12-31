@@ -377,6 +377,7 @@ export class Shell {
         { label: L('تحليل الألوان والإضاءة', 'Colour and lighting'), run: () => this.ui.openSheet('colourAnalysis') },
         { label: L('اقتراحات ومراجعة النتيجة', 'Suggestions and review'), run: () => this.ui.openSheet('improvements') },
         { label: L('الاستوديو السينمائي', 'Cinematic studio'), run: () => this.ui.openSheet('cinematic') },
+        { label: L('معرفة التصميم', 'Design knowledge'), run: () => this.ui.openSheet('designKnowledge') },
         { label: L('تحليل المرجع', 'Reference analysis'), run: () => this.ui.openSheet('reference') },
         { label: L('توكنز التصميم', 'Design tokens'), run: () => this.ui.openSheet('tokens') },
         { label: L('التصميم المتجاوب', 'Responsive design'), run: () => this.ui.openSheet('responsive') },
