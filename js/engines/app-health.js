@@ -1,6 +1,7 @@
 // Two things that make the app feel broken when they are missing (req. 345 failure states, 407
 // updates): a crash that leaves a blank screen with no explanation, and a new version that never
 // tells you it is ready.
+import { SKIP_WAITING } from '../core/sw-messages.js';
 import { getLang } from '../core/i18n.js';
 
 const L = (ar, en) => (getLang() === 'ar' ? ar : en);
@@ -132,7 +133,7 @@ export function installUpdateWatcher({ onUpdate = null, everyMs = 30 * 60 * 1000
 // Apply an update: tell the waiting worker to take over, then reload once it does.
 export function applyUpdate(reg, { reload = () => location.reload() } = {}) {
   try {
-    if (reg?.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    if (reg?.waiting) reg.waiting.postMessage({ type: SKIP_WAITING });
   } catch { /* older browsers: the reload below still gets the new shell */ }
   if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
     let done = false;
