@@ -601,6 +601,34 @@ export class Store {
 
   // An adjustment layer: a layer that holds only correction values and changes everything under it.
   // The layers below keep their own pixels, so hiding or deleting this layer brings the design back.
+  // Turn the current selection into a layer mask on any layer: white keeps, transparent hides, and the
+  // layer's own pixels are never touched. Returns a reason instead of failing silently.
+  maskFromSelection(layerId = null) {
+    const layer = findLayer(this.doc, layerId || this.doc?.activeLayerId);
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const sel = this.selection;
+    if (!sel || !sel.path) return { ok: false, reason: 'noSelection' };
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(layer.w));
+    c.height = Math.max(1, Math.round(layer.h));
+    const ctx = c.getContext('2d');
+    // Masks are alpha-based and start white, so the part to hide is what gets painted out — and the
+    // selection lives in document space, which is where the layer's box starts only when it is at 0,0.
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.save();
+    ctx.translate(-(Number(layer.x) || 0), -(Number(layer.y) || 0));
+    try { ctx.fill(sel.path); } catch { /* nothing selected: the mask stays fully visible */ }
+    ctx.restore();
+    ensureMask(layer);
+    layer.mask.ops.push({ type: 'image', mode: 'hide', src: c.toDataURL('image/png') });
+    layer.mask.enabled = true;
+    layer.mask.rev = (layer.mask.rev || 0) + 1;
+    this.commit('mask-from-selection');
+    return { ok: true, layerId: layer.id, name: layer.name };
+  }
+
   addAdjustmentLayer(adjust = {}, name = 'طبقة تعديل', { fromSelection = false } = {}) {
     if (!this.doc) return null;
     const layer = createRasterLayer(this.doc, { name, w: this.doc.width, h: this.doc.height });

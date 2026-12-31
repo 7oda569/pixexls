@@ -121,6 +121,8 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip" id="layer-merge">${t('mergeDown')}</button>
         <button class="chip" id="layer-flatten">${t('flatten')}</button>
         <button class="chip" id="layer-group-new">${t('newGroup')}</button>
+        <button class="chip" id="layer-mask-sel" title="${L('يخفي اللي برّه التحديد — البكسلات مش بتتلمس', 'Hides what is outside the selection — the pixels are not touched')}">${L('ماسك من التحديد', 'Mask from selection')}</button>
+        <span class="small-note" id="layer-mask-note"></span>
         <button class="chip" id="layer-paste" title="${t('pasteLayersHint')}">${t('pasteLayers')}${(store.readLayerClipboard() || { layers: [] }).layers.length ? ` (${store.readLayerClipboard().layers.length})` : ''}</button>
         ${store.pageCount() > 1 ? `<select id="layer-paste-page" title="${t('pastePageHint')}" style="max-width:150px">
           ${(store.doc.pages || []).map((p, i) => `<option value="${i}" ${i === (store.doc.activePage || 0) ? 'selected' : ''}>${t('pasteInto')} ${esc(p.name || `صفحة ${i + 1}`)}</option>`).join('')}
@@ -662,6 +664,23 @@ export function layersSheet(store, { compact = false } = {}) {
     const selClear = root.querySelector(`#${pid}sel-clear-layers`);
     if (selClear) selClear.addEventListener('click', () => { store.clearLayerSelection(); rerender(); });
 
+    root.querySelector('#layer-mask-sel')?.addEventListener('click', () => {
+      const res = store.maskFromSelection();
+      const message = res.ok
+        ? L(`اتعمل ماسك على «${res.name}» — اللي برّه التحديد اتخفي، وتراجع واحد بيرجّعه.`, `A mask was added to "${res.name}" — everything outside the selection is hidden, one undo brings it back.`)
+        : res.reason === 'noSelection'
+          ? L('مفيش تحديد على الكانفس — اعمل تحديد الأول وبعدين اضغط هنا.', 'No selection on the canvas — make one first, then press this.')
+          : L('مفيش طبقة نشطة.', 'No active layer.');
+      store.bus?.emit?.('toast', message);   // the toast survives the panel rebuild
+      rerender();
+      // The panel is rebuilt by rerender(), so the message goes into the fresh element — writing it before
+      // the rebuild left an empty line and a user who could not tell whether anything happened.
+      // The rebuild is asynchronous (the sheet is re-opened), so the message is written once it lands.
+      setTimeout(() => {
+        const fresh = document.querySelector('#layer-mask-note');
+        if (fresh) fresh.textContent = message;
+      }, 120);
+    });
     const newGroupBtn = root.querySelector('#layer-group-new');
     if (newGroupBtn) {
       newGroupBtn.addEventListener('click', () => {

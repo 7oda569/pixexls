@@ -689,7 +689,7 @@
       "format": "esm"
     },
     "js/core/store.js": {
-      "bytes": 125312,
+      "bytes": 126792,
       "imports": [
         {
           "path": "js/core/history.js",
@@ -1040,7 +1040,7 @@
       "format": "esm"
     },
     "js/ui/sheets/layers-sheet.js": {
-      "bytes": 46612,
+      "bytes": 48238,
       "imports": [
         {
           "path": "js/core/i18n.js",
@@ -4753,14 +4753,14 @@
       "inputs": {},
       "bytes": 246
     },
-    "js/build/issue-report-sheet-RHUU5YHY.js": {
+    "js/build/issue-report-sheet-RPMXDGCP.js": {
       "imports": [
         {
           "path": "js/build/chunk-V6TDIHZ3.js",
           "kind": "import-statement"
         },
         {
-          "path": "js/build/chunk-2TSUVN6W.js",
+          "path": "js/build/chunk-XTAEDUHT.js",
           "kind": "import-statement"
         },
         {
@@ -4987,7 +4987,7 @@
       "inputs": {},
       "bytes": 258
     },
-    "js/build/knowledge-updates-sheet-TNYNNI4Y.js": {
+    "js/build/knowledge-updates-sheet-QXMHQSX2.js": {
       "imports": [
         {
           "path": "js/build/chunk-6ON4KEX7.js",
@@ -4998,7 +4998,7 @@
           "kind": "import-statement"
         },
         {
-          "path": "js/build/chunk-2TSUVN6W.js",
+          "path": "js/build/chunk-XTAEDUHT.js",
           "kind": "import-statement"
         },
         {
@@ -7270,10 +7270,10 @@
       "inputs": {},
       "bytes": 246
     },
-    "js/build/pack3-ZUAZ6OOP.js": {
+    "js/build/pack3-35C2CTXW.js": {
       "imports": [
         {
-          "path": "js/build/chunk-2TSUVN6W.js",
+          "path": "js/build/chunk-XTAEDUHT.js",
           "kind": "import-statement"
         },
         {
@@ -7454,7 +7454,7 @@
       },
       "bytes": 115454
     },
-    "js/build/chunk-2TSUVN6W.js": {
+    "js/build/chunk-XTAEDUHT.js": {
       "imports": [],
       "exports": [
         "a",
@@ -7887,7 +7887,7 @@
       },
       "bytes": 6089
     },
-    "js/build/pack1-5O4YQAEO.js": {
+    "js/build/pack1-AQA7ITPI.js": {
       "imports": [
         {
           "path": "js/build/chunk-CJRWXYY6.js",
@@ -7914,7 +7914,7 @@
           "kind": "import-statement"
         },
         {
-          "path": "js/build/chunk-XCI2FA5T.js",
+          "path": "js/build/chunk-GRXSYTWK.js",
           "kind": "import-statement"
         },
         {
@@ -8901,7 +8901,7 @@
           "kind": "import-statement"
         },
         {
-          "path": "js/build/chunk-XCI2FA5T.js",
+          "path": "js/build/chunk-GRXSYTWK.js",
           "kind": "import-statement"
         },
         {
@@ -9017,23 +9017,11 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack1-5O4YQAEO.js",
+          "path": "js/build/pack1-AQA7ITPI.js",
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack1-5O4YQAEO.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack2-BG333EMW.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack4-2XZ4GCA4.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack4-2XZ4GCA4.js",
+          "path": "js/build/pack1-AQA7ITPI.js",
           "kind": "dynamic-import"
         },
         {
@@ -9042,70 +9030,6 @@
         },
         {
           "path": "js/build/pack4-2XZ4GCA4.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack1-5O4YQAEO.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack1-5O4YQAEO.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack2-BG333EMW.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack4-2XZ4GCA4.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack2-BG333EMW.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack2-BG333EMW.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack1-5O4YQAEO.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack4-2XZ4GCA4.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack1-5O4YQAEO.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack1-5O4YQAEO.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
-          "kind": "dynamic-import"
-        },
-        {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
           "kind": "dynamic-import"
         },
         {
@@ -9121,7 +9045,83 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
+          "path": "js/build/pack3-35C2CTXW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack1-AQA7ITPI.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack1-AQA7ITPI.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack2-BG333EMW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack4-2XZ4GCA4.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack2-BG333EMW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack2-BG333EMW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack1-AQA7ITPI.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack3-35C2CTXW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack4-2XZ4GCA4.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack3-35C2CTXW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack1-AQA7ITPI.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack3-35C2CTXW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack1-AQA7ITPI.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack3-35C2CTXW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack3-35C2CTXW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack4-2XZ4GCA4.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack2-BG333EMW.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack4-2XZ4GCA4.js",
+          "kind": "dynamic-import"
+        },
+        {
+          "path": "js/build/pack3-35C2CTXW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9141,11 +9141,11 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack1-5O4YQAEO.js",
+          "path": "js/build/pack1-AQA7ITPI.js",
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
+          "path": "js/build/pack3-35C2CTXW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9181,7 +9181,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack1-5O4YQAEO.js",
+          "path": "js/build/pack1-AQA7ITPI.js",
           "kind": "dynamic-import"
         },
         {
@@ -9289,7 +9289,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/knowledge-updates-sheet-TNYNNI4Y.js",
+          "path": "js/build/knowledge-updates-sheet-QXMHQSX2.js",
           "kind": "dynamic-import"
         },
         {
@@ -9317,7 +9317,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/issue-report-sheet-RHUU5YHY.js",
+          "path": "js/build/issue-report-sheet-RPMXDGCP.js",
           "kind": "dynamic-import"
         },
         {
@@ -9325,7 +9325,7 @@
           "kind": "dynamic-import"
         },
         {
-          "path": "js/build/pack3-ZUAZ6OOP.js",
+          "path": "js/build/pack3-35C2CTXW.js",
           "kind": "dynamic-import"
         },
         {
@@ -9444,7 +9444,7 @@
           "bytesInOutput": 1987
         },
         "js/core/store.js": {
-          "bytesInOutput": 66740
+          "bytesInOutput": 67453
         },
         "js/engines/guides-engine.js": {
           "bytesInOutput": 1711
@@ -9489,7 +9489,7 @@
           "bytesInOutput": 9234
         }
       },
-      "bytes": 344501
+      "bytes": 345214
     },
     "js/build/chunk-4ONB327S.js": {
       "imports": [],
@@ -9722,7 +9722,7 @@
       },
       "bytes": 121
     },
-    "js/build/chunk-XCI2FA5T.js": {
+    "js/build/chunk-GRXSYTWK.js": {
       "imports": [
         {
           "path": "js/build/chunk-TVS4B2YZ.js",
@@ -9769,13 +9769,13 @@
       ],
       "inputs": {
         "js/ui/sheets/layers-sheet.js": {
-          "bytesInOutput": 33549
+          "bytesInOutput": 35253
         },
         "js/engines/layer-extraction.js": {
-          "bytesInOutput": 5974
+          "bytesInOutput": 5982
         },
         "js/engines/smart-layout.js": {
-          "bytesInOutput": 2366
+          "bytesInOutput": 2368
         },
         "js/engines/shapes-library.js": {
           "bytesInOutput": 1817
@@ -9784,7 +9784,7 @@
           "bytesInOutput": 2801
         }
       },
-      "bytes": 46943
+      "bytes": 48657
     },
     "js/build/chunk-TNKUGIVI.js": {
       "imports": [
