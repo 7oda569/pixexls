@@ -29,11 +29,11 @@ export function showFirstRun({ store, ui, onPickTemplate = null, onPreview = nul
     `<li><strong>${L('١) اختار مقاس', '1) Pick a size')}</strong>`,
     `<div class="fr-row">${sizes.map((s, i) => `<button class="chip" data-size="${i}">${s.label} · <span dir="ltr">${s.w}×${s.h}</span></button>`).join('')}</div></li>`,
     `<li><strong>${L('٢) ابدأ من قالب أو من الصفر', '2) Start from a template or empty')}</strong>`,
-    `<div class="fr-row"><button class="chip" id="fr-template">${L('افتح القوالب', 'Open templates')}</button><button class="chip" id="fr-empty">${L('فاضي، خلّيني أرسم', 'Empty, let me draw')}</button></div></li>`,
+    `<div class="fr-row"><button class="chip" id="fr-template">${L('افتح القوالب', 'Open templates')}</button><button class="chip" id="fr-empty">${L('فاضي — ابدأ ارسم', 'Empty — start drawing')}</button></div></li>`,
     `<li><strong>${L('٣) شوف شغلك قبل التصدير', '3) See it before you export')}</strong>`,
     `<div class="fr-row"><button class="chip" id="fr-preview">${L('معاينة كبيرة', 'Big preview')}</button><button class="chip" id="fr-export">${L('لوحة التصدير', 'Export panel')}</button></div></li>`,
     '</ol>',
-    `<div class="fr-row fr-foot"><button class="btn" id="fr-skip">${L('متشوفهاش تاني', 'Do not show again')}</button></div>`,
+    `<div class="fr-row fr-foot"><button class="btn" id="fr-skip">${L('متظهرش تاني', 'Do not show again')}</button></div>`,
     '</div>'
   ].join('');
   document.body.appendChild(card);
