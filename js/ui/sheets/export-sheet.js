@@ -70,8 +70,13 @@ export function exportSheet(store, handlers) {
         <button class="btn" id="ex-psd">${t('exportPsd')}</button>
         <button class="btn" id="ex-svg">${t('exportSvg')}</button>
         <button class="btn" id="ex-pdf">${t('exportPdf')}</button>
+        <button class="btn" id="ex-pdf-cmyk" title="${getLang() === 'ar' ? 'PDF للطباعة: الصورة بـDeviceCMYK مش RGB — تحويل حسابي، مش بروفايل مطبعة' : 'Print PDF: the image is DeviceCMYK, not RGB — arithmetic conversion, not a press profile'}">PDF للطباعة (CMYK)</button>
         <button class="btn" id="ex-pdf-text" title="${getLang() === 'ar' ? 'النص في الـPDF يبقى خط متجه قابل للتحديد والبحث — بخط Amiri المضمّن' : 'Text in the PDF stays vector and selectable, set in the embedded Amiri'}">PDF نص متجه</button>
         <button class="btn" id="ex-mp4" title="${getLang() === 'ar' ? 'MP4 حقيقي (H.264) من الخط الزمني — بيتعمل على الجهاز، صفر تحميل' : 'Real MP4 (H.264) from the timeline — encoded on this device, zero download'}">MP4 فيديو</button>
+        <select class="text" id="ex-mp4-size" title="${getLang() === 'ar' ? 'مقاس الفيديو — ٧٢٠ مناسب للمشاركة، ١٠٨٠ ملف أكبر بكتير' : 'Video size — 720 is the sharing size, 1080 makes a much bigger file'}">
+          <option value="720" selected>720 · ${getLang() === 'ar' ? 'للمشاركة' : 'sharing'}</option>
+          <option value="1080">1080 · ${getLang() === 'ar' ? 'جودة أعلى' : 'higher quality'}</option>
+        </select>
       </div>
       <label class="row" style="gap:6px;margin-top:8px">
         <input type="checkbox" id="ex-marks" ${opts.marks ? 'checked' : ''}>
@@ -438,8 +443,12 @@ export function exportSheet(store, handlers) {
       try {
         const mod = await import('../../engines/mp4-webcodecs.js');
         if (!mod.webcodecsMp4Supported()) { note.textContent = ar ? 'المتصفح ده مش بيدعم WebCodecs' : 'This browser has no WebCodecs'; return; }
+        // The size the user sees is the file size we measured, not a bitrate number: a bitrate is a
+        // target in WebCodecs, not a ceiling (2 Mbps requested produced 3.8 on a real photo).
+        const longSide = Number(root.querySelector('#ex-mp4-size')?.value) || 720;
+        const longest = Math.max(store.doc.width || 1080, store.doc.height || 1080);
         const res = await mod.exportMp4WebCodecs(store, {
-          scale: opts.scale || 1,
+          scale: Math.min(1, longSide / Math.max(1, longest)),
           fps: 30,
           onProgress: (done, total) => { if (total) note.textContent = `${Math.min(100, Math.round((done / total) * 100))}% · ${done}/${total}`; }
         });
@@ -450,11 +459,37 @@ export function exportSheet(store, handlers) {
         a.download = `${(store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.mp4`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        note.textContent = `${(res.bytes / 1048576).toFixed(1)} MB · ${res.width}×${res.height} · ${res.fps}fps · ${res.ms}ms`;
+        const seconds = Math.max(0.05, res.frames / res.fps);
+        const perMinute = ((res.bytes / 1048576) * (60 / seconds)).toFixed(0);
+        note.textContent = `${(res.bytes / 1048576).toFixed(1)} MB · ${res.width}×${res.height} · ${res.fps}fps · ${res.ms}ms · ${ar ? 'الدقيقة على الإعداد ده ≈' : 'per minute at this setting ≈'} ${perMinute} MB`;
       } catch (err) {
         note.textContent = (ar ? 'فشل: ' : 'Failed: ') + String((err && err.message) || err).slice(0, 80);
       } finally {
         btn.disabled = false;
+      }
+    });
+
+    root.querySelector('#ex-pdf-cmyk')?.addEventListener('click', async () => {
+      const ar = getLang() === 'ar';
+      const btn = root.querySelector('#ex-pdf-cmyk');
+      btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = ar ? 'بيتصدّر…' : 'Exporting…';
+      try {
+        const { exportPdf } = await import('../../engines/export-engine.js');
+        const res = await exportPdf(store.doc, 0.92, { marks: !!state.marks, allPages: !!state.allPages, pageRange: state.pageRange || '', cmyk: true });
+        const url = URL.createObjectURL(res.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = String(res.fileName || 'print.pdf').replace(/\.pdf$/i, '-cmyk.pdf');
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        handlers.toast?.(ar ? 'PDF للطباعة جاهز — CMYK' : 'Print PDF ready — CMYK');
+      } catch (err) {
+        handlers.toast?.((ar ? 'فشل: ' : 'Failed: ') + String((err && err.message) || err).slice(0, 60));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
       }
     });
 

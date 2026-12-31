@@ -44,7 +44,7 @@ function trimMarkOps(tx0, ty0, tx1, ty1) {
 
 // One page of the PDF: the artwork JPEG plus the geometry it needs. An optional signature is drawn
 // onto the page canvas before the JPEG is taken, so it prints as part of the page.
-async function renderPage(doc, quality, marks, signature = null, watermark = null) {
+async function renderPage(doc, quality, marks, signature = null, watermark = null, cmyk = false) {
   const b = doc.bleed || { top: 0, right: 0, bottom: 0, left: 0 };
   const bleedPx = Math.max(0, Number(b.top) || 0, Number(b.right) || 0, Number(b.bottom) || 0, Number(b.left) || 0);
   const hasBleed = bleedPx > 0;
@@ -66,8 +66,17 @@ async function renderPage(doc, quality, marks, signature = null, watermark = nul
     const { drawWatermark } = await import('./watermark-engine.js');
     drawWatermark(canvas, watermark);
   }
-  const dataUrl = canvas.toDataURL('image/jpeg', quality);
-  const jpeg = base64ToBytes(dataUrl.split(',')[1]);
+  // Print shops want CMYK, and a JPEG inside the PDF is always RGB. The pixels are converted here and
+  // written raw (Flate), so the file really is DeviceCMYK. The conversion is the standard arithmetic
+  // one — it is not a press profile, and the panel says so.
+  let jpeg = null;
+  let cmykData = null;
+  if (cmyk) {
+    cmykData = await rgbCanvasToCmyk(canvas);
+  } else {
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    jpeg = base64ToBytes(dataUrl.split(',')[1]);
+  }
   const artW = Math.round((doc.width + (hasBleed ? 2 * bleedPx : 0)) * PX_TO_PT * 100) / 100;
   const artH = Math.round((doc.height + (hasBleed ? 2 * bleedPx : 0)) * PX_TO_PT * 100) / 100;
   const bleedPt = Math.round(bleedPx * PX_TO_PT * 100) / 100;
@@ -78,7 +87,33 @@ async function renderPage(doc, quality, marks, signature = null, watermark = nul
   const pxW = Math.round((doc.width + (hasBleed ? 2 * bleedPx : 0)) * RENDER_SCALE);
   const pxH = Math.round((doc.height + (hasBleed ? 2 * bleedPx : 0)) * RENDER_SCALE);
   const content = `q\n${artW} 0 0 ${artH} ${margin.toFixed(2)} ${margin.toFixed(2)} cm\n/Im0 Do\nQ\n${marks ? trimMarkOps(trim[0], trim[1], trim[2], trim[3]) : ''}`;
-  return { jpeg, w, h, trim, pxW, pxH, content };
+  return { jpeg, cmykData, w, h, trim, pxW, pxH, content };
+}
+
+// RGB → CMYK, the arithmetic conversion every simple tool uses: K is the darkest of the three, and the
+// remaining ink is what is left after removing it. Documented as "not a press profile" on purpose.
+export async function rgbCanvasToCmyk(canvas) {
+  const ctx = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const rgba = ctx.getImageData(0, 0, width, height).data;
+  const out = new Uint8Array(width * height * 4);
+  for (let i = 0, o = 0; i < rgba.length; i += 4, o += 4) {
+    const r = rgba[i] / 255, g = rgba[i + 1] / 255, b = rgba[i + 2] / 255;
+    const k = 1 - Math.max(r, g, b);
+    if (k >= 0.9999) { out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = 255; continue; }
+    const d = 1 - k;
+    out[o] = Math.round(((1 - r - k) / d) * 255);
+    out[o + 1] = Math.round(((1 - g - k) / d) * 255);
+    out[o + 2] = Math.round(((1 - b - k) / d) * 255);
+    out[o + 3] = Math.round(k * 255);
+  }
+  return out;
+}
+
+async function flate(bytes) {
+  if (typeof CompressionStream !== 'function') return bytes; // stored, still valid PDF
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 // A printed range like "2-3", "1,4" or "2-" — people print a few pages, not always the whole book.
@@ -127,7 +162,7 @@ export function docPages(doc, allPages) {
   }));
 }
 
-export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null, pageRange = '', watermark = null } = {}) {
+export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = false, signature = null, pageRange = '', watermark = null, cmyk = false } = {}) {
   const everyPage = docPages(doc, true);
   const wanted = parsePageRange(pageRange, everyPage.length);
   const pages = wanted ? wanted.map((i) => everyPage[i]) : docPages(doc, allPages);
@@ -141,12 +176,17 @@ export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = 
     if (where === 'last') return index === pages.length - 1 ? signature : null;
     return signature;
   };
-  for (let i = 0; i < pages.length; i += 1) rendered.push(await renderPage(pages[i], quality, marks, onPage(i), watermark));
+  for (let i = 0; i < pages.length; i += 1) rendered.push(await renderPage(pages[i], quality, marks, onPage(i), watermark, cmyk));
 
   // Object layout: 1 catalog, 2 pages tree, then three objects per page (page, image, content).
   const pageObjId = (i) => 3 + i * 3;
   const imageObjId = (i) => 4 + i * 3;
   const contentObjId = (i) => 5 + i * 3;
+  // The CMYK planes are compressed before the object loop: the loop writes bytes in order and cannot
+  // await inside itself.
+  for (const page of rendered) {
+    if (page.cmykData) page.packedCmyk = await flate(page.cmykData);
+  }
   const total = 2 + rendered.length * 3;
 
   const chunks = [];
@@ -172,9 +212,17 @@ export async function buildPdf(doc, quality = 0.92, { marks = false, allPages = 
     push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.w} ${page.h}] /TrimBox [${page.trim.join(' ')}] /BleedBox [${page.trim.join(' ')}] /Resources << /XObject << /Im0 ${imageObjId(i)} 0 R >> >> /Contents ${contentObjId(i)} 0 R >>\nendobj\n`);
 
     startObject(imageObjId(i));
-    push(`<< /Type /XObject /Subtype /Image /Width ${page.pxW} /Height ${page.pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\nstream\n`);
-    push(page.jpeg);
-    push('\nendstream\nendobj\n');
+    if (page.cmykData) {
+      const packed = page.packedCmyk || page.cmykData;
+      const filter = packed.length === page.cmykData.length ? '' : ' /Filter /FlateDecode';
+      push(`<< /Type /XObject /Subtype /Image /Width ${page.pxW} /Height ${page.pxH} /ColorSpace /DeviceCMYK /BitsPerComponent 8${filter} /Length ${packed.length} >>\nstream\n`);
+      push(packed);
+      push('\nendstream\nendobj\n');
+    } else {
+      push(`<< /Type /XObject /Subtype /Image /Width ${page.pxW} /Height ${page.pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\nstream\n`);
+      push(page.jpeg);
+      push('\nendstream\nendobj\n');
+    }
 
     startObject(contentObjId(i));
     push(`<< /Length ${page.content.length} >>\nstream\n${page.content}endstream\nendobj\n`);

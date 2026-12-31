@@ -185,9 +185,9 @@ export async function exportVectorPdf(doc, quality = 0.92, { allPages = true, pa
   return { blob, fileName: safeFileName(doc.name, 'pdf'), pages: built.length, runs: built.reduce((n, p) => n + p.runs.length, 0) };
 }
 
-export async function exportPdf(doc, quality = 0.92, { marks = false, allPages = false, pageRange = '', watermark = null } = {}) {
+export async function exportPdf(doc, quality = 0.92, { marks = false, allPages = false, pageRange = '', watermark = null, cmyk = false } = {}) {
   const { buildPdf } = await import('./pdf-writer.js');
-  const blob = await buildPdf(doc, quality, { marks, allPages, pageRange, watermark });
+  const blob = await buildPdf(doc, quality, { marks, allPages, pageRange, watermark, cmyk });
   return { blob, fileName: safeFileName(doc.name, 'pdf') };
 }
 
