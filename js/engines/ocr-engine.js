@@ -61,6 +61,32 @@ export function recognizeImage(dataUrl, { lang = 'ara', onProgress = null } = {}
   return next;
 }
 
+// The two models read different scripts, and neither reads the other's. Arabic first (it is the
+// common case here), then English when the result looks like it was read with the wrong model: low
+// confidence, no Arabic letters at all, or Latin letters the Arabic model should never have produced.
+// The winner is the reading that actually recognised more characters, weighted by its confidence.
+export async function recognizeAuto(dataUrl, { onProgress = null } = {}) {
+  const score = (r) => {
+    const t = String((r && r.text) || '');
+    const letters = (t.match(/[\u0621-\u064A]/g) || []).length + (t.match(/[A-Za-z]/g) || []).length + (t.match(/[0-9٠-٩]/g) || []).length;
+    const conf = Number((r && r.confidence) || 0) / 100;
+    return letters * (0.35 + conf);
+  };
+  const first = await recognizeImage(dataUrl, { lang: 'ara', onProgress });
+  if (!first || !first.ok) return first;
+  const text = String(first.text || '');
+  const arabic = (text.match(/[\u0621-\u064A]/g) || []).length;
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  const conf = Number(first.confidence || 0);
+  const worthRetrying = arabic === 0 || latin > 0 || conf < 75;
+  if (!worthRetrying) return { ...first, lang: 'ara' };
+  const second = await recognizeImage(dataUrl, { lang: 'eng', onProgress });
+  if (!second || !second.ok) return { ...first, lang: 'ara' };
+  return score(second) > score(first)
+    ? { ...second, lang: 'eng', alsoTried: 'ara' }
+    : { ...first, lang: 'ara', alsoTried: 'eng' };
+}
+
 export async function terminateOcr() {
   if (worker) { try { await worker.terminate(); } catch (err) { /* already gone */ } }
   worker = null;

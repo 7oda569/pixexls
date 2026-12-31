@@ -1,7 +1,7 @@
 // OCR panel — extract the Arabic text sitting in the open layer and drop it back as a real
 // text layer. Everything runs on the device (vendor/tesseract), so nothing leaves the browser.
 import { t, getLang } from '../../core/i18n.js';
-import { recognizeImage, recognizeImageTiled, ocrSupported } from '../../engines/ocr-engine.js';
+import { recognizeImage, recognizeImageTiled, recognizeAuto, ocrSupported } from '../../engines/ocr-engine.js';
 import { layerBitmap } from '../../engines/render-engine.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -29,7 +29,7 @@ export function ocrSheet(store, handlers = {}) {
       <!-- The reader shipped with the Arabic recogniser only. A Latin word read with an Arabic model
            comes back as noise, so the panel says which language it reads instead of letting the
            person discover it in the output. -->
-      <p class="small-note" id="ocr-lang-note">${L('القارئ بيقرا نص عربي. النص الإنجليزي بيطلع غلط لحد ما يتضاف مدرّب إنجليزي.', 'This reader reads Arabic. English text comes back wrong until an English model is added.')}</p>
+      <p class="small-note" id="ocr-lang-note">${L('القارئ بيقرا عربي وإنجليزي، وبيختار اللغة لوحده: بيقرا بالعربي الأول، ولو النتيجة شكلها غلط بيجرّب الإنجليزي وياخد الأصح.', 'The reader handles Arabic and English and picks the language itself: it reads Arabic first and, when the result looks wrong, reads again in English and keeps the better one.')}</p>
       <p class="small-note" id="ocr-status" style="min-height:18px;color:#ffd9a0">${LAST.ms ? `${L('آخر مرة', 'Last run')}: ${LAST.ms}ms · ${L('ثقة', 'confidence')} ${LAST.confidence}%` : ''}</p>
       <div class="row" style="gap:6px;margin-top:6px">
         <button class="dock-btn primary grow" id="ocr-run" ${ready && supported ? '' : 'disabled'}>${t('ocrRun')}</button>
@@ -67,8 +67,7 @@ export function ocrSheet(store, handlers = {}) {
       btn.disabled = true;
       status.textContent = L('بيشتغل…', 'Working…');
       try {
-        const res = await recognizeImage(bmp.toDataURL('image/png'), {
-          lang: 'ara',
+        const res = await recognizeAuto(bmp.toDataURL('image/png'), {
           onProgress: (p) => { status.textContent = `${p.status}${p.progress != null ? ' · ' + Math.round(p.progress * 100) + '%' : ''}`; }
         });
         if (!res.ok) { status.textContent = L('فشل: ', 'Failed: ') + res.reason; return; }
@@ -151,8 +150,7 @@ export function ocrSheet(store, handlers = {}) {
       pickBtn.disabled = true;
       status.textContent = L('بيشتغل…', 'Working…');
       try {
-        const res = await recognizeImage(dataUrl, {
-          lang: 'ara',
+        const res = await recognizeAuto(dataUrl, {
           onProgress: (p) => { status.textContent = `${p.status}${p.progress != null ? ' · ' + Math.round(p.progress * 100) + '%' : ''}`; }
         });
         if (!res.ok) { status.textContent = L('فشل: ', 'Failed: ') + res.reason; return; }

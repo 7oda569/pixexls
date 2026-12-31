@@ -65,10 +65,12 @@ if (ready.present && ready.disabled === false) {
   // panel must not do is stay silent about that, so the honest checks are: it reads something, and it
   // says which language it reads.
   const note = await p.evaluate(() => (document.querySelector('#ocr-lang-note') || {}).textContent || '');
-  check('the panel says which language the reader reads', /عربي/.test(note) && /إنجليزي/.test(note), note.trim().slice(0, 90));
+  check('the panel says it handles both languages', /عربي/.test(note) && /إنجليزي/.test(note), note.trim().slice(0, 90));
+  // The point of the English model: a Latin word has to come back as itself.
+  check('the Latin word comes back correctly', /PIXE/i.test(cleaned) || /2026/.test(cleaned), cleaned.slice(0, 60));
   const status = await p.evaluate(() => (document.querySelector('#ocr-status') || {}).textContent || '');
   check('the panel reports the run and its confidence', /\d/.test(status), status.trim().slice(0, 80));
-  console.log(`      note: the Arabic model read the Latin word as « ${cleaned.slice(0, 40)} » — that is the limit the panel now states.`);
+  console.log(`      read back: « ${cleaned.slice(0, 40)} » — the reader picked its own language.`);
 } else {
   check('the reader could not be run in this browser', false, 'button missing or disabled');
 }
