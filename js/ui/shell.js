@@ -1490,6 +1490,36 @@ export class Shell {
       // showing it, and a record that survives a reload.
       let lastNoteAt = 0;
       let lastPct = -1;
+      // The browser's own H.264 encoder plus our own MP4 writer: no download, nothing to block. The
+      // ffmpeg path below stays as the fallback for a browser without WebCodecs.
+      let webcodecs = null;
+      try {
+        const mod = await import('../engines/mp4-webcodecs.js');
+        if (mod.webcodecsMp4Supported()) webcodecs = mod;
+      } catch { /* fall back to the engine below */ }
+      if (webcodecs) {
+        if (note) note.textContent = ar ? 'بيترمّز MP4 على الجهاز…' : 'Encoding the MP4 on this device…';
+        const res = await runQueued({ kind: 'export', label: ar ? 'تصدير MP4' : 'MP4 export', run: () => webcodecs.exportMp4WebCodecs(store, {
+          scale: Number(host.querySelector('#tl-vres')?.value) || 1,
+          fps: 30,
+          onProgress: (done, total) => { if (note && total) note.textContent = `${Math.min(100, Math.round((done / total) * 100))}% · ${done}/${total} ${ar ? 'إطار' : 'frames'}`; }
+        }) });
+        await releaseAwake(lock);
+        mp4Btn.textContent = label;
+        mp4Btn.disabled = false;
+        if (mp4Resume) mp4Resume.disabled = false;
+        if (res && res.ok) {
+          downloadBlob(res.blob, `${(store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.mp4`);
+          const mb = (res.bytes / 1048576).toFixed(1);
+          this.ui.toast(ar ? 'الـMP4 جاهز' : 'Your MP4 is ready');
+          if (note) note.textContent = `${mb} MB · ${dims(res.width, res.height)} · ${res.fps}fps · MP4 · ${res.ms}ms`;
+          notify(ar ? 'الـMP4 جاهز' : 'Your MP4 is ready', `${mb} MB · ${dims(res.width, res.height)}`, { tag: 'export-mp4' });
+        } else {
+          this.ui.toast(ar ? 'تصدير MP4 فشل' : 'MP4 export failed');
+          if (note) note.textContent = `${ar ? 'فشل: ' : 'Failed: '}${(res && (res.reason || res.message)) || 'unknown'}`;
+        }
+        return;
+      }
       const r = await runQueued({ kind: 'export', label: ar ? 'تصدير MP4' : 'MP4 export', run: () => exportFramesMp4(store, {
         scale: resumeJob ? (Number(resumeJob.params?.scale) || 1) : (Number(host.querySelector('#tl-vres')?.value) || 1),
         crf: resumeJob ? (Number(resumeJob.params?.crf) || crf) : crf,

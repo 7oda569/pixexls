@@ -71,6 +71,7 @@ export function exportSheet(store, handlers) {
         <button class="btn" id="ex-svg">${t('exportSvg')}</button>
         <button class="btn" id="ex-pdf">${t('exportPdf')}</button>
         <button class="btn" id="ex-pdf-text" title="${getLang() === 'ar' ? 'النص في الـPDF يبقى خط متجه قابل للتحديد والبحث — بخط Amiri المضمّن' : 'Text in the PDF stays vector and selectable, set in the embedded Amiri'}">PDF نص متجه</button>
+        <button class="btn" id="ex-mp4" title="${getLang() === 'ar' ? 'MP4 حقيقي (H.264) من الخط الزمني — بيتعمل على الجهاز، صفر تحميل' : 'Real MP4 (H.264) from the timeline — encoded on this device, zero download'}">MP4 فيديو</button>
       </div>
       <label class="row" style="gap:6px;margin-top:8px">
         <input type="checkbox" id="ex-marks" ${opts.marks ? 'checked' : ''}>
@@ -419,6 +420,44 @@ export function exportSheet(store, handlers) {
     if (tr) tr.addEventListener('change', () => { state.transparent = tr.checked; push(); });
     push();
     root.querySelector('#ex-png').addEventListener('click', () => handlers.exportAs('png'));
+    // MP4 from the export panel, not only from the timeline dock: on a phone the dock is collapsed,
+    // and an export the user cannot reach is an export that does not exist.
+    root.querySelector('#ex-mp4')?.addEventListener('click', async () => {
+      const ar = getLang() === 'ar';
+      const note = root.querySelector('#ex-mp4-note') || (() => {
+        const p = document.createElement('p');
+        p.className = 'small-note';
+        p.id = 'ex-mp4-note';
+        root.querySelector('#ex-mp4')?.after(p);
+        return p;
+      })();
+      if (store.frames().length < 1) { note.textContent = ar ? 'محتاج إطار واحد على الأقل في الخط الزمني' : 'The timeline needs at least one frame'; return; }
+      const btn = root.querySelector('#ex-mp4');
+      btn.disabled = true;
+      note.textContent = ar ? 'بيترمّز MP4 على الجهاز…' : 'Encoding the MP4 on this device…';
+      try {
+        const mod = await import('../../engines/mp4-webcodecs.js');
+        if (!mod.webcodecsMp4Supported()) { note.textContent = ar ? 'المتصفح ده مش بيدعم WebCodecs' : 'This browser has no WebCodecs'; return; }
+        const res = await mod.exportMp4WebCodecs(store, {
+          scale: opts.scale || 1,
+          fps: 30,
+          onProgress: (done, total) => { if (total) note.textContent = `${Math.min(100, Math.round((done / total) * 100))}% · ${done}/${total}`; }
+        });
+        if (!res.ok) { note.textContent = (ar ? 'فشل: ' : 'Failed: ') + (res.reason || ''); return; }
+        const url = URL.createObjectURL(res.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.mp4`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        note.textContent = `${(res.bytes / 1048576).toFixed(1)} MB · ${res.width}×${res.height} · ${res.fps}fps · ${res.ms}ms`;
+      } catch (err) {
+        note.textContent = (ar ? 'فشل: ' : 'Failed: ') + String((err && err.message) || err).slice(0, 80);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     root.querySelector('#ex-webp')?.addEventListener('click', () => {
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q').value) || 92)) / 100;
       handlers.exportAs('webp', q);
