@@ -7,6 +7,8 @@
 // same 2480px canvas is 300ppi on A4 and 122ppi on A2. That ratio is the whole reason a design that
 // looks sharp on screen prints soft — so it is the first number this engine reports.
 
+import { ARABIC_FONTS, LATIN_FONTS } from './text-engine.js';
+
 export const PAPER_MM = {
   A6: { w: 105, h: 148 },
   A5: { w: 148, h: 210 },
@@ -219,4 +221,48 @@ export function reportLines(report, ar = true) {
   const head = `${L('فحص الطباعة', 'Print preflight')} · ${report.paper.w}×${report.paper.h}${L(' مم', 'mm')} · ${report.ppi} ppi · ${L('المطلوب', 'target')} ${report.targetDpi} dpi`;
   const body = report.issues.map((i) => `[${i.severity}] ${i.title} — ${i.detail}`);
   return [head, ...body].join('\n');
+}
+
+// The families this build actually ships (self-hosted, see fonts/fonts.css). A document that names
+// anything else will be rendered in a fallback, so it is a blocking problem, not a style note.
+export const APP_FAMILIES = [...new Set([...ARABIC_FONTS, ...LATIN_FONTS].map((f) => f.family))];
+
+// Which paper the document is most likely headed for: the preset whose shape it matches. A design
+// 800x600 is 4:3, which no paper is; the closest preset is stated rather than assumed silently.
+export function paperForDoc(doc) {
+  const W = Number(doc && doc.width) || 1, H = Number(doc && doc.height) || 1;
+  const ratio = W / H;
+  let best = null;
+  for (const [key, p] of Object.entries(PAPER_MM)) {
+    const diff = Math.abs(p.w / p.h - ratio) / (p.w / p.h);
+    if (!best || diff < best.diff) best = { key, paper: p, diff };
+  }
+  // A 4:3 design is not "closest to Letter" in any useful sense — nothing matches, so say A4 (the
+  // size most print shops in Egypt work in) and let the ratio warning carry the mismatch. Picking the
+  // least-wrong preset would quietly change the ppi the design is judged at.
+  if (!best || best.diff > 0.02) return { key: 'A4', paper: PAPER_MM.A4, diff: best ? best.diff : 1, matched: false };
+  return { ...best, matched: true };
+}
+
+/**
+ * The gate a print export goes through. Returns the report plus `blocked`: true only when something
+ * would actually ruin the print (a font nobody has, a picture far below the target, a layer off the
+ * sheet). Warnings do not block — a 200dpi picture is worth saying out loud, not worth refusing.
+ */
+export async function printGate(doc, { bleedPx = 0, targetDpi = 300, paper = null, families = APP_FAMILIES } = {}) {
+  const pick = paper ? { key: 'custom', paper } : paperForDoc(doc);
+  const ppi = ppiFor(doc, pick.paper);
+  const bleedMm = ppi && bleedPx ? Math.round(((bleedPx / ppi) * MM_PER_INCH) * 10) / 10 : 3;
+  const sizeOf = naturalSizer();
+  const sizes = new Map();
+  for (const layer of (doc && doc.layers) || []) {
+    if (layer.type !== 'raster') continue;
+    sizes.set(layer.id, await sizeOf(layer));
+  }
+  const report = preflight(doc, { paper: pick.paper, bleedMm, targetDpi, families, natural: (l) => sizes.get(l.id) || null });
+  report.paperKey = pick.key;
+  report.paperAssumed = !paper;
+  report.paperMatched = paper ? true : !!pick.matched;
+  report.blocking = report.issues.filter((i) => i.severity === 'error');
+  return { blocked: report.blocking.length > 0, report };
 }

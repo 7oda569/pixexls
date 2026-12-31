@@ -78,6 +78,7 @@ export function exportSheet(store, handlers) {
           <option value="1080">1080 · ${getLang() === 'ar' ? 'جودة أعلى' : 'higher quality'}</option>
         </select>
       </div>
+      <div id="ex-pf-block"></div>
       <label class="row" style="gap:6px;margin-top:8px">
         <input type="checkbox" id="ex-marks" ${opts.marks ? 'checked' : ''}>
         <span class="lbl">علامات قص في الـPDF (١٠ مم زيادة لو مفيش bleed)</span>
@@ -469,6 +470,31 @@ export function exportSheet(store, handlers) {
       }
     });
 
+
+    // Print export goes through the preflight gate (item 69). A designer will not open the preflight
+    // panel before every export, so the export itself has to catch it: a font the app does not have, a
+    // picture at 6dpi or a layer off the sheet stops the file and says which layer and why.
+    const runPrintGate = async () => {
+      const ar = getLang() === 'ar';
+      const box = root.querySelector('#ex-pf-block');
+      if (box) box.innerHTML = '';
+      const { printGate } = await import('../../engines/preflight.js');
+      const bleedPx = root.querySelector('#ex-bleed')?.checked ? Math.max(0, Number(root.querySelector('#ex-bleed-val')?.value) || 0) : 0;
+      const { blocked, report } = await printGate(store.doc, { bleedPx });
+      if (box && report.issues.length) {
+        const head = blocked
+          ? `<strong style="color:#dc2626">${ar ? 'التصدير للطباعة وقف' : 'Print export stopped'}: ${report.errors} ${ar ? 'مشكلة تمنع' : 'blocking problem(s)'}${report.warns ? ` · ${report.warns} ${ar ? 'تحذير' : 'warning(s)'}` : ''}</strong>`
+          : `<strong style="color:#d97706">${ar ? 'قبل ما تطبع، خد بالك' : 'Before printing'}: ${report.warns} ${ar ? 'تحذير' : 'warning(s)'}</strong>`;
+        const rows = report.issues.map((i) => `<li style="color:${i.severity === 'error' ? '#dc2626' : i.severity === 'warn' ? '#d97706' : '#9ca3af'}">${i.title}: ${i.detail}</li>`).join('');
+        box.innerHTML = `<div class="group" data-pf-gate="${blocked ? 'blocked' : 'warn'}" style="border-left:4px solid ${blocked ? '#dc2626' : '#d97706'}">
+          <p style="margin:0 0 6px">${head}</p>
+          <p class="small-note" style="margin:0 0 6px">${ar ? 'الورق المفترض' : 'Assumed paper'} ${report.paperKey} (${report.paper.w}×${report.paper.h} ${ar ? 'مم' : 'mm'}) → ${report.ppi} ppi${report.paperMatched === false ? (ar ? ' — نسبة المستند مش نسبة أي مقاس ورق، فحسبناه على A4' : ' — the document ratio matches no paper size, so it was measured on A4') : ''}</p>
+          <ul class="small-note" style="margin:0;padding-inline-start:18px">${rows}</ul>
+        </div>`;
+      }
+      return blocked;
+    };
+
     root.querySelector('#ex-pdf-cmyk')?.addEventListener('click', async () => {
       const ar = getLang() === 'ar';
       const btn = root.querySelector('#ex-pdf-cmyk');
@@ -476,6 +502,11 @@ export function exportSheet(store, handlers) {
       const label = btn.textContent;
       btn.textContent = ar ? 'بيتصدّر…' : 'Exporting…';
       try {
+        if (await runPrintGate()) {
+          btn.textContent = ar ? 'اتوقف — فيه مشاكل طباعة' : 'Stopped — print problems';
+          setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
+          return;
+        }
         const { exportPdf } = await import('../../engines/export-engine.js');
         const res = await exportPdf(store.doc, 0.92, { marks: !!state.marks, allPages: !!state.allPages, pageRange: state.pageRange || '', cmyk: true });
         const url = URL.createObjectURL(res.blob);

@@ -2,11 +2,10 @@
 // trim will cut. Every number comes from the engine, which measures the document and the real pixel
 // size of each picture. Nothing here uploads anything or needs a key.
 import { getLang } from '../../core/i18n.js';
-import { ARABIC_FONTS, LATIN_FONTS } from '../../engines/text-engine.js';
-import { PAPER_MM, preflight, naturalSizer, reportLines } from '../../engines/preflight.js';
+import { PAPER_MM, APP_FAMILIES, preflight, naturalSizer, reportLines } from '../../engines/preflight.js';
 
 const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-const FAMILIES = [...new Set([...ARABIC_FONTS, ...LATIN_FONTS].map((f) => f.family))];
+const FAMILIES = APP_FAMILIES;
 
 export function preflightSheet(store) {
   const ar = getLang() === 'ar';
