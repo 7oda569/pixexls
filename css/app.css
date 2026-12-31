@@ -1035,3 +1035,21 @@ html{height:100%;overflow:hidden}
 .boot-foot span{height:8px;border-radius:4px;background:var(--panel-3,#2a333f);flex:1}
 .boot-foot span:first-child{flex:0 0 40px}
 @media (prefers-reduced-motion:reduce){.boot-note{animation:none}}
+
+/* Touch targets (req. 127): on a phone these controls measure 30-37px wide, under the 44px thumb
+   target. An invisible overlay cannot help here — the buttons sit next to each other, so a 44px area
+   around one lands on its neighbour (measured: the corners hit btn-redo and me-close). The boxes
+   themselves grow, and the bars are allowed to grow with them. */
+@media (max-width: 760px), (pointer: coarse){
+  #btn-undo, #btn-redo, #me-undo, #me-redo, #me-close, #me-layers{
+    min-width:44px;
+    min-height:44px;
+  }
+  #btn-export, #btn-lang{
+    min-height:44px;
+    min-width:44px;
+  }
+  #btn-zoom-fit, #btn-zoom-in, #btn-zoom-out{
+    min-height:44px;
+  }
+}
