@@ -45,14 +45,19 @@ const engine = await p.evaluate(async () => {
     ids: diag.issues.map((i) => i.id),
     kinds: diag.issues.map((i) => `${i.id}:${i.verdict.kind}`),
     everyIssueCites: diag.issues.every((i) => Array.isArray(i.rules) && i.rules.length > 0),
-    everyIssueHasVerdict: diag.issues.every((i) => i.verdict && ['error', 'suggestion'].includes(i.verdict.kind)),
+    everyIssueHasVerdict: diag.issues.every((i) => i.verdict && ['error', 'violation', 'suggestion'].includes(i.verdict.kind)),
     ruleIdsExist: diag.issues.every((i) => i.rules.every((r) => !!k.ruleById(r))),
+    // A finding may only claim a global standard if at least one of its rules is official and none
+    // of them is still under review. That is the ladder's own condition, checked against the base.
     noFalseError: diag.issues.every((i) => {
       if (i.verdict.kind !== 'error') return true;
-      return i.rules.every((r) => { const x = k.ruleById(r); return x && x.officialSource === true && x.needsReview === false; });
+      const rs = i.rules.map((r) => k.ruleById(r)).filter(Boolean);
+      return rs.some((r) => r.officialSource === true && r.needsReview === false) && !rs.some((r) => r.needsReview === true);
     }),
+    marginVerdict: (diag.issues.find((i) => i.id === 'margin') || {}).verdict || null,
     errorIssues: diag.issues.filter((i) => i.verdict.kind === 'error').map((i) => i.id),
     suggestionIssues: diag.issues.filter((i) => i.verdict.kind === 'suggestion').map((i) => i.id),
+    violationIssues: diag.issues.filter((i) => i.verdict.kind === 'violation').map((i) => i.id),
     fixCount: fixes.length,
     fixIds: fixes.map((f) => f.id),
     everyFixCites: fixes.length > 0 && fixes.every((f) => Array.isArray(f.rules) && f.rules.length > 0 && f.verdict),
@@ -67,11 +72,13 @@ check('every finding cites at least one rule', engine.everyIssueCites, `${engine
 check('every cited rule id exists in the knowledge base', engine.ruleIdsExist);
 check('every finding carries a verdict', engine.everyIssueHasVerdict);
 check('NO finding claims "error" unless its rules are official and not under review', engine.noFalseError, `errors: ${engine.errorIssues.join(',') || 'none'} · suggestions: ${engine.suggestionIssues.join(',') || 'none'}`);
-check('a rule under review alone can never be an error', engine.reviewOnly === 'suggestion', engine.reviewOnly);
+check('a rule under review alone can never be an error or a violation', engine.reviewOnly === 'suggestion', engine.reviewOnly);
 check('suggestions cite rules too', engine.everyFixCites, `${engine.fixCount} suggestions`);
 check('the geometry suggestion carries the size from the rule, not an invented number', /r24/.test(engine.specForGeometry), engine.specForGeometry.slice(0, 70));
 check('a finding whose rules are all official can still reach "error"', engine.allOfficial === 'error', engine.allOfficial);
-check('the mixed-rule findings came out as suggestions, and that is stated', engine.suggestionIssues.length > 0, engine.kinds.join(', '));
+check('a finding backed by a global standard is called a standard violation', engine.errorIssues.length > 0, `error: ${engine.errorIssues.join(',')}`);
+check('a finding backed only by the user\'s own rule is called exactly that, not a weak suggestion', engine.violationIssues.length > 0, `violation: ${engine.violationIssues.join(',')}`);
+check('all three tiers are reachable on real rules', engine.errorIssues.length > 0 && engine.violationIssues.length > 0 && engine.reviewOnly === 'suggestion', engine.kinds.join(', '));
 
 // The panel: open the analysis sheet and look for the citation line.
 await p.evaluate(() => window.__pixexls?.shell?.ui?.openSheet?.('analysis'));

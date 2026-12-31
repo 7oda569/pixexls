@@ -8,8 +8,8 @@ import { verdictFor, ruleById } from './design-knowledge.js';
 // Most of these rules are unofficial or under review in the source, so most findings come out as a
 // SUGGESTION — that is the honest result, not a downgrade to hide.
 const ISSUE_RULES = {
-  contrast: ['r21'],
-  margin: ['r24', 'r144', 'r132'],
+  contrast: ['r53', 'r21'],
+  margin: ['r24'],
   balance: ['r21'],
   nearAlign: ['r8'],
   empty: ['r21'],

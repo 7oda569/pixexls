@@ -31,6 +31,7 @@ const data = await p.evaluate(async () => {
     everyPrincipleHasRange: k.PRINCIPLES.every((x) => x.goodRange && String(x.goodRange).length > 0),
     everyCategoryHasSpecs: k.CATEGORIES.every((x) => x.specs && Object.keys(x.specs).length > 0),
     everyCategoryHasChecklist: k.CATEGORIES.every((x) => Array.isArray(x.checklist) && x.checklist.length > 0),
+    labels: { error: k.verdictLabel('error'), violation: k.verdictLabel('violation'), suggestion: k.verdictLabel('suggestion') },
     reviewVerdict: reviewRule ? k.verdictFor([reviewRule.id]) : null,
     unofficialVerdict: unofficialRule ? k.verdictFor([unofficialRule.id]) : null,
     officialVerdict: officialRule ? k.verdictFor([officialRule.id]) : null,
@@ -46,7 +47,8 @@ check('every principle has a good range', data.everyPrincipleHasRange);
 check('every category carries specs', data.everyCategoryHasSpecs);
 check('every category carries a checklist', data.everyCategoryHasChecklist);
 check('a rule under review can only ever be a suggestion', data.reviewVerdict && data.reviewVerdict.kind === 'suggestion', data.reviewVerdict && data.reviewVerdict.why);
-check('an unofficial-source rule can only ever be a suggestion', data.unofficialVerdict && data.unofficialVerdict.kind === 'suggestion');
+check('a rule of the user\'s own that is not official becomes "breaks your own rule", not a weak suggestion', data.unofficialVerdict && data.unofficialVerdict.kind === 'violation', data.unofficialVerdict && data.unofficialVerdict.why);
+check('the three tiers have three different labels', data.labels.error !== data.labels.violation && data.labels.violation !== data.labels.suggestion, `${data.labels.error} | ${data.labels.violation} | ${data.labels.suggestion}`);
 check('an official rule can reach an error verdict', data.officialVerdict && data.officialVerdict.kind === 'error', data.officialVerdict && data.officialVerdict.rules.join(','));
 check('no rule cited means the weakest kind of suggestion', data.noRuleVerdict && data.noRuleVerdict.kind === 'suggestion' && data.noRuleVerdict.strength === 'weak');
 check('the conflicts are surfaced, not swallowed', data.conflicts === 8, `${data.conflicts} notes`);

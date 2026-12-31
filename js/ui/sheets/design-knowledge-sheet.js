@@ -2,7 +2,7 @@
 // categories with their specs, and — shown, not hidden — the eight places the source contradicts
 // itself. Every judgement the analyser makes can point at a rule id from here.
 import { getLang } from '../../core/i18n.js';
-import { PRINCIPLES, CATEGORIES, RULES, counts, conflicts, verdictFor, ruleById } from '../../engines/design-knowledge.js';
+import { PRINCIPLES, CATEGORIES, RULES, counts, conflicts, verdictFor, verdictLabel, ruleById } from '../../engines/design-knowledge.js';
 
 export function designKnowledgeSheet() {
   const ar = getLang() === 'ar';
@@ -59,8 +59,8 @@ export function designKnowledgeSheet() {
     </div>
 
     <div class="group">
-      <h3>${L('الفرق بين «اقتراح» و«خطأ»', 'Suggestion versus error')}</h3>
-      <p class="small-note">${L('أي حكم بيذكر القاعدة اللي بنى عليها. لو القاعدة تحت المراجعة أو مصدرها غير رسمي، الحكم يبقى اقتراح — مش خطأ.', 'Every judgement names the rule it came from. If that rule needs review or is not an official source, the judgement is a suggestion — not an error.')}</p>
+      <h3>${L('تلات درجات للحكم', 'Three tiers of judgement')}</h3>
+      <p class="small-note">${L('مخالف لمعيار عالمي (القاعدة رسمية) · مخالف لقاعدة من قواعدك (قاعدتك، ومصدرها مش رسمي) · اقتراح (مفيش قاعدة، أو القاعدة تحت المراجعة). كل حكم بيذكر القاعدة اللي بنى عليها.', 'Breaks a global standard (official rule) · breaks one of your own rules (your rule, unofficial source) · suggestion (no rule, or the rule is under review). Every judgement names the rule it came from.')}</p>
       <div class="small-note" id="dk-verdict"></div>
     </div>`;
 
@@ -82,16 +82,19 @@ export function designKnowledgeSheet() {
     root.querySelector('#dk-category')?.addEventListener('change', (e) => paintCategory(e.target.value));
     paintPrinciple(root.querySelector('#dk-principle')?.value || (PRINCIPLES[0] && PRINCIPLES[0].id));
     paintCategory(root.querySelector('#dk-category')?.value || (CATEGORIES[0] && CATEGORIES[0].id));
-    // The verdict rule, demonstrated with a real rule pair instead of described in the abstract.
+    // The three tiers, each shown with a real rule from the base rather than described in the abstract.
     const box = root.querySelector('#dk-verdict');
     if (box) {
-      const official = RULES.find((r) => r.officialSource && !r.needsReview);
-      const shaky = RULES.find((r) => r.needsReview || r.officialSource === false);
-      const v1 = official ? verdictFor([official.id]) : null;
-      const v2 = shaky ? verdictFor([shaky.id]) : null;
-      box.innerHTML = [v1 && `${L('قاعدة رسمية', 'Official rule')} ${v1.rules.join(',')} → ${v1.kind === 'error' ? L('خطأ', 'error') : L('اقتراح', 'suggestion')}`,
-        v2 && `${L('قاعدة تحت المراجعة', 'Rule needing review')} ${v2.rules.join(',')} → ${v2.kind === 'error' ? L('خطأ', 'error') : L('اقتراح', 'suggestion')}`]
-        .filter(Boolean).join('<br>');
+      const pick = (f) => RULES.find(f);
+      const cases = [
+        ['معيار عالمي', pick((r) => r.officialSource === true && !r.needsReview)],
+        ['قاعدة من قواعدك', pick((r) => r.officialSource === false && !r.needsReview)],
+        ['تحت المراجعة', pick((r) => r.needsReview)]
+      ];
+      box.innerHTML = cases.filter(([, r]) => r).map(([name, r]) => {
+        const v = verdictFor([r.id]);
+        return `<div style="margin-bottom:6px">${name}: ${r.id} → <b>${verdictLabel(v.kind, ar)}</b> — ${v.why}</div>`;
+      }).join('');
     }
   }
 

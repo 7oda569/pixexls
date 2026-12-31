@@ -3892,20 +3892,41 @@ export function categoryById(id) { return CATEGORIES.find((c) => c.id === id) ||
 export function ruleById(id) { return RULES.find((r) => r.id === id) || null; }
 export function rulesFor(section) { return RULES.filter((r) => r.section === section); }
 
-// What a judgement is allowed to call itself. A rule that is not an official source, or that is
-// flagged for review, may only ever produce a SUGGESTION — never an error.
+// What a judgement is allowed to call itself. Three tiers, because two would lie either way:
+//   error      — a rule that cites a global standard (WCAG, ISO, FIFA, YouTube ...) is broken.
+//   violation  — a rule the user built himself is broken. His rule, his standard: a real problem,
+//                attributed to him rather than to a global body.
+//   suggestion — no rule behind it, or the rule is still under review in his own source.
 export function verdictFor(ruleIds) {
   const rules = (ruleIds || []).map(ruleById).filter(Boolean);
-  if (!rules.length) return { kind: 'suggestion', strength: 'weak', why: 'مفيش قاعدة مسندة — ده رأي مش حكم' };
-  const shaky = rules.filter((r) => r.needsReview || r.officialSource === false);
+  if (!rules.length) {
+    return { kind: 'suggestion', strength: 'weak', rules: [], why: 'مفيش قاعدة مسندة — ده رأي مش حكم' };
+  }
+  const official = rules.filter((r) => r.officialSource === true && r.needsReview === false);
+  const review = rules.filter((r) => r.needsReview === true);
+  if (official.length) {
+    return {
+      kind: 'error', strength: 'standard', rules: rules.map((r) => r.id),
+      why: `مخالف لمعيار عالمي: ${official.map((r) => r.id).join(' · ')}`
+    };
+  }
+  if (review.length) {
+    return {
+      kind: 'suggestion', strength: 'weak', rules: rules.map((r) => r.id),
+      why: `القاعدة لسه تحت المراجعة عندك (${review.map((r) => r.id).join(' · ')})، فالحكم اقتراح`
+    };
+  }
   return {
-    kind: shaky.length ? 'suggestion' : 'error',
-    strength: shaky.length === rules.length ? 'weak' : shaky.length ? 'mixed' : 'strong',
-    rules: rules.map((r) => r.id),
-    why: shaky.length
-      ? 'مش كل القواعد اللي ورا الحكم ده رسمية أو مفتوحة للمراجعة، فالحكم اقتراح'
-      : 'كل القواعد اللي ورا الحكم ده رسمية، فالحكم خطأ'
+    kind: 'violation', strength: 'own', rules: rules.map((r) => r.id),
+    why: `مخالف لقاعدة من قواعدك (${rules.map((r) => r.id).join(' · ')}) — المصدر مش رسمي، بس القاعدة قاعدة`
   };
+}
+
+// The one label the interface prints for a verdict.
+export function verdictLabel(kind, ar = true) {
+  if (kind === 'error') return ar ? 'مخالف لمعيار عالمي' : 'Breaks a global standard';
+  if (kind === 'violation') return ar ? 'مخالف لقاعدة من قواعدك' : 'Breaks one of your own rules';
+  return ar ? 'اقتراح' : 'Suggestion';
 }
 
 // Where the source contradicts itself. The panel shows these instead of quietly picking a side.
