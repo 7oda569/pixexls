@@ -19,7 +19,7 @@ import { suggestionsFor } from './suggestions.js';
 // Every image the browser itself can decode is importable. It used to be png/jpeg/webp only, so a
 // dropped GIF, AVIF, BMP or SVG was silently ignored — the file dialog did not even offer them.
 const IMPORTABLE = /^image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon)$/;
-const IMPORT_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/svg+xml';
+const IMPORT_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/svg+xml,application/pdf';
 const isImportableImage = (f) => IMPORTABLE.test(f.type || '');
 
 const TOOLS = [
@@ -962,6 +962,20 @@ export class AppUI {
   // clipboard — ends up as the same layer with the same checks.
   async importImageFile(file, { name = '' } = {}) {
     if (!file) return { ok: false, reason: 'noFile' };
+    // A PDF opens as the page image inside it. That is a flat page, and it says so: the text in it is
+    // not editable, and a vector-only PDF is refused with its reason instead of a blank canvas.
+    if (/pdf/i.test(file.type || '') || /\.pdf$/i.test(file.name || '')) {
+      const { readPdfPageImage } = await import('../engines/pdf-reader.js');
+      const res = await readPdfPageImage(file).catch((err) => ({ ok: false, reason: 'read', message: String(err && err.message || err) }));
+      if (!res.ok) {
+        this.bus?.emit?.('toast', res.message || 'الملف مش مدعوم');
+        return { ok: false, reason: res.reason, message: res.message };
+      }
+      this.store.addImageLayer(res.dataUrl, res.width, res.height, (name || file.name || 'PDF').replace(/\.pdf$/i, '').slice(0, 40) || 'PDF');
+      this.toast(`اتفتح كصفحة مسطّحة — النصوص مش قابلة للتعديل (${res.width}×${res.height}${res.pages > 1 ? ` · ${res.pages} صفحات، الصفحة الأولى` : ''})`);
+      this.refreshSheetIfOpen?.();
+      return { ok: true, flat: true, width: res.width, height: res.height, pages: res.pages, kind: res.kind };
+    }
     // The type the browser reports comes from the extension; the bytes are the real answer.
     const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));
     if (!guard.ok) {
