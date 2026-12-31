@@ -122,6 +122,17 @@ export async function generateImage(prompt, opts = {}) {
   if (!can('externalImage')) return { ok: false, reason: 'permissionDenied' };
   const settings = readSettings();
   const width = opts.width || settings.imageWidth;
+  // The user's own Worker first: no key anywhere, 1024×1024, no logo, ~1.2s measured. Pollinations
+  // stays underneath as the fallback for the day the free allowance runs out.
+  if (opts.provider !== 'pollinations') {
+    const proxy = await import('./proxy-image.js');
+    const viaProxy = await proxy.generateViaProxy(text, { model: opts.model });
+    if (viaProxy.ok) return viaProxy;
+    if (viaProxy.reason === 'originNotAllowed' || viaProxy.reason === 'refused' || viaProxy.reason === 'emptyPrompt') return viaProxy;
+    // quota · rateLimited · network · proxyError · timeout: fall through to Pollinations, but keep the
+    // reason so the panel can say which one happened.
+    opts.fallbackReason = viaProxy;
+  }
   const height = opts.height || settings.imageHeight;
   const wait = cooldownLeft();
   if (wait > 0) return { ok: false, reason: 'rateLimited', retryAfterMs: wait };
@@ -143,7 +154,7 @@ export async function generateImage(prompt, opts = {}) {
       fr.readAsDataURL(blob);
     });
     if (!dataUrl.startsWith('data:image/')) return { ok: false, reason: 'notAnImage' };
-    return { ok: true, dataUrl, bytes: blob.size, width, height, url };
+    return { ok: true, dataUrl, bytes: blob.size, width, height, url, provider: 'pollinations', fallbackReason: opts.fallbackReason || null };
   } catch (err) {
     return { ok: false, reason: 'network', message: String(err && err.message || err) };
   }

@@ -2,6 +2,7 @@
 // OpenAI-compatible endpoint for text. Nothing is sent anywhere until you press a button.
 import { getLang } from '../../core/i18n.js';
 import { readSettings, writeSettings, clearKey, generateImage, cooldownLeft, hasKey, FREE_COOLDOWN_MS, serverStatus } from '../../engines/ai-engine.js';
+import { quota as proxyQuota } from '../../engines/proxy-image.js';
 import { notify } from '../../engines/notify-engine.js';
 import { DESIGN_TYPES } from '../../engines/prompt-engine.js';
 
@@ -101,6 +102,7 @@ export function aiSheet(store, handlers = {}) {
         <input type="text" class="text" id="ai-headline" style="flex:1;background:#221e1b;border:1px solid #332c26;border-radius:9px;padding:7px 8px;color:inherit" placeholder="${L('اكتب العنوان هنا — بيتكتب على التصميم فورًا', 'Type the headline here — it lands on the design as you type')}">
       </div>
       <p class="small-note" id="ai-note">${keyState}</p>
+      <p class="small-note" id="ai-quota">${(() => { const q = proxyQuota(); return L(`فاضل ~${q.left} صورة النهاردة — مجاني ومن غير أي مفتاح على جهازك.`, `~${q.left} images left today — free, with no key on your device.`); })()}</p>
       <p class="small-note">${L('الصور المجانية بتيجي بعلامة صغيرة من Pollinations في الركن — «اقص علامة Pollinations» بيشيلها.', 'Free images carry a small Pollinations mark in the corner — “Crop the Pollinations mark” removes it.')}</p>
       <div id="ai-preview" style="margin-top:8px"></div>
     </div>
@@ -170,11 +172,15 @@ export function aiSheet(store, handlers = {}) {
         if (dlBtn) dlBtn.hidden = false;
         if (coverBtn) coverBtn.hidden = false;
         if (debrandBtn) debrandBtn.hidden = false;
-        if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}`);
+        if (note) note.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}${r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ثانية` : ''}${r.provider === 'pollinations' ? ' · Pollinations (الاحتياطي)' : ''}`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}${r.ms ? ` · ${(r.ms / 1000).toFixed(1)}s` : ''}${r.provider === 'pollinations' ? ' · Pollinations (fallback)' : ''}`);
+        const qEl = root.querySelector('#ai-quota');
+        if (qEl) { const q = proxyQuota(); qEl.textContent = L(`فاضل ~${q.left} صورة النهاردة — مجاني ومن غير أي مفتاح على جهازك.`, `~${q.left} images left today — free, with no key on your device.`); }
         notify(L('الصورة جاهزة', 'Your image is ready'), prompt.slice(0, 80), { tag: 'ai-image' });
         return;
       }
-      if (r.reason === 'rateLimited') {
+      // Pollinations' 45-second cooldown has its own countdown; the proxy's 429 is a different thing
+      // (30 requests/minute) and carries its own words, so it falls through to the message below.
+      if (r.reason === 'rateLimited' && r.retryAfterMs) {
         if (note) note.textContent = L(`الحد المجاني: صورة كل ٤٥ ثانية (${Math.ceil((r.retryAfterMs || FREE_COOLDOWN_MS) / 1000)} ثانية).`, `Free limit: one image per 45s (${Math.ceil((r.retryAfterMs || FREE_COOLDOWN_MS) / 1000)}s).`);
         countdown();
         return;
@@ -184,6 +190,7 @@ export function aiSheet(store, handlers = {}) {
         if (note) note.textContent = L('إرسال البرومبت لمولّد الصور مقفول في «صلاحيات الـAI» — افتحها لو عايز التوليد يشتغل.', 'Sending the prompt to the image generator is off in AI permissions — open it to allow generation.');
         return;
       }
+      if (r.message && note) { note.textContent = r.message; return; }
       if (note) note.textContent = r.reason === 'network'
         ? L('مفيش اتصال بالسيرفر — جرّب تاني.', 'Could not reach the server — try again.')
         : L(`التوليد فشل: ${r.reason}`, `Generation failed: ${r.reason}`);
