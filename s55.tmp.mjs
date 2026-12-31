@@ -1,0 +1,23 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await p.goto('http://127.0.0.1:8124/', { waitUntil: 'load' });
+await p.evaluate(() => localStorage.setItem('pixexls.onboarded', String(Date.now())));
+await p.reload({ waitUntil: 'load' });
+await new Promise(r => setTimeout(r, 2500));
+await p.evaluate(async () => {
+  const s = window.__pixexls.store;
+  s.doc.width = 800; s.doc.height = 800;
+  for (const l of [...s.doc.layers]) s.deleteLayer(l.id);
+  const sizes = [[120, 80], [200, 60], [90, 90], [150, 120], [100, 40]];
+  sizes.forEach(([w, h], i) => s.addLayer('shape', { shape: 'rect', x: 10 + i * 7, y: 10 + i * 9, w, h, color: ['#7c3aed','#f59e0b','#10b981','#ef4444','#3b82f6'][i] }));
+  s.commit('f', { coalesce: false });
+  await new Promise(r => setTimeout(r, 300));
+  await s.autoLayoutLayers();
+  window.__pixexls.view.fit();
+  await new Promise(r => setTimeout(r, 700));
+});
+await p.screenshot({ path: '/downloads/auto-layout.png' });
+await b.close();
+console.log('shot');
