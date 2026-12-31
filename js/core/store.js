@@ -1567,6 +1567,85 @@ export class Store {
     return { ok: true, ms: res.ms, width: res.width, height: res.height };
   }
 
+  // ---------- the on-device model slots (req. 113) ----------
+  // One contract, three slots, from js/engines/ai-models.js. The engine modules register themselves
+  // when they are imported, and they are imported here — never at boot — so nothing downloads until
+  // somebody presses the button. Every call reports its own milliseconds back to the panel.
+  async _aiSlot(slot, { onProgress = null, options = {} } = {}) {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    if (layer.locked) return { ok: false, reason: 'lockedLayer' };
+    const bitmap = layerBitmap(layer);
+    if (!bitmap || !bitmap.width || !bitmap.height) return { ok: false, reason: 'noPixels' };
+    const loaders = {
+      matte: () => import('../engines/ai-modnet.js'),
+      upscale: () => import('../engines/ai-upscale.js'),
+      depth: () => import('../engines/ai-depth.js')
+    };
+    const load = loaders[slot];
+    if (!load) return { ok: false, reason: 'unknownSlot' };
+    await load();
+    const { runModel } = await import('../engines/ai-models.js');
+    return runModel(slot, { image: bitmap, width: bitmap.width, height: bitmap.height }, { ...options, onProgress });
+  }
+
+  // The matte model returns "this pixel is the subject" in the ALPHA channel; a mask op in this app
+  // hides where the image is opaque, so the alpha is flipped once, here, and nowhere else.
+  async matteWithAiModel({ onProgress = null } = {}) {
+    const res = await this._aiSlot('matte', { onProgress });
+    if (!res.ok) return res;
+    const layer = this.active;
+    const cv = makeCanvas(res.image.width, res.image.height);
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(res.image, 0, 0);
+    const data = ctx.getImageData(0, 0, cv.width, cv.height);
+    for (let i = 3; i < data.data.length; i += 4) data.data[i] = 255 - data.data[i];
+    ctx.putImageData(data, 0, 0);
+    ensureMask(layer);
+    layer.mask.ops.push({ type: 'image', mode: 'hide', src: cv.toDataURL('image/png') });
+    layer.mask.enabled = true;
+    layer.mask.rev = (layer.mask.rev || 0) + 1;
+    this.commit('mask-ai-model');
+    return { ok: true, ms: res.ms, width: cv.width, height: cv.height };
+  }
+
+  // ×2 only, and a hard input ceiling: past it the model takes minutes on a phone, and a button that
+  // looks frozen is worse than a button that says why it will not start.
+  async upscaleWithAiModel({ onProgress = null, max = 1024 } = {}) {
+    const layer = this.active;
+    if (!layer) return { ok: false, reason: 'noLayer' };
+    const bitmap = layerBitmap(layer);
+    if (!bitmap) return { ok: false, reason: 'noPixels' };
+    if (Math.max(bitmap.width, bitmap.height) > max) return { ok: false, reason: 'tooLarge', max };
+    const res = await this._aiSlot('upscale', { onProgress, options: { scale: 2 } });
+    if (!res.ok) return res;
+    const out = res.image;
+    const w = out.width, h = out.height;
+    layer.ops = [{ type: 'image', src: out.toDataURL('image/png'), x: 0, y: 0, w, h }];
+    layer.w = w;
+    layer.h = h;
+    replayOps(layer);
+    this.commit('ai-upscale');
+    return { ok: true, ms: res.ms, width: w, height: h, from: `${bitmap.width}x${bitmap.height}` };
+  }
+
+  // The depth map lands as its own layer, in the same place, so it can drive a mask or a blur.
+  async depthWithAiModel({ onProgress = null } = {}) {
+    const source = this.active;
+    const res = await this._aiSlot('depth', { onProgress });
+    if (!res.ok) return res;
+    const out = res.image;
+    const w = out.width, h = out.height;
+    const next = createRasterLayer(this.doc, { name: uniqueName(this.doc, 'depth'), w, h });
+    next.x = source.x;
+    next.y = source.y;
+    next.ops = [{ type: 'image', src: out.toDataURL('image/png'), x: 0, y: 0, w, h }];
+    replayOps(next);
+    this.activeLayerId = next.id;
+    this.commit('ai-depth');
+    return { ok: true, ms: res.ms, width: w, height: h, layerId: next.id };
+  }
+
   // Smart layer detection: read the flattened design (or one raster layer), find its elements,
   // and turn them into layers that keep their original coordinates. An extracted layer is an
   // approximation and carries that flag; the source is hidden, never deleted.
