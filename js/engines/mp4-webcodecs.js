@@ -107,10 +107,27 @@ export async function exportMp4WebCodecs(store, { scale = 1, fps = 30, bitrate =
 
   const frameDurUs = Math.round(1_000_000 / fps);
   let index = 0;
+  // The document used to be deep-cloned once per frame — a 1.5MB JSON round trip, 7.9ms of a 20ms frame
+  // for the same picture. It is cloned once now (and once per distinct snapshot), and the per-frame
+  // motion is still copied in from the live layers, so animation is unchanged.
+  const cloneCache = new WeakMap();
+  let baseDoc = null;
+  const docFor = (snapshot) => {
+    if (!snapshot) {
+      if (!baseDoc) baseDoc = validateDocument(JSON.parse(JSON.stringify(store.doc)));
+      return baseDoc;
+    }
+    let cached = cloneCache.get(snapshot);
+    if (!cached) {
+      cached = validateDocument(JSON.parse(JSON.stringify(snapshot)));
+      cloneCache.set(snapshot, cached);
+    }
+    return cached;
+  };
   for (const step of plan) {
     const snapshot = step.frame && step.frame.snap ? step.frame.snap : null;
     try {
-      const doc = validateDocument(JSON.parse(JSON.stringify(snapshot || store.doc)));
+      const doc = docFor(snapshot);
       carryLayerMotion(store.doc.layers, doc);
       await preloadSceneImages(doc.layers || []);
       renderDocument(doc, ctx, { scale, withBackground: true, timeMs: step.atMs });
