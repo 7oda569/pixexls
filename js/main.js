@@ -94,6 +94,7 @@ function sessionWasUnclean() {
 // A one-time note that the saved data moved to a newer version. It sits with the other notices
 // (under the panels) and can be dismissed; the details stay in «نقل الإعدادات».
 let net = null;
+let cinematic = null;
 
 function showMigrationNotice(mig) {
   const el = document.createElement('div');
@@ -196,6 +197,9 @@ async function boot() {
     } catch (err) {
       console.warn('[boot] net watch', err);
     }
+    // The cinematic studio's reference manager (a tool of its own). Exposed with the rest of the
+    // surface so a test measures the instance the app actually uses, not a second copy of the module.
+    try { cinematic = await import('./engines/cinematic-references.js'); } catch (err) { console.warn('[boot] cinematic', err); }
     const { migrateData } = await import('./engines/data-migrations.js');
     const mig = migrateData();
     if (mig.changed) showMigrationNotice(mig);
@@ -266,7 +270,7 @@ async function boot() {
   };
   window.addEventListener('beforeunload', closeClean);
   window.addEventListener('pagehide', closeClean);
-  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, net, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
+  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, net, cinematic, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
   // A brief handed over by the reader tool builds the project once, after the saved document is in
   // place (before that, the restore would overwrite it), then the key is deleted.
   try {

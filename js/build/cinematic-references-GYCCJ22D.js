@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j,k,l,m}from"./chunk-UFM6NYIY.js";import"./chunk-M7AD2PUT.js";export{a as ROLES,g as addReference,f as budget,l as byRole,k as clearReferences,d as list,m as missingRoles,j as moveReference,b as onReferencesChange,i as removeReference,c as roleOf,h as setRole,e as usedBytes};

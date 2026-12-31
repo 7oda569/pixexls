@@ -890,3 +890,8 @@ Object.assign(dict.fr, { aiModelsTitle: "Modèles sur l'appareil", aiModelsNote:
 Object.assign(dict.ar, { aiDone: "تم — النتيجة على الطبقة" });
 Object.assign(dict.en, { aiDone: "Done — the result is on the layer" });
 Object.assign(dict.fr, { aiDone: "Terminé — le résultat est sur le calque" });
+
+// The cinematic studio (a tool of its own inside Pixexls).
+Object.assign(dict.ar, { cinematicMenu: "الاستوديو السينمائي" });
+Object.assign(dict.en, { cinematicMenu: "Cinematic studio" });
+Object.assign(dict.fr, { cinematicMenu: "Studio cinématographique" });
