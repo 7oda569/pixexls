@@ -22,6 +22,28 @@ export function flatten(doc, { opaque = false, scale = 1 } = {}) {
   return canvas;
 }
 
+// Is there anything in this document besides the paper? The store asked for this and the function did
+// not exist, so the import threw, a bare catch swallowed it, and the "the export came out empty"
+// warning never fired once — an empty design exported with a plain success message. It renders the
+// layers at a small scale with no background and looks for one visible pixel: exact for "nothing was
+// drawn", cheap enough to run on every export.
+export function documentIsBlank(doc) {
+  try {
+    const w = Math.max(16, Math.min(96, Math.round((doc?.width || 1) / 6) || 64));
+    const k = w / Math.max(1, doc?.width || 1);
+    const h = Math.max(16, Math.round((doc?.height || 1) * k));
+    const c = makeCanvas(w, h);
+    const ctx = c.getContext('2d');
+    renderDocument({ ...doc, background: 'transparent' }, ctx, { scale: k });
+    const d = ctx.getImageData(0, 0, w, h).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 8) return false;
+    return true;
+  } catch {
+    // If it cannot be measured, say nothing rather than warn about a design that may be fine.
+    return false;
+  }
+}
+
 export function canvasToBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
     if (canvas.toBlob) {
