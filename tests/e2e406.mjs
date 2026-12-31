@@ -36,7 +36,7 @@ const ask = (type) => p.evaluate(async (type) => {
   return await got;
 }, type);
 
-const shared = await p.evaluate(async () => (await import('/js/core/sw-messages.js')).SKIP_WAITING);
+const shared = await p.evaluate(async () => (await import(new URL('js/core/sw-messages.js', location.href).href)).SKIP_WAITING);
 check('the app and the worker share one skip-waiting name', shared === 'pixexls:skip-waiting', shared);
 
 const a1 = await ask(shared);
@@ -50,7 +50,7 @@ check('an unrelated message is not treated as an update', a3 && a3.ok === true &
 
 // The update bar: a real click on its button runs the action and then closes the bar.
 const bar = await p.evaluate(async () => {
-  const m = await import('/js/engines/app-health.js');
+  const m = await import(new URL('js/engines/app-health.js', location.href).href);
   window.__applied = 0;
   m.showUpdate({ onApply: () => { window.__applied += 1; } });
   const el = document.getElementById('update-bar') || document.querySelector('[data-kind="update"]');
