@@ -42,6 +42,7 @@ export function adjustSheet(store) {
       <h3>${L('طبقة تعديل', 'Adjustment layer')}</h3>
       <p class="small-note" style="margin:0 0 8px">${L('بتحوّل القيم اللي فوق دي لطبقة لوحدها بتعدّل كل اللي تحتها — الطبقات اللي تحتها بتفضل ببكسلاتها، وتقدر تخفيها أو تمسحها في أي وقت.', 'These values become their own layer that corrects everything beneath it. The layers underneath keep their own pixels, and hiding or deleting this layer brings the design back.')}</p>
       <button class="btn primary" id="adj-as-layer">${L('حوّلها طبقة تعديل', 'Make an adjustment layer')}</button>
+      <button class="btn" id="adj-as-layer-sel" style="margin-top:8px">${L('حوّلها طبقة تعديل — على التحديد بس', 'Adjustment layer — inside the selection only')}</button>
       <p class="small-note" id="adj-layer-note" style="margin:6px 0 0"></p>
     </div>`;
 
@@ -150,6 +151,17 @@ export function adjustSheet(store) {
       if (!Object.keys(a).length) { if (note) note.textContent = L('مفيش تعديل على الطبقة دي تحوّله.', 'There is no adjustment on this layer to turn into one.'); return; }
       const layer = store.addAdjustmentLayer(a);
       if (note) note.textContent = layer ? L(`اتعملت «${layer.name}» فوق كل حاجة — تراجع واحد بيشيلها.`, `"${layer.name}" is now above everything — one undo removes it.`) : L('معرفتش أضيف الطبقة.', 'Could not add the layer.');
+    });
+    root.querySelector('#adj-as-layer-sel')?.addEventListener('click', () => {
+      const note = root.querySelector('#adj-layer-note');
+      const a = store.active && store.active.adjust ? { ...store.active.adjust } : {};
+      if (!Object.keys(a).length) { if (note) note.textContent = L('مفيش تعديل على الطبقة دي تحوّله.', 'There is no adjustment on this layer to turn into one.'); return; }
+      if (!store.selection || !store.selection.path) {
+        if (note) note.textContent = L('مفيش تحديد على الكانفس — اعمل تحديد الأول (M) وبعدين اضغط هنا.', 'There is no selection on the canvas — make one first, then press this.');
+        return;
+      }
+      const layer = store.addAdjustmentLayer(a, 'طبقة تعديل (تحديد)', { fromSelection: true });
+      if (note) note.textContent = layer ? L(`اتعملت «${layer.name}» — التصحيح جوّه التحديد بس، والباقي زي ما هو.`, `"${layer.name}" is in — the correction only inside the selection, everything else untouched.`) : L('معرفتش أضيف الطبقة.', 'Could not add the layer.');
     });
     root.querySelector('#adj-reset').addEventListener('click', () => {
       store.resetAdjust();

@@ -601,13 +601,32 @@ export class Store {
 
   // An adjustment layer: a layer that holds only correction values and changes everything under it.
   // The layers below keep their own pixels, so hiding or deleting this layer brings the design back.
-  addAdjustmentLayer(adjust = {}, name = 'طبقة تعديل') {
+  addAdjustmentLayer(adjust = {}, name = 'طبقة تعديل', { fromSelection = false } = {}) {
     if (!this.doc) return null;
     const layer = createRasterLayer(this.doc, { name, w: this.doc.width, h: this.doc.height });
     layer.type = 'adjust';
     layer.ops = [];
     layer.adjust = { ...(adjust || {}) };
     layer.x = 0; layer.y = 0;
+    // Limiting the correction to the current selection: the selection becomes the layer's mask, black
+    // outside and white inside, so the layers under the rest of the design stay exactly as they are.
+    const sel = this.selection;
+    if (fromSelection && sel && sel.path) {
+      const c = document.createElement('canvas');
+      c.width = this.doc.width; c.height = this.doc.height;
+      const ctx = c.getContext('2d');
+      // Masks here are alpha-based and start white (everything visible), so what has to be painted is the
+      // part to HIDE: opaque everywhere except the selection, applied with mode 'hide'. Painting the
+      // selection white instead would change nothing — white on white.
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.globalCompositeOperation = 'destination-out';
+      try { ctx.fill(sel.path); } catch { /* an empty path hides everything: nothing corrected */ }
+      ensureMask(layer);
+      layer.mask.ops.push({ type: 'image', mode: 'hide', src: c.toDataURL('image/png') });
+      layer.mask.enabled = true;
+      layer.mask.rev = (layer.mask.rev || 0) + 1;
+    }
     layer.name = uniqueName(this.doc, name);
     addLayer(this.doc, layer);
     this.commit('add-adjustment-layer', { coalesce: false });

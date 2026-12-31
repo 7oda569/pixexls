@@ -1,5 +1,6 @@
 // Render Engine — composites layers with transforms, opacity and blend modes.
 import { ensureCanvas, makeCanvas } from './canvas-factory.js';
+import { hasMask, renderMask } from './mask-engine.js';
 import { replayOps } from './paint-engine.js';
 import { adjustedCanvas, gradientTinted, applyAdjust, isIdentity } from './color-engine.js';
 import { filteredCanvas } from './filter-engine.js';
@@ -131,7 +132,20 @@ function drawAdjustmentLayer(ctx, layer, doc, scale) {
   try { src = ctx.getImageData(x, y, rw, rh); } catch { return; }
   const tmp = makeCanvas(rw, rh);
   tmp.getContext('2d').putImageData(src, 0, 0);
-  const fixed = applyAdjust(tmp, adjust);
+  let fixed = applyAdjust(tmp, adjust);
+  // A mask on an adjustment layer decides where the correction lands: white keeps it, black leaves the
+  // pixels underneath untouched. That is what turns "brighten the whole design" into "brighten this part".
+  if (hasMask(layer)) {
+    try {
+      const maskCv = renderMask(layer);
+      const cut = makeCanvas(rw, rh);
+      const cctx = cut.getContext('2d');
+      cctx.drawImage(fixed, 0, 0);
+      cctx.globalCompositeOperation = 'destination-in';
+      cctx.drawImage(maskCv, 0, 0, rw, rh, 0, 0, rw, rh);
+      fixed = cut;
+    } catch { /* a broken mask must not take the whole frame down */ }
+  }
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity == null ? 1 : layer.opacity));
   ctx.globalCompositeOperation = layer.blend && layer.blend !== 'normal' ? layer.blend : 'source-over';
