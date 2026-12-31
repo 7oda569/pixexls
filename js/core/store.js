@@ -1641,6 +1641,10 @@ export class Store {
     next.y = source.y;
     next.ops = [{ type: 'image', src: out.toDataURL('image/png'), x: 0, y: 0, w, h }];
     replayOps(next);
+    // createRasterLayer builds the layer; putting it in the document is this method's job. It goes
+    // directly above the photo it was read from, so the depth map sits where it belongs.
+    const at = this.doc.layers.findIndex((l) => l.id === source.id);
+    this.doc.layers.splice(at >= 0 ? at + 1 : this.doc.layers.length, 0, next);
     this.activeLayerId = next.id;
     this.commit('ai-depth');
     return { ok: true, ms: res.ms, width: w, height: h, layerId: next.id };
