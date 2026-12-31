@@ -4,6 +4,7 @@
 import { makeCanvas } from './canvas-factory.js';
 import { drawLayerClipped } from './clip-engine.js';
 import { drawLayer } from './render-engine.js';
+import { renderMask } from './mask-engine.js';
 
 const BLEND_KEYS = {
   normal: 'norm', multiply: 'mul ', screen: 'scrn', overlay: 'over',
@@ -95,10 +96,33 @@ function u16(value) {
 }
 
 // Render one layer into a document-sized RGBA buffer (transform + colour + filters + mask).
-function layerPixels(doc, layer) {
+
+// The layer's mask as an 8-bit grey plane: 255 where the layer shows, 0 where it is hidden. Masks in
+// this app are alpha-based, so the alpha channel of the mask canvas is exactly that value.
+function maskPlaneFor(layer, w, h) {
+  if (!layer || !layer.mask || layer.mask.enabled === false) return null;
+  try {
+    const canvas = renderMask(layer);
+    if (!canvas || !canvas.width) return null;
+    const src = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height).data;
+    const plane = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const sx = Math.min(canvas.width - 1, Math.round((x / w) * canvas.width));
+        const sy = Math.min(canvas.height - 1, Math.round((y / h) * canvas.height));
+        plane[y * w + x] = src[(sy * canvas.width + sx) * 4 + 3];
+      }
+    }
+    return plane;
+  } catch { return null; }
+}
+
+function layerPixels(doc, layer, { withoutMask = false } = {}) {
   const canvas = makeCanvas(doc.width, doc.height);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const copy = { ...layer, visible: true };
+  // A layer mask is written as its own channel (id -2), so the pixels must not have it baked in twice.
+  if (withoutMask && copy.mask) copy.mask = null;
   drawLayer(ctx, copy, 1);
   return ctx.getImageData(0, 0, doc.width, doc.height).data;
 }
@@ -129,7 +153,10 @@ export function buildPsd(doc) {
   const layerChannels = [];
   for (let i = 0; i < layers.length; i += 1) {
     const layer = layers[i];
-    const pixels = layerPixels(doc, layer);
+    // The mask goes into a real channel and a real mask block, so a PSD editor shows an editable mask
+    // instead of pixels we already cut. Without a mask the layer is written exactly as before.
+    const maskPlane = maskPlaneFor(layer, w, h);
+    const pixels = layerPixels(doc, layer, { withoutMask: !!maskPlane });
     const planes = [
       { id: -1, plane: new Uint8Array(w * h) },
       { id: 0, plane: new Uint8Array(w * h) },
@@ -144,6 +171,7 @@ export function buildPsd(doc) {
       planes[3].plane[p] = pixels[o + 2];
     }
     const encoded = planes.map((c) => ({ id: c.id, data: rleChannel(c.plane, w, h) }));
+    if (maskPlane) encoded.push({ id: -2, data: rleChannel(maskPlane, w, h) });
 
     const rec = [];
     rec.push(...u32(0), ...u32(0), ...u32(h), ...u32(w)); // top,left,bottom,right
@@ -157,14 +185,20 @@ export function buildPsd(doc) {
     rec.push(...Array.from(key, (ch) => ch.charCodeAt(0)));
     rec.push(Math.round(Math.max(0, Math.min(1, layer.opacity ?? 1)) * 255));
     rec.push(0);                                    // clipping
-    rec.push(layer.visible === false ? 0x00 : 0x02); // flags: visible
+    // Bit 1 means HIDDEN (Photoshop's own convention, and what our reader expects): 0 shows the layer.
+    rec.push(layer.visible === false ? 0x02 : 0x00); // flags
     rec.push(0);                                    // filler
     const nameBytes = pascalName(layer.name);
     const unicode = unicodeNameBlock(layer.name);
     // extra data = mask data + blending ranges + pascal name + 'luni' unicode name
-    const extraLen = 4 + 4 + nameBytes.length + unicode.length;
+    // Mask block: rect, default colour, flags (bit 1 = the mask is disabled), two bytes of padding.
+    const maskBlock = maskPlane
+      ? [...u32(0), ...u32(0), ...u32(h), ...u32(w), 0, 0, 0, 0]
+      : [];
+    const extraLen = 4 + maskBlock.length + 4 + nameBytes.length + unicode.length;
     rec.push(...u32(extraLen));
-    rec.push(...u32(0));                            // layer mask data length
+    rec.push(...u32(maskBlock.length));             // layer mask data length
+    for (const b of maskBlock) rec.push(b);
     rec.push(...u32(0));                            // blending ranges length
     rec.push(...nameBytes);
     rec.push(...unicode);

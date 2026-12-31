@@ -1064,11 +1064,33 @@ export class AppUI {
         layer.opacity = Math.max(0, Math.min(1, rec.opacity * (group ? group.opacity : 1)));
         layer.blend = rec.blend === 'passThrough' ? 'normal' : rec.blend;
         layer.visible = rec.visible && (!group || group.visible !== false);
+        // A real layer mask in the file becomes a real mask here: PSD stores 255 = shown, and this
+        // app's mask hides by alpha, so the value is flipped into the hide image.
+        const mp = rec.planes && rec.planes[-2];
+        if (mp && rec.width && rec.height) {
+          const mc = document.createElement('canvas');
+          mc.width = rec.width; mc.height = rec.height;
+          const mctx = mc.getContext('2d');
+          const img = mctx.createImageData(rec.width, rec.height);
+          for (let i = 0; i < rec.width * rec.height; i += 1) {
+            const o = i * 4;
+            img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255;
+            img.data[o + 3] = 255 - mp[i];
+          }
+          mctx.putImageData(img, 0, 0);
+          const { ensureMask } = await import('../engines/mask-engine.js');
+          ensureMask(layer);
+          layer.mask.ops.push({ type: 'image', mode: 'hide', src: mc.toDataURL('image/png') });
+          layer.mask.enabled = true;
+          layer.mask.rev = (layer.mask.rev || 0) + 1;
+        }
         made.push(layer);
       }
       this.store.commit('psd-import', { coalesce: false });
       const groups = parsed.flat.filter((r) => r.section === 1 || r.section === 2).length;
       const parts = [`${made.length} ${made.length === 1 ? 'طبقة' : 'طبقات'}`];
+      const masked = made.filter((l) => l.mask && l.mask.enabled).length;
+      if (masked) parts.push(`${masked} ${masked === 1 ? 'ماسك' : 'ماسكات'}`);
       if (groups) parts.push(`${groups} ${groups === 1 ? 'مجموعة' : 'مجموعات'} (اتفتحت طبقات باسمها)`);
       if (parsed.unmappedBlends?.length) parts.push(`blend اتحوّل: ${parsed.unmappedBlends.join(' · ')}`);
       this.toast(`PSD: ${parts.join(' · ')}`);
