@@ -89,7 +89,7 @@
 | 66 | Scientific Image Engine | Not Started |
 | 67 | Chart Engine | Not Started |
 | 68 | Document Design Engine | Not Started |
-| 69 | Print Design Engine | Not Started |
+| 69 | Print Design Engine | In Progress (فحص الطباعة: صور · خطوط · قص) |
 | 70 | Logo Design Engine | Not Started |
 | 71 | Product Design Engine | Not Started |
 | 72 | Web Design Engine | Not Started |

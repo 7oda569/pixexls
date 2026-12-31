@@ -100,6 +100,7 @@ const MENU_ITEMS = [
   { kind: 'projects', label: 'projects' },
   { kind: 'plugins', label: 'plugins' },
   { kind: 'ocr', label: 'ocrPanel' },
+  { kind: 'preflight', label: 'preflightMenu' },
   { kind: 'prompt', label: 'promptBuilder' },
   { kind: 'scene3d', label: 'scene3d' },
   { kind: 'ai', label: 'aiAssistant' },
@@ -634,6 +635,7 @@ export class AppUI {
       case 'ai': { const m = await import('./sheets/pack4.js'); return m.aiSheet(this.store, { openPrompt: () => this.openSheet('prompt') }); }
       case 'analysis': { const m = await import('./sheets/pack3.js'); return m.analysisSheet(this.store, {}); }
       case 'metrics': { const m = await import('./sheets/metrics-sheet.js'); return m.metricsSheet(this.store, {}); }
+      case 'preflight': { const m = await import('./sheets/preflight-sheet.js'); return m.preflightSheet(this.store); }
       case 'elements': { const m = await import('./sheets/elements-sheet.js'); return m.elementsSheet(this.store, {}); }
       case 'colourCorrect': { const m = await import('./sheets/colour-correct-sheet.js'); return m.colourCorrectSheet(this.store); }
       case 'extract': { const m = await import('./sheets/pack1.js'); return m.extractSheet(this.store, { toast: (key) => this.toast(key) }); }
@@ -648,7 +650,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','metrics','elements','colourCorrect','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','knowledgeIndex','knowledgeUpdates','ossCompliance','aiRouter','analysisAgent','language','menu'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','metrics','preflight','elements','colourCorrect','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','knowledgeIndex','knowledgeUpdates','ossCompliance','aiRouter','analysisAgent','language','menu'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
