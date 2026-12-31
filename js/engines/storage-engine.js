@@ -108,7 +108,7 @@ export const versions = {
 export function createAutosave(onStatus, delay = 900) {
   let timer = null;
   let pendingDoc = null;
-  return {
+  const api = {
     schedule(doc) {
       pendingDoc = doc;
       onStatus?.('saving');
@@ -123,7 +123,10 @@ export function createAutosave(onStatus, delay = 900) {
           onStatus?.('saved');
         } catch (err) {
           console.error('[autosave]', err);
-          onStatus?.('error');
+          // The reason travels with the status: "not saved" alone does not tell the person whether to
+          // free space or export a backup before closing the tab.
+          api.lastError = err;
+          onStatus?.('error', err);
         }
       }, delay);
     },
@@ -139,6 +142,28 @@ export function createAutosave(onStatus, delay = 900) {
     cancel() {
       if (timer) { clearTimeout(timer); timer = null; }
       pendingDoc = null;
-    }
+    },
+    lastError: null
   };
+  return api;
+}
+
+// The sentence the person reads when a save fails, chosen by the reason. Exported so the wording is
+// tested instead of assumed.
+export function saveFailureMessage(err, ar = true) {
+  const name = String(err && err.name || '');
+  const msg = String(err && err.message || err || '');
+  if (name === 'QuotaExceededError' || /quota/i.test(msg)) {
+    return ar
+      ? 'مساحة التخزين اتملّت — شغلك لسه على الشاشة بس مش محفوظ. افتح «المشاريع» وامسح مشروع قديم، أو صدّر نسخة من شغلك.'
+      : 'Storage is full — your work is still on screen but not saved. Open Projects and delete an old one, or export a copy.';
+  }
+  if (/IndexedDB unavailable|unavailable/i.test(msg)) {
+    return ar
+      ? 'المتصفح مش بيسمح بالحفظ هنا (وضع خاص؟) — صدّر شغلك كملف قبل ما تقفل الصفحة.'
+      : 'This browser is not allowing saves here (private mode?) — export your work as a file before closing the page.';
+  }
+  return ar
+    ? 'الحفظ فشل — صدّر نسخة من شغلك قبل ما تقفل الصفحة، وجرّب تاني.'
+    : 'Saving failed — export a copy of your work before closing the page, then try again.';
 }

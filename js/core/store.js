@@ -74,8 +74,9 @@ export class Store {
     this.saveState = 'saved';
     this.lastLabel = '';
     this.lastCommitAt = 0;
-    this.autosave = createAutosave((status) => {
+    this.autosave = createAutosave((status, err) => {
       this.saveState = status;
+      this.saveError = err || null;
       this.bus.emit('save:status', status);
     });
   }

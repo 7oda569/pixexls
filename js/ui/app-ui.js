@@ -582,8 +582,21 @@ export class AppUI {
     const el = this.els.saveState;
     el.classList.remove('saving', 'error');
     if (status === 'saving') { el.textContent = t('saving'); el.classList.add('saving'); }
-    else if (status === 'error') { el.textContent = t('saveError'); el.classList.add('error'); }
-    else { el.textContent = t('saved'); }
+    else if (status === 'error') {
+      el.textContent = t('saveError');
+      el.classList.add('error');
+      // A red word is not enough on the day the storage is full: say what happened and what to do
+      // about it, once per failing run (not on every debounced retry).
+      if (!this.saveWarned) {
+        this.saveWarned = true;
+        import('../engines/storage-engine.js').then((m) => {
+          this.toast(m.saveFailureMessage(this.store.saveError, getLang() === 'ar'), true);
+        }).catch(() => {});
+      }
+    } else {
+      el.textContent = t('saved');
+      this.saveWarned = false;
+    }
   }
 
   updateZoomLabel() {
