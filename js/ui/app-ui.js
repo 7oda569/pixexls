@@ -19,7 +19,7 @@ import { suggestionsFor } from './suggestions.js';
 // Every image the browser itself can decode is importable. It used to be png/jpeg/webp only, so a
 // dropped GIF, AVIF, BMP or SVG was silently ignored — the file dialog did not even offer them.
 const IMPORTABLE = /^image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml|x-icon|vnd\.microsoft\.icon)$/;
-const IMPORT_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/svg+xml,application/pdf';
+const IMPORT_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/svg+xml,application/pdf,.psd,image/vnd.adobe.photoshop';
 const isImportableImage = (f) => IMPORTABLE.test(f.type || '');
 
 const TOOLS = [
@@ -51,6 +51,29 @@ function modeCounts(mode, lang) {
     ? (ar ? `<br>مخفي في الوضع ده (${hidden.length}): ${hidden.join(' · ')}` : `<br>Hidden in this mode (${hidden.length}): ${hidden.join(' · ')}`)
     : '';
   return head + tail;
+}
+
+
+// The reader is synchronous by design (so node can test it without a browser); a ZIP-compressed channel
+// needs an async inflate, so this wrapper resolves the compression up front.
+async function readPsdAsync(buf, inflate, readPsd) {
+  try {
+    return readPsd(buf, { inflate: null });
+  } catch (err) {
+    if (!/zipNeedsInflate/.test(String(err && err.message))) throw err;
+    const cache = new Map();
+    const memo = (u) => {
+      const key = u.length + ':' + u[0] + ':' + u[u.length - 1];
+      if (!cache.has(key)) cache.set(key, inflate(u));
+      return cache.get(key);
+    };
+    // Re-run with a sync-looking inflate backed by pre-inflated channels.
+    const need = new Map();
+    const probe = readPsd(buf, { inflate: (u) => { const k = u.length + ':' + u[0]; need.set(k, u); return new Uint8Array(0); } });
+    void probe;
+    for (const [k, u] of need) cache.set(k, await inflate(u));
+    return readPsd(buf, { inflate: (u) => cache.get(u.length + ':' + u[0]) || new Uint8Array(0) });
+  }
 }
 
 const MENU_ITEMS = [
@@ -977,6 +1000,80 @@ export class AppUI {
       this.toast(`اتفتح كصفحة مسطّحة — النصوص مش قابلة للتعديل (${res.width}×${res.height}${res.pages > 1 ? ` · ${res.pages} صفحات، الصفحة الأولى` : ''})`);
       this.refreshSheetIfOpen?.();
       return { ok: true, flat: true, width: res.width, height: res.height, pages: res.pages, kind: res.kind };
+    }
+    // A PSD opens as its real layers: rect, name, blend mode, opacity and visibility carried across.
+    // Groups are the one thing the document model has no shape for yet, so their children come in as
+    // layers carrying the group's name and its opacity, and the toast says so — never silently flat.
+    if (/\.psd$/i.test(file.name || '') || /photoshop/i.test(file.type || '')) {
+      const { readPsd, layerToRgba } = await import('../engines/psd-reader.js');
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const inflate = (u) => {
+        const ds = new DecompressionStream('deflate');
+        const stream = new Blob([u]).stream().pipeThrough(ds);
+        return new Response(stream).arrayBuffer().then((b) => new Uint8Array(b));
+      };
+      let parsed;
+      try {
+        parsed = await readPsdAsync(buf, inflate, readPsd);
+      } catch (err) {
+        this.toast('الملف مقدرش يتقرا');
+        return { ok: false, reason: 'read', message: String(err && err.message || err) };
+      }
+      if (!parsed.ok) {
+        const why = {
+          notPsd: 'الملف ده مش PSD حقيقي',
+          psdDepth: `PSD بـ${parsed.depth} بت لكل قناة — البرنامج بيقرا ٨ بت بس`,
+          psdColorMode: `PSD بوضع ألوان ${parsed.colorMode} — البرنامج بيقرا RGB بس (CMYK مرفوض صريح)`,
+          psdVersion: 'نسخة PSD مش مدعومة'
+        }[parsed.reason] || 'الملف مش مدعوم';
+        this.toast(why);
+        return { ok: false, reason: parsed.reason, message: why };
+      }
+      const toCanvas = (rec) => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, rec.width); c.height = Math.max(1, rec.height);
+        const ctx = c.getContext('2d');
+        const img = ctx.createImageData(c.width, c.height);
+        img.data.set(layerToRgba(rec));
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL('image/png');
+      };
+      // Opening a file means opening its canvas too: an empty document takes the PSD's own size. A
+      // document that already has work in it keeps its size, and the layers land at their own offsets.
+      const wasEmpty = !(this.store.doc.layers || []).length;
+      if (wasEmpty && (this.store.doc.width !== parsed.width || this.store.doc.height !== parsed.height)) {
+        this.store.resizeCanvas(parsed.width, parsed.height);
+      }
+      // Bottom-first, the way the file stores them, so the stack lands in the same order.
+      const order = [];
+      const walk = (nodes, group) => {
+        for (const node of [...nodes].reverse()) {
+          if (node.kind === 'group') { walk(node.children, node); continue; }
+          order.push({ node, group });
+        }
+      };
+      walk(parsed.layers, null);
+      const made = [];
+      const skipped = [];
+      for (const { node, group } of order) {
+        const rec = node.rec;
+        if (!rec.width || !rec.height) { skipped.push(rec.name); continue; }
+        const layer = this.store.addImageLayer(toCanvas(rec), rec.width, rec.height, group ? `${group.name} / ${rec.name}` : rec.name);
+        if (!layer) continue;
+        layer.x = rec.rect.left; layer.y = rec.rect.top;
+        layer.opacity = Math.max(0, Math.min(1, rec.opacity * (group ? group.opacity : 1)));
+        layer.blend = rec.blend === 'passThrough' ? 'normal' : rec.blend;
+        layer.visible = rec.visible && (!group || group.visible !== false);
+        made.push(layer);
+      }
+      this.store.commit('psd-import', { coalesce: false });
+      const groups = parsed.flat.filter((r) => r.section === 1 || r.section === 2).length;
+      const parts = [`${made.length} ${made.length === 1 ? 'طبقة' : 'طبقات'}`];
+      if (groups) parts.push(`${groups} ${groups === 1 ? 'مجموعة' : 'مجموعات'} (اتفتحت طبقات باسمها)`);
+      if (parsed.unmappedBlends?.length) parts.push(`blend اتحوّل: ${parsed.unmappedBlends.join(' · ')}`);
+      this.toast(`PSD: ${parts.join(' · ')}`);
+      this.refreshSheetIfOpen?.();
+      return { ok: true, layers: made.length, groups, unmappedBlends: parsed.unmappedBlends || [], width: parsed.width, height: parsed.height };
     }
     // The type the browser reports comes from the extension; the bytes are the real answer.
     const guard = await checkFile(file, { expect: 'image' }).catch(() => ({ ok: false, reason: 'read' }));

@@ -139,7 +139,7 @@
 | 116 | Background Processing | Not Started |
 | 117 | Caching Architecture | Implemented |
 | 118 | File Format Engine | Verified |
-| 119 | Interoperability Layer | In Progress (فتح PDF كصفحة مسطّحة) |
+| 119 | Interoperability Layer | In Progress (PDF صفحة مسطّحة · PSD بطبقات) |
 | 120 | Plugin Runtime | Not Started |
 
 ## إدارة الملفات والأمان وتجربة المستخدم (121–160)
