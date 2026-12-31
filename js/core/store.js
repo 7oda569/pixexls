@@ -3012,10 +3012,22 @@ export class Store {
   // ---------- projects ----------
   async saveProject() {
     if (!this.doc) return null;
-    const rec = await storage.save(this.doc);
-    this.saveState = 'saved';
-    this.bus.emit('save:status', 'saved');
-    return rec;
+    try {
+      const rec = await storage.save(this.doc);
+      this.saveState = 'saved';
+      this.bus.emit('save:status', 'saved');
+      return rec;
+    } catch (err) {
+      // A failed save is said out loud and queued, not swallowed: the retry engine runs it again by
+      // itself when the app says the device is usable again (req. 347).
+      this.saveState = 'error';
+      this.bus.emit('save:status', 'error');
+      try {
+        const net = await import('../engines/net-state.js');
+        net.retryOnReconnect('save-project', () => this.saveProject());
+      } catch { /* the retry engine is a bonus, never the reason a save fails */ }
+      return null;
+    }
   }
 
   async listProjects() { return storage.list(); }

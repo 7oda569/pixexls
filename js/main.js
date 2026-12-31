@@ -93,6 +93,8 @@ function sessionWasUnclean() {
 }
 // A one-time note that the saved data moved to a newer version. It sits with the other notices
 // (under the panels) and can be dismissed; the details stay in «نقل الإعدادات».
+let net = null;
+
 function showMigrationNotice(mig) {
   const el = document.createElement('div');
   el.className = 'recovery-banner';
@@ -186,6 +188,14 @@ async function boot() {
   // Stored data has a version of its own (req. 273): migrate it before anything reads it, and tell
   // the person what happened instead of silently rewriting their data.
   try {
+    // The network state and the retry queue (req. 347): started once, at boot, so a save that failed
+    // while the device was offline runs again by itself when it comes back.
+    try {
+      net = await import('./engines/net-state.js');
+      net.startNetWatch();
+    } catch (err) {
+      console.warn('[boot] net watch', err);
+    }
     const { migrateData } = await import('./engines/data-migrations.js');
     const mig = migrateData();
     if (mig.changed) showMigrationNotice(mig);
@@ -256,7 +266,7 @@ async function boot() {
   };
   window.addEventListener('beforeunload', closeClean);
   window.addEventListener('pagehide', closeClean);
-  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
+  window.__pixexls = { store, bus, view, ui, shell, mobile, videoEngine, net, i18n: { getLang, t: tRaw, n: nRaw, d: dRaw, setLang, coverage, LOCALES } };
   // A brief handed over by the reader tool builds the project once, after the saved document is in
   // place (before that, the restore would overwrite it), then the key is deleted.
   try {
