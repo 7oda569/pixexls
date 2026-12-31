@@ -84,7 +84,7 @@ export function aiSheet(store, handlers = {}) {
   const html = `
     <div class="group">
       <h3>${L('توليد صورة بدون مفتاح', 'Generate an image, no key')}</h3>
-      <p class="small-note">${L('بيستخدم Pollinations مجانًا. الحد الحقيقي: صورة واحدة كل ٤٥ ثانية لكل شبكة — لو استعجلت، البرنامج هيقولك استنى كام ثانية بدل ما يفشل بصمت.', 'Uses Pollinations for free. Real limit: one image every 45 seconds per network — if you rush it, the editor tells you how long to wait instead of failing silently.')}</p>
+      <p class="small-note">${L('المزوّد الافتراضي سيرفرك (صفر مفاتيح · ١٠٢٤×١٠٢٤ · من غير لوجو). Pollinations احتياطي بحد صورة كل ٤٥ ثانية لكل شبكة — لو استعجلت، البرنامج هيقولك استنى كام ثانية بدل ما يفشل بصمت.', 'The default provider is your own server (no keys · 1024×1024 · no logo). Pollinations is the fallback, limited to one image every 45 seconds per network — if you rush it, the editor tells you how long to wait instead of failing silently.')}</p>
       <textarea id="ai-prompt" class="text" rows="3" style="width:100%;direction:ltr" placeholder="a cup of coffee on a wooden table, warm light">${state.lastPrompt}</textarea>
       ${state.fromBuilder && state.width ? `<p class="small-note" id="ai-from-builder">${L(`جاي من باني البرومبت — نفس المقاس ${state.width}×${state.height} ونفس النيجاتيف.`, `From the prompt builder — same size ${state.width}×${state.height} and the same negative prompt.`)}</p>` : ''}
       <div class="row wrap" style="gap:4px;margin-top:6px">
@@ -103,7 +103,7 @@ export function aiSheet(store, handlers = {}) {
       </div>
       <p class="small-note" id="ai-note">${keyState}</p>
       <p class="small-note" id="ai-quota">${(() => { const q = proxyQuota(); return L(`فاضل ~${q.left} صورة النهاردة — مجاني ومن غير أي مفتاح على جهازك.`, `~${q.left} images left today — free, with no key on your device.`); })()}</p>
-      <p class="small-note">${L('الصور المجانية بتيجي بعلامة صغيرة من Pollinations في الركن — «اقص علامة Pollinations» بيشيلها.', 'Free images carry a small Pollinations mark in the corner — “Crop the Pollinations mark” removes it.')}</p>
+      <p class="small-note">${L('الصور بتيجي من سيرفرك: ١٠٢٤×١٠٢٤ ومن غير أي لوجو. لو حد الصور اليومي خلص، Pollinations بتشتغل احتياطي وبتحط علامة صغيرة في الركن — الزرار ده بيشيلها.', 'Images come from your own server: 1024×1024 with no logo. If the daily allowance runs out, Pollinations takes over as the fallback and adds a small corner mark — this button removes it.')}</p>
       <div id="ai-preview" style="margin-top:8px"></div>
     </div>
     <div class="group">
