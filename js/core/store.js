@@ -599,6 +599,21 @@ export class Store {
     return still;
   }
 
+  // An adjustment layer: a layer that holds only correction values and changes everything under it.
+  // The layers below keep their own pixels, so hiding or deleting this layer brings the design back.
+  addAdjustmentLayer(adjust = {}, name = 'طبقة تعديل') {
+    if (!this.doc) return null;
+    const layer = createRasterLayer(this.doc, { name, w: this.doc.width, h: this.doc.height });
+    layer.type = 'adjust';
+    layer.ops = [];
+    layer.adjust = { ...(adjust || {}) };
+    layer.x = 0; layer.y = 0;
+    layer.name = uniqueName(this.doc, name);
+    addLayer(this.doc, layer);
+    this.commit('add-adjustment-layer', { coalesce: false });
+    return layer;
+  }
+
   addImageLayer(src, naturalW, naturalH, name = 'Image', meta = {}) {
     if (!this.doc) return null;
     const maxW = this.doc.width, maxH = this.doc.height;

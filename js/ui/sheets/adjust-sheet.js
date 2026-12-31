@@ -1,9 +1,11 @@
 // Color adjustments panel — brightness/contrast, saturation, hue, Levels and a real Curves editor.
 // Everything is non-destructive: values live on the layer, the pixels are re-rendered from them.
-import { t } from '../../core/i18n.js';
+import { t, getLang } from '../../core/i18n.js';
 import { slider, bindSlider } from '../ui-kit.js';
 import { buildCurveLUT, isIdentity } from '../../engines/color-engine.js';
 import { histogramFromImageData, crushWithLevels, sourceForHistogram } from '../../engines/histogram.js';
+
+const L = (a, e) => (getLang() === 'ar' ? a : e);
 
 export function adjustSheet(store) {
   const layer = store.active;
@@ -35,6 +37,12 @@ export function adjustSheet(store) {
     </div>
     <div class="row">
       <button class="btn block" id="adj-reset">${t('resetAdjust')}</button>
+    </div>
+    <div class="group">
+      <h3>${L('طبقة تعديل', 'Adjustment layer')}</h3>
+      <p class="small-note" style="margin:0 0 8px">${L('بتحوّل القيم اللي فوق دي لطبقة لوحدها بتعدّل كل اللي تحتها — الطبقات اللي تحتها بتفضل ببكسلاتها، وتقدر تخفيها أو تمسحها في أي وقت.', 'These values become their own layer that corrects everything beneath it. The layers underneath keep their own pixels, and hiding or deleting this layer brings the design back.')}</p>
+      <button class="btn primary" id="adj-as-layer">${L('حوّلها طبقة تعديل', 'Make an adjustment layer')}</button>
+      <p class="small-note" id="adj-layer-note" style="margin:6px 0 0"></p>
     </div>`;
 
   function bind(root) {
@@ -134,6 +142,15 @@ export function adjustSheet(store) {
       bindSlider(root, id, () => { store.setAdjust({ levels: levels() }); drawHist(); });
     }
     measureHist();
+    // Turn the values on this panel into a layer of their own. The panel's own adjustments are left
+    // exactly as they are; this is an addition, never a replacement.
+    root.querySelector('#adj-as-layer')?.addEventListener('click', () => {
+      const note = root.querySelector('#adj-layer-note');
+      const a = store.active && store.active.adjust ? { ...store.active.adjust } : {};
+      if (!Object.keys(a).length) { if (note) note.textContent = L('مفيش تعديل على الطبقة دي تحوّله.', 'There is no adjustment on this layer to turn into one.'); return; }
+      const layer = store.addAdjustmentLayer(a);
+      if (note) note.textContent = layer ? L(`اتعملت «${layer.name}» فوق كل حاجة — تراجع واحد بيشيلها.`, `"${layer.name}" is now above everything — one undo removes it.`) : L('معرفتش أضيف الطبقة.', 'Could not add the layer.');
+    });
     root.querySelector('#adj-reset').addEventListener('click', () => {
       store.resetAdjust();
       root.dispatchEvent(new CustomEvent('sheet:refresh', { bubbles: true }));

@@ -1,7 +1,7 @@
 // Render Engine — composites layers with transforms, opacity and blend modes.
-import { ensureCanvas } from './canvas-factory.js';
+import { ensureCanvas, makeCanvas } from './canvas-factory.js';
 import { replayOps } from './paint-engine.js';
-import { adjustedCanvas, gradientTinted } from './color-engine.js';
+import { adjustedCanvas, gradientTinted, applyAdjust, isIdentity } from './color-engine.js';
 import { filteredCanvas } from './filter-engine.js';
 import { localEditsApplied } from './local-edit.js';
 import { maskedCanvas } from './mask-engine.js';
@@ -113,6 +113,32 @@ export function drawLayer(ctx, layer, scale = 1) {
   ctx.restore();
 }
 
+
+// An adjustment layer over the pixels already drawn. `x/y/w/h` limit it to a region; the default is the
+// whole canvas. Its opacity mixes the corrected pixels with the original ones, exactly like a layer.
+function drawAdjustmentLayer(ctx, layer, doc, scale) {
+  if (layer.visible === false) return;
+  const adjust = layer.adjust || {};
+  if (isIdentity(adjust)) return;
+  const x = Math.max(0, Math.round((Number(layer.x) || 0) * scale));
+  const y = Math.max(0, Math.round((Number(layer.y) || 0) * scale));
+  const w = Math.round((Number(layer.w) || doc.width) * scale);
+  const h = Math.round((Number(layer.h) || doc.height) * scale);
+  const cw = Math.round(doc.width * scale), ch = Math.round(doc.height * scale);
+  const rw = Math.max(0, Math.min(w, cw - x)), rh = Math.max(0, Math.min(h, ch - y));
+  if (!rw || !rh) return;
+  let src;
+  try { src = ctx.getImageData(x, y, rw, rh); } catch { return; }
+  const tmp = makeCanvas(rw, rh);
+  tmp.getContext('2d').putImageData(src, 0, 0);
+  const fixed = applyAdjust(tmp, adjust);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity == null ? 1 : layer.opacity));
+  ctx.globalCompositeOperation = layer.blend && layer.blend !== 'normal' ? layer.blend : 'source-over';
+  ctx.drawImage(fixed, 0, 0, fixed.width, fixed.height, x, y, rw, rh);
+  ctx.restore();
+}
+
 export function renderDocument(doc, ctx, { scale = 1, withBackground = true, timeMs = null } = {}) {
   if (timeMs != null) setRenderTime(timeMs);
   ctx.save();
@@ -126,6 +152,10 @@ export function renderDocument(doc, ctx, { scale = 1, withBackground = true, tim
     ctx.fillRect(0, 0, doc.width, doc.height);
   }
   for (const layer of doc.layers) {
+    // An adjustment layer changes what is already on the canvas below it: brightness, contrast,
+    // saturation, hue, Levels and Curves applied to the composite, with the layer's own opacity and
+    // blend. The layers underneath keep their own pixels — that is what makes it non-destructive.
+    if (layer.type === 'adjust') { drawAdjustmentLayer(ctx, layer, doc, scale); continue; }
     if (layer.clipTo) drawLayerClipped(ctx, layer, scale, doc);
     else drawLayer(ctx, layer, scale);
   }
