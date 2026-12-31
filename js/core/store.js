@@ -1439,6 +1439,24 @@ export class Store {
     return true;
   }
 
+  // Smart layout (req. 49): arrange the visible layers on a grid inside the artboard. One commit, so a
+  // single undo puts every layer back where it was.
+  async autoLayoutLayers({ gap = 24 } = {}) {
+    const { gridRects } = await import('../engines/arrange.js');
+    const layers = (this.doc?.layers || []).filter((l) => l.visible !== false);
+    if (layers.length < 2) return { ok: false, reason: 'tooFewLayers' };
+    const rects = layers.map((l) => ({ id: l.id, x: l.x, y: l.y, w: l.width || l.w || 1, h: l.height || l.h || 1 }));
+    const placed = gridRects(rects, { left: 0, top: 0, right: this.doc.width, bottom: this.doc.height }, { gap });
+    // Written straight onto the layers and committed once: updateLayer() commits per call, which turned
+    // one arrangement into five history steps, so a single undo only put one layer back.
+    for (const p of placed) {
+      const layer = this.doc.layers.find((l) => l.id === p.id);
+      if (layer) { layer.x = p.x; layer.y = p.y; }
+    }
+    this.commit('auto-layout', { coalesce: false });
+    return { ok: true, count: placed.length };
+  }
+
   // "Reset filters" in the filters panel clears the presets it also offers, which write
   // colour adjustments rather than filters. Resetting only layer.filters left a cinematic
   // look on the layer after the button said it was reset.

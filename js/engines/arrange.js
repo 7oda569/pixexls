@@ -62,3 +62,44 @@ export function gapsBetween(rects, axis = 'x') {
   for (let i = 1; i < sorted.length; i++) gaps.push(r(sorted[i][key] - (sorted[i - 1][key] + sorted[i - 1][size])));
   return gaps;
 }
+
+// Smart layout (req. 49): put every item on a tidy grid inside the artboard — equal gaps, centred, no
+// overlaps, and nothing resized. Each column is as wide as its widest item and each row as tall as its
+// tallest, so the cells hold what actually goes in them; the gap shrinks only if the grid would not fit.
+// Pure geometry, so the numbers can be checked directly.
+export function gridRects(rects, bounds, { gap = 24, columns = null } = {}) {
+  const items = (rects || []).filter((x) => x && x.w > 0 && x.h > 0);
+  if (!items.length) return [];
+  const box = bounds || { left: 0, top: 0, right: 1080, bottom: 1080 };
+  const cols = Math.max(1, Math.min(items.length, columns || Math.ceil(Math.sqrt(items.length))));
+  const rows = Math.ceil(items.length / cols);
+  const colW = [];
+  const rowH = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    colW[c] = Math.max(colW[c] || 0, items[i].w);
+    rowH[r] = Math.max(rowH[r] || 0, items[i].h);
+  }
+  const totalW = colW.reduce((a, b2) => a + b2, 0);
+  const totalH = rowH.reduce((a, b2) => a + b2, 0);
+  const availW = box.right - box.left;
+  const availH = box.bottom - box.top;
+  // Gaps get the leftover space, split evenly; if there is no leftover the items still fit because the
+  // grid is exactly as wide as its columns.
+  const gapX = Math.max(0, Math.min(gap, (availW - totalW) / (cols + 1)));
+  const gapY = Math.max(0, Math.min(gap, (availH - totalH) / (rows + 1)));
+  const usedW = totalW + gapX * (cols + 1);
+  const usedH = totalH + gapY * (rows + 1);
+  const originX = box.left + Math.max(0, (availW - usedW) / 2);
+  const originY = box.top + Math.max(0, (availH - usedH) / 2);
+  const out = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    const x = originX + gapX + colW.slice(0, c).reduce((a, b2) => a + b2 + gapX, 0) + (colW[c] - items[i].w) / 2;
+    const y = originY + gapY + rowH.slice(0, r).reduce((a, b2) => a + b2 + gapY, 0) + (rowH[r] - items[i].h) / 2;
+    out.push({ id: items[i].id, x: Math.round(x), y: Math.round(y), w: items[i].w, h: items[i].h });
+  }
+  return out;
+}

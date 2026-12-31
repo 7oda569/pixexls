@@ -271,6 +271,11 @@ export class Shell {
       exportPdf: () => ui.exportAs('pdf'),
       undo: () => { if (!store.undo()) ui.toast('nothingToUndo'); },
       redo: () => { if (!store.redo()) ui.toast('nothingToRedo'); },
+      autoLayout: async () => {
+        const r = await store.autoLayoutLayers();
+        ui.toast(r.ok ? L(`اترتّبت ${r.count} طبقة على شبكة`, `Arranged ${r.count} layers on a grid`) : L('محتاج طبقتين على الأقل', 'Needs at least two layers'), !!r.ok);
+        if (typeof this?.refreshAll === 'function') this.refreshAll();
+      },
       duplicateLayer: () => { if (store.doc.activeLayerId) store.duplicateLayerById(store.doc.activeLayerId); },
       deleteLayer: () => { if (store.doc.activeLayerId) store.deleteLayer(store.doc.activeLayerId); },
       selectAll: () => store.selectAll(),
@@ -411,6 +416,7 @@ export class Shell {
         { label: L('دمج لأسفل', 'Merge down'), run: A.mergeDown },
         { label: L('تسطيح الكل', 'Flatten'), run: A.flatten },
         { sep: true },
+        { label: L('تخطيط تلقائي للطبقات', 'Auto-arrange the layers'), run: A.autoLayout },
         { label: L('الأقنعة', 'Masks'), run: A.openMasks, adv: true },
         { label: L('لوحة الطبقات', 'Layers panel'), run: A.openLayers }
       ] },
@@ -1959,6 +1965,11 @@ export class Shell {
     push(L('فحص الأصول الناقصة', 'Check missing assets'), L('ملف', 'File'), () => this.ui.openSheet?.('assets') ?? this.openSheet?.('assets'));
     push(L('AI — حلّل تصميمك واكتب واقترح ألوان', 'AI — read, write, suggest colours'), L('AI', 'AI'), () => this.ui.openSheet?.('aiKilo') ?? this.openSheet?.('aiKilo'));
     push(L('إعادة تسمية الطبقة', 'Rename the layer'), L('لوحات', 'Panels'), () => this.startLayerRename(), 'اسم الطبقة rename layer name F2 تسمية');
+    push(L('تخطيط تلقائي للطبقات', 'Auto-arrange the layers'), L('لوحات', 'Panels'), async () => {
+      const r = await this.store.autoLayoutLayers();
+      this.ui.toast(r.ok ? L(`اترتّبت ${r.count} طبقة على شبكة`, `Arranged ${r.count} layers on a grid`) : L('محتاج طبقتين على الأقل', 'Needs at least two layers'), r.ok);
+      this.refreshAll?.();
+    });
     push(L('لوحة الطبقات', 'Layers panel'), L('لوحات', 'Panels'), () => this.setBottomTab('layers'));
     push(L('لوحة الخصائص', 'Properties panel'), L('لوحات', 'Panels'), () => this.setBottomTab('props'));
     push(L('لوحة الألوان', 'Colour panel'), L('لوحات', 'Panels'), () => this.setBottomTab('color'));
