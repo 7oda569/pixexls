@@ -62,7 +62,10 @@ function pascalName(name) {
   const str = ascii.slice(0, max);
   bytes.push(str.length);
   for (let i = 0; i < str.length; i += 1) bytes.push(str.charCodeAt(i));
-  while ((bytes.length + 1) % 4 !== 0) bytes.push(0);
+  // A Pascal string in a PSD is padded so the WHOLE block (length byte included) is a multiple of 4.
+  // This used to test (length + 1), which left a 5-character name at 7 bytes instead of 8: every
+  // reader after it — including ours — then walked one byte into the next block and lost the name.
+  while (bytes.length % 4 !== 0) bytes.push(0);
   return bytes;
 }
 
@@ -71,7 +74,10 @@ function unicodeNameBlock(name) {
   const bytes = [];
   bytes.push(0x38, 0x42, 0x49, 0x4d); // '8BIM'
   bytes.push(0x6c, 0x75, 0x6e, 0x69); // 'luni'
-  const len = 4 + chars.length * 2;
+  // The length covers the 4-byte count plus the UTF-16 code units actually written (a character
+  // outside the BMP is written as two units, so counting characters here would be short).
+  const units = chars.reduce((n, ch) => n + (ch.codePointAt(0) > 0xffff ? 2 : 1), 0);
+  const len = 4 + units * 2;
   bytes.push((len >>> 24) & 0xff, (len >>> 16) & 0xff, (len >>> 8) & 0xff, len & 0xff);
   bytes.push(0, 0, 0, chars.length);
   for (const ch of chars) {

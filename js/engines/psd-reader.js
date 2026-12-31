@@ -77,6 +77,25 @@ function decodeChannel(bytes, view, start, end, compression, width, height) {
   throw new Error(`unsupportedCompression:${compression}`);
 }
 
+// Find a '8BIM' + 'luni' block anywhere in a range and read its UTF-16BE name.
+function findLuni(bytes, from, to) {
+  for (let i = from; i + 16 <= to; i += 1) {
+    if (bytes[i] === 0x38 && bytes[i + 1] === 0x42 && bytes[i + 2] === 0x49 && bytes[i + 3] === 0x4d
+      && bytes[i + 4] === 0x6c && bytes[i + 5] === 0x75 && bytes[i + 6] === 0x6e && bytes[i + 7] === 0x69) {
+      const len = u32(bytes, i + 8);
+      const data = i + 12;
+      const units = Math.min(u32(bytes, data), Math.max(0, Math.floor((len - 4) / 2)));
+      let str = '';
+      for (let k = 0; k < units && data + 4 + k * 2 + 1 < bytes.length; k += 1) {
+        const cu = u16(bytes, data + 4 + k * 2);
+        if (cu) str += String.fromCharCode(cu);
+      }
+      if (str) return str;
+    }
+  }
+  return null;
+}
+
 export function readPsd(buffer, { inflate = null } = {}) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   if (bytes.length < 40 || sig(bytes, 0) !== '8BPS') return { ok: false, reason: 'notPsd' };
@@ -112,6 +131,7 @@ export function readPsd(buffer, { inflate = null } = {}) {
     const opacity = u8(bytes, p); const clipping = u8(bytes, p + 1); const flags = u8(bytes, p + 2); p += 4;
     const extraLen = u32(bytes, p); p += 4;
     const extraEnd = p + extraLen;
+    const p0 = p; // where this record's extra data starts, for the fallback scan
     const maskLen = u32(bytes, p); p += 4 + maskLen;
     const rangesLen = u32(bytes, p); p += 4 + rangesLen;
     const nameLen = u8(bytes, p); p += 1;
@@ -127,7 +147,9 @@ export function readPsd(buffer, { inflate = null } = {}) {
       if (key === 'luni') {
         // UTF-16BE with a byte length prefix. A cut or padded name would land here as a short string,
         // so the Pascal name is kept as a fallback and the longer one wins.
-        const n = Math.floor(u32(bytes, data) / 2);
+        // The block holds a 4-byte count of UTF-16 code units, then that many units. The count is a
+        // count, not a byte length — halving it here read every name at half its length.
+        const n = Math.min(u32(bytes, data), Math.max(0, Math.floor((len - 4) / 2)));
         let str = '';
         for (let k = 0; k < n && data + 4 + k * 2 + 1 < bytes.length; k++) {
           const cu = u16(bytes, data + 4 + k * 2);
@@ -138,6 +160,15 @@ export function readPsd(buffer, { inflate = null } = {}) {
         section = u32(bytes, data);
       }
       p = data + len + (len % 2);
+    }
+    // If the structured walk lost the Unicode name (a writer whose padding we disagree with, or a
+    // block we do not model), look for the 'luni' signature inside this record's extra data rather
+    // than dropping the name: a layer called "Layer" is a layer the person cannot find again.
+    // Also scan when the walk produced a name shorter than the Pascal fallback: a short read would
+    // otherwise be silently replaced by "Layer" and the layer would lose its name for good.
+    if (!unicode || unicode.length < pascal.length) {
+      const found = findLuni(bytes, p0, extraEnd);
+      if (found && found.length > (unicode ? unicode.length : 0)) unicode = found;
     }
     p = extraEnd;
     records.push({
@@ -155,7 +186,7 @@ export function readPsd(buffer, { inflate = null } = {}) {
       visible: !(flags & 2),
       // Photoshop keeps a mask length here; the pixels of a layer mask arrive as channel -2.
       hasMaskChannel: chans.some((c) => c.id === -2),
-      name: (unicode && unicode.length >= pascal.length ? unicode : pascal) || unicode || '',
+      name: unicode || pascal || '',
       pascalName: pascal,
       section
     });
