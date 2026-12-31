@@ -3907,18 +3907,18 @@ export function verdictFor(ruleIds) {
   if (official.length) {
     return {
       kind: 'error', strength: 'standard', rules: rules.map((r) => r.id),
-      why: `مخالف لمعيار عالمي: ${official.map((r) => r.id).join(' · ')}`
+      why: 'القاعدة دي بتستند لمعيار عالمي'
     };
   }
   if (review.length) {
     return {
       kind: 'suggestion', strength: 'weak', rules: rules.map((r) => r.id),
-      why: `القاعدة لسه تحت المراجعة عندك (${review.map((r) => r.id).join(' · ')})، فالحكم اقتراح`
+      why: 'القاعدة لسه تحت المراجعة عندك، فالحكم اقتراح'
     };
   }
   return {
     kind: 'violation', strength: 'own', rules: rules.map((r) => r.id),
-    why: `مخالف لقاعدة من قواعدك (${rules.map((r) => r.id).join(' · ')}) — المصدر مش رسمي، بس القاعدة قاعدة`
+    why: 'القاعدة من قواعدك إنت — مصدرها مش رسمي، بس القاعدة قاعدة'
   };
 }
 
