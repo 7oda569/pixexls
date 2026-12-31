@@ -12,14 +12,20 @@ export function defaultEffects() {
   return {
     shadow: { ...EFFECT_DEFAULTS.shadow },
     stroke: { ...EFFECT_DEFAULTS.stroke },
-    glow: { ...EFFECT_DEFAULTS.glow }
+    glow: { ...EFFECT_DEFAULTS.glow },
+    overlay: { on: false, color: '#e8b464', opacity: 1 },
+    gradientOverlay: { on: false, from: '#ffffff', to: '#000000', angle: 90, opacity: 1 },
+    innerShadow: { on: false, color: '#000000', blur: 12, dx: 4, dy: 4, opacity: 0.7 }
   };
 }
 
 export function hasEffects(layer) {
   const e = layer && layer.effects;
   if (!e) return false;
-  return Boolean((e.shadow && e.shadow.on) || (e.stroke && e.stroke.on) || (e.glow && e.glow.on));
+  return Boolean(
+    (e.shadow && e.shadow.on) || (e.stroke && e.stroke.on) || (e.glow && e.glow.on) ||
+    (e.overlay && e.overlay.on) || (e.gradientOverlay && e.gradientOverlay.on) || (e.innerShadow && e.innerShadow.on)
+  );
 }
 
 // How much room the effects need outside the layer box.
@@ -33,6 +39,9 @@ export function effectsPad(layer) {
   }
   if (e.stroke?.on) pad = Math.max(pad, (Number(e.stroke.width) || 0) + 2);
   if (e.glow?.on) pad = Math.max(pad, (Number(e.glow.blur) || 0) * 2);
+  // Overlays and the inner shadow stay inside the layer, but the compositing step still needs a canvas
+  // one pixel bigger than the source; without it applyEffects returns the layer untouched.
+  if (pad === 0 && (e.overlay?.on || e.gradientOverlay?.on || e.innerShadow?.on)) pad = 2;
   return Math.min(400, Math.ceil(pad));
 }
 
@@ -117,6 +126,47 @@ export function applyEffects(layer, src) {
     ctx.drawImage(outlinePadded(src, e.stroke.color || '#ffffff', e.stroke.width, pad, w, h), 0, 0);
   }
   ctx.drawImage(src, pad, pad);
+  // Overlays sit on top of the layer's own pixels, inside its silhouette — a colour or a gradient
+  // recolours the shape without touching what it was made of.
+  if (e.overlay?.on) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, Number(e.overlay.opacity) ?? 1));
+    ctx.drawImage(silhouettePadded(src, e.overlay.color || '#e8b464', pad, w, h), 0, 0);
+    ctx.restore();
+  }
+  if (e.gradientOverlay?.on) {
+    const g = makeCanvas(w, h);
+    const gx = g.getContext('2d');
+    const angle = ((Number(e.gradientOverlay.angle) || 0) * Math.PI) / 180;
+    const cx = w / 2, cy = h / 2;
+    const half = Math.max(w, h) / 2;
+    const dx = Math.cos(angle) * half, dy = Math.sin(angle) * half;
+    const grad = gx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+    grad.addColorStop(0, e.gradientOverlay.from || '#ffffff');
+    grad.addColorStop(1, e.gradientOverlay.to || '#000000');
+    gx.fillStyle = grad;
+    gx.fillRect(0, 0, w, h);
+    gx.globalCompositeOperation = 'destination-in';
+    gx.drawImage(silhouettePadded(src, '#000000', pad, w, h), 0, 0);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, Number(e.gradientOverlay.opacity) ?? 1));
+    ctx.drawImage(g, 0, 0);
+    ctx.restore();
+  }
+  // Inner shadow: the silhouette minus a blurred, offset copy of itself, painted only inside the layer.
+  if (e.innerShadow?.on) {
+    const sil = silhouettePadded(src, e.innerShadow.color || '#000000', pad, w, h);
+    const cut = makeCanvas(w, h);
+    const cc = cut.getContext('2d');
+    cc.drawImage(sil, 0, 0);
+    cc.globalCompositeOperation = 'destination-out';
+    cc.drawImage(blurCanvas(silhouettePadded(src, '#000000', pad, w, h), e.innerShadow.blur), Number(e.innerShadow.dx) || 0, Number(e.innerShadow.dy) || 0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = Math.max(0, Math.min(1, Number(e.innerShadow.opacity) ?? 0.7));
+    ctx.drawImage(cut, 0, 0);
+    ctx.restore();
+  }
   out._effectsPad = pad;
   return out;
 }

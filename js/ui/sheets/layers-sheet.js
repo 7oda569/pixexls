@@ -5,6 +5,9 @@ import { allPresets, savePreset, removePreset, findPreset, presetPatch } from '.
 // The panel rebuilds itself after every action, so the last result message lives outside the render.
 let fxPresetNote = '';
 import { esc, slider, bindSlider, select } from '../ui-kit.js';
+
+// Arabic-first copy for the newer effect rows; the rest of this panel uses inline ternaries.
+const L = (a, e) => (getLang() === 'ar' ? a : e);
 import { BLEND_MODES } from '../../engines/layer-engine.js';
 
 // The four non-separable modes need their own labels: `hue`/`saturation`/`color` are also adjustment
@@ -203,6 +206,9 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip ${active.effects?.shadow?.on ? 'on' : ''}" data-fx-toggle="shadow">${t('dropShadow')}</button>
         <button class="chip ${active.effects?.stroke?.on ? 'on' : ''}" data-fx-toggle="stroke">${t('outline')}</button>
         <button class="chip ${active.effects?.glow?.on ? 'on' : ''}" data-fx-toggle="glow">${t('outerGlow')}</button>
+        <button class="chip ${active.effects?.overlay?.on ? 'on' : ''}" data-fx-toggle="overlay">${L('لون فوق', 'Colour overlay')}</button>
+        <button class="chip ${active.effects?.gradientOverlay?.on ? 'on' : ''}" data-fx-toggle="gradientOverlay">${L('تدرّج فوق', 'Gradient overlay')}</button>
+        <button class="chip ${active.effects?.innerShadow?.on ? 'on' : ''}" data-fx-toggle="innerShadow">${L('ظل جوّه', 'Inner shadow')}</button>
         <button class="chip" id="fx-reset">${t('resetEffects')}</button>
         ${active && !['raster', 'video'].includes(active.type) ? `<button class="chip" id="layer-rasterize" title="${t('rasterizeHint')}">${t('rasterize')}</button>` : ''}
         ${active && active.type === 'raster' ? `<button class="chip" id="layer-trim" title="${t('trimHint')}">${t('trimToContent')}</button>` : ''}
@@ -214,6 +220,11 @@ export function layersSheet(store, { compact = false } = {}) {
       <div class="field"><span class="lbl">${t('dropShadow')}</span>
         <div class="row">
           <input type="color" id="fx-shadow-color" value="${active.effects?.shadow?.color || '#000000'}">
+          <span class="lbl">${L('لون فوق الطبقة', 'Overlay colour')}</span>
+          <input type="color" id="fx-overlay-color" value="${active.effects?.overlay?.color || '#e8b464'}">
+          <span class="lbl">${L('تدرّج من/إلى', 'Gradient from/to')}</span>
+          <input type="color" id="fx-grad-from" value="${active.effects?.gradientOverlay?.from || '#ffffff'}">
+          <input type="color" id="fx-grad-to" value="${active.effects?.gradientOverlay?.to || '#000000'}">
           ${slider({ id: 'fx-shadow-blur', label: t('blurAmount'), value: Math.round(active.effects?.shadow?.blur ?? 18), min: 0, max: 80, step: 1 })}
         </div>
         ${slider({ id: 'fx-shadow-dy', label: t('offsetY'), value: Math.round(active.effects?.shadow?.dy ?? 12), min: -80, max: 80, step: 1 })}
@@ -231,6 +242,8 @@ export function layersSheet(store, { compact = false } = {}) {
           ${slider({ id: 'fx-glow-blur', label: t('blurAmount'), value: Math.round(active.effects?.glow?.blur ?? 22), min: 0, max: 80, step: 1 })}
         </div>
         ${slider({ id: 'fx-glow-opacity', label: t('opacity'), value: Math.round((active.effects?.glow?.opacity ?? 0.8) * 100), min: 0, max: 100, step: 1 })}
+        ${slider({ id: 'fx-inner-blur', label: L('ظل جوّه — نعومة', 'Inner shadow blur'), value: Math.round(active.effects?.innerShadow?.blur ?? 12), min: 0, max: 60, step: 1 })}
+        ${slider({ id: 'fx-inner-opacity', label: L('ظل جوّه — قوة', 'Inner shadow strength'), value: Math.round((active.effects?.innerShadow?.opacity ?? 0.7) * 100), min: 0, max: 100, step: 1 })}
       </div>
       <div class="row wrap" id="fx-presets" style="gap:4px;margin-top:6px">
         ${allPresets().map((p) => `<span class="row" style="gap:2px;align-items:center">
@@ -680,6 +693,13 @@ export function layersSheet(store, { compact = false } = {}) {
       bindColor('#fx-shadow-color', 'shadow');
       bindColor('#fx-stroke-color', 'stroke');
       bindColor('#fx-glow-color', 'glow');
+      bindColor('#fx-overlay-color', 'overlay');
+      const gradFrom = root.querySelector('#fx-grad-from');
+      if (gradFrom) gradFrom.addEventListener('input', () => store.setLayerEffect(active.id, 'gradientOverlay', { from: gradFrom.value }));
+      const gradTo = root.querySelector('#fx-grad-to');
+      if (gradTo) gradTo.addEventListener('input', () => store.setLayerEffect(active.id, 'gradientOverlay', { to: gradTo.value }));
+      bindSlider(root, 'fx-inner-blur', (v) => store.setLayerEffect(active.id, 'innerShadow', { blur: v }));
+      bindSlider(root, 'fx-inner-opacity', (v) => store.setLayerEffect(active.id, 'innerShadow', { opacity: v / 100 }));
       bindSlider(root, 'fx-shadow-blur', (v) => store.setLayerEffect(active.id, 'shadow', { blur: v }));
       bindSlider(root, 'fx-shadow-dy', (v) => store.setLayerEffect(active.id, 'shadow', { dy: v }));
       bindSlider(root, 'fx-shadow-opacity', (v) => store.setLayerEffect(active.id, 'shadow', { opacity: v / 100 }));
