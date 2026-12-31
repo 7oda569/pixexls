@@ -3903,8 +3903,8 @@ export function verdictFor(ruleIds) {
     strength: shaky.length === rules.length ? 'weak' : shaky.length ? 'mixed' : 'strong',
     rules: rules.map((r) => r.id),
     why: shaky.length
-      ? `قواعد تحت المراجعة أو مش مصدر رسمي: ${shaky.map((r) => r.id).join(' · ')} — فالحكم اقتراح`
-      : `مسند على قواعد: ${rules.map((r) => r.id).join(' · ')}`
+      ? 'مش كل القواعد اللي ورا الحكم ده رسمية أو مفتوحة للمراجعة، فالحكم اقتراح'
+      : 'كل القواعد اللي ورا الحكم ده رسمية، فالحكم خطأ'
   };
 }
 
