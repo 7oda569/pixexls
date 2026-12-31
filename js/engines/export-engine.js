@@ -44,6 +44,46 @@ export function documentIsBlank(doc) {
   }
 }
 
+// Will this export actually show anything? The store asked for this too, and like documentIsBlank it did
+// not exist, so a bare catch hid it and the "it will not show" warning never fired. It renders the layers
+// at a small scale with no background, averages the colour of the pixels that were drawn, and compares
+// that with the paper colour the export will have. Close colours mean the design is there but invisible.
+export function exportContrastRisk(doc, { transparent = false } = {}) {
+  try {
+    if (transparent) return { risk: false, fraction: 0 };
+    const w = Math.max(16, Math.min(96, Math.round((doc?.width || 1) / 6) || 64));
+    const k = w / Math.max(1, doc?.width || 1);
+    const h = Math.max(16, Math.round((doc?.height || 1) * k));
+    const c = makeCanvas(w, h);
+    const ctx = c.getContext('2d');
+    renderDocument({ ...doc, background: 'transparent' }, ctx, { scale: k });
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    let n = 0; let sum = 0; let close = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 24) continue;
+      n += 1;
+      sum += lum(d[i], d[i + 1], d[i + 2]);
+    }
+    if (!n) return { risk: false, fraction: 0 };
+    const paper = doc?.background === 'color' ? String(doc.backgroundColor || '#ffffff') : '#ffffff';
+    const m = /^#?([0-9a-f]{6})$/i.exec(paper.trim());
+    const paperLum = m
+      ? lum(parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16))
+      : 1;
+    // Per-pixel, not just the average: half dark and half light would average to "fine" while half the
+    // design is invisible. The fraction is what the message can talk about.
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 24) continue;
+      if (Math.abs(lum(d[i], d[i + 1], d[i + 2]) - paperLum) < 0.12) close += 1;
+    }
+    const fraction = close / n;
+    return { risk: fraction > 0.5, fraction };
+  } catch {
+    return { risk: false, fraction: 0 };
+  }
+}
+
 export function canvasToBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
     if (canvas.toBlob) {
