@@ -767,6 +767,9 @@ export class AppUI {
 
   async openSheet(kind, opts = {}) {
     this.hideToast();
+    // Wide screen: layers / adjust / text are already docked beside the canvas, so asking for them
+    // docks the panel instead of covering the work with the phone sheet (req. 146).
+    if (this.shell && typeof this.shell.setSide === 'function' && this.shell.setSide(kind)) return;
     // The first-run card sits above every panel by design (it is a takeover), so a panel opened while
     // it is up would render underneath it. Opening a panel is the user moving on: drop the card first.
     if (typeof document !== 'undefined' && document.getElementById('first-run')) {

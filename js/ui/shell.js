@@ -20,6 +20,9 @@ import { mountTaskPill, runQueued } from '../engines/task-queue.js';
 import { startNetWatch, mountNetPill, isOnline, retryOnReconnect } from '../engines/net-state.js';
 import { mountDocTabs } from './doc-tabs.js';
 import { loadLayout, saveLayout, resetLayout } from './layout-state.js';
+
+// Panels that live in the desktop dock (req. 146). Order is the tab order in index.html.
+const DOCK_SIDES = ['layers', 'adjust', 'text', 'channels', 'paths'];
 import { installErrorBoundary, installUpdateWatcher, showUpdate, applyUpdate } from '../engines/app-health.js';
 import { exportFramesVideo, videoSupported } from '../engines/video-engine.js';
 import { matchAction } from '../core/shortcuts.js';
@@ -578,6 +581,19 @@ export class Shell {
     });
   }
 
+  // Switch the docked panel from code (a menu item or the options bar asking for a panel). On a wide
+  // screen the panel is already on screen, so the same request must dock it instead of opening the
+  // phone sheet on top of the canvas.
+  setSide(kind) {
+    if (!DOCK_SIDES.includes(kind)) return false;
+    if (!this.isDesktop()) return false;
+    this.docked.side = kind;
+    saveLayout({ side: this.docked.side, bottom: this.docked.bottom });
+    this.renderSide();
+    this.syncSideTabs();
+    return true;
+  }
+
   renderSide() {
     const host = this.els.sideBody;
     if (!host) return;
@@ -586,6 +602,20 @@ export class Shell {
     if (!this.isDesktop() || !this.store.doc) { host.innerHTML = ''; return; }
     if (this.docked.side === 'channels') { this.renderChannels(host); return; }
     if (this.docked.side === 'paths') { this.renderPaths(host); return; }
+    if (this.docked.side === 'adjust' || this.docked.side === 'text') {
+      // These two panels are drawn by the sheet modules; the dock renders the same markup so a
+      // desktop user edits in place instead of losing the canvas under a takeover.
+      const want = this.docked.side;
+      host.innerHTML = '<div class="dock-block dock-loading"></div>';
+      Promise.resolve(this.ui?.sheetFor?.(want, {}))
+        .then((sheet) => {
+          if (this.docked.side !== want || !sheet) return;
+          host.innerHTML = `<div class="dock-block">${sheet.html}</div>`;
+          try { sheet.bind(host, () => this.renderSide()); } catch (err) { console.warn('[dock] bind', want, err); }
+        })
+        .catch((err) => { console.warn('[dock] panel', want, err); host.innerHTML = ''; });
+      return;
+    }
     const sheet = layersSheet(this.store, { compact: true });
     host.innerHTML = `<div class="dock-block">${sheet.html}</div>`;
     try { sheet.bind(host, () => this.renderSide()); } catch (err) { console.warn('[dock] layers bind', err); }
