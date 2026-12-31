@@ -74,10 +74,20 @@ export function adjustSheet(store) {
       ctx.fillStyle = 'rgba(255,255,255,0.04)';
       ctx.fillRect(0, 0, W, H);
       if (!hist || !hist.pixels) {
-        ctx.fillStyle = '#9ca3af';
-        ctx.font = '16px system-ui';
-        ctx.fillText('مفيش بكسل يتقاس', 12, H / 2);
-        if (histNote) histNote.textContent = '';
+        // The empty state has to be readable, not a faint label in the corner: measured on the live
+        // site, a 16px line on a 512-wide canvas scaled to 338px read as an empty box, so a first-time
+        // user saw a dead panel. Bigger, centred, and repeated under the box in real text.
+        const title = L('مفيش بكسلات في الطبقة النشطة', 'No pixels in the active layer');
+        const hint = L('ارسم أو حط صورة، والهيستوجرام هيظهر هنا', 'Draw something or add an image and the histogram appears here');
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#c7cbd1';
+        ctx.font = 'bold 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillText(title, W / 2, H / 2 - 6);
+        ctx.fillStyle = '#8f959f';
+        ctx.font = '16px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillText(hint, W / 2, H / 2 + 22);
+        ctx.textAlign = 'left';
+        if (histNote) histNote.textContent = `${title} — ${hint}.`;
         return;
       }
       // Scale to the 99.5th percentile bin, not to the tallest one: a flat background makes one bin
