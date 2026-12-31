@@ -99,10 +99,10 @@ export const dict = {
 export const LOCALES = [
   { id: 'ar', name: 'العربية', dir: 'rtl', intl: 'ar-EG', font: 'Cairo, "Noto Kufi Arabic", system-ui, sans-serif' },
   { id: 'en', name: 'English', dir: 'ltr', intl: 'en-GB', font: 'Cairo, system-ui, -apple-system, sans-serif' },
-  // French is written but not finished (166 of 603 strings). A language offered at 28% is a promise
-  // the interface does not keep, so it stays out of the list until it is complete — the dictionary and
-  // the menu map stay in the tree, ready. `available: false` is what the panel and setLang honour.
-  { id: 'fr', name: 'Français', dir: 'ltr', intl: 'fr-FR', font: 'Cairo, system-ui, -apple-system, sans-serif', available: false }
+  // French is complete: 638 of 638 strings, counted from the dictionary by coverage(), not claimed.
+  // It stayed out of the list while it was partial (a language offered at 28% is a promise the
+  // interface does not keep); now it is offered like the other two.
+  { id: 'fr', name: 'Français', dir: 'ltr', intl: 'fr-FR', font: 'Cairo, system-ui, -apple-system, sans-serif' }
 ];
 
 export function localeById(id) {
@@ -708,3 +708,171 @@ Object.assign(dict.fr, { languageMenu: 'Langue de l’interface' });
 Object.assign(dict.ar, { colourAnalysisMenu: 'تحليل الألوان والإضاءة', improvementsMenu: 'اقتراحات ومراجعة', referenceMenu: 'تحليل المرجع', tokensMenu: 'توكنز التصميم', responsiveMenu: 'التصميم المتجاوب', enginesMenu: 'محركات التصميم', projectSafetyMenu: 'سلامة المشروع', assetSearchMenu: 'بحث الأصول', patternsMenu: 'مكتبة الأنماط', decisionsMenu: 'سجل القرارات', knowledgeMenu: 'نسخ المعرفة', securityMenu: 'الأمان في المتصفح', adrMenu: 'سجل القرارات الهندسية', perfMenu: 'ميزانيات الأداء', apiContractMenu: 'عقود الواجهات البرمجية', docsHubMenu: 'مركز المساعدة والتوثيق', resourcesMenu: 'سجل الأصول', dependenciesMenu: 'خريطة الاعتماد', workspacesMenu: 'مساحات العمل', referenceSetsMenu: 'مجموعات المراجع', knowledgeIndexMenu: 'فهرس معرفة المشروع', knowledgeUpdatesMenu: 'تحديثات قاعدة المعرفة', ossComplianceMenu: 'التزام المصادر المفتوحة' });
 Object.assign(dict.en, { colourAnalysisMenu: 'Colour and lighting', improvementsMenu: 'Suggestions and review', referenceMenu: 'Reference analysis', tokensMenu: 'Design tokens', responsiveMenu: 'Responsive design', enginesMenu: 'Design engines', projectSafetyMenu: 'Project safety', assetSearchMenu: 'Asset search', patternsMenu: 'Pattern library', decisionsMenu: 'Decision history', knowledgeMenu: 'Knowledge versions', securityMenu: 'Browser security', adrMenu: 'Architecture decisions', perfMenu: 'Performance budgets', apiContractMenu: 'API contracts', docsHubMenu: 'Help center and docs', resourcesMenu: 'Resource registry', dependenciesMenu: 'Dependency map', workspacesMenu: 'Workspace profiles', referenceSetsMenu: 'Reference collections', knowledgeIndexMenu: 'Project knowledge index', knowledgeUpdatesMenu: 'Knowledge base updates', ossComplianceMenu: 'Open-source compliance' });
 Object.assign(dict.fr, { colourAnalysisMenu: 'Couleurs et lumière', improvementsMenu: 'Suggestions et revue', referenceMenu: 'Analyse de référence', tokensMenu: 'Jetons de design', responsiveMenu: 'Design responsive', enginesMenu: 'Moteurs de design', projectSafetyMenu: 'Sécurité du projet', assetSearchMenu: 'Recherche d’assets', patternsMenu: 'Bibliothèque de motifs', decisionsMenu: 'Historique des décisions', knowledgeMenu: 'Versions des connaissances', securityMenu: 'Sécurité du navigateur', adrMenu: 'Décisions d’architecture', perfMenu: 'Budgets de performance', apiContractMenu: 'Contrats d’API', docsHubMenu: 'Centre d’aide et documentation', resourcesMenu: 'Registre des ressources', dependenciesMenu: 'Carte des dépendances', workspacesMenu: 'Espaces de travail', referenceSetsMenu: 'Collections de références', knowledgeIndexMenu: 'Index des connaissances', knowledgeUpdatesMenu: 'Mises à jour des connaissances', ossComplianceMenu: 'Conformité open source' });
+
+// French, batch 1 of the completion (req. 144). The language stays out of the picker until coverage
+// reaches 100%: a half-translated interface is a promise the screen does not keep.
+Object.assign(dict.fr, {
+  "copyLayerToPages": "Copier vers les pages", "pasteLayers": "Coller le calque copié", "pasteLayersHint": "Le calque copié se colle dans n'importe quelle page ou projet, avec un nouveau nom et un décalage de 24 px",
+  "layersCopied": "Calque copié — ouvrez une page et collez-le", "layersPasted": "Calque collé sur cette page", "layersPastedOnPage": "Calque collé sur la page choisie",
+  "pageDuplicated": "Page dupliquée avec ses calques et ses groupes", "copyImage": "Copier l'image", "copyImageHint": "Place le design dans le presse-papiers en PNG, prêt à coller n'importe où",
+  "imageCopied": "Image copiée — collez-la où vous voulez", "copyImageUnsupported": "Ce navigateur n'autorise pas la copie d'images — utilisez Exporter PNG", "marginPx": "Marge (px)",
+  "cropToArtwork": "Recadrer sur le dessin", "cropToArtworkHint": "Ajuste le document au dessin entier (plus la marge) au lieu de l'espace vide", "croppedToArtwork": "Document recadré sur le dessin",
+  "noArtwork": "Aucun dessin visible sur lequel recadrer", "expandCanvas": "Agrandir le canevas", "expandHint": "Ajoute une marge autour du design de chaque côté, les calques ne bougent pas",
+  "canvasExpanded": "Canevas agrandi de la marge", "noMargin": "Entrez une marge supérieure à zéro", "cropToSelection": "Recadrer le canevas sur la sélection",
+  "cropToSelectionHint": "Ajuste le document exactement sur la sélection, chaque calque reste en place", "croppedToSelection": "Canevas recadré sur la sélection", "cropNeedsSelection": "Faites d'abord une sélection rectangulaire (outil de sélection)",
+  "flipLayerH": "Retourner horizontalement", "flipLayerV": "Retourner verticalement", "layerFlipped": "Calque retourné",
+  "bringToFront": "Mettre au premier plan", "sendToBack": "Mettre à l'arrière-plan", "movedToFront": "Le calque est maintenant au-dessus de tout",
+  "movedToBack": "Le calque est maintenant en dessous de tout", "lockAll": "Tout verrouiller", "unlockAll": "Tout déverrouiller",
+  "hideAll": "Tout masquer", "showAll": "Tout afficher", "allLocked": "Tous les calques sont verrouillés",
+  "allUnlocked": "Verrouillage retiré de tous les calques", "allHidden": "Tous les calques sont masqués", "allShown": "Tous les calques sont visibles",
+  "nothingChanged": "Rien n'a changé — c'était déjà comme ça", "coverCanvas": "Couvrir le canevas", "containCanvas": "Contenir dans le canevas",
+  "coverHint": "Agrandit le calque jusqu'à remplir tout le document (les bords dépassent)", "containHint": "Réduit le calque jusqu'à ce qu'il tienne entièrement dans le document, sans rien couper", "fittedCover": "Le calque remplit maintenant le document",
+  "fittedContain": "Tout le calque tient dans le document", "trimToContent": "Rogner sur le contenu", "trimHint": "Enlève la marge vide autour du dessin pour que le calque soit exactement le dessin",
+  "trimmed": "Calque rogné sur le dessin", "trimNothing": "Rien à rogner — le calque est déjà ajusté", "rasterOnly": "La découpe ne marche que sur les calques d'image",
+  "rasterize": "Convertir en image", "rasterizeHint": "Transforme le texte ou la forme en pixels exactement comme à l'écran — position, taille et effets conservés, le texte n'est plus modifiable", "rasterized": "Le calque est maintenant une image",
+  "alreadyRaster": "Ce calque est déjà une image", "copyStyle": "Copier le style", "pasteStyle": "Coller le style",
+  "copyStyleHint": "Copie les effets, le mode de fusion, l'opacité, les filtres et les réglages — pas le contenu ni la position", "pasteStyleHint": "Applique le style à ce calque (ou aux calques sélectionnés) sans toucher au texte ni à la position", "styleCopied": "Style du calque copié",
+  "stylePasted": "Style collé sur le calque", "pasteInto": "Coller dans", "pastePageHint": "Choisissez une page et le calque copié y va sans quitter celle-ci",
+  "hueBlend": "Teinte", "saturationBlend": "Saturation", "colorBlend": "Couleur",
+  "luminosityBlend": "Luminosité", "posX": "X", "posY": "Y",
+  "phase1": "Tout ce qui est sous « Fonctions » marche vraiment et est testé ; ce qui manque est listé en clair plus bas", "historySteps": "Étapes d'annulation", "docInfo": "Infos du document",
+  "browserNoIdb": "Le stockage local n'est pas disponible sur ce navigateur", "tipPinch": "Pincez avec deux doigts pour zoomer", "tipPan": "Glissez avec deux doigts pour déplacer",
+  "curveHint": "Faites glisser les points de la courbe", "addPoint": "Un clic ajoute un point", "removePoint": "Un appui long retire un point",
+  "applied": "Appliqué", "noAdjust": "Aucun réglage", "resetAdjust": "Réinitialiser les réglages",
+  "pickColor": "Choisir une couleur", "invalidNumber": "Nombre invalide", "layerAdded": "Calque ajouté",
+  "layerDeleted": "Calque supprimé", "selectToolFirst": "Choisissez d'abord un outil", "paintNeedsRaster": "J'ai ajouté un calque de dessin — celui sur lequel vous étiez n'est pas un calque d'image",
+  "preflightMenu": "Contrôle avant impression", "ocrLayerAdded": "Le texte extrait a été ajouté comme calque texte — une annulation le retire", "ocrPanel": "Extraire le texte (OCR)",
+  "ocrRun": "Extraire le texte", "ocrCopy": "Copier le texte", "ocrAsLayer": "Ajouter comme calque texte",
+  "ocrFromLayer": "Extraire du calque ouvert", "ocrHonest": "La reconnaissance de l'arabe n'est pas parfaite — les petits chiffres et les symboles se cassent. Relisez le texte avant de l'utiliser.", "wand": "Baguette",
+  "bgEdges": "Effacer depuis les bords", "bgSeed": "Effacer depuis un point", "bgDone": "Arrière-plan effacé",
+  "bgNothing": "Rien n'a été effacé — essayez une tolérance plus haute", "addMask": "Ajouter un masque", "removeMask": "Supprimer le masque",
+  "invertMask": "Inverser le masque", "resetMask": "Réinitialiser le masque", "editMask": "Peindre dans le masque",
+  "maskHint": "Le pinceau montre · la gomme cache", "resetFilters": "Réinitialiser les filtres", "maskNeeded": "Ce calque n'a pas de masque",
+  "exportedButEmpty": "Exporté — mais le design est vide, aucun calque visible", "exportLowContrast": "Exporté — mais il ne se verra pas : le contenu est trop proche de la couleur du fond. Essayez un fond transparent ou changez la couleur du texte"
+});
+
+// French, batch 2 (req. 144).
+Object.assign(dict.fr, {
+  "templatesLoaded": "Modèles mis à jour", "noDoc": "Ouvrez d'abord un document", "exportPsd": "Exporter en PSD",
+  "exportSvg": "Exporter en SVG (image intégrée)", "exportPdf": "Exporter en PDF (image)", "exportHint": "Le PSD garde tous les calques (nom/opacité/fusion/visibilité) ; le texte et les formes sont aplatís dans leur calque. Le SVG reste vectoriel pour le texte et les formes. Le PDF est une seule page aplatie pour l'impression.",
+  "pen": "Plume", "closePath": "Fermer le tracé", "deleteNode": "Supprimer le point",
+  "finishPath": "Terminer", "pathNeedsNodes": "Il faut au moins deux points", "pathHint": "Cliquez pour ajouter un point, faites glisser pour le courber",
+  "inlineStyle": "Mettre en forme une partie du texte", "inlineHint": "Sélectionnez une partie du texte ci-dessus, puis choisissez un style", "applyToSelection": "Appliquer à la sélection",
+  "clearFormat": "Effacer la mise en forme", "selectTextFirst": "Sélectionnez d'abord du texte", "smartObject": "Objet dynamique",
+  "makeSmart": "Convertir en objet dynamique", "replaceSource": "Remplacer l'image", "detachSmart": "Détacher",
+  "smartHint": "L'image d'origine est conservée — un remplacement met à jour toutes les copies liées, et la mise à l'échelle ne dégrade pas la qualité.", "smartDone": "Converti en objet dynamique", "smartReplaced": "Image remplacée",
+  "alreadySmart": "C'est déjà un objet dynamique", "notSmart": "Ce calque n'est pas un objet dynamique", "notImage": "Ce calque n'est pas une image",
+  "motionBlur": "Flou de mouvement", "angle": "Angle", "gradMap": "Dégradé de correspondance",
+  "shadowColor": "Couleur d'ombre", "highlightColor": "Couleur de lumière", "shapeLibrary": "Bibliothèque de formes",
+  "shapeLibraryHint": "Chaque forme s'ajoute comme tracé modifiable — déplacez ses points comme n'importe quel tracé.", "points": "points", "shapeInserted": "Forme ajoutée",
+  "selNew": "Nouveau", "selAdd": "Ajouter", "selSub": "Soustraire",
+  "denoise": "Réduire le bruit", "clarity": "Netteté", "cropDoc": "Recadrer le document sur la sélection",
+  "cropped": "Recadré", "noSelectionCrop": "Faites d'abord une sélection pour recadrer", "selectionTooSmall": "La sélection est trop petite",
+  "templates": "Modèles prêts", "templatesHint": "Un modèle ouvre un nouveau document avec de vrais calques que vous modifiez librement.", "templateLoaded": "Modèle ouvert",
+  "perspective": "Correction de perspective", "perspHint": "Appuyez sur Commencer, faites glisser les quatre coins sur les bords de la photo, puis Appliquer.", "perspStart": "Commencer",
+  "perspApply": "Appliquer", "perspActive": "Sélection active — faites glisser les coins", "perspDrag": "Faites glisser les quatre coins",
+  "perspDone": "Perspective corrigée", "perspFailed": "Impossible de calculer la transformation", "noPersp": "Commencez par la sélection",
+  "faceSwap": "Échange de visage", "faceSwapHint": "Le visage à déplacer, plus la photo où il doit aller. Prend 30 à 100 s selon la qualité ; le serveur gratuit peut être en veille.", "faceSwapFace": "Photo du visage (source)",
+  "faceSwapTarget": "Photo cible", "faceSwapUseLayer": "Utiliser le calque ouvert comme photo cible", "faceSwapNoLayer": "Ouvrez d'abord une photo, ou choisissez un fichier",
+  "faceSwapQuality": "Qualité", "faceSwapWhichFace": "Quel visage sur la photo cible ?", "faceSwapRestore": "Force de restauration du visage",
+  "faceSwapTryingBackup": "essai du serveur de secours", "faceSwapQualityOptionDown": "Qualité (indisponible - leur serveur est en panne ; revient seule une fois réparé)", "faceSwapQualityDown": "Le chemin haute qualité (hyperSwap + GPEN) est en panne sur leur serveur — c'est le secours qui tourne (~7 s, qualité moindre).",
+  "videoTrim": "Couper un clip vidéo", "videoLayer": "Clip vidéo dans le design", "vlFrameAdded": "Image ajoutée comme calque",
+  "vtAddedAsLayer": "Le clip a été ajouté au design comme calque", "vtFrameAdded": "Image ajoutée comme calque", "faceSwapStart": "Échanger les visages",
+  "faceSwapUploading": "Envoi des deux photos…", "faceSwapWorking": "En cours…", "faceSwapSeconds": "s",
+  "faceSwapEstimate": "estimation de durée - le serveur n'envoie pas de pourcentage", "faceSwapResult": "Résultat", "faceSwapApply": "Appliquer comme suggestion",
+  "faceSwapDiscard": "Écarter", "faceSwapNeedFace": "Choisissez d'abord la photo du visage", "faceSwapNeedTarget": "Choisissez la photo cible ou ouvrez-en une",
+  "faceSwapDone": "Terminé", "faceSwapApplied": "Échange appliqué - une seule annulation", "faceSwapDiscarded": "Écarté",
+  "faceSwapFailed": "Impossible d'appliquer", "faceSwapAsNewLayer": "Le résultat a été ajouté comme nouveau calque (aucune photo ouverte à remplacer)", "faceSwapBackupNote": "fait sur le serveur de secours - plus rapide, qualité moindre",
+  "mergeDown": "Fusionner vers le bas", "flatten": "Aplatir tout", "merged": "Fusionné",
+  "flattened": "Aplati", "noLayerBelow": "Aucun calque en dessous", "nothingToFlatten": "Il faut au moins deux calques",
+  "history": "Historique", "versionHistory": "Historique des versions", "versionLabel": "Nom de la version (facultatif)",
+  "saveVersion": "Enregistrer la version", "noVersions": "Aucune version enregistrée", "untitledVersion": "Version sans nom",
+  "restore": "Restaurer", "versionSaved": "Version enregistrée", "versionRestored": "Version restaurée",
+  "newGroup": "Nouveau groupe", "group": "Groupe", "noGroup": "Aucun groupe",
+  "groupName": "Nom du groupe", "ungroup": "Dissocier le groupe", "collapseGroup": "Replier le groupe",
+  "expandGroup": "Déplier le groupe", "groupCreated": "Groupe créé", "groupHint": "Un groupe replie, masque et déplace ses calques ensemble.",
+  "layerEffects": "Effets de calque"
+});
+
+// French, batch 3 (req. 144).
+Object.assign(dict.fr, {
+  "dropShadow": "Ombre portée", "outline": "Contour", "outerGlow": "Lueur externe",
+  "resetEffects": "Effacer les effets", "blurAmount": "Douceur", "offsetY": "Décalage Y",
+  "effectsHint": "Les effets ne détruisent rien : ils s'affichent à l'écran et à l'export, et vous pouvez les retirer à tout moment.", "clone": "Cloner et retoucher", "cloneStamp": "Tampon de clonage",
+  "spotHeal": "Retouche de taches", "clonePickSource": "Choisir la source", "cloneTapSource": "Touchez l'endroit à copier",
+  "cloneSource": "Source", "cloneNoSource": "pas encore choisie", "cloneSourceSet": "Source choisie",
+  "clonePickSourceFirst": "Choisissez d'abord une source", "canvasTransform": "Transformations du canevas", "scaleContent": "Mettre le contenu à l'échelle",
+  "applyResize": "Appliquer la taille", "rotateCw": "Pivoter ↻", "rotateCcw": "Pivoter ↺",
+  "flipH": "Retourner horizontalement", "flipV": "Retourner verticalement", "canvasResized": "Taille du canevas modifiée",
+  "canvasRotated": "Canevas pivoté", "masksDropped": "Les masques des calques vectoriels ont été effacés par la transformation", "canvasTransformHint": "La rotation et le retournement touchent tous les calques, et une annulation les rétablit.",
+  "multiSelect": "Sélection multiple", "alignDistribute": "Aligner et répartir", "alignLeft": "Gauche",
+  "alignCenterH": "Centrer H", "alignRight": "Droite", "alignTop": "Haut",
+  "alignCenterV": "Centrer V", "alignBottom": "Bas", "distributeH": "Répartir H",
+  "distributeV": "Répartir V", "selectAllLayers": "Tout sélectionner", "clearSelection": "Effacer la sélection",
+  "layersAligned": "Calques alignés", "layersDistributed": "Calques répartis", "needThreeLayers": "Choisissez au moins 3 calques pour répartir",
+  "alignHint": "L'alignement se fait sur les bords du canevas. Avec une sélection multiple, glisser sur le canevas déplace tous les calques sélectionnés ensemble.", "needTwoLayers": "Choisissez deux calques ou plus", "emptyResult": "Il ne reste rien — les deux formes ne se croisent pas",
+  "noImage": "Ce calque n'a pas d'image", "noFrames": "La timeline n'a aucune image", "selectionToLayerDone": "Sélection déplacée sur un nouveau calque",
+  "filledSelection": "Sélection remplie", "selectionInverted": "Sélection inversée", "selectionRestored": "Sélection rétablie",
+  "noActiveLayer": "Choisissez d'abord un calque", "emptySelection": "La sélection est vide", "letterSpacing": "Interlettrage",
+  "lineSpacing": "Interligne", "verticalAlign": "Alignement vertical", "top": "Haut",
+  "bottom": "Bas", "letterSpacingArabicNote": "Remarque : l'interlettrage s'applique aux lettres détachées (latin et chiffres). L'arabe lié garde sa forme.", "showGrid": "Grille",
+  "snapToGrid": "Aligner sur la grille", "gridSize": "Taille de la grille", "searchLayers": "Chercher un calque par nom…",
+  "allLayers": "Tous", "hiddenLayers": "Masqués", "lockedLayers": "Verrouillés",
+  "textLayers": "Textes", "shapeLayers": "Formes", "imageLayers": "Images",
+  "smartLayers": "Dynamiques", "showingLayers": "Affichés", "noMatchingLayers": "Aucun calque ne correspond à ce filtre",
+  "looks": "Styles prêts", "clearLook": "Retirer le style", "looksHint": "Chaque style règle les réglages et les filtres ensemble en un geste, sans rien détruire : vous pouvez le retirer à tout moment.",
+  "lookApplied": "Style appliqué", "lookCleared": "Style retiré", "saveProjectFile": "Enregistrer le fichier projet",
+  "openProjectFile": "Ouvrir un fichier projet", "projectFileHint": "Un fichier .pixexls.json contient tout le projet avec ses calques — gardez-le sur votre appareil et ouvrez-le ailleurs.", "projectFileSaved": "Fichier projet enregistré",
+  "projectOpened": "Projet ouvert", "notProjectFile": "Ce n'est pas un fichier projet Pixexls", "notJsonFile": "Ce fichier n'est pas du JSON valide",
+  "comingSoon": "Cette partie n'est pas encore construite — bientôt disponible", "pathFromSelection": "Tracé créé depuis la sélection", "selectionFromPath": "Tracé transformé en sélection",
+  "pathTooFewNodes": "Un tracé demande au moins 3 nœuds", "noPath": "Aucun tracé sélectionné", "pathNodeAdded": "Nœud ajouté",
+  "pathNodeRemoved": "Nœud retiré", "pathClosed": "Tracé fermé", "copiedSelection": "Sélection copiée",
+  "cutSelectionDone": "Sélection coupée", "pasted": "Collé dans un nouveau calque", "emptyClipboard": "Rien n'est copié — copiez d'abord une sélection ou un calque",
+  "noPixels": "Ce calque n'a aucun pixel", "sharedOk": "Feuille de partage ouverte", "shareDownloaded": "Le partage n'est pas pris en charge ici — le PNG a été téléchargé",
+  "shareUnavailable": "Le partage n'est pas disponible dans ce navigateur", "gifExported": "GIF exporté", "mp4Exported": "MP4 exporté",
+  "audioSet": "Audio ajouté à la timeline", "fxAllFrames": "L'effet a été appliqué à toutes les images", "audioEmptyRange": "Cette coupe est vide — la fin doit venir après le début",
+  "mp4NeedsNetwork": "Le moteur MP4 a besoin d'internet une fois (33 Mo)", "shareLink": "Lien de partage", "shareMakeLink": "Créer un lien",
+  "shareCopyLink": "Copier le lien", "shareWorking": "Préparation…", "shareCopied": "Copié ✓",
+  "shareCopyManual": "Sélectionner et copier", "shareLinkHint": "Le lien transporte tout le design en lui — celui qui l'ouvre obtient une copie complète, sans compte et sans serveur.", "shareLinkLimit": "Limite honnête : un lien n'est qu'une adresse, donc un design avec beaucoup d'images donne un lien long que certaines applications coupent. Dans ce cas, exportez le fichier projet.",
+  "shareLinkSize": "Le lien fait {n} caractères — très bien."
+});
+
+// French, batch 4 (req. 144).
+Object.assign(dict.fr, {
+  "shareLinkTooLong": "Le lien fait {n} caractères, au-delà de {max} : un chat ou un e-mail peut le couper. Utilisez plutôt un fichier projet.", "shareLinkFailed": "Impossible de créer un lien pour ce design — essayez d'exporter le fichier projet.", "shareImage": "Image plate",
+  "shareSendPng": "Partager un PNG", "shareImageHint": "Quand une image plate est plus simple à envoyer qu'un lien.", "shareOpened": "Design ouvert depuis un lien de partage",
+  "shareLinkBad": "Ce lien de partage est abîmé ou incomplet — rien n'a été ouvert", "stepLog": "Journal des étapes", "noSteps": "Aucune étape enregistrée pour l'instant",
+  "frameApplied": "Image appliquée", "frameDuplicated": "Image dupliquée", "frameDeleted": "Image supprimée",
+  "frameSaved": "État de l'image enregistré", "needTwoFrames": "Il faut au moins deux images pour lire", "lastFrame": "La dernière image ne peut pas être supprimée",
+  "framesTweened": "Images intermédiaires créées", "needOneProp": "Gardez au moins une propriété animée", "frameMoved": "Image déplacée",
+  "frameEdge": "L'image est déjà au bord — rien à déplacer", "shortcuts": "Raccourcis clavier", "shortcutsHint": "Voici les raccourcis qui marchent vraiment dans l'application.",
+  "videoExported": "Vidéo exportée (WebM)", "noVideoSupport": "Ce navigateur ne peut pas enregistrer de vidéo", "videoHint": "Le bouton est dans la barre de la timeline, en bas",
+  "allCommands": "Toutes les commandes", "exportSize": "Taille d'export", "exportPixels": "Pixels produits",
+  "exportTransparent": "Fond transparent (PNG)", "exportTransparentHint": "PNG uniquement — le JPEG n'a pas de transparence, et le PDF garde toujours un fond.", "frameRenamed": "Image renommée",
+  "emptyName": "Saisissez un nom d'image", "saveQueued": "Pas de connexion — l'enregistrement est en file et passera dès votre retour en ligne", "saveQueuedFlushed": "L'enregistrement en attente est passé ✓",
+  "smartLayerBg": "Arrière-plan", "smartLayerElement": "Élément", "smartLayersDone": "Calques détectés et convertis — approximatif, et signalé",
+  "smartLayout": "Mise en page intelligente", "slRow": "Ligne", "slColumn": "Colonne",
+  "slGrid": "Grille", "slDistribute": "Écart égal", "slGap": "Écart entre les éléments",
+  "slPadding": "Marge sur les bords", "slColumns": "Nombre de colonnes", "slColumnsAuto": "0 = selon la largeur",
+  "slApply": "Ranger la sélection", "slClear": "Retirer la mise en page", "slSelectedCount": "{n} calques sélectionnés — de droite à gauche, de haut en bas",
+  "slNeedTwo": "Sélectionnez au moins deux calques (Maj + clic sur un calque)", "slDone": "{n} calques rangés en une seule mise en page — une annulation les rétablit", "slOverflow": "La mise en page dépasse du plan de travail : {x}px en largeur et {y}px en hauteur — réduisez l'écart ou la marge",
+  "slCleared": "Mise en page retirée — les calques restent où ils sont", "slNoLayout": "Ce document n'a pas de mise en page enregistrée", "brushHead": "Embout du pinceau",
+  "userGuide": "Guide de l'utilisateur", "guideSearch": "Chercher dans le guide… (essayez : pinceau, export, texte)", "guideAll": "Toutes les sections",
+  "guideOpen": "Ouvrir le panneau", "guideUse": "Utiliser l'outil", "guideCount": "{n} sujets",
+  "guideEmpty": "Aucun sujet ne correspond — essayez un autre mot", "panelErrorTitle": "Ce panneau ne s'est pas ouvert", "panelErrorBody": "Une erreur est survenue pendant la préparation du panneau. Votre travail est enregistré sur cet appareil. Réessayez, ou ouvrez le guide de l'utilisateur.",
+  "panelErrorWhich": "Panneau", "panelErrorRetry": "Réessayer", "panelErrorGuide": "Ouvrir le guide de l'utilisateur",
+  "slScaled": "{n} calques rangés — réduits à {p}% pour tenir sur le plan de travail", "slStillOver": "Toujours trop grand après le retour à la ligne : {x}px de trop en largeur et {y}px en hauteur — réduisez l'écart, la marge ou le nombre", "a11yAudit": "Audit d'accessibilité",
+  "fileUpgraded": "Ce fichier vient d'une version plus ancienne et a été mis à niveau — le dessin est inchangé", "fileFromNewer": "Ce fichier a été créé par une version plus récente — il s'est ouvert tel quel, mais aucun champ nouveau ne peut être lu ici", "onState": "activé",
+  "offState": "désactivé", "scaleContentOnHint": "Le contenu suit la taille du canevas. Les tailles d'origine sont enregistrées avec le projet (et à chaque annulation), donc revenir à la taille d'origine la restitue au pixel près, même après avoir rouvert le projet.", "scaleContentOffHint": "Le contenu garde sa taille ; seul le canevas grandit ou rétrécit.",
+  "clearFilter": "Retirer le filtre", "propWidth": "Largeur", "propHeight": "Hauteur",
+  "propX": "Position horizontale", "propY": "Position verticale", "propRotation": "Rotation",
+  "promptShort": "Invite", "pluginsShort": "Extensions", "docCenter": "Centre de documentation",
+  "guideForUser": "Guide de l'utilisateur", "guideForDev": "Guide du développeur", "bgModelTitle": "Détourage par modèle (sur l'appareil)",
+  "bgModelNote": "Tourne sur votre appareil — sans serveur, sans clé. Le premier lancement télécharge le modèle (~4,6 Mo) et il est conservé ensuite. Les bords fins (cheveux, cils) demandent un adoucissement manuel après le détourage.", "bgModelRun": "Détourer avec le modèle", "bgModelLoading": "Préparation du modèle… (premier lancement)",
+  "bgModelRunning": "Traitement de l'image…", "bgModelDone": "Arrière-plan retiré par le modèle", "bgModelFail": "Le modèle n'a pas tourné",
+  "bgModelUnsupported": "Ce navigateur n'a pas WebAssembly : le modèle ne peut pas tourner. Utilisez « Effacer depuis les bords ».", "bgModelNoImage": "Le calque ouvert n'est pas une image, ou sa taille est inconnue.", "reviewTitle": "Examiner les propositions",
+  "reviewMenu": "Examiner les propositions", "approvalsTitle": "Approbations", "approvalsMenu": "Approbations et décisions",
+  "orchestratorTitle": "Orchestrateur d'étapes", "orchestratorMenu": "Orchestrateur d'étapes (agents IA)", "aiPermissionsTitle": "Autorisations de l'IA",
+  "aiPermissionsMenu": "Autorisations de l'IA", "modeBeginnerHint": "Seulement l'essentiel ; les panneaux avancés et les longs menus sont masqués. Rien n'est supprimé — repassez en Expert quand vous voulez.", "modeExpertHint": "Tous les outils et panneaux sont affichés.",
+  "modeIsBeginner": "Mode débutant : l'essentiel", "modeIsExpert": "Mode expert : tout est affiché", "panelErrorReport": "Signaler ce problème"
+});
