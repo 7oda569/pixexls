@@ -214,9 +214,6 @@ export function layersSheet(store, { compact = false } = {}) {
         <button class="chip ${active.effects?.overlay?.on ? 'on' : ''}" data-fx-toggle="overlay">${L('لون فوق', 'Colour overlay')}</button>
         <button class="chip ${active.effects?.gradientOverlay?.on ? 'on' : ''}" data-fx-toggle="gradientOverlay">${L('تدرّج فوق', 'Gradient overlay')}</button>
         <button class="chip ${active.effects?.innerShadow?.on ? 'on' : ''}" data-fx-toggle="innerShadow">${L('ظل جوّه', 'Inner shadow')}</button>
-        <button class="chip ${active.effects?.bevel?.on ? 'on' : ''}" data-fx-toggle="bevel">${L('حفر بارز', 'Bevel & emboss')}</button>
-        <button class="chip ${active.effects?.patternOverlay?.on ? 'on' : ''}" data-fx-toggle="patternOverlay">${L('نقشة فوق', 'Pattern overlay')}</button>
-        <button class="chip ${active.effects?.satin?.on ? 'on' : ''}" data-fx-toggle="satin">${L('ساتان', 'Satin')}</button>
         <button class="chip" id="fx-reset">${t('resetEffects')}</button>
         ${active && !['raster', 'video'].includes(active.type) ? `<button class="chip" id="layer-rasterize" title="${t('rasterizeHint')}">${t('rasterize')}</button>` : ''}
         ${active && active.type === 'raster' ? `<button class="chip" id="layer-trim" title="${t('trimHint')}">${t('trimToContent')}</button>` : ''}
@@ -252,18 +249,6 @@ export function layersSheet(store, { compact = false } = {}) {
         ${slider({ id: 'fx-glow-opacity', label: t('opacity'), value: Math.round((active.effects?.glow?.opacity ?? 0.8) * 100), min: 0, max: 100, step: 1 })}
         ${slider({ id: 'fx-inner-blur', label: L('ظل جوّه — نعومة', 'Inner shadow blur'), value: Math.round(active.effects?.innerShadow?.blur ?? 12), min: 0, max: 60, step: 1 })}
         ${slider({ id: 'fx-inner-opacity', label: L('ظل جوّه — قوة', 'Inner shadow strength'), value: Math.round((active.effects?.innerShadow?.opacity ?? 0.7) * 100), min: 0, max: 100, step: 1 })}
-        ${slider({ id: 'fx-bevel-depth', label: L('حفر — عمق', 'Bevel depth'), value: Math.round(active.effects?.bevel?.depth ?? 6), min: 1, max: 30, step: 1 })}
-        ${slider({ id: 'fx-bevel-strength', label: L('حفر — قوة', 'Bevel strength'), value: Math.round((active.effects?.bevel?.strength ?? 0.75) * 100), min: 0, max: 100, step: 1 })}
-        <div class="row"><span class="lbl">${L('نقشة', 'Pattern')}</span>
-          <select class="input" id="fx-pattern-kind">
-            ${['dots','lines','checks','cross'].map((k) => `<option value="${k}"${(active.effects?.patternOverlay?.pattern || 'dots') === k ? ' selected' : ''}>${k}</option>`).join('')}
-          </select>
-          <input type="color" id="fx-pattern-color" value="${active.effects?.patternOverlay?.color || '#ffffff'}">
-        </div>
-        ${slider({ id: 'fx-pattern-scale', label: L('نقشة — مقاس', 'Pattern size'), value: Math.round(active.effects?.patternOverlay?.scale ?? 16), min: 4, max: 64, step: 1 })}
-        ${slider({ id: 'fx-pattern-opacity', label: L('نقشة — قوة', 'Pattern strength'), value: Math.round((active.effects?.patternOverlay?.opacity ?? 0.6) * 100), min: 0, max: 100, step: 1 })}
-        ${slider({ id: 'fx-satin-distance', label: L('ساتان — مسافة', 'Satin distance'), value: Math.round(active.effects?.satin?.distance ?? 12), min: 0, max: 60, step: 1 })}
-        ${slider({ id: 'fx-satin-opacity', label: L('ساتان — قوة', 'Satin strength'), value: Math.round((active.effects?.satin?.opacity ?? 0.5) * 100), min: 0, max: 100, step: 1 })}
       </div>
       <div class="row wrap" id="fx-presets" style="gap:4px;margin-top:6px">
         ${allPresets().map((p) => `<span class="row" style="gap:2px;align-items:center">
@@ -744,15 +729,6 @@ export function layersSheet(store, { compact = false } = {}) {
       if (gradTo) gradTo.addEventListener('input', () => store.setLayerEffect(active.id, 'gradientOverlay', { to: gradTo.value }));
       bindSlider(root, 'fx-inner-blur', (v) => store.setLayerEffect(active.id, 'innerShadow', { blur: v }));
       bindSlider(root, 'fx-inner-opacity', (v) => store.setLayerEffect(active.id, 'innerShadow', { opacity: v / 100 }));
-      bindSlider(root, 'fx-bevel-depth', (v) => store.setLayerEffect(active.id, 'bevel', { depth: v }));
-      bindSlider(root, 'fx-bevel-strength', (v) => store.setLayerEffect(active.id, 'bevel', { strength: v / 100 }));
-      bindSlider(root, 'fx-pattern-scale', (v) => store.setLayerEffect(active.id, 'patternOverlay', { scale: v }));
-      bindSlider(root, 'fx-pattern-opacity', (v) => store.setLayerEffect(active.id, 'patternOverlay', { opacity: v / 100 }));
-      const pat = root.querySelector('#fx-pattern-kind');
-      if (pat) pat.addEventListener('change', () => store.setLayerEffect(active.id, 'patternOverlay', { pattern: pat.value }));
-      bindColor('#fx-pattern-color', 'patternOverlay');
-      bindSlider(root, 'fx-satin-distance', (v) => store.setLayerEffect(active.id, 'satin', { distance: v }));
-      bindSlider(root, 'fx-satin-opacity', (v) => store.setLayerEffect(active.id, 'satin', { opacity: v / 100 }));
       bindSlider(root, 'fx-shadow-blur', (v) => store.setLayerEffect(active.id, 'shadow', { blur: v }));
       bindSlider(root, 'fx-shadow-dy', (v) => store.setLayerEffect(active.id, 'shadow', { dy: v }));
       bindSlider(root, 'fx-shadow-opacity', (v) => store.setLayerEffect(active.id, 'shadow', { opacity: v / 100 }));

@@ -1080,7 +1080,7 @@ export class Store {
   // ---------- layer effects ----------
   setLayerEffect(layerId, kind, patch = {}) {
     const layer = findLayer(this.doc, layerId);
-    if (!layer || !['shadow', 'stroke', 'glow', 'overlay', 'gradientOverlay', 'innerShadow', 'bevel', 'patternOverlay', 'satin'].includes(kind)) return false;
+    if (!layer || !['shadow', 'stroke', 'glow', 'overlay', 'gradientOverlay', 'innerShadow'].includes(kind)) return false;
     if (!layer.effects) layer.effects = { shadow: {}, stroke: {}, glow: {} };
     layer.effects[kind] = { ...(layer.effects[kind] || {}), ...patch };
     this.commit(`effect-${kind}`);
