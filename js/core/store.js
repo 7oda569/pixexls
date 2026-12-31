@@ -245,7 +245,7 @@ export class Store {
     this.bus.emit('doc:loaded', this.doc);
     // Opening a file that came from an older build says so (req. 142/271) — the same message the
     // project list shows when an old project is opened.
-    if (doc.migration) this.bus.emit('toast', 'fileUpgraded');
+    if (doc.migration) this.bus.emit('toast', doc.migration.tooNew ? 'fileFromNewer' : 'fileUpgraded');
     return { ok: true, name: doc.name, layers: doc.layers.length, migrated: doc.migration || null };
   }
 
@@ -2943,7 +2943,7 @@ export class Store {
     this.setDocument(doc);
     // The file came from an older build and was upgraded on the way in (req. 142/271): say so, so the
     // user knows why a very old project may look slightly different.
-    if (doc.migration) this.bus.emit('toast', 'fileUpgraded');
+    if (doc.migration) this.bus.emit('toast', doc.migration.tooNew ? 'fileFromNewer' : 'fileUpgraded');
     // Now that a different document is open, clips it does not use can go.
     await this.sweepOrphanVideoAssets();
     return true;

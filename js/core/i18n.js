@@ -438,6 +438,8 @@ Object.assign(dict.ar, { a11yAudit: 'تدقيق الوصول' });
 Object.assign(dict.en, { a11yAudit: 'Accessibility audit' });
 Object.assign(dict.ar, { fileUpgraded: 'الملف ده من إصدار أقدم واترقّى — الرسم زي ما هو' });
 Object.assign(dict.en, { fileUpgraded: 'This file came from an older version and was upgraded — the artwork is unchanged' });
+Object.assign(dict.ar, { fileFromNewer: 'الملف ده اتعمل بإصدار أحدث من البرنامج — اتفتح زي ما هو، بس أي حقل جديد فيه مش معروف هنا' });
+Object.assign(dict.en, { fileFromNewer: 'This file was made by a newer version — it opened as it is, but any new field in it is not known here' });
 Object.assign(dict.ar, {
   onState: 'مفعّل', offState: 'مقفول',
   scaleContentOnHint: 'المحتوى هيتحجّم مع المقاس. مقاسات الأصل بتتحفظ مع المشروع (ومع كل خطوة تراجع)، فلو رجعت لمقاس الأصل بترجع بالبكسل — حتى بعد إعادة فتح المشروع.',

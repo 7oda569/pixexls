@@ -91,7 +91,7 @@ export function duplicateDocument(doc, name) {
 // Validation on import (req. 216/285): never trust a stored project blindly.
 export function validateDocument(input) {
   // An older file is upgraded before it is checked: a missing field is a version, not corruption.
-  const { doc: migrated, from, applied } = migrateDocument(input);
+  const { doc: migrated, from, applied, tooNew } = migrateDocument(input);
   const raw = migrated;
   if (!raw || typeof raw !== 'object') throw new Error('not a document');
   // A file that says its document is 0 or negative pixels is corrupt, not small:
@@ -205,6 +205,9 @@ export function validateDocument(input) {
     : doc.layers[doc.layers.length - 1]?.id ?? null;
   // Informational only: what was upgraded on the way in. Not part of the saved model.
   if (applied.length) doc.migration = { from, to: doc.version, steps: applied.map((a) => a.name) };
+  // A file written by a newer build: nothing to upgrade, but the person is told rather than left to
+  // discover on their own that a newer field quietly did not survive.
+  else if (tooNew) doc.migration = { from, to: doc.version, steps: [], tooNew: true };
   return doc;
 }
 

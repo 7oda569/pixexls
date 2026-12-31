@@ -52,9 +52,13 @@ const versionOf = (raw) => {
 };
 
 // Migrate in place and report what was applied. A file already at CURRENT comes back untouched.
+// A file from a NEWER build (version > CURRENT) is a different case: it is not upgraded and it is not
+// pretending to be current. It comes back with `tooNew: true` so the app can say so instead of silently
+// opening a file that may have fields this build has never heard of.
 export function migrateDocument(raw) {
-  if (!raw || typeof raw !== 'object') return { doc: raw, from: 0, to: 0, applied: [] };
+  if (!raw || typeof raw !== 'object') return { doc: raw, from: 0, to: 0, applied: [], tooNew: false };
   const from = versionOf(raw);
+  const tooNew = from > CURRENT;
   let doc = raw;
   const applied = [];
   let v = from;
@@ -66,5 +70,5 @@ export function migrateDocument(raw) {
     v = step.to;
   }
   doc.version = Math.max(v, CURRENT);
-  return { doc, from, to: doc.version, applied };
+  return { doc, from, to: doc.version, applied, tooNew };
 }
