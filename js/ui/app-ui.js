@@ -459,6 +459,11 @@ export class AppUI {
       this.store.commit('doc-name', { coalesce: true });
     });
     window.addEventListener('keydown', (e) => {
+      // An open panel owns Tab; the editor behind it must not receive focus (req. 127).
+      if (this.trapSheetTab(e)) return;
+      // Escape is the way out of an open panel — measured: it closed nothing, so a keyboard user who
+      // opened a panel had to reach for the mouse.
+      if (e.key === 'Escape' && this.currentSheet) { e.preventDefault(); this.closeSheet(); return; }
       // Bindings live in core/shortcuts.js so the user can change them. While the
       // user is typing in a field, the keystroke belongs to that field.
       if (isTypingTarget(e)) return;
@@ -813,6 +818,31 @@ export class AppUI {
     });
     this.els.sheetBody.addEventListener('pointerdown', () => { this.sheetPointerDown = true; });
     window.addEventListener('pointerup', () => { this.sheetPointerDown = false; });
+    // Keyboard and screen-reader users (req. 127): the panel is a modal, so it says so, focus moves into
+    // it, Tab stays inside while it is open, and closing puts focus back where the user came from.
+    this.els.sheet.setAttribute('role', 'dialog');
+    this.els.sheet.setAttribute('aria-modal', 'true');
+    this.els.sheet.setAttribute('aria-label', sheet.title || kind);
+    if (!this._focusBeforeSheet) this._focusBeforeSheet = document.activeElement;
+    const first = this.els.sheetBody.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    try { (first || this.els.sheet).focus({ preventScroll: true }); } catch { /* focus is best-effort */ }
+  }
+
+  // Tab must not walk out of an open panel into the editor behind it.
+  trapSheetTab(e) {
+    if (!this.currentSheet || e.key !== 'Tab') return false;
+    const sheet = this.els.sheet;
+    if (sheet.hidden) return false;
+    const items = [...sheet.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!items.length) return false;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (!sheet.contains(active)) { e.preventDefault(); first.focus(); return true; }
+    if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); return true; }
+    if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); return true; }
+    return false;
   }
 
   // Never rebuild a panel while the user is typing in it or dragging one of its sliders.
@@ -867,6 +897,10 @@ export class AppUI {
     this.currentSheet = null;
     document.body.classList.remove('sheet-open');
     this.reserveFloaters();
+    // Back to where the user was before the panel took over (req. 127).
+    const back = this._focusBeforeSheet;
+    this._focusBeforeSheet = null;
+    if (back && typeof back.focus === 'function' && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch { /* gone */ } }
   }
 
   // Nothing that floats may cover a panel. Two things happen here:
