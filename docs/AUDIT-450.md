@@ -89,7 +89,7 @@
 | 101 | Advanced Brush Engine | فرشاة بحجم/صلابة/شفافية، مفيش رؤوس فرش/تكستشر |
 | 110 | Advanced Color Management | إدارة ألوان أساسية (sRGB)، مفيش ICC/تحويل مساحات |
 | 113 | GPU Compute | GPU للـ3D فقط، مفيش تسريع للفلاتر |
-| 114 | Memory Architecture | كاشات وحدود حجم، مفيش معمارية ذاكرة موثقة |
+| 114 | 🟡 Memory Architecture | موثّقة بالأرقام في `docs/PERF.md`: كاشف واحد/طبقة · **٤MB لكل طبقة ١٠٨٠** · **١٠ طبقات ≈ ٤٠MB** · الـheap ٤→٥MB (`e2e417` ٧/٧). **الناقص: ميزانية إخلاء تلقائية** — مفيش eviction فوق حد معين. |
 | 115 | Task Scheduler | rAF للحركة وطوابير تصدير بسيطة |
 | 116 | Background Processing | workers للـOCR/الإضافات/ffmpeg، مفيش جدولة خلفية عامة |
 | 127 | ✅ Accessibility System | متحقق: **٠ عنصر بدون اسم** · **٠ فشل تباين** · أزرار **٤٤px** (0.148.80 · `e2e413` ٤/٤) · بانل **dialog + focus trap + Escape + رجوع التركيز** (0.148.81 · `e2e414` ٧/٧). |
