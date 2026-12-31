@@ -71,7 +71,7 @@ export function exportSheet(store, handlers) {
         <button class="btn" id="ex-svg">${t('exportSvg')}</button>
         <button class="btn" id="ex-pdf">${t('exportPdf')}</button>
         <button class="btn" id="ex-pdf-cmyk" title="${getLang() === 'ar' ? 'PDF للطباعة: الصورة بـDeviceCMYK مش RGB — تحويل حسابي، مش بروفايل مطبعة' : 'Print PDF: the image is DeviceCMYK, not RGB — arithmetic conversion, not a press profile'}">PDF للطباعة (CMYK)</button>
-        <button class="btn" id="ex-pdf-text" title="${getLang() === 'ar' ? 'النص في الـPDF يبقى خط متجه قابل للتحديد والبحث — بخط Amiri المضمّن' : 'Text in the PDF stays vector and selectable, set in the embedded Amiri'}">PDF نص متجه</button>
+        <button class="btn" id="ex-pdf-text" title="${getLang() === 'ar' ? 'النص في الـPDF يبقى خط متجه قابل للتحديد والبحث — بخط Amiri المضمّن. أول مرة ممكن ياخد لحد ثانية وهو بيحمّل الخط والشيبّر، وبعدها فوري' : 'Text in the PDF stays vector and selectable, set in the embedded Amiri. The first use can take up to a second while the font and shaper load; after that it is immediate'}">PDF نص متجه</button>
         <button class="btn" id="ex-mp4" title="${getLang() === 'ar' ? 'MP4 حقيقي (H.264) من الخط الزمني — بيتعمل على الجهاز، صفر تحميل' : 'Real MP4 (H.264) from the timeline — encoded on this device, zero download'}">MP4 فيديو</button>
         <select class="text" id="ex-mp4-size" title="${getLang() === 'ar' ? 'مقاس الفيديو — ٧٢٠ مناسب للمشاركة، ١٠٨٠ ملف أكبر بكتير' : 'Video size — 720 is the sharing size, 1080 makes a much bigger file'}">
           <option value="720" selected>720 · ${getLang() === 'ar' ? 'للمشاركة' : 'sharing'}</option>
