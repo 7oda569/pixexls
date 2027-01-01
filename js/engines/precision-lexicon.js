@@ -122,6 +122,25 @@ export const UNITS = {
   shutter: 's', iso: 'ISO', lpi: 'lpi', hex: 'hex', deg: '°'
 };
 
+// What a real generation actually moved, measured 2 Jan 2027 with 15 images: one baseline, one repeat
+// of the same prompt (that repeat is the noise: how far a parameter drifts on its own), then one image
+// per parameter. A parameter counts as proven only when its attribute moved further than the noise.
+// The five below did; the next five did not; the last four have no working measurement at all yet.
+export const PROOF = {
+  proven: ['lighting.angle', 'lighting.contrast', 'camera.lens', 'colors.hex', 'background.blur'],
+  unproven: ['lighting.kelvin', 'camera.aperture', 'camera.shutter', 'background.luminance', 'subject.scale'],
+  unmeasured: ['lighting.quality', 'composition.headline', 'composition.margin', 'composition.negative']
+};
+
+// 'proven' | 'unproven' | 'unmeasured' | null (a value that came off a reference picture, not a rule).
+export function proofFor(id) {
+  if (!id) return null;
+  if (PROOF.proven.includes(id)) return 'proven';
+  if (PROOF.unproven.includes(id)) return 'unproven';
+  if (PROOF.unmeasured.includes(id)) return 'unmeasured';
+  return null;
+}
+
 export const PARAMETERS = [
   { id: 'lighting.kelvin', section: 'lighting', ar: 'حرارة اللون', unit: UNITS.kelvin },
   { id: 'lighting.angle', section: 'lighting', ar: 'اتجاه الضوء', unit: UNITS.angle },

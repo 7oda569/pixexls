@@ -5,6 +5,7 @@
 import { getLang } from '../../core/i18n.js';
 import { buildImagePrompt, aspectFor, PACK } from '../../engines/prompt-builder.js';
 import { measureImage } from '../../engines/reference-measure.js';
+import { proofFor } from '../../engines/precision-lexicon.js';
 import { generateImage } from '../../engines/ai-engine.js';
 
 const RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '1:1.414', '3:2', '16:9', '21:9'];
@@ -113,9 +114,18 @@ export function promptBuilderSheet(store) {
       // values, so they get their own inline row instead of fourteen full-width lines.
       // A value that came off a reference picture says so on the chip itself: the whole point of
       // measuring is that the person can tell a measured number from a rule's default at a glance.
+      // Every value says how much it is worth: proven by a real generation, not proven, or not measured
+      // at all yet. A number the provider ignores must not look like a number it obeys.
       const chips = (s) => (s.measures || []).map((m) => {
-        const tag = m.from === 'measured' ? L('مقاس', 'measured') + ' · ' : '';
-        return `<span class="chip" title="${esc(m.why || '')}" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0${m.from === 'measured' ? ';border-color:rgba(250,204,21,.55)' : ''}">${esc(tag + m.text)}</span>`;
+        const proof = proofFor(m.id);
+        const tag = proof === 'proven' ? L('مثبت بالقياس', 'proven by measurement') + ' · '
+          : proof === 'unproven' ? L('مش مثبت', 'not proven') + ' · '
+          : proof === 'unmeasured' ? L('مش متقاس', 'not measured yet') + ' · '
+          : m.from === 'measured' ? L('مقاس', 'measured') + ' · ' : '';
+        const border = proof === 'proven' ? ';border-color:rgba(99,196,122,.7)'
+          : proof === 'unproven' || proof === 'unmeasured' ? ';opacity:.72;border-style:dashed'
+          : m.from === 'measured' ? ';border-color:rgba(250,204,21,.55)' : '';
+        return `<span class="chip" title="${esc(m.why || '')}" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0${border}">${esc(tag + m.text)}</span>`;
       }).join('');
       sectionsBox.innerHTML = sections.map((s) => `<div style="margin-bottom:4px"><b>${s.id}</b>: ${esc(s.en)} <span style="opacity:.65">— ${label[s.source] || s.source}</span>${chips(s) ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${chips(s)}</div>` : ''}</div>`).join('');
     };
