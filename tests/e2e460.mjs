@@ -73,7 +73,7 @@ check('6 · والمقفول فضل مكانه', applied.after >= 2, applied.sta
 check('7 · والحجم اتقاس قبل/بعد', /(KB|MB)/.test(applied.size) && applied.size.includes('%'), applied.size);
 check('8 · والتراجع بقى ظاهر', applied.undoHidden === false);
 const stepLines = applied.steps.split('\n').filter(Boolean);
-check('9 · كل خطوة مكتوبة بفرق الشكل بتاعها', stepLines.length === 2, stepLines.join(' | ').slice(0, 160));
+check('9 · كل خطوة مكتوبة بفرق الشكل بتاعها', stepLines.length >= 2, stepLines.join(' | ').slice(0, 200));
 check('10 · الخطوة اللي عدّت جوّه الحد ومفيش بكسل اتغيّر', /اتعملت.*0 مستوى/.test(applied.steps), (stepLines[0] || '').slice(0, 120));
 check('11 · والحد مكتوب بالطرفين في سطر الحالة', /0\.5 مستوى/.test(applied.state) && /0\.1%/.test(applied.state), applied.state.slice(0, 120));
 

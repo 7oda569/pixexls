@@ -9,6 +9,8 @@
 //      ZIP, and the report says so instead of promising a disk size it has not measured.
 
 // A layer is kept out of the plan when it is locked, or carries the keep flag the person can set.
+import { makeCanvas } from './canvas-factory.js';
+
 export const KEEP_FLAG = 'keepOnClean';
 
 function isProtected(layer) {
@@ -61,11 +63,18 @@ export function analyseCleanup(doc) {
     const bytes = rawBytes(layer);
     // A smart object whose source is bigger than the rectangle it fills: the extra pixels are carried in
     // the file and never seen.
+    // A smart object keeps its picture in doc.smartObjects, not on the layer: the layer only points at it
+    // with smartId. Reading a field the layer never had is why this count was always zero.
+    const smart = layer.smartId && doc && doc.smartObjects ? doc.smartObjects[layer.smartId] : null;
     let smartExtra = 0;
-    if (layer.smartId && layer.smartSource && layer.smartSource.w && layer.smartSource.h) {
-      const srcPx = layer.smartSource.w * layer.smartSource.h;
+    let smartSource = null;
+    if (smart && smart.w && smart.h) {
+      const srcPx = smart.w * smart.h;
       const shownPx = Math.max(1, (layer.w || 1) * (layer.h || 1));
-      if (srcPx > shownPx * 1.5) smartExtra = (srcPx - shownPx) * 4;
+      if (srcPx > shownPx * 1.5) {
+        smartExtra = (srcPx - shownPx) * 4;
+        smartSource = { w: smart.w, h: smart.h, shownW: Math.round(layer.w || 0), shownH: Math.round(layer.h || 0) };
+      }
     }
 
     const entry = {
@@ -76,6 +85,8 @@ export function analyseCleanup(doc) {
       outsidePixels: outPx,
       outsideShare: bytes ? Math.round((outPx * 4 / bytes) * 100) : 0,
       smartExtra,
+      smartSource,
+      smartId: layer.smartId || null,
       hiddenItself,
       hiddenByGroup,
       groupName: group ? group.name : null
@@ -183,4 +194,64 @@ export function applyCleanup(doc, plan, { crop = true, dropHidden = true, shrink
     cropped: crop ? plan.outside.map((e) => e.id).filter((id) => !removeIds.has(id)) : [],
     shrunk: shrinkSmart ? plan.oversized.map((e) => e.id) : []
   };
+}
+
+
+// Shrinking a smart object: the picture it carries is redrawn at a size that still covers what the layer
+// shows (twice over, so a zoom or a retina screen keeps its detail), and every layer pointing at that
+// object is redrawn from the smaller source. Resampling changes pixels by design, so this step is judged
+// against its own bar: a mean of two levels out of 255, and at most five percent of the pixels touched.
+export const SMART_STOP = {
+  meanDiff: 2,
+  changedPct: 5,
+  why: 'التصغير بيعيد عيّنة الصورة، فالتغيّر متوقع — لكن لو زاد عن مستويين من ٢٥٥ أو ٥٪ من البكسلات يترفض.'
+};
+
+function loadSource(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+export async function shrinkSmartObjects(doc, plan, { scale = 2 } = {}) {
+  if (!plan || !plan.ok || !plan.oversized || !plan.oversized.length) return { ok: true, layers: doc.layers, smartObjects: doc.smartObjects, shrunk: [], savedBytes: 0 };
+  const registry = { ...(doc.smartObjects || {}) };
+  const layers = doc.layers.map((l) => ({ ...l }));
+  const byId = new Map(layers.map((l) => [l.id, l]));
+  const shrunk = [];
+  let savedBytes = 0;
+  for (const entry of plan.oversized) {
+    const smart = registry[entry.smartId];
+    if (!smart || !smart.src) continue;
+    const targetW = Math.max(1, Math.min(smart.w, Math.round((entry.smartSource?.shownW || entry.w || smart.w) * scale)));
+    const targetH = Math.max(1, Math.min(smart.h, Math.round((entry.smartSource?.shownH || entry.h || smart.h) * scale)));
+    if (targetW >= smart.w && targetH >= smart.h) continue;
+    const img = await loadSource(smart.src);
+    if (!img || !img.naturalWidth) continue;
+    const canvas = makeCanvas(targetW, targetH);
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+    let src;
+    try { src = canvas.toDataURL('image/png'); } catch { continue; }
+    registry[entry.smartId] = { ...smart, src, w: targetW, h: targetH, rev: (smart.rev || 0) + 1 };
+    savedBytes += Math.max(0, (smart.w * smart.h - targetW * targetH) * 4);
+    // Every layer that points at this object redraws from the smaller source, at its own size.
+    for (const layer of layers) {
+      if (layer.smartId !== entry.smartId) continue;
+      const op = (layer.ops || []).find((o) => o.type === 'image');
+      if (op) op.src = src;
+      layer.rev = (layer.rev || 0) + 1;
+      delete layer.canvas;
+      delete layer.bitmap;
+      layer._adjKey = '';
+      layer._filterKey = '';
+    }
+    shrunk.push({ id: entry.smartId, from: { w: smart.w, h: smart.h }, to: { w: targetW, h: targetH } });
+  }
+  return { ok: true, layers, smartObjects: registry, shrunk, savedBytes };
 }

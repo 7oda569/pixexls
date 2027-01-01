@@ -2,7 +2,7 @@
 // and shown with numbers before anything is removed; the file size is measured on the real PSD, before
 // and after, not promised from a pixel count.
 import { getLang } from '../../core/i18n.js';
-import { analyseCleanup, applyCleanup, describePlan } from '../../engines/psd-clean.js';
+import { analyseCleanup, applyCleanup, describePlan, shrinkSmartObjects, SMART_STOP } from '../../engines/psd-clean.js';
 import { lookFingerprint, compareLooks, describeLook, LOOK_STOP } from '../../engines/psd-look.js';
 import { hasPendingImages } from '../../engines/paint-engine.js';
 
@@ -68,6 +68,16 @@ export function psdCleanSheet(store) {
         key: 'crop',
         name: L('قص اللي برّا الأرت بورد', 'Crop what sits outside the artboard'),
         run: (doc) => applyCleanup(doc, analyseCleanup(doc), { dropHidden: false, shrinkSmart: false })
+      },
+      {
+        key: 'smart',
+        name: L('تصغير الـsmart objects', 'Shrink oversized smart objects'),
+        stop: SMART_STOP,
+        run: async (doc) => {
+          const out = await shrinkSmartObjects(doc, analyseCleanup(doc));
+          if (!out.ok || !out.shrunk.length) return { ok: true, removed: [], cropped: [] };
+          return { ok: true, removed: [], cropped: out.shrunk.map((z) => z.id), layers: out.layers, smartObjects: out.smartObjects, shrunk: out.shrunk };
+        }
       }
     ];
 
@@ -95,12 +105,12 @@ export function psdCleanSheet(store) {
       if (!fresh.totals.bytesTotal) { if (state) state.textContent = L('مفيش حاجة تتنضف.', 'Nothing to clean.'); return; }
       const before = await psdSize();
       // The snapshot is the whole document as it was: undo is putting it back, not reversing steps.
-      snapshot = JSON.parse(JSON.stringify({ layers: store.doc.layers, groups: store.doc.groups }));
+      snapshot = JSON.parse(JSON.stringify({ layers: store.doc.layers, groups: store.doc.groups, smartObjects: store.doc.smartObjects || {} }));
 
       let cur = { ...store.doc, layers: store.doc.layers.slice(), groups: (store.doc.groups || []).slice() };
-      let applied = 0; let removedTotal = 0; let croppedTotal = 0;
+      let applied = 0; let removedTotal = 0; let croppedTotal = 0; let shrunkTotal = 0;
       for (const step of steps()) {
-        const out = step.run(cur);
+        const out = await step.run(cur);
         if (!out || !out.ok) continue;
         const touched = (out.removed?.length || 0) + (out.cropped?.length || 0);
         if (!touched) { stepLines.push(`${step.name}: ${L('مفيش حاجة اتغيّرت.', 'nothing to change.')}`); paintSteps(); continue; }
@@ -111,7 +121,7 @@ export function psdCleanSheet(store) {
           continue;
         }
         const fpBefore = lookFingerprint(cur);
-        const candidate = { ...cur, layers: out.layers };
+        const candidate = { ...cur, layers: out.layers, ...(out.smartObjects ? { smartObjects: out.smartObjects } : {}) };
         const fpAfter = lookFingerprint(candidate);
         if (!fpBefore.ok || !fpAfter.ok || fpBefore.blank || fpAfter.blank) {
           // A blank or missing fingerprint cannot prove the look stayed the same, so the step is not taken.
@@ -119,7 +129,7 @@ export function psdCleanSheet(store) {
           paintSteps();
           continue;
         }
-        const cmp = compareLooks(fpBefore, fpAfter);
+        const cmp = compareLooks(fpBefore, fpAfter, step.stop || undefined);
         if (!cmp.ok || !cmp.pass) {
           stepLines.push(`${step.name}: ${L('اترجعت', 'reverted')} — ${describeLook(cmp, ar ? 'ar' : 'en')}`);
           paintSteps();
@@ -128,6 +138,7 @@ export function psdCleanSheet(store) {
         cur = candidate; applied += 1;
         if (step.key === 'hidden') removedTotal += out.removed?.length || 0;
         if (step.key === 'crop') croppedTotal += out.cropped?.length || 0;
+        if (step.key === 'smart') shrunkTotal += out.shrunk?.length || 0;
         stepLines.push(`${step.name}: ${L('اتعملت', 'done')} — ${describeLook(cmp, ar ? 'ar' : 'en')}`);
         paintSteps();
       }
@@ -139,6 +150,7 @@ export function psdCleanSheet(store) {
       }
       store.doc.layers = cur.layers;
       if (cur.groups) store.doc.groups = cur.groups;
+      if (cur.smartObjects) store.doc.smartObjects = cur.smartObjects;
       store.commit?.('psd-clean', { coalesce: false });
       const after = await psdSize();
       const pct = before ? Math.round((1 - after / before) * 100) : 0;
@@ -147,7 +159,7 @@ export function psdCleanSheet(store) {
       const fmt = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.round(b / 1024)}KB`);
       const tail = after < before ? ` (−${pct}%)` : L(' — الحجم زي ما هو', ' — same size');
       if (sizeBox) sizeBox.textContent = L(`ملف PSD: ${fmt(before)} → ${fmt(after)}${tail}`, `PSD: ${fmt(before)} → ${fmt(after)}${tail}`);
-      if (state) state.textContent = L(`اتشال ${removedTotal} طبقة واتقص ${croppedTotal} عنصر. الحد: ${LOOK_STOP.meanDiff} مستوى من ٢٥٥ و${LOOK_STOP.changedPct}% من البكسلات.`, `Removed ${removedTotal} layers and cropped ${croppedTotal}. Stop threshold: ${LOOK_STOP.meanDiff} of 255 and ${LOOK_STOP.changedPct}% of pixels.`);
+      if (state) state.textContent = L(`اتشال ${removedTotal} طبقة، واتقص ${croppedTotal} عنصر، واتصغّر ${shrunkTotal} smart object. الحد: ${LOOK_STOP.meanDiff} مستوى من ٢٥٥ و${LOOK_STOP.changedPct}% من البكسلات.`, `Removed ${removedTotal} layers and cropped ${croppedTotal}. Stop threshold: ${LOOK_STOP.meanDiff} of 255 and ${LOOK_STOP.changedPct}% of pixels.`);
       if (undoBtn) undoBtn.hidden = false;
     });
 
@@ -155,6 +167,7 @@ export function psdCleanSheet(store) {
       if (!snapshot) return;
       store.doc.layers = snapshot.layers;
       store.doc.groups = snapshot.groups;
+      if (snapshot.smartObjects) store.doc.smartObjects = snapshot.smartObjects;
       store.commit?.('psd-clean-undo', { coalesce: false });
       snapshot = null;
       undoBtn.hidden = true;

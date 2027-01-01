@@ -38,7 +38,7 @@ export function lookFingerprint(doc, { max = LOOK_MAX } = {}) {
 }
 
 // Pixel-by-pixel between two fingerprints of the same artboard.
-export function compareLooks(a, b) {
+export function compareLooks(a, b, stop = LOOK_STOP) {
   if (!a || !b || !a.ok || !b.ok) return { ok: false, reason: 'noFingerprint' };
   if (a.w !== b.w || a.h !== b.h) return { ok: false, reason: 'sizeChanged', before: { w: a.w, h: a.h }, after: { w: b.w, h: b.h } };
   const n = a.w * a.h;
@@ -61,8 +61,8 @@ export function compareLooks(a, b) {
     changedPixels: changed,
     totalPixels: n,
     worst,
-    pass: meanDiff <= LOOK_STOP.meanDiff && changedPct <= LOOK_STOP.changedPct,
-    stop: LOOK_STOP
+    pass: meanDiff <= stop.meanDiff && changedPct <= stop.changedPct,
+    stop
   };
 }
 
@@ -76,5 +76,6 @@ export function describeLook(cmp, lang = 'ar') {
   const head = ar
     ? `فرق الشكل ${cmp.meanDiff} مستوى من ٢٥٥ في المتوسط، و${cmp.changedPct}% من البكسلات اتغيّرت`
     : `${cmp.meanDiff} levels out of 255 average, ${cmp.changedPct}% of pixels changed`;
-  return cmp.pass ? `${head} — جوّه الحد.` : `${head} — فوق الحد (${LOOK_STOP.meanDiff} مستوى و${LOOK_STOP.changedPct}%).`;
+  const lim = cmp.stop || LOOK_STOP;
+  return cmp.pass ? `${head} — جوّه الحد.` : `${head} — فوق الحد (${lim.meanDiff} مستوى و${lim.changedPct}%).`;
 }

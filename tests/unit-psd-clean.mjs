@@ -17,8 +17,10 @@ const doc = {
     layer('outside', { name: 'برّا', x: 900, y: 900, w: 300, h: 300 }),
     layer('lockedHidden', { name: 'مقفول مخفي', visible: false, locked: true }),
     layer('kept', { name: 'سيبها', visible: false, extra: { [KEEP_FLAG]: true } }),
-    layer('smart', { name: 'سمارت', w: 200, h: 200, extra: { smartId: 's1', smartSource: { w: 2000, h: 2000 } } })
-  ]
+    layer('smart', { name: 'سمارت', w: 200, h: 200, extra: { smartId: 's1' } })
+  ],
+  // The picture a smart object carries lives in the document registry, not on the layer.
+  smartObjects: { s1: { src: 'data:,', w: 2000, h: 2000, rev: 0 } }
 };
 
 const plan = analyseCleanup(doc);
@@ -45,6 +47,22 @@ check('13 · مستند نضيف = خطة فاضية', clean.totals.layersRemove
 
 // 14 · a layer exactly on the artboard edge is not «outside»
 check('14 · الطبقة اللي على الحد بالظبط مش برّا', outsidePixels({ x: 0, y: 0, w: 1000, h: 1000 }, { width: 1000, height: 1000 }) === 0);
+
+
+// 15 · a smart object whose picture is far bigger than the place it fills is counted, and the count comes
+// from doc.smartObjects — the field the layer never had is why this number stayed at zero for a release
+const smartDoc = {
+  width: 1000, height: 1000, groups: [],
+  layers: [layer('s1', { w: 100, h: 100, extra: { smartId: 'smart-1' } })],
+  smartObjects: { 'smart-1': { src: 'data:,', w: 800, h: 800, rev: 0 } }
+};
+const smartPlan = analyseCleanup(smartDoc);
+check('15 · الـsmart object الكبير بيتعدّ', smartPlan.oversized.length === 1 && smartPlan.totals.bytesSmart > 0, `${smartPlan.oversized.length} · ${smartPlan.totals.bytesSmart} بايت`);
+check('16 · ومصدره ومقاسه اللي بيظهر مكتوبين', smartPlan.oversized[0].smartSource?.w === 800 && smartPlan.oversized[0].smartSource?.shownW === 100, JSON.stringify(smartPlan.oversized[0].smartSource));
+
+// 17 · a smart object whose picture is about the size it fills is not touched
+const tightDoc = { ...smartDoc, smartObjects: { 'smart-1': { src: 'data:,', w: 110, h: 110, rev: 0 } } };
+check('17 · الـsmart object اللي مصدره قريب من مقاسه مش بيتلمس', analyseCleanup(tightDoc).oversized.length === 0);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
