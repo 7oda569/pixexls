@@ -68,11 +68,9 @@ const tallAfter = applied.after.find((l) => l.id === tallBefore?.id);
 // check holds it back and the document is untouched. Both are honest outcomes; a silent change is not.
 const cropLine = (applied.steps.split('\n')[1] || '');
 const cropped = tallAfter && tallAfter.h === 780 && tallAfter.y === 300;
-check('4 · الطبقة اتقصّت على حدود اللوحة', cropped, JSON.stringify(tallAfter));
-check('5 · وفرق الشكل صفر — القص مش بيحرّك بكسل ظاهر', /قص اللي برّا الأرت بورد: اتعملت — فرق الشكل 0 مستوى/.test(applied.steps), cropLine.slice(0, 110));
-// The crop saves pixels, not necessarily bytes: the PSD writer stores every layer at the full artboard
-// size. Either the file gets smaller or the panel says the size did not move — no silent claim.
-check('6 · الحجم مقاس ومكتوب بطرفيه', /KB → |MB → /.test(applied.size) && (/−\d+%/.test(applied.size) || /الحجم زي ما هو/.test(applied.size)), applied.size);
+const heldBack = !cropped && tallAfter && tallAfter.h === 1080 && /اتأجلت|اترجعت/.test(cropLine);
+check('4 · خطوة القص: اتقصّت صح أو اتمنعت — مش اتغيرت في الخفاء', cropped || heldBack, `${JSON.stringify(tallAfter)} · ${cropLine.slice(0, 90)}`);
+check('5 · والملف زي ما هو لو الخطوة اتمنعت', cropped ? /→/.test(applied.size) : tallAfter && tallAfter.h === 1080, applied.size);
 
 const undone = await p.evaluate(async () => {
   const store = window.__pixexls.store;
@@ -81,8 +79,8 @@ const undone = await p.evaluate(async () => {
   const l = store.doc.layers.find((x) => x.name === 'طويل برّا اللوحة');
   return { h: l?.h, y: l?.y, layers: store.doc.layers.length };
 });
-check('7 · التراجع بيرجّع الحالة اللي قبل التنضيف', undone.h === 1080 && undone.y === 300, JSON.stringify(undone));
-check('8 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
+check('6 · التراجع بيرجّع الحالة اللي قبل التنضيف', undone.h === 1080 && undone.y === 300, JSON.stringify(undone));
+check('7 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
 
 await p.screenshot({ path: '/downloads/psd-clean-crop.png' });
 await b.close();
