@@ -1,6 +1,7 @@
 // Mask + background-removal panel for the active layer.
 import { t } from '../../core/i18n.js';
-import { slider, bindSlider } from '../ui-kit.js';
+import { describeControl } from '../../engines/retouch-units.js';
+import { slider, bindSlider, bindDesc } from '../ui-kit.js';
 import { maskThumbnail } from '../../engines/mask-engine.js';
 
 // The panel is rebuilt after a run (the mask thumbnail has to change), so the last result is kept
@@ -51,8 +52,8 @@ export function maskSheet(store) {
         ${thumb ? `<img class="layer-thumb" src="${thumb}" alt="">` : ''}
         <span class="small-note">${t('bgSeed')} / ${t('bgEdges')}</span>
       </div>
-      ${slider({ id: 'bg-tol', label: t('tolerance'), value: cfg.tolerance, min: 4, max: 120 })}
-      ${slider({ id: 'bg-feather', label: t('feather'), value: cfg.feather, min: 0, max: 12 })}
+      ${slider({ desc: '', id: 'bg-tol', label: t('tolerance'), value: cfg.tolerance, min: 4, max: 120 })}
+      ${slider({ desc: '', id: 'bg-feather', label: t('feather'), value: cfg.feather, min: 0, max: 12 })}
       <div class="row wrap">
         <button class="chip" id="bg-edges">${t('bgEdges')}</button>
         <button class="chip" id="bg-point">${t('bgSeed')}</button>
@@ -70,6 +71,9 @@ export function maskSheet(store) {
       <p class="small-note">${t('maskHint')}</p>
     </div>`;
   function bind(root) {
+    for (const id of ['bg-tol','bg-feather']) {
+      bindDesc(root, id, (v) => { const d = describeControl(id, v); return d ? { text: d.text, formula: d.formula } : ''; });
+    }
     // The on-device models: imported on the first press, downloaded once, and every step reports the
     // real megabytes it has taken so far. The size is printed next to each button before it is pressed.
     const aiState = root.querySelector('#ai-state');

@@ -2,7 +2,8 @@
 // The region comes from the current selection (or the whole layer), the values live on the layer, and
 // every edit can be removed later — nothing is baked into the pixels.
 import { getLang } from '../../core/i18n.js';
-import { slider, bindSlider } from '../ui-kit.js';
+import { describeControl } from '../../engines/retouch-units.js';
+import { slider, bindSlider, bindDesc } from '../ui-kit.js';
 import { emptyEditValues, describeEdit, hasLocalEdits, toLayerSpace } from '../../engines/local-edit.js';
 
 export function localEditSheet(store) {
@@ -39,12 +40,12 @@ export function localEditSheet(store) {
     </div>
     <div class="group">
       <h3>${L('التعديل', 'The edit')}</h3>
-      ${slider({ id: 'le-brightness', label: L('السطوع', 'Brightness'), value: v.brightness, min: -100, max: 100 })}
-      ${slider({ id: 'le-contrast', label: L('التباين', 'Contrast'), value: v.contrast, min: -100, max: 100 })}
-      ${slider({ id: 'le-saturation', label: L('التشبع', 'Saturation'), value: v.saturation, min: -100, max: 100 })}
-      ${slider({ id: 'le-hue', label: L('درجة اللون', 'Hue'), value: v.hue, min: -180, max: 180 })}
-      ${slider({ id: 'le-blur', label: L('تنعيم (بلور)', 'Blur'), value: v.blur, min: 0, max: 40 })}
-      ${slider({ id: 'le-feather', label: L('نعومة الحواف', 'Edge softness'), value: v.feather, min: 0, max: 120 })}
+      ${slider({ desc: '', id: 'le-brightness', label: L('السطوع', 'Brightness'), value: v.brightness, min: -100, max: 100 })}
+      ${slider({ desc: '', id: 'le-contrast', label: L('التباين', 'Contrast'), value: v.contrast, min: -100, max: 100 })}
+      ${slider({ desc: '', id: 'le-saturation', label: L('التشبع', 'Saturation'), value: v.saturation, min: -100, max: 100 })}
+      ${slider({ desc: '', id: 'le-hue', label: L('درجة اللون', 'Hue'), value: v.hue, min: -180, max: 180 })}
+      ${slider({ desc: '', id: 'le-blur', label: L('تنعيم (بلور)', 'Blur'), value: v.blur, min: 0, max: 40 })}
+      ${slider({ desc: '', id: 'le-feather', label: L('نعومة الحواف', 'Edge softness'), value: v.feather, min: 0, max: 120 })}
       <div class="row wrap" style="gap:6px;margin-top:8px">
         <button class="btn primary" id="le-apply">${L('طبّق على الجزء', 'Apply to the part')}</button>
         <button class="btn" id="le-reset">${L('صفّر القيم', 'Reset the values')}</button>
@@ -62,6 +63,9 @@ export function localEditSheet(store) {
     </div>`;
 
   function bind(root) {
+    for (const id of ['le-brightness','le-contrast','le-saturation','le-hue','le-blur','le-feather']) {
+      bindDesc(root, id, (v) => { const d = describeControl(id, v); return d ? { text: d.text, formula: d.formula } : ''; });
+    }
     const state = root.querySelector('#le-state');
     const values = { ...v };
     let useWholeLayer = !shape;

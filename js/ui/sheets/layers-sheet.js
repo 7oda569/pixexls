@@ -1,10 +1,11 @@
 // Layers panel: add / select / reorder / hide / lock / opacity / blend / rename / delete.
 import { t, getLang } from '../../core/i18n.js';
+import { describeControl } from '../../engines/retouch-units.js';
 import { allPresets, savePreset, removePreset, findPreset, presetPatch } from '../../engines/effect-presets.js';
 
 // The panel rebuilds itself after every action, so the last result message lives outside the render.
 let fxPresetNote = '';
-import { esc, slider, bindSlider, select } from '../ui-kit.js';
+import { esc, slider, bindSlider, bindDesc, select } from '../ui-kit.js';
 
 // Arabic-first copy for the newer effect rows; the rest of this panel uses inline ternaries.
 const L = (a, e) => (getLang() === 'ar' ? a : e);
@@ -200,7 +201,7 @@ export function layersSheet(store, { compact = false } = {}) {
         <input type="text" id="group-rename" value="${esc((findGroup(active.group) || {}).name || '')}" maxlength="60"></div>` : ''}
       <div class="field"><span class="lbl">${t('rename')}</span>
         <input type="text" id="layer-rename" value="${esc(active.name)}" maxlength="60"></div>
-      ${slider({ id: 'layer-opacity', label: t('opacity'), value: Math.round(active.opacity * 100), min: 0, max: 100, step: 1 })}
+      ${slider({ desc: '', id: 'layer-opacity', label: t('opacity'), value: Math.round(active.opacity * 100), min: 0, max: 100, step: 1 })}
       <div class="field"><span class="lbl">${t('blendMode')}</span>
         ${select({ id: 'layer-blend', options: BLEND_MODES.map((b) => ({ value: b, label: t(BLEND_LABEL[b] || b.replace(/-([a-z])/g, (m, c) => c.toUpperCase())) || b })), value: active.blend })}
       </div>
@@ -233,37 +234,37 @@ export function layersSheet(store, { compact = false } = {}) {
           <span class="lbl">${L('تدرّج من/إلى', 'Gradient from/to')}</span>
           <input type="color" id="fx-grad-from" value="${active.effects?.gradientOverlay?.from || '#ffffff'}">
           <input type="color" id="fx-grad-to" value="${active.effects?.gradientOverlay?.to || '#000000'}">
-          ${slider({ id: 'fx-shadow-blur', label: t('blurAmount'), value: Math.round(active.effects?.shadow?.blur ?? 18), min: 0, max: 80, step: 1 })}
+          ${slider({ desc: '', id: 'fx-shadow-blur', label: t('blurAmount'), value: Math.round(active.effects?.shadow?.blur ?? 18), min: 0, max: 80, step: 1 })}
         </div>
-        ${slider({ id: 'fx-shadow-dy', label: t('offsetY'), value: Math.round(active.effects?.shadow?.dy ?? 12), min: -80, max: 80, step: 1 })}
-        ${slider({ id: 'fx-shadow-opacity', label: t('opacity'), value: Math.round((active.effects?.shadow?.opacity ?? 0.55) * 100), min: 0, max: 100, step: 1 })}
+        ${slider({ desc: '', id: 'fx-shadow-dy', label: t('offsetY'), value: Math.round(active.effects?.shadow?.dy ?? 12), min: -80, max: 80, step: 1 })}
+        ${slider({ desc: '', id: 'fx-shadow-opacity', label: t('opacity'), value: Math.round((active.effects?.shadow?.opacity ?? 0.55) * 100), min: 0, max: 100, step: 1 })}
       </div>
       <div class="field"><span class="lbl">${t('outline')}</span>
         <div class="row">
           <input type="color" id="fx-stroke-color" value="${active.effects?.stroke?.color || '#ffffff'}">
-          ${slider({ id: 'fx-stroke-width', label: t('width'), value: Math.round(active.effects?.stroke?.width ?? 6), min: 1, max: 40, step: 1 })}
+          ${slider({ desc: '', id: 'fx-stroke-width', label: t('width'), value: Math.round(active.effects?.stroke?.width ?? 6), min: 1, max: 40, step: 1 })}
         </div>
       </div>
       <div class="field"><span class="lbl">${t('outerGlow')}</span>
         <div class="row">
           <input type="color" id="fx-glow-color" value="${active.effects?.glow?.color || '#e8b464'}">
-          ${slider({ id: 'fx-glow-blur', label: t('blurAmount'), value: Math.round(active.effects?.glow?.blur ?? 22), min: 0, max: 80, step: 1 })}
+          ${slider({ desc: '', id: 'fx-glow-blur', label: t('blurAmount'), value: Math.round(active.effects?.glow?.blur ?? 22), min: 0, max: 80, step: 1 })}
         </div>
-        ${slider({ id: 'fx-glow-opacity', label: t('opacity'), value: Math.round((active.effects?.glow?.opacity ?? 0.8) * 100), min: 0, max: 100, step: 1 })}
-        ${slider({ id: 'fx-inner-blur', label: L('ظل جوّه — نعومة', 'Inner shadow blur'), value: Math.round(active.effects?.innerShadow?.blur ?? 12), min: 0, max: 60, step: 1 })}
-        ${slider({ id: 'fx-inner-opacity', label: L('ظل جوّه — قوة', 'Inner shadow strength'), value: Math.round((active.effects?.innerShadow?.opacity ?? 0.7) * 100), min: 0, max: 100, step: 1 })}
-        ${slider({ id: 'fx-bevel-depth', label: L('حفر — عمق', 'Bevel depth'), value: Math.round(active.effects?.bevel?.depth ?? 6), min: 1, max: 30, step: 1 })}
-        ${slider({ id: 'fx-bevel-strength', label: L('حفر — قوة', 'Bevel strength'), value: Math.round((active.effects?.bevel?.strength ?? 0.75) * 100), min: 0, max: 100, step: 1 })}
+        ${slider({ desc: '', id: 'fx-glow-opacity', label: t('opacity'), value: Math.round((active.effects?.glow?.opacity ?? 0.8) * 100), min: 0, max: 100, step: 1 })}
+        ${slider({ desc: '', id: 'fx-inner-blur', label: L('ظل جوّه — نعومة', 'Inner shadow blur'), value: Math.round(active.effects?.innerShadow?.blur ?? 12), min: 0, max: 60, step: 1 })}
+        ${slider({ desc: '', id: 'fx-inner-opacity', label: L('ظل جوّه — قوة', 'Inner shadow strength'), value: Math.round((active.effects?.innerShadow?.opacity ?? 0.7) * 100), min: 0, max: 100, step: 1 })}
+        ${slider({ desc: '', id: 'fx-bevel-depth', label: L('حفر — عمق', 'Bevel depth'), value: Math.round(active.effects?.bevel?.depth ?? 6), min: 1, max: 30, step: 1 })}
+        ${slider({ desc: '', id: 'fx-bevel-strength', label: L('حفر — قوة', 'Bevel strength'), value: Math.round((active.effects?.bevel?.strength ?? 0.75) * 100), min: 0, max: 100, step: 1 })}
         <div class="row"><span class="lbl">${L('نقشة', 'Pattern')}</span>
           <select class="input" id="fx-pattern-kind">
             ${['dots','lines','checks','cross'].map((k) => `<option value="${k}"${(active.effects?.patternOverlay?.pattern || 'dots') === k ? ' selected' : ''}>${k}</option>`).join('')}
           </select>
           <input type="color" id="fx-pattern-color" value="${active.effects?.patternOverlay?.color || '#ffffff'}">
         </div>
-        ${slider({ id: 'fx-pattern-scale', label: L('نقشة — مقاس', 'Pattern size'), value: Math.round(active.effects?.patternOverlay?.scale ?? 16), min: 4, max: 64, step: 1 })}
-        ${slider({ id: 'fx-pattern-opacity', label: L('نقشة — قوة', 'Pattern strength'), value: Math.round((active.effects?.patternOverlay?.opacity ?? 0.6) * 100), min: 0, max: 100, step: 1 })}
-        ${slider({ id: 'fx-satin-distance', label: L('ساتان — مسافة', 'Satin distance'), value: Math.round(active.effects?.satin?.distance ?? 12), min: 0, max: 60, step: 1 })}
-        ${slider({ id: 'fx-satin-opacity', label: L('ساتان — قوة', 'Satin strength'), value: Math.round((active.effects?.satin?.opacity ?? 0.5) * 100), min: 0, max: 100, step: 1 })}
+        ${slider({ desc: '', id: 'fx-pattern-scale', label: L('نقشة — مقاس', 'Pattern size'), value: Math.round(active.effects?.patternOverlay?.scale ?? 16), min: 4, max: 64, step: 1 })}
+        ${slider({ desc: '', id: 'fx-pattern-opacity', label: L('نقشة — قوة', 'Pattern strength'), value: Math.round((active.effects?.patternOverlay?.opacity ?? 0.6) * 100), min: 0, max: 100, step: 1 })}
+        ${slider({ desc: '', id: 'fx-satin-distance', label: L('ساتان — مسافة', 'Satin distance'), value: Math.round(active.effects?.satin?.distance ?? 12), min: 0, max: 60, step: 1 })}
+        ${slider({ desc: '', id: 'fx-satin-opacity', label: L('ساتان — قوة', 'Satin strength'), value: Math.round((active.effects?.satin?.opacity ?? 0.5) * 100), min: 0, max: 100, step: 1 })}
       </div>
       <div class="row wrap" id="fx-presets" style="gap:4px;margin-top:6px">
         ${allPresets().map((p) => `<span class="row" style="gap:2px;align-items:center">
@@ -298,6 +299,9 @@ export function layersSheet(store, { compact = false } = {}) {
   };
 
   function bind(root, rerender) {
+    for (const id of ['layer-opacity','fx-shadow-blur','fx-shadow-dy','fx-shadow-opacity','fx-stroke-width','fx-glow-blur','fx-glow-opacity','fx-inner-blur','fx-inner-opacity','fx-bevel-depth','fx-bevel-strength','fx-pattern-scale','fx-pattern-opacity','fx-satin-distance','fx-satin-opacity']) {
+      bindDesc(root, id, (v) => { const d = describeControl(id, v); return d ? { text: d.text, formula: d.formula } : ''; });
+    }
     const thumbs = [...root.querySelectorAll('canvas[data-thumb]')];
     if (typeof IntersectionObserver === 'function') {
       const io = new IntersectionObserver((entries) => {

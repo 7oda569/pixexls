@@ -33,7 +33,45 @@ export const ADJUST_UNITS = {
   'lv-outWhite': (v) => ({ text: `level ${Math.round(v)} · output white`, formula: 'output white: 255 is printed as this level' })
 };
 
-export const UNIT_MAP = { ...FILTER_UNITS, ...ADJUST_UNITS };
+// A local edit runs the same colour maths as the adjustments panel, on a masked region, and the same
+// filter maths for its blur — so it reuses those units and adds the two the region itself owns.
+export const LOCAL_UNITS = {
+  'le-brightness': ADJUST_UNITS['adj-brightness'],
+  'le-contrast': ADJUST_UNITS['adj-contrast'],
+  'le-saturation': ADJUST_UNITS['adj-saturation'],
+  'le-hue': ADJUST_UNITS['adj-hue'],
+  'le-blur': (v) => ({ text: `${px(v / 2)} blur inside the region`, formula: 'gaussian blur, radius = value ÷ 2, masked to the region' }),
+  'le-feather': (v) => ({ text: `${px(v)} mask feather`, formula: 'the region mask itself is blurred by value px (0–200)' })
+};
+
+// The background wand selects pixels whose distance from the seed colour is within the tolerance:
+// sqrt(dr² + dg² + db²) ≤ tolerance × √3, so 0–120 on the slider is 0–208 of the 441 possible.
+export const MASK_UNITS = {
+  'bg-tol': (v) => ({ text: `colour distance ≤ ${Math.round(v * Math.sqrt(3))} of 441`, formula: 'sqrt(Δr² + Δg² + Δb²) ≤ tolerance × √3' }),
+  'bg-feather': (v) => ({ text: `${px(v)} edge feather`, formula: 'the removal mask is blurred by value px' })
+};
+
+// The layer effects were already in pixels and percentages; these labels make that explicit instead of
+// leaving a bare number beside a word.
+export const LAYER_UNITS = {
+  'layer-opacity': (v) => ({ text: `${pct(v)} opacity`, formula: 'alpha = value ÷ 100' }),
+  'fx-shadow-blur': (v) => ({ text: `${px(v)} shadow blur`, formula: 'gaussian blur on the shadow silhouette' }),
+  'fx-shadow-dy': (v) => ({ text: `${v > 0 ? '+' : ''}${Math.round(v)}px vertical offset`, formula: 'shadow is drawn value px below the layer' }),
+  'fx-shadow-opacity': (v) => ({ text: `${pct(v)} shadow opacity`, formula: 'shadow alpha = value ÷ 100' }),
+  'fx-stroke-width': (v) => ({ text: `${px(v)} stroke width`, formula: 'outline drawn value px outside the silhouette' }),
+  'fx-glow-blur': (v) => ({ text: `${px(v)} glow blur`, formula: 'gaussian blur on the glow silhouette' }),
+  'fx-glow-opacity': (v) => ({ text: `${pct(v)} glow opacity`, formula: 'glow alpha = value ÷ 100' }),
+  'fx-inner-blur': (v) => ({ text: `${px(v)} inner shadow blur`, formula: 'gaussian blur on the inner shadow' }),
+  'fx-inner-opacity': (v) => ({ text: `${pct(v)} inner shadow opacity`, formula: 'inner shadow alpha = value ÷ 100' }),
+  'fx-bevel-depth': (v) => ({ text: `${px(v)} bevel depth`, formula: 'highlight and shade bands are value px wide' }),
+  'fx-bevel-strength': (v) => ({ text: `${pct(v)} bevel strength`, formula: 'bevel alpha = value ÷ 100' }),
+  'fx-pattern-scale': (v) => ({ text: `${px(v)} pattern tile`, formula: 'the pattern is repeated every value px' }),
+  'fx-pattern-opacity': (v) => ({ text: `${pct(v)} pattern opacity`, formula: 'pattern alpha = value ÷ 100' }),
+  'fx-satin-distance': (v) => ({ text: `${px(v)} satin distance`, formula: 'the satin band is offset by value px' }),
+  'fx-satin-opacity': (v) => ({ text: `${pct(v)} satin opacity`, formula: 'satin alpha = value ÷ 100' })
+};
+
+export const UNIT_MAP = { ...FILTER_UNITS, ...ADJUST_UNITS, ...LOCAL_UNITS, ...MASK_UNITS, ...LAYER_UNITS };
 
 // The line the panel shows: the value with its unit, and the formula behind it.
 export function describeControl(id, value) {

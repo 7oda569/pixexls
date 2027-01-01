@@ -71,6 +71,23 @@ const adj = await p.evaluate(() => ({
 check('7 · التباين بيقول المعامل', /factor/.test(adj.contrast), adj.contrast);
 check('8 · جاما بتقول قيمتها', /γ/.test(adj.gamma), adj.gamma);
 check('9 · الليفلز بيقولوا التحويل', /→ 0/.test(adj.levels), adj.levels);
+// 10 · the other three panels say their units too
+const other = await p.evaluate(async () => {
+  const w = (ms) => new Promise((r) => setTimeout(r, ms));
+  const out = {};
+  for (const [kind, id] of [['localEdit', 'le-blur'], ['mask', 'bg-tol'], ['layers', 'layer-opacity']]) {
+    // These three are opened through the app's own sheet router: the ☰ path is already proven by check 1
+    // above and by e2e453, and driving four menus in a row only measures the menu, not the panels.
+    window.__pixexls?.ui?.closeSheet?.(); await w(300);
+    await window.__pixexls.ui.openSheet(kind); await w(900);
+    out[kind] = document.querySelector(`#${id}-desc`)?.textContent.trim() || null;
+  }
+  return out;
+});
+check('10a · التعديل الموضعي بيقول px', /px/.test(other.localEdit || ''), other.localEdit);
+check('10b · الماسك بيقول مسافة اللون', /colour distance|distance/.test(other.mask || ''), other.mask);
+check('10c · الطبقات بتقول ٪', /%/.test(other.layers || ''), other.layers);
+
 check('10 · مفيش «قوة» لوحدها', !Object.values(filters).some((t) => t && /^قوة|^strength$/.test(t)) && !/^قوة/.test(adj.contrast));
 check('11 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
 

@@ -1,13 +1,13 @@
 // Every retouch slider says what it changes, with a number and a unit, and the number it says is the
 // number the engine applies. These checks read the mapping and the engine source, not a screenshot.
 import { readFileSync } from 'node:fs';
-import { describeControl, FILTER_UNITS, ADJUST_UNITS } from '../js/engines/retouch-units.js';
+import { describeControl, FILTER_UNITS, ADJUST_UNITS, LOCAL_UNITS, MASK_UNITS, LAYER_UNITS } from '../js/engines/retouch-units.js';
 
 let pass = 0; let fail = 0;
 const check = (n, ok, note = '') => { if (ok) { pass += 1; console.log(`PASS  ${n}${note ? ` — ${note}` : ''}`); } else { fail += 1; console.log(`FAIL  ${n}${note ? ` — ${note}` : ''}`); } };
 
 // 1 · every control in both panels has a unit line
-const ids = Object.keys({ ...FILTER_UNITS, ...ADJUST_UNITS });
+const ids = Object.keys({ ...FILTER_UNITS, ...ADJUST_UNITS, ...LOCAL_UNITS, ...MASK_UNITS, ...LAYER_UNITS });
 const missing = ids.filter((id) => !describeControl(id, 40));
 check('1 · كل مقبض ليه سطر وحدة', missing.length === 0, `${ids.length} control`);
 check('2 · ومفيش سطر فاضي', ids.every((id) => describeControl(id, 40).text.length > 3 && describeControl(id, 40).formula.length > 8));
@@ -35,6 +35,19 @@ const countDesc = (src) => (src.match(/desc: ''/g) || []).length;
 check('13 · كل سلايدر في الفلاتر ليه سطر وصف', countSliders(filters) === countDesc(filters), `${countSliders(filters)} sliders`);
 check('14 · وكل سلايدر في التعديلات ليه سطر وصف', countSliders(adjust) === countDesc(adjust), `${countSliders(adjust)} sliders`);
 check('15 · مفيش «قوة» لوحدها في اللوحتين', !/(label: t\('strength'\)|label: L\('قوة')/.test(filters + adjust));
+
+// 16 · the region edits, the wand and the layer effects carry units too
+check('16 · التعديل الموضعي بيقول الوحدات', /20px blur inside the region/.test(describeControl('le-blur', 40).text) && /mask feather/.test(describeControl('le-feather', 12).text), describeControl('le-blur', 40).text);
+check('17 · التسامح بقى مسافة لون', /colour distance ≤ 69 of 441/.test(describeControl('bg-tol', 40).text), describeControl('bg-tol', 40).text);
+check('18 · الطبقات بتقول px و٪', /px shadow blur/.test(describeControl('fx-shadow-blur', 18).text) && /% glow opacity/.test(describeControl('fx-glow-opacity', 80).text), describeControl('fx-shadow-blur', 18).text);
+
+// 19 · every slider in the three panels has a description element and a binding
+const localEdit = readFileSync(new URL('../js/ui/sheets/local-edit-sheet.js', import.meta.url), 'utf8');
+const maskSheet = readFileSync(new URL('../js/ui/sheets/mask-sheet.js', import.meta.url), 'utf8');
+const layersSheet = readFileSync(new URL('../js/ui/sheets/layers-sheet.js', import.meta.url), 'utf8');
+for (const [name, src] of [['التعديل الموضعي', localEdit], ['الماسك', maskSheet], ['الطبقات', layersSheet]]) {
+  check(`19 · ${name}: كل سلايدر ليه وصف وربط`, countSliders(src) === countDesc(src) && /bindDesc\(root, id/.test(src), `${countSliders(src)} sliders`);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
