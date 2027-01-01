@@ -99,7 +99,7 @@ export function precisePromptSheet(store, handlers = {}) {
         <span class="small-note">${r.label}</span>
         <span class="small-note">${L('المطلوب', 'asked')}: <b>${r.required}</b></span>
         <span class="small-note">${L('اللي طلع', 'got')}: <b>${r.actual}</b></span>
-        <span class="small-note" style="color:${r.close ? '#63c47a' : '#e06c5a'};white-space:nowrap">${r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}${r.unit}`}</span>
+        <span class="small-note" dir="ltr" style="color:${r.close ? '#63c47a' : '#e06c5a'};white-space:nowrap;display:inline-block">${r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}${r.unit}`}</span>
       </div>`).join('');
       verdict.textContent = reading.sentence;
       verdict.style.color = reading.verdict === 'close' ? '#63c47a' : '#e06a58';
