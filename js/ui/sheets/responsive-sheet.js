@@ -1,5 +1,6 @@
 // Responsive panel (req. 53): one layout per breakpoint, previewed on real pixels, audited for what
 // actually overflows the width, and exported as an image at that width.
+import { safeFileName } from '../../engines/export-engine.js';
 import { getLang } from '../../core/i18n.js';
 import { ensureBreakpoints, addBreakpoint, renderBreakpoint, captureOverride, autoRefit, auditBreakpoint, deriveDoc } from '../../engines/responsive.js';
 
@@ -127,7 +128,7 @@ export function responsiveSheet(store) {
       const url = full.canvas.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${(store.doc.name || 'design').replace(/\s+/g, '-')}-${bp.width}.png`;
+      a.download = safeFileName(`${store.doc.name || 'design'}-${bp.width}`, 'png');
       a.click();
       const out = root.querySelector('#rs-result');
       if (out) out.textContent = L(`اتصدّر بعرض ${full.width}px وارتفاع ${full.height}px.`, `Exported at ${full.width}px wide, ${full.height}px tall.`);

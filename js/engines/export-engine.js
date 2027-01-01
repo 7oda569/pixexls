@@ -101,8 +101,21 @@ export function canvasToBlob(canvas, type, quality) {
 }
 
 export function safeFileName(name, ext) {
-  const base = String(name || 'pixexls').replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 60) || 'pixexls';
-  return `${base}.${ext}`;
+  // A file name has to survive three things a project name does not: characters the filesystem
+  // refuses, a leading or trailing dot (Windows drops it, and "." / ".." are dangerous), and a cut in
+  // the middle of an emoji — slicing UTF-16 units can split a surrogate pair and leave a broken name.
+  let base = String(name || '')
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')   // control characters and newlines
+    .replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, '') // invisible marks: a name you cannot read
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[.\s]+|[.\s]+$/g, '');
+  if (!base || base === '.' || base === '..') base = 'pixexls';
+  // Cut by code points, not by UTF-16 units, so an emoji is never sliced in half.
+  const chars = Array.from(base);
+  if (chars.length > 60) base = chars.slice(0, 60).join('').replace(/[.\s]+$/g, '');
+  return `${base || 'pixexls'}.${ext}`;
 }
 
 // Bleed: the artwork stays exactly where it is and the canvas grows around it, filled with the

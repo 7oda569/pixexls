@@ -1,4 +1,5 @@
 // Export panel — every format the editor can really write, in one place.
+import { safeFileName } from '../../engines/export-engine.js';
 import { t, getLang } from '../../core/i18n.js';
 import { layersInBands } from '../../engines/safe-zones.js';
 import { readSignature, saveSignature, clearSignature, trimToInk, strokesToCanvas, CORNERS, placeBox, stampBox } from '../../engines/signature-engine.js';
@@ -457,7 +458,7 @@ export function exportSheet(store, handlers) {
         const url = URL.createObjectURL(res.blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${(store.doc.name || 'pixexls').replace(/[^\w\u0600-\u06FF-]+/g, '-')}.mp4`;
+        a.download = safeFileName(store.doc.name || 'pixexls', 'mp4');
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
         const seconds = Math.max(0.05, res.frames / res.fps);
