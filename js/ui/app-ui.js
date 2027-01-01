@@ -1041,6 +1041,17 @@ export class AppUI {
 
   // One image from anywhere — the import button, a drag from the desktop, or the
   // clipboard — ends up as the same layer with the same checks.
+  // A picture bigger than the document is fitted to it, and that used to happen in silence: an 8000px
+  // photo landed as 1080 and nobody said so. The note carries the three numbers — what came in, what the
+  // document is, and what the layer became — and it never blocks the import.
+  // Returns the sentence to show instead of the plain «imported», so the two never fight over the toast.
+  noteIfFitted(naturalW, naturalH, layer) {
+    const doc = this.store && this.store.doc;
+    if (!doc || !layer) return '';
+    if (naturalW <= doc.width && naturalH <= doc.height) return '';
+    return `الصورة ${naturalW}×${naturalH} أكبر من التصميم ${doc.width}×${doc.height} — دخلت بمقاس ${layer.w}×${layer.h} عشان تبان كاملة`;
+  }
+
   async importImageFile(file, { name = '' } = {}) {
     if (!file) return { ok: false, reason: 'noFile' };
     // A PDF opens as the page image inside it. That is a flat page, and it says so: the text in it is
@@ -1194,9 +1205,31 @@ export class AppUI {
     // zero-size layer that could not be seen or selected. Fall back to a usable canvas size.
     const w = img.naturalWidth || 1024;
     const h = img.naturalHeight || 1024;
-    const layer = this.store.addImageLayer(dataUrl, w, h, label);
-    this.toast('imported');
-    return { ok: true, layer };
+    // A picture can be small on disk and enormous in memory: 8000×8000 is 256MB of pixels, which is a
+    // crashed tab on a phone. It is scaled down to fit the cap and said out loud — with the three numbers
+    // that matter: what came in, the cap, and what it became.
+    const MAX_IMPORT_PIXELS = 40 * 1000 * 1000;
+    let src = dataUrl;
+    let outW = w;
+    let outH = h;
+    if (w * h > MAX_IMPORT_PIXELS) {
+      const k = Math.sqrt(MAX_IMPORT_PIXELS / (w * h));
+      const nw = Math.max(1, Math.round(w * k));
+      const nh = Math.max(1, Math.round(h * k));
+      const c = document.createElement('canvas');
+      c.width = nw; c.height = nh;
+      const cx = c.getContext('2d');
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(img, 0, 0, nw, nh);
+      src = c.toDataURL('image/png');
+      outW = nw; outH = nh;
+      this.toast(`الصورة ${w}×${h} = ${Math.round((w * h) / 1e6)} ميجابكسل، والحد ${Math.round(MAX_IMPORT_PIXELS / 1e6)} — صغّرتها لـ${nw}×${nh} عشان المتصفح ما يقعش`);
+    }
+    const layer = this.store.addImageLayer(src, outW, outH, label);
+    const fitted = this.noteIfFitted(w, h, layer);
+    if (fitted) this.toast(fitted);
+    else if (w * h <= MAX_IMPORT_PIXELS) this.toast('imported');
+    return { ok: true, layer, scaled: outW !== w, width: outW, height: outH, original: { width: w, height: h } };
   }
 
   // Dropping a photo on the window and pasting one from the clipboard are how most
@@ -1237,8 +1270,13 @@ export class AppUI {
       return;
     }
     if (!files.length) return;
+    // The picker advertises PDF and PSD, and both are handled by importImageFile — but this handler used
+    // to filter them out as «not an image» and answer «loadFailed», so the two files the dialog offered
+    // by name were the two it refused. They go to the handler that knows them, first.
+    const documents = files.filter((f) => !isImportableImage(f) && (/pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || '') || /\.psd$/i.test(f.name || '') || /photoshop/i.test(f.type || '')));
+    for (const doc of documents.slice(0, 4)) await this.importImageFile(doc);
     const images = files.filter(isImportableImage);
-    if (!images.length) { this.toast('loadFailed'); return; }
+    if (!images.length) { if (!documents.length) this.toast('loadFailed'); return; }
     const mode = this.importMode || 'add';
     this.importMode = 'add';
     const readAsDataUrl = (file) => new Promise((resolve, reject) => {
@@ -1278,11 +1316,15 @@ export class AppUI {
           continue;
         }
         const icc = await readProfile(file);
-        this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image', { icc });
+        const madeLayer = this.store.addImageLayer(dataUrl, img.naturalWidth, img.naturalHeight, file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Image', { icc });
+        const fitNote = this.noteIfFitted(img.naturalWidth, img.naturalHeight, madeLayer);
+        if (fitNote) this.pendingFitNote = fitNote;
         added += 1;
       } catch { /* one unreadable file must not stop the rest */ }
     }
-    if (added) this.toast(added === 1 ? 'imported' : `${t('imported')}: ${added}`, added > 1);
+    const fit = this.pendingFitNote || '';
+    this.pendingFitNote = '';
+    if (added) this.toast(fit || (added === 1 ? 'imported' : `${t('imported')}: ${added}`), added > 1);
     else if (!replaced) this.toast('loadFailed');
     this.refreshSheetIfOpen();
   }
