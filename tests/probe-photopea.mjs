@@ -5,7 +5,7 @@ const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', 
 const p = await b.newPage();
 const frames = [];
 p.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE-ERR:', m.text().slice(0, 120)); });
-await p.goto('http://127.0.0.1:8124/tests/photopea-probe.html', { waitUntil: 'domcontentloaded' });
+await p.goto('https://7oda569.github.io/pixexls/tests/photopea-probe.html', { waitUntil: 'domcontentloaded' });
 const b64 = fs.readFileSync('/downloads/clean-check.psd').toString('base64');
 const t0 = Date.now();
 // wait for Photopea to say it is ready
