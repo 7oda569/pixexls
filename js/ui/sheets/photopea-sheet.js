@@ -18,7 +18,7 @@ export function photopeaSheet(store) {
 
   const html = `
     <div class="group" style="padding:0">
-      <div style="position:relative;width:100%;height:62vh;background:#1b1b1b;border-radius:8px;overflow:hidden">
+      <div style="position:relative;width:100%;height:52vh;background:#1b1b1b;border-radius:8px;overflow:hidden">
         <iframe id="pp-frame" src="${FRAME_SRC}" style="width:100%;height:100%;border:0" allow="clipboard-write"></iframe>
         <div id="pp-wait" class="small-note" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,20,20,.92);color:#fff">${L('بيتحمّل…', 'Loading…')}</div>
       </div>
