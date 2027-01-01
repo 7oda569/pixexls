@@ -38,6 +38,18 @@ import { convertToSmart, replaceSmartSource, resetSmartTransform, detachSmart, e
 import { EMPTY_ADJUST } from '../engines/layer-engine.js';
 import { t } from './i18n.js';
 
+// Searching a name in Arabic has to survive the way Arabic is actually typed: the same word arrives with
+// or without a hamza, with a teh marbuta or a heh, with diacritics, or stretched with a tatweel. Lower
+// casing does nothing for Arabic, so the letters themselves are folded to one form before comparing.
+const AR_FOLD = { '\u0623': '\u0627', '\u0625': '\u0627', '\u0622': '\u0627', '\u0671': '\u0627', '\u0649': '\u064A', '\u0626': '\u064A', '\u0629': '\u0647', '\u0624': '\u0648' };
+export function normaliseSearch(value) {
+  return String(value || '')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '') // diacritics and Quranic marks
+    .replace(/\u0640/g, '')                                 // tatweel
+    .replace(/[\u0623\u0625\u0622\u0671\u0649\u0626\u0629\u0624]/g, (c) => AR_FOLD[c] || c)
+    .toLowerCase();
+}
+
 export class Store {
   constructor(bus) {
     this.bus = bus;
@@ -286,8 +298,8 @@ export class Store {
     if (filter.kind === 'shape' && layer.type !== 'shape' && layer.type !== 'path') return false;
     if (filter.kind === 'image' && !(layer.type === 'raster' && (layer.ops || []).some((o) => o.type === 'image'))) return false;
     if (filter.kind === 'smart' && !layer.smartId) return false;
-    const q = String(filter.query || '').trim().toLowerCase();
-    if (q && !String(layer.name || '').toLowerCase().includes(q)) return false;
+    const q = normaliseSearch(String(filter.query || '').trim());
+    if (q && !normaliseSearch(layer.name).includes(q)) return false;
     return true;
   }
 
