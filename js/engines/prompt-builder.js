@@ -8,6 +8,7 @@
 //   Pollinations answers with the `sana` model at most 589,824 px, ~4090ms, watermark burned in even
 //   with nologo=true; FLUX 2 on the Worker needs multipart and refuses JSON (502).
 import { PACK } from './prompt-pack-data.js';
+import { measuresFor, measureSentence, measureLabels, paletteHexes, PARAMETERS } from './precision-lexicon.js';
 
 export { PACK };
 
@@ -226,6 +227,49 @@ export function buildImagePrompt(input = {}) {
   const aspect = aspectFor(ratio, providerId);
   if (!aspect.exact) warnings.push({ id: 'aspect-not-supported', ar: aspect.note });
 
+  // Precision mode: every section that has a measurable parameter gets its number, with its unit, inside
+  // the sentence the provider reads. The numbers come from the lexicon's written rules, never invented here.
+  const precision = input.precision !== false;
+  const measures = precision
+    ? measuresFor({
+      idea,
+      presetId: input.presetId || null,
+      emptySpace: input.emptySpace || 'none',
+      aspect: ratio,
+      presetText: preset && preset.defaults ? Object.values(preset.defaults).join(' ') : ''
+    })
+    : null;
+  if (precision && measures) {
+    // A value measured off a reference picture wins over the rule, and says so.
+    for (const [k, v] of Object.entries(input.measured || {})) {
+      if (measures[k]) measures[k] = { ...measures[k], ...v, from: 'measured' };
+    }
+    const paletteName = (preset && preset.defaults && preset.defaults.colors) || (parsed.found && parsed.found.colors) || '';
+    if (measures['colors.hex']) {
+      const hexes = paletteHexes(paletteName);
+      measures['colors.hex'].value = hexes ? hexes.join(' ') : null;
+      measures['colors.hex'].why = hexes ? 'ألوان البريف بالهيكس' : 'البريف مسمّاش بالِت معروف — مفيش هيكس مخترع';
+    }
+    // A clause whose number the section already carries is not repeated: the budget is small and a
+    // duplicate «200mm … 200mm» teaches the model nothing.
+    const dedupe = (section, sentence) => sentence.split(' · ').map((clause) => {
+      const nums = clause.match(/\d+(?:\.\d+)?(?:mm|K|°|px|%|s)?/g) || [];
+      const already = nums.length && nums.every((n) => section.includes(n));
+      return already ? '' : clause;
+    }).filter(Boolean).join(' · ');
+    for (const s of sections) {
+      const sentence = dedupe(s.en || '', measureSentence(s.id, measures, paletteName));
+      if (!sentence) continue;
+      s.en = `${s.en} · ${sentence}`;
+      s.measures = measureLabels(s.id, measures, paletteName);
+    }
+    // The subject's scale lives in the composition sentence, so a section that had no text still gets one.
+    if (!sections.some((s) => s.id === 'composition')) {
+      const sentence = measureSentence('composition', measures, paletteName);
+      if (sentence) sections.push({ id: 'composition', en: sentence, source: 'default', measures: measureLabels('composition', measures, paletteName) });
+    }
+  }
+
   let prompt = sections.map((s) => s.en).filter(Boolean).join(JOIN);
   const positive = toPositive(prompt);
   if (positive.changed) {
@@ -260,6 +304,8 @@ export function buildImagePrompt(input = {}) {
   return {
     ok: true,
     prompt,
+    measures: measures || null,
+    parameterCount: measures ? PARAMETERS.length : 0,
     provider: providerId,
     chars: prompt.length,
     maxChars,

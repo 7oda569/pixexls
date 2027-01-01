@@ -58,6 +58,29 @@ check('4 · المساحة الفاضية فوق دخلت التكوين', /empt
 check('5 · التحذيرات في بار في الواجهة مش الكونسول', /1024/.test(built.warnings), built.warnings.slice(0, 80));
 check('6 · عدّاد الحروف شغال', /\d+ \/ \d+/.test(built.count), built.count);
 
+// 6b · precision mode puts a number with its unit beside each section
+const prec = await p.evaluate(async () => {
+  const box = document.querySelector('#pb-sections');
+  const chips = [...box.querySelectorAll('.chip')].map((c) => c.textContent.trim());
+  const note = document.querySelector('#pb-precision-note')?.textContent || '';
+  const on = document.querySelector('#pb-precision').classList.contains('on');
+  return { chips, note, on };
+});
+check('6b · أرقام بالوحدة جنب كل قسم', prec.chips.some((c) => /K$/.test(c)) && prec.chips.some((c) => /°$/.test(c)) && prec.chips.some((c) => /mm$/.test(c)) && prec.chips.some((c) => /%$/.test(c)), prec.chips.join(' · '));
+check('6c · والشيت بيقول كام قيمة مقاسة', /\d+/.test(prec.note) && prec.on === true, prec.note);
+
+// 6d · switching precision off takes the numbers out of the prompt
+const off = await p.evaluate(async () => {
+  document.querySelector('#pb-precision').click();
+  await new Promise((r) => setTimeout(r, 500));
+  const prompt = document.querySelector('#pb-prompt').value;
+  const chips = document.querySelectorAll('#pb-sections .chip').length;
+  document.querySelector('#pb-precision').click();
+  await new Promise((r) => setTimeout(r, 500));
+  return { prompt, chips };
+});
+check('6d · الوضع العادي بيشيل الأرقام', !/\d+K/.test(off.prompt) && off.chips === 0, off.prompt.slice(0, 50));
+
 // 7 · an edit of yours survives a control change, and the panel says it will not be overwritten
 const edited = await p.evaluate(async () => {
   const box = document.querySelector('#pb-prompt');

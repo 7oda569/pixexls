@@ -1,0 +1,7 @@
+{
+  "note": "A parameter is proven only by two generations that differ in that one parameter and nothing else, compared on pixels. Nothing here is written by hand.",
+  "measuredAt": null,
+  "proven": {},
+  "dropped": {},
+  "cost": { "imagesPerProof": 2, "dailyAllowance": 35 }
+}

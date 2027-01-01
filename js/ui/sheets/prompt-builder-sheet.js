@@ -22,7 +22,7 @@ const PROVIDERS = [
 export function promptBuilderSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
-  const state = { presetId: null, aspect: '4:5', space: 'none', provider: 'worker-flux', built: null, userEdited: false, lastImage: null };
+  const state = { presetId: null, aspect: '4:5', space: 'none', provider: 'worker-flux', precision: true, built: null, userEdited: false, lastImage: null };
 
   const html = `
     <div class="group">
@@ -47,6 +47,10 @@ export function promptBuilderSheet(store) {
           ${PROVIDERS.map((p) => `<option value="${p.id}">${ar ? p.ar : p.en}</option>`).join('')}
         </select>
       </div>
+      <div class="row wrap" style="gap:6px;margin-top:8px;align-items:center">
+        <button class="chip on" id="pb-precision" type="button" aria-pressed="true">${L('وضع الدقة — أرقام في كل قسم', 'Precision mode — a number in every section')}</button>
+        <span class="small-note" id="pb-precision-note"></span>
+      </div>
       <div class="small-note" id="pb-size-note" style="margin-top:6px"></div>
     </div>
 
@@ -63,6 +67,8 @@ export function promptBuilderSheet(store) {
       <div class="small-note" id="pb-note" style="margin-top:6px"></div>
       <div id="pb-preview" style="margin-top:8px"></div>
     </div>`;
+
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function bind(root) {
     const idea = root.querySelector('#pb-idea');
@@ -93,7 +99,24 @@ export function promptBuilderSheet(store) {
     const paintSections = (sections) => {
       if (!sections || !sections.length) { sectionsBox.innerHTML = ''; return; }
       const label = { idea: L('من فكرتك', 'from your idea'), preset: L('من البريف', 'from the brief'), you: L('كتبته إنت', 'you wrote it'), default: L('افتراضي', 'default') };
-      sectionsBox.innerHTML = sections.map((s) => `<div><b>${s.id}</b>: ${s.en} <span style="opacity:.65">— ${label[s.source] || s.source}</span></div>`).join('');
+      // The measurement sits next to the section exactly where its source does — a number with its unit,
+      // and its reason on hover, so nothing in precision mode is a claim without a value.
+      const chips = (s) => (s.measures || []).map((m) => `<span class="chip" title="${esc(m.why || '')}" style="cursor:default;font-size:11px;padding:1px 6px;margin:0 2px">${esc(m.text)}</span>`).join('');
+      sectionsBox.innerHTML = sections.map((s) => `<div style="margin-bottom:4px"><b>${s.id}</b>: ${esc(s.en)} <span style="opacity:.65">— ${label[s.source] || s.source}</span>${chips(s) ? `<div style="margin-top:2px">${chips(s)}</div>` : ''}</div>`).join('');
+    };
+
+    const precisionBtn = root.querySelector('#pb-precision');
+    const precisionNote = root.querySelector('#pb-precision-note');
+    const paintPrecision = () => {
+      if (!precisionBtn) return;
+      precisionBtn.classList.toggle('on', state.precision);
+      precisionBtn.setAttribute('aria-pressed', String(state.precision));
+      const n = state.built && state.built.measures
+        ? Object.entries(state.built.measures).filter(([k, v]) => k !== 'aspect' && v && v.value !== null && v.value !== undefined).length
+        : 0;
+      if (precisionNote) precisionNote.textContent = state.precision
+        ? L(`${n} قيمة مقاسة بالأرقام — كل واحدة مكتوب جنبها مصدرها`, `${n} measured values — each one names where it came from`)
+        : L('الوضع العادي: أوصاف بكلام من غير أرقام', 'Plain mode: words, no numbers');
     };
 
     const paintCount = () => {
@@ -119,7 +142,8 @@ export function promptBuilderSheet(store) {
         presetId: state.presetId,
         aspect: aspect.value,
         emptySpace: space.value,
-        provider: provider.value
+        provider: provider.value,
+        precision: state.precision
       });
       if (!r.ok) {
         state.built = null;
@@ -136,6 +160,7 @@ export function promptBuilderSheet(store) {
       paintWarnings(r.warnings);
       paintCount();
       paintSize();
+      paintPrecision();
       if (note) note.textContent = L(`جاهز — ${r.chars} حرف · ${r.aspect.width}×${r.aspect.height}`, `Ready — ${r.chars} chars · ${r.aspect.width}×${r.aspect.height}`);
     };
 
@@ -146,6 +171,12 @@ export function promptBuilderSheet(store) {
       if (preset && preset.aspect) { aspect.value = preset.aspect; }
       onChange();
     }));
+    precisionBtn?.addEventListener('click', () => {
+      state.precision = !state.precision;
+      state.userEdited = false;
+      paintPrecision();
+      if (idea.value.trim() || state.presetId) build();
+    });
     aspect.addEventListener('change', onChange);
     space.addEventListener('change', onChange);
     provider.addEventListener('change', onChange);
@@ -188,6 +219,7 @@ export function promptBuilderSheet(store) {
 
     paintSize();
     paintCount();
+    paintPrecision();
   }
 
   return { title: L('بناء البرومبت', 'Prompt builder'), html, bind };
