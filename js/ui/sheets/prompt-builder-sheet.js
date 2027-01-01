@@ -52,6 +52,7 @@ export function promptBuilderSheet(store) {
         <span class="small-note" id="pb-precision-note"></span>
       </div>
       <div class="small-note" id="pb-size-note" style="margin-top:6px"></div>
+      <p class="small-note" id="pb-repeat-note" style="margin-top:6px">${L('المزوّد المجاني مش بيدي نفس الصورة مرتين: نفس البرومبت بالحرف بيطلع صورة مختلفة كل مرة (مالوش seed). فلو ولّدت تاني وطلعت مختلفة، ده مش عيب في البرومبت — ده سلوك المزوّد، ومقاس: صورتين لنفس البرومبت اختلفوا ٧٩٪ في البكسلات.', 'The free provider does not return the same picture twice: the same prompt, letter for letter, gives a different image each time (it takes no seed). So a second generation looking different is the provider, not your prompt — measured: two runs of one prompt differed on 79% of their pixels.')}</p>
     </div>
 
     <div class="group">

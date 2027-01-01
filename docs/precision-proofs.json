@@ -1,7 +1,26 @@
 {
-  "note": "A parameter is proven only by two generations that differ in that one parameter and nothing else, compared on pixels. Nothing here is written by hand.",
-  "measuredAt": null,
+  "note": "A parameter is proven only if changing it moves the picture more than the provider's own run-to-run noise. Nothing here is written by hand.",
+  "measuredAt": "2027-01-01T05:40:58.219Z",
+  "method": "one shared baseline · one repeat of it to measure noise · one image per parameter with a single token swapped",
+  "noiseFloor": {
+    "meanDiff": 44.31,
+    "pctMoved": 79.1
+  },
   "proven": {},
   "dropped": {},
-  "cost": { "imagesPerProof": 2, "dailyAllowance": 35 }
+  "unproven": {
+    "lighting.kelvin": {
+      "id": "lighting.kelvin",
+      "label": "5600K → 2700K",
+      "bytes": 502224,
+      "ms": 1352,
+      "meanDiff": 70.78,
+      "pctMoved": 91.6
+    }
+  },
+  "cost": {
+    "imagesPerProof": 2,
+    "imagesSpentToday": 3,
+    "dailyAllowance": 35
+  }
 }
