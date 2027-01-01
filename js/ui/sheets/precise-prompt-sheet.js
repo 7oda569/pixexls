@@ -90,13 +90,6 @@ export function precisePromptSheet(store, handlers = {}) {
     });
     root.querySelector('#pp2-build')?.addEventListener('click', rebuild);
 
-    root.querySelector('#pp2-gen')?.addEventListener('click', () => {
-      if (!state.built) { genState.textContent = L('ابنِ البرومبت الأول.', 'Build the prompt first.'); return; }
-      const r = state.built;
-      presetAiPrompt({ prompt: r.prompt, width: 1024, height: 1024, seed: r.seed, negative: r.negative, design: r.design });
-      genState.textContent = L('البرومبت اتحط في المولّد — كمّل التوليد هناك.', 'The prompt is loaded in the generator — finish there.');
-      handlers.openSheet?.('ai');
-    });
 
     const showReading = (reading) => {
       if (!reading || !reading.ok) { verdict.textContent = L('الصورة مش مقروءة.', 'The picture could not be read.'); return; }
