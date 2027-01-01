@@ -51,7 +51,7 @@ export function adjustSheet(store) {
     for (const id of ['adj-brightness','adj-contrast','adj-saturation','adj-hue','lv-inBlack','lv-inWhite','lv-gamma','lv-outBlack','lv-outWhite']) {
       bindDesc(root, id, (v) => {
         const d = describeControl(id, v);
-        return d ? `${d.text} · ${d.formula}` : '';
+        return d ? { text: d.text, formula: d.formula } : '';
       });
     }
     bindSlider(root, 'adj-brightness', (v) => store.setAdjust({ brightness: v }));

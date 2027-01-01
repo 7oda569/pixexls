@@ -18,7 +18,20 @@ export function bindDesc(root, id, fn) {
   const box = root.querySelector(`#${id}-desc`);
   const range = root.querySelector(`#${id}`);
   if (!box || !range) return;
-  const paint = () => { try { box.textContent = fn(Number(range.value)) || ''; } catch { box.textContent = ''; } };
+  const paint = () => {
+    try {
+      const r = fn(Number(range.value));
+      // Either a plain sentence, or { text, formula } — the formula goes in the tooltip so the line under
+      // the slider stays readable on a phone.
+      if (r && typeof r === 'object') {
+        box.textContent = r.text || '';
+        if (r.formula) box.title = r.formula;
+        box.setAttribute('dir', 'ltr');
+      } else {
+        box.textContent = r || '';
+      }
+    } catch { box.textContent = ''; }
+  };
   range.addEventListener('input', paint);
   const num = root.querySelector(`#${id}-num`);
   if (num) num.addEventListener('input', paint);

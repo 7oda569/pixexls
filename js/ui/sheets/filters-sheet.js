@@ -45,7 +45,7 @@ export function filtersSheet(store) {
     for (const id of ['fl-blur','fl-sharpen','fl-glow','fl-noise','fl-vignette','fl-denoise','fl-clarity','fl-motion','fl-motion-angle','fl-gradmap']) {
       bindDesc(root, id, (v) => {
         const d = describeControl(id, v);
-        return d ? `${d.text} · ${d.formula}` : '';
+        return d ? { text: d.text, formula: d.formula } : '';
       });
     }
     bindSlider(root, 'fl-blur', (v) => store.setFilters({ blur: v }));
