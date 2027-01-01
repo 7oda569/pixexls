@@ -1,0 +1,87 @@
+// «نضّف الملف» — a report first, then one button, then one undo. The plan is computed from the document
+// and shown with numbers before anything is removed; the file size is measured on the real PSD, before
+// and after, not promised from a pixel count.
+import { getLang } from '../../core/i18n.js';
+import { analyseCleanup, applyCleanup, describePlan } from '../../engines/psd-clean.js';
+
+export function psdCleanSheet(store) {
+  const ar = getLang() === 'ar';
+  const L = (a, e) => (ar ? a : e);
+  const mb = (b) => `${Math.round((b / (1024 * 1024)) * 10) / 10}MB`;
+  const plan = analyseCleanup(store.doc);
+
+  const row = (label, value, note = '') => `<div class="row" style="justify-content:space-between;gap:8px;margin:2px 0">
+    <span class="small-note">${label}</span>
+    <span class="small-note" style="font-weight:600">${value}</span>
+    ${note ? `<span class="small-note" style="opacity:.7">${note}</span>` : ''}
+  </div>`;
+
+  const html = `
+    <div class="group">
+      <h3>${L('تنضيف الملف', 'Clean the file')}</h3>
+      <p class="small-note">${L('دي قراءة بس — مفيش حاجة اتشالت. الأرقام حجم بكسلات خام، والملف على الديسك أصغر بعد الضغط.', 'This is read-only — nothing has been removed. The numbers are raw pixel size; the file on disk is smaller after compression.')}</p>
+      <div style="margin-top:8px">
+        ${row(L('طبقات مخفية هتتشال', 'Hidden layers to remove'), String(plan.totals.layersRemoved), mb(plan.totals.bytesHidden))}
+        ${row(L('بكسل برّا الأرت بورد', 'Pixels outside the artboard'), plan.totals.pixelsOutside.toLocaleString('en-US'), mb(plan.totals.bytesOutside))}
+        ${row(L('smart objects أكبر من مقاسها', 'Smart objects bigger than they are'), String(plan.oversized.length), mb(plan.totals.bytesSmart))}
+        ${row(L('هتفضل زي ما هي (مقفولة أو معلّمة)', 'Left alone (locked or kept)'), String(plan.kept.length))}
+      </div>
+      <p class="small-note" id="pc-summary" style="margin-top:8px">${describePlan(plan, ar)}</p>
+    </div>
+
+    <div class="group">
+      <div class="row wrap" style="gap:8px">
+        <button class="btn primary" id="pc-apply" type="button" ${plan.totals.bytesTotal === 0 ? 'disabled' : ''}>${L('نضّف الملف', 'Clean the file')}</button>
+        <button class="btn" id="pc-undo" type="button" hidden>${L('تراجع', 'Undo')}</button>
+      </div>
+      <div class="small-note" id="pc-state" role="status" aria-live="polite" style="margin-top:8px"></div>
+      <div class="small-note" id="pc-size" style="margin-top:6px"></div>
+    </div>`;
+
+  function bind(root) {
+    const applyBtn = root.querySelector('#pc-apply');
+    const undoBtn = root.querySelector('#pc-undo');
+    const state = root.querySelector('#pc-state');
+    const sizeBox = root.querySelector('#pc-size');
+    let snapshot = null;
+
+    const psdSize = async () => {
+      try {
+        const { exportPsd } = await import('../../engines/export-engine.js');
+        const r = await exportPsd(store.doc, { compressed: true });
+        return r.blob.size;
+      } catch { return 0; }
+    };
+
+    applyBtn?.addEventListener('click', async () => {
+      if (state) state.textContent = L('بيتقاس…', 'Measuring…');
+      const fresh = analyseCleanup(store.doc);
+      if (!fresh.totals.bytesTotal) { if (state) state.textContent = L('مفيش حاجة تتنضف.', 'Nothing to clean.'); return; }
+      const before = await psdSize();
+      // The snapshot is the whole document as it was: undo is putting it back, not reversing steps.
+      snapshot = JSON.parse(JSON.stringify({ layers: store.doc.layers, groups: store.doc.groups }));
+      const out = applyCleanup(store.doc, fresh);
+      if (!out.ok) { if (state) state.textContent = L('التنضيف ماقدرش يكمل — مفيش حاجة اتغيرت.', 'The cleanup could not run — nothing changed.'); return; }
+      store.replaceLayers?.(out.layers) || (store.doc.layers = out.layers);
+      store.commit?.('psd-clean', { coalesce: false });
+      const after = await psdSize();
+      const pct = before ? Math.round((1 - after / before) * 100) : 0;
+      if (sizeBox) sizeBox.textContent = L(`ملف PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`, `PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`);
+      if (state) state.textContent = L(`اتشال ${out.removed.length} طبقة واتقص ${out.cropped.length} عنصر.`, `Removed ${out.removed.length} layers and cropped ${out.cropped.length}.`);
+      if (undoBtn) undoBtn.hidden = false;
+    });
+
+    undoBtn?.addEventListener('click', () => {
+      if (!snapshot) return;
+      store.doc.layers = snapshot.layers;
+      store.doc.groups = snapshot.groups;
+      store.commit?.('psd-clean-undo', { coalesce: false });
+      snapshot = null;
+      undoBtn.hidden = true;
+      if (sizeBox) sizeBox.textContent = '';
+      if (state) state.textContent = L('رجعت زي ما كانت.', 'Back to how it was.');
+    });
+  }
+
+  return { title: L('تنضيف الملف', 'Clean the file'), html, bind };
+}

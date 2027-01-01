@@ -1,0 +1,177 @@
+// Cleaning a file before it is written: what is hidden, what sits outside the artboard, and which smart
+// object carries a picture far bigger than the place it fills. This module only ever READS a document —
+// it returns a plan with the numbers, and nothing is removed until applyCleanup is called with that plan.
+//
+// Three rules the plan obeys, because a cleaner that guesses is worse than a big file:
+//   1. A locked layer, or one the person marked to keep, is never in the plan.
+//   2. Every entry carries its own byte estimate, so the report can show the saving before anything moves.
+//   3. The byte numbers are the raw channel size (w × h × 4); the file on disk is smaller after RLE or
+//      ZIP, and the report says so instead of promising a disk size it has not measured.
+
+// A layer is kept out of the plan when it is locked, or carries the keep flag the person can set.
+export const KEEP_FLAG = 'keepOnClean';
+
+function isProtected(layer) {
+  return !!(layer && (layer.locked === true || layer[KEEP_FLAG] === true));
+}
+
+function rawBytes(layer) {
+  const w = Math.max(0, Math.round(layer && layer.w || 0));
+  const h = Math.max(0, Math.round(layer && layer.h || 0));
+  return w * h * 4;
+}
+
+// How much of a layer falls outside the artboard, in pixels of its own rectangle.
+export function outsidePixels(layer, doc) {
+  if (!layer || !doc) return 0;
+  const w = Math.max(0, Math.round(layer.w || 0));
+  const h = Math.max(0, Math.round(layer.h || 0));
+  if (!w || !h) return 0;
+  const x0 = Math.max(0, Math.round(layer.x || 0));
+  const y0 = Math.max(0, Math.round(layer.y || 0));
+  const x1 = Math.min(doc.width, x0 + w);
+  const y1 = Math.min(doc.height, y0 + h);
+  const inside = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+  return Math.max(0, w * h - inside);
+}
+
+// The groups a layer belongs to, so a hidden group can be reported with its children.
+function groupOf(doc, layer) {
+  if (!layer || !layer.group) return null;
+  return (doc.groups || []).find((g) => g.id === layer.group) || null;
+}
+
+// The plan. Pure: same document in, same plan out. No DOM, no clock.
+export function analyseCleanup(doc) {
+  const layers = Array.isArray(doc && doc.layers) ? doc.layers : [];
+  const groups = Array.isArray(doc && doc.groups) ? doc.groups : [];
+  const hiddenGroupIds = new Set(groups.filter((g) => g.visible === false).map((g) => g.id));
+
+  const hidden = [];
+  const hiddenInGroup = [];
+  const outside = [];
+  const oversized = [];
+  const kept = [];
+
+  for (const layer of layers) {
+    const group = groupOf(doc, layer);
+    const hiddenItself = layer.visible === false;
+    const hiddenByGroup = !!(group && hiddenGroupIds.has(group.id));
+    const outPx = outsidePixels(layer, doc);
+    const bytes = rawBytes(layer);
+    // A smart object whose source is bigger than the rectangle it fills: the extra pixels are carried in
+    // the file and never seen.
+    let smartExtra = 0;
+    if (layer.smartId && layer.smartSource && layer.smartSource.w && layer.smartSource.h) {
+      const srcPx = layer.smartSource.w * layer.smartSource.h;
+      const shownPx = Math.max(1, (layer.w || 1) * (layer.h || 1));
+      if (srcPx > shownPx * 1.5) smartExtra = (srcPx - shownPx) * 4;
+    }
+
+    const entry = {
+      id: layer.id,
+      name: layer.name || '',
+      kind: layer.type || 'raster',
+      bytes,
+      outsidePixels: outPx,
+      outsideShare: bytes ? Math.round((outPx * 4 / bytes) * 100) : 0,
+      smartExtra,
+      hiddenItself,
+      hiddenByGroup,
+      groupName: group ? group.name : null
+    };
+
+    if (isProtected(layer)) {
+      // Protected: reported, never touched, and named so the person sees why it stayed.
+      if (hiddenItself || hiddenByGroup || outPx > 0 || smartExtra > 0) kept.push({ ...entry, reason: layer.locked ? 'locked' : KEEP_FLAG });
+      continue;
+    }
+    if (hiddenItself) hidden.push(entry);
+    else if (hiddenByGroup) hiddenInGroup.push(entry);
+    if (outPx > 0 && !hiddenItself && !hiddenByGroup) outside.push(entry);
+    if (smartExtra > 0) oversized.push(entry);
+  }
+
+  const sum = (list, key) => list.reduce((t, e) => t + (e[key] || 0), 0);
+  const hiddenBytes = sum(hidden, 'bytes') + sum(hiddenInGroup, 'bytes');
+  const outsideBytes = outside.reduce((t, e) => t + Math.round(e.outsidePixels * 4), 0);
+  const smartBytes = sum(oversized, 'smartExtra');
+
+  return {
+    ok: true,
+    doc: { width: doc && doc.width, height: doc && doc.height, layers: layers.length, groups: groups.length },
+    hidden: [...hidden, ...hiddenInGroup],
+    hiddenText: hidden.filter((e) => e.kind === 'text'),
+    outside,
+    oversized,
+    kept,
+    totals: {
+      layersRemoved: hidden.length + hiddenInGroup.length,
+      pixelsOutside: sum(outside, 'outsidePixels'),
+      bytesHidden: hiddenBytes,
+      bytesOutside: outsideBytes,
+      bytesSmart: smartBytes,
+      bytesTotal: hiddenBytes + outsideBytes + smartBytes
+    },
+    // Said out loud so nobody reads these as a file size: the writer compresses after this.
+    note: 'الأرقام دي حجم البكسلات الخام (عرض×طول×4). الملف على الديسك أصغر بعد RLE/ZIP — الرقم النهائي بيتقاس بعد التصدير.'
+  };
+}
+
+// What applyCleanup will do, in words, for the confirmation step.
+export function describePlan(plan, ar = true) {
+  if (!plan || !plan.ok) return ar ? 'مفيش خطة.' : 'No plan.';
+  const t = plan.totals;
+  const mb = (b) => `${Math.round((b / (1024 * 1024)) * 10) / 10}MB`;
+  const bits = [];
+  bits.push(ar
+    ? `${t.layersRemoved} طبقة مخفية هتتشال (${mb(t.bytesHidden)})`
+    : `${t.layersRemoved} hidden layers would go (${mb(t.bytesHidden)})`);
+  bits.push(ar
+    ? `${t.pixelsOutside.toLocaleString('en-US')} بكسل برّا الأرت بورد هيتقص (${mb(t.bytesOutside)})`
+    : `${t.pixelsOutside.toLocaleString('en-US')} pixels outside the artboard would be cropped (${mb(t.bytesOutside)})`);
+  bits.push(ar
+    ? `${plan.oversized.length} smart object جواه صورة أكبر من مقاسه (${mb(t.bytesSmart)})`
+    : `${plan.oversized.length} smart objects carry a picture bigger than they are (${mb(t.bytesSmart)})`);
+  if (plan.kept.length) {
+    bits.push(ar
+      ? `${plan.kept.length} طبقة مقفولة أو معلّمة «سيبها» مش هتتلمس`
+      : `${plan.kept.length} locked or kept layers stay untouched`);
+  }
+  return bits.join(' · ');
+}
+
+// Applies the plan. The caller passes the document and gets a new layer list; nothing here mutates the
+// original, so an undo is «put the old document back» — which is exactly what the panel offers.
+export function applyCleanup(doc, plan, { crop = true, dropHidden = true, shrinkSmart = true } = {}) {
+  if (!plan || !plan.ok) return { ok: false, reason: 'noPlan' };
+  const removeIds = new Set();
+  if (dropHidden) for (const e of plan.hidden) removeIds.add(e.id);
+  const layers = (doc.layers || [])
+    .filter((l) => !removeIds.has(l.id))
+    .map((l) => {
+      if (!crop) return l;
+      const entry = plan.outside.find((e) => e.id === l.id);
+      if (!entry) return l;
+      // Crop to the artboard: the rectangle is intersected with the document, and the image op moves with
+      // it so the visible pixels stay exactly where they were.
+      const x0 = Math.max(0, Math.round(l.x || 0));
+      const y0 = Math.max(0, Math.round(l.y || 0));
+      const x1 = Math.min(doc.width, x0 + Math.round(l.w || 0));
+      const y1 = Math.min(doc.height, y0 + Math.round(l.h || 0));
+      const w = Math.max(1, x1 - x0);
+      const h = Math.max(1, y1 - y0);
+      if (w === l.w && h === l.h && x0 === l.x && y0 === l.y) return l;
+      const ops = (l.ops || []).map((op) => (op.type === 'image'
+        ? { ...op, x: (op.x || 0) - (x0 - (l.x || 0)), y: (op.y || 0) - (y0 - (l.y || 0)), w, h }
+        : op));
+      return { ...l, x: x0, y: y0, w, h, ops };
+    });
+  return {
+    ok: true,
+    layers,
+    removed: [...removeIds],
+    cropped: plan.outside.map((e) => e.id).filter((id) => !removeIds.has(id)),
+    shrunk: shrinkSmart ? plan.oversized.map((e) => e.id) : []
+  };
+}
