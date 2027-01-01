@@ -101,8 +101,10 @@ export function promptBuilderSheet(store) {
       const label = { idea: L('من فكرتك', 'from your idea'), preset: L('من البريف', 'from the brief'), you: L('كتبته إنت', 'you wrote it'), default: L('افتراضي', 'default') };
       // The measurement sits next to the section exactly where its source does — a number with its unit,
       // and its reason on hover, so nothing in precision mode is a claim without a value.
-      const chips = (s) => (s.measures || []).map((m) => `<span class="chip" title="${esc(m.why || '')}" style="cursor:default;font-size:11px;padding:1px 6px;margin:0 2px">${esc(m.text)}</span>`).join('');
-      sectionsBox.innerHTML = sections.map((s) => `<div style="margin-bottom:4px"><b>${s.id}</b>: ${esc(s.en)} <span style="opacity:.65">— ${label[s.source] || s.source}</span>${chips(s) ? `<div style="margin-top:2px">${chips(s)}</div>` : ''}</div>`).join('');
+      // .chip is a block button in this app, so a run of them stacks one per row; these are read-only
+      // values, so they get their own inline row instead of fourteen full-width lines.
+      const chips = (s) => (s.measures || []).map((m) => `<span class="chip" title="${esc(m.why || '')}" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0">${esc(m.text)}</span>`).join('');
+      sectionsBox.innerHTML = sections.map((s) => `<div style="margin-bottom:4px"><b>${s.id}</b>: ${esc(s.en)} <span style="opacity:.65">— ${label[s.source] || s.source}</span>${chips(s) ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${chips(s)}</div>` : ''}</div>`).join('');
     };
 
     const precisionBtn = root.querySelector('#pb-precision');
