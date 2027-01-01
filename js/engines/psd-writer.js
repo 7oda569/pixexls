@@ -146,6 +146,25 @@ function maskPlaneFor(layer, w, h) {
   } catch { return null; }
 }
 
+// The box a layer's own pixels occupy, in artboard coordinates. A layer with nothing drawn in it still
+// needs a rectangle a PSD reader accepts, so it gets one pixel at the top-left corner.
+function contentRect(pixels, w, h) {
+  let top = h; let left = w; let right = -1; let bottom = -1;
+  for (let y = 0; y < h; y += 1) {
+    const row = y * w;
+    for (let x = 0; x < w; x += 1) {
+      if (pixels[(row + x) * 4 + 3] !== 0) {
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+        if (x < left) left = x;
+        if (x > right) right = x;
+      }
+    }
+  }
+  if (right < left || bottom < top) return { top: 0, left: 0, bottom: 1, right: 1 };
+  return { top, left, bottom: bottom + 1, right: right + 1 };
+}
+
 function layerPixels(doc, layer, { withoutMask = false } = {}) {
   const canvas = makeCanvas(doc.width, doc.height);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -186,31 +205,44 @@ export async function buildPsd(doc, { compressed = false } = {}) {
     // instead of pixels we already cut. Without a mask the layer is written exactly as before.
     const maskPlane = maskPlaneFor(layer, w, h);
     const pixels = layerPixels(doc, layer, { withoutMask: !!maskPlane });
+    // Every layer used to be written at the full artboard size, so a small picture on a big canvas cost
+    // the same as a full one and cropping a layer saved no bytes at all. The rectangle written here is
+    // the box its own pixels occupy (the layer's edges are not trusted: an effect can spill past them).
+    const rect = contentRect(pixels, w, h);
+    const rw = rect.right - rect.left;
+    const rh = rect.bottom - rect.top;
     const planes = [
-      { id: -1, plane: new Uint8Array(w * h) },
-      { id: 0, plane: new Uint8Array(w * h) },
-      { id: 1, plane: new Uint8Array(w * h) },
-      { id: 2, plane: new Uint8Array(w * h) }
+      { id: -1, plane: new Uint8Array(rw * rh) },
+      { id: 0, plane: new Uint8Array(rw * rh) },
+      { id: 1, plane: new Uint8Array(rw * rh) },
+      { id: 2, plane: new Uint8Array(rw * rh) }
     ];
-    for (let p = 0; p < w * h; p += 1) {
-      const o = p * 4;
-      planes[0].plane[p] = pixels[o + 3];
-      planes[1].plane[p] = pixels[o];
-      planes[2].plane[p] = pixels[o + 1];
-      planes[3].plane[p] = pixels[o + 2];
+    for (let y = 0; y < rh; y += 1) {
+      for (let x = 0; x < rw; x += 1) {
+        const o = ((rect.top + y) * w + (rect.left + x)) * 4;
+        const p = y * rw + x;
+        planes[0].plane[p] = pixels[o + 3];
+        planes[1].plane[p] = pixels[o];
+        planes[2].plane[p] = pixels[o + 1];
+        planes[3].plane[p] = pixels[o + 2];
+      }
     }
     const encoded = [];
     for (const c of planes) {
-      const got = await channelData(c.plane, w, h, compressed);
+      const got = await channelData(c.plane, rw, rh, compressed);
       encoded.push({ id: c.id, data: got.data, kind: got.kind });
     }
     if (maskPlane) {
-      const got = await channelData(maskPlane, w, h, compressed);
+      const maskCrop = new Uint8Array(rw * rh);
+      for (let y = 0; y < rh; y += 1) {
+        for (let x = 0; x < rw; x += 1) maskCrop[y * rw + x] = maskPlane[(rect.top + y) * w + (rect.left + x)];
+      }
+      const got = await channelData(maskCrop, rw, rh, compressed);
       encoded.push({ id: -2, data: got.data, kind: got.kind });
     }
 
     const rec = [];
-    rec.push(...u32(0), ...u32(0), ...u32(h), ...u32(w)); // top,left,bottom,right
+    rec.push(...u32(rect.top), ...u32(rect.left), ...u32(rect.bottom), ...u32(rect.right)); // top,left,bottom,right
     rec.push(...u16(encoded.length));
     for (const c of encoded) {
       rec.push(...u16(c.id & 0xffff));
@@ -229,7 +261,7 @@ export async function buildPsd(doc, { compressed = false } = {}) {
     // extra data = mask data + blending ranges + pascal name + 'luni' unicode name
     // Mask block: rect, default colour, flags (bit 1 = the mask is disabled), two bytes of padding.
     const maskBlock = maskPlane
-      ? [...u32(0), ...u32(0), ...u32(h), ...u32(w), 0, 0, 0, 0]
+      ? [...u32(rect.top), ...u32(rect.left), ...u32(rect.bottom), ...u32(rect.right), 0, 0, 0, 0]
       : [];
     const extraLen = 4 + maskBlock.length + 4 + nameBytes.length + unicode.length;
     rec.push(...u32(extraLen));

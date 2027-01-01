@@ -4,6 +4,7 @@
 import { getLang } from '../../core/i18n.js';
 import { analyseCleanup, applyCleanup, describePlan } from '../../engines/psd-clean.js';
 import { lookFingerprint, compareLooks, describeLook, LOOK_STOP } from '../../engines/psd-look.js';
+import { hasPendingImages } from '../../engines/paint-engine.js';
 
 export function psdCleanSheet(store) {
   const ar = getLang() === 'ar';
@@ -70,6 +71,17 @@ export function psdCleanSheet(store) {
       }
     ];
 
+    // A picture that has not decoded yet renders as nothing, and a blank render cannot prove the look
+    // stayed the same — it made the crop step look broken twice. Wait for the pixels before measuring.
+    const readyToLook = async (doc) => {
+      for (let i = 0; i < 25; i += 1) {
+        const pending = (doc.layers || []).some((l) => l.type === 'raster' && hasPendingImages(l));
+        if (!pending) return true;
+        await new Promise((r) => setTimeout(r, 80));
+      }
+      return false;
+    };
+
     const stepLines = [];
     const paintSteps = () => {
       const box = root.querySelector('#pc-steps');
@@ -86,12 +98,18 @@ export function psdCleanSheet(store) {
       snapshot = JSON.parse(JSON.stringify({ layers: store.doc.layers, groups: store.doc.groups }));
 
       let cur = { ...store.doc, layers: store.doc.layers.slice(), groups: (store.doc.groups || []).slice() };
-      let applied = 0;
+      let applied = 0; let removedTotal = 0; let croppedTotal = 0;
       for (const step of steps()) {
         const out = step.run(cur);
         if (!out || !out.ok) continue;
         const touched = (out.removed?.length || 0) + (out.cropped?.length || 0);
         if (!touched) { stepLines.push(`${step.name}: ${L('مفيش حاجة اتغيّرت.', 'nothing to change.')}`); paintSteps(); continue; }
+        const ready = await readyToLook(cur);
+        if (!ready) {
+          stepLines.push(`${step.name}: ${L('اتأجلت — صور الطبقات لسه بتتحمّل.', 'held back — the layers are still loading.')}`);
+          paintSteps();
+          continue;
+        }
         const fpBefore = lookFingerprint(cur);
         const candidate = { ...cur, layers: out.layers };
         const fpAfter = lookFingerprint(candidate);
@@ -108,6 +126,8 @@ export function psdCleanSheet(store) {
           continue;
         }
         cur = candidate; applied += 1;
+        if (step.key === 'hidden') removedTotal += out.removed?.length || 0;
+        if (step.key === 'crop') croppedTotal += out.cropped?.length || 0;
         stepLines.push(`${step.name}: ${L('اتعملت', 'done')} — ${describeLook(cmp, ar ? 'ar' : 'en')}`);
         paintSteps();
       }
@@ -122,9 +142,12 @@ export function psdCleanSheet(store) {
       store.commit?.('psd-clean', { coalesce: false });
       const after = await psdSize();
       const pct = before ? Math.round((1 - after / before) * 100) : 0;
-      if (sizeBox) sizeBox.textContent = L(`ملف PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`, `PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`);
-      const removed = snapshot.layers.length - cur.layers.length;
-      if (state) state.textContent = L(`اتشال ${removed} طبقة. الحد: ${LOOK_STOP.meanDiff} مستوى من ٢٥٥ و${LOOK_STOP.changedPct}% من البكسلات.`, `Removed ${removed} layers. Stop threshold: ${LOOK_STOP.meanDiff} of 255 and ${LOOK_STOP.changedPct}% of pixels.`);
+      // Below a megabyte one decimal of a megabyte hides the whole saving, so the unit follows the size;
+      // and when a step saves pixels but no bytes the panel says so instead of showing «−0%».
+      const fmt = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.round(b / 1024)}KB`);
+      const tail = after < before ? ` (−${pct}%)` : L(' — الحجم زي ما هو', ' — same size');
+      if (sizeBox) sizeBox.textContent = L(`ملف PSD: ${fmt(before)} → ${fmt(after)}${tail}`, `PSD: ${fmt(before)} → ${fmt(after)}${tail}`);
+      if (state) state.textContent = L(`اتشال ${removedTotal} طبقة واتقص ${croppedTotal} عنصر. الحد: ${LOOK_STOP.meanDiff} مستوى من ٢٥٥ و${LOOK_STOP.changedPct}% من البكسلات.`, `Removed ${removedTotal} layers and cropped ${croppedTotal}. Stop threshold: ${LOOK_STOP.meanDiff} of 255 and ${LOOK_STOP.changedPct}% of pixels.`);
       if (undoBtn) undoBtn.hidden = false;
     });
 

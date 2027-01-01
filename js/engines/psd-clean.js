@@ -174,7 +174,8 @@ export function applyCleanup(doc, plan, { crop = true, dropHidden = true, shrink
     ok: true,
     layers,
     removed: [...removeIds],
-    cropped: plan.outside.map((e) => e.id).filter((id) => !removeIds.has(id)),
+    // Nothing is reported as cropped when cropping was not asked for: the caller reads this to count work.
+    cropped: crop ? plan.outside.map((e) => e.id).filter((id) => !removeIds.has(id)) : [],
     shrunk: shrinkSmart ? plan.oversized.map((e) => e.id) : []
   };
 }
