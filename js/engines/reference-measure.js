@@ -17,6 +17,8 @@
 // The input is anything shaped like ImageData ({ data, width, height }), so this runs in a test in node
 // with a synthetic picture and in the browser on a decoded file.
 
+import { frameMeasures } from './frame-measure.js';
+
 const LUM = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const HEX = (r, g, b) => `#${[r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 
@@ -179,7 +181,9 @@ export function measureImage(img) {
     'lighting.kelvin': { value: temp.kelvin, unit: 'K', from: 'measured', estimate: true, why: temp.why },
     'lighting.contrast': { value: stops, unit: 'stops', from: 'measured', why: `من p5 لـp95 = ${stops} stops` },
     'background.luminance': { value: Math.round((stats.mean / 255) * 100), unit: '%', from: 'measured', why: `متوسط اللمعان ${Math.round(stats.mean)}/255` },
-    'subject.scale': { value: Math.round(place.coverage), unit: '%', from: 'measured', why: `${place.coverage}% من البكسلات فوق المتوسط` }
+    'subject.scale': { value: Math.round(place.coverage), unit: '%', from: 'measured', why: `${place.coverage}% من البكسلات فوق المتوسط` },
+    // The three the panel used to show as «مش متقاس»: now read off the same pixels as the rest.
+    ...frameMeasures(img)
   };
   return {
     ok: true,

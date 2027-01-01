@@ -44,7 +44,8 @@ export function precisePromptSheet(store, handlers = {}) {
     <div class="group">
       <h3>${L('٣ · قِس', '3 · Measure')}</h3>
       <div class="row wrap" style="gap:6px">
-        <input type="file" id="pp2-file" accept="image/*" style="max-width:100%">
+        <input type="file" id="pp2-file" accept="image/*" style="display:none">
+        <button class="btn" id="pp2-filebtn" type="button">${L('اختار صورة من جهازك', 'Choose a picture from your device')}</button>
       </div>
       <p class="small-note">${L('أو سيبها — القياس بيحصل لوحده على الصورة اللي اتولدت فوق.', 'Or leave it — the picture generated above is measured by itself.')}</p>
       <div id="pp2-rows" style="margin-top:8px"></div>
@@ -94,11 +95,11 @@ export function precisePromptSheet(store, handlers = {}) {
     const showReading = (reading) => {
       if (!reading || !reading.ok) { verdict.textContent = L('الصورة مش مقروءة.', 'The picture could not be read.'); return; }
       state.reading = reading;
-      rows.innerHTML = reading.rows.map((r) => `<div class="row" style="justify-content:space-between;gap:8px;margin:2px 0">
+      rows.innerHTML = reading.rows.map((r) => `<div class="row wrap" style="justify-content:space-between;gap:8px;margin:2px 0">
         <span class="small-note">${r.label}</span>
         <span class="small-note">${L('المطلوب', 'asked')}: <b>${r.required}</b></span>
         <span class="small-note">${L('اللي طلع', 'got')}: <b>${r.actual}</b></span>
-        <span class="small-note" style="color:${r.close ? '#63c47a' : '#e06c5a'}">${r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}${r.unit}`}</span>
+        <span class="small-note" style="color:${r.close ? '#63c47a' : '#e06c5a'};white-space:nowrap">${r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}${r.unit}`}</span>
       </div>`).join('');
       verdict.textContent = reading.sentence;
       verdict.style.color = reading.verdict === 'close' ? '#63c47a' : '#e06a58';
@@ -138,6 +139,10 @@ export function precisePromptSheet(store, handlers = {}) {
       showReading(reading);
     };
     root.querySelector('#pp2-gen')?.addEventListener('click', () => runGeneration(0));
+
+    // The native file input draws its own label in the browser's language — «Choose File» in the middle
+    // of an Arabic screen. The button is ours; the input stays for the picker itself.
+    root.querySelector('#pp2-filebtn')?.addEventListener('click', () => root.querySelector('#pp2-file')?.click());
 
     root.querySelector('#pp2-file')?.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];

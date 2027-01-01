@@ -15,7 +15,10 @@ export const SENSOR_RULES = {
   'lighting.contrast': { label: 'التباين', unit: 'stops', kind: 'abs', tolerance: 0.7, why: 'من p5 لـp95 — أقل من ٠٫٧ stop فرق مش باين' },
   'background.luminance': { label: 'سطوع الخلفية', unit: '%', kind: 'abs', tolerance: 15, why: '١٥ نقطة من ١٠٠ قبل ما العين تلاحظ' },
   'subject.scale': { label: 'حجم الموضوع', unit: '%', kind: 'abs', tolerance: 15, why: 'نسبة البكسلات اللي الموضوع واخدها من الكادر' },
-  'colors.hex': { label: 'اللون السائد', unit: 'hex', kind: 'colour', tolerance: 70, why: 'مسافة في RGB — ٧٠ أقل من تغيير لون واضح' }
+  'colors.hex': { label: 'اللون السائد', unit: 'hex', kind: 'colour', tolerance: 70, why: 'مسافة في RGB — ٧٠ أقل من تغيير لون واضح' },
+  'composition.headline': { label: 'شريط العنوان', unit: '%', kind: 'abs', tolerance: 15, why: 'نسبة التلت العلوي الساكن — ١٥ نقطة قبل ما يبان فرق' },
+  'composition.margin': { label: 'الهامش', unit: '%', kind: 'abs', tolerance: 6, why: 'أضيق مسافة بين الهدف والحد — ٦ نقطة من العرض' },
+  'composition.negative': { label: 'المساحة السلبية', unit: '%', kind: 'abs', tolerance: 15, why: 'نسبة البلوكات الساكنة في الكادر — ١٥ نقطة' }
 };
 
 const rgb = (hex) => {
@@ -73,9 +76,13 @@ export function compareToPrompt(requested, measured) {
       close = delta <= rule.tolerance;
       actual = `${got.value}${rule.unit}`;
     } else if (rule.kind === 'class') {
-      close = String(want.id || '') === String(got.id || '');
+      // Both sides may name the class, or only carry its number (8° hard, 60° soft). Either way the
+      // comparison is class to class — never a number against the word «soft», which is how this used
+      // to come back undefined.
+      const klass = (v) => (v && v.id ? String(v.id) : Number(v && v.value) >= 40 ? 'soft' : 'hard');
+      close = klass(want) === klass(got);
       delta = close ? 0 : 1;
-      actual = got.id === 'soft' ? 'ناعمة' : 'حادة';
+      actual = klass(got) === 'soft' ? 'ناعمة' : 'حادة';
     } else if (rule.kind === 'colour') {
       const near = nearest(want.value, String(got.value).split(/\s+/).filter(Boolean));
       delta = near.gap;
