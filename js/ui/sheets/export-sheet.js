@@ -69,6 +69,7 @@ export function exportSheet(store, handlers) {
       <h3>${t('exportPsd')} · ${t('exportSvg')} · ${t('exportPdf')}</h3>
       <div class="row wrap">
         <button class="btn" id="ex-psd">${t('exportPsd')}</button>
+        <button class="btn" id="ex-photopea" title="${getLang() === 'ar' ? 'يفتح التصميم جوه Photopea في المتصفح — من غير رفع ولا حساب' : 'Opens the design inside Photopea in the browser — no upload, no account'}">${t('photopeaMenu')}</button>
         <label class="small-note" style="display:flex;gap:6px;align-items:center;margin-top:6px">
           <input type="checkbox" id="ex-psd-zip" checked>
           ${t('psdCompressed')}
@@ -542,6 +543,8 @@ export function exportSheet(store, handlers) {
       if (handlers.copyImage) handlers.copyImage({ scale: state.scale, transparent: state.transparent, bleed: state.bleed });
     });
     root.querySelector('#ex-psd').addEventListener('click', () => handlers.exportAs('psd', 0.92, { psdCompressed: root.querySelector('#ex-psd-zip')?.checked !== false }));
+    // Same trip as the menu entry, offered where a person goes to get a file out.
+    root.querySelector('#ex-photopea')?.addEventListener('click', () => handlers.openSheet?.('photopea'));
     root.querySelector('#ex-svg').addEventListener('click', () => handlers.exportAs('svg'));
     root.querySelector('#ex-pdf-text')?.addEventListener('click', () => {
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q')?.value) || 92)) / 100;

@@ -29,6 +29,9 @@ export function photopeaSheet(store) {
         <button class="btn" id="pp-back" type="button" disabled>${L('رجّع لبيكسلز', 'Bring it back')}</button>
         <button class="btn" id="pp-undo" type="button" hidden>${L('تراجع', 'Undo')}</button>
       </div>
+      <div style="height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px">
+        <div id="pp-bar" style="height:100%;width:0%;background:#f0a13a;transition:width .25s ease"></div>
+      </div>
       <div class="small-note" id="pp-state" role="status" aria-live="polite" style="margin-top:8px">${L('بيتحمّل…', 'Loading…')}</div>
     </div>`;
 
@@ -39,7 +42,9 @@ export function photopeaSheet(store) {
     const backBtn = root.querySelector('#pp-back');
     const undoBtn = root.querySelector('#pp-undo');
     const state = root.querySelector('#pp-state');
-    const say = (t) => { if (state) state.textContent = t; };
+    const bar = root.querySelector('#pp-bar');
+    // One bar, four honest stops: what is happening, not a spinner that means nothing.
+    const say = (t, pct) => { if (state) state.textContent = t; if (bar && typeof pct === 'number') bar.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
     let ready = false;
     let opened = false;
     let snapshot = null;
@@ -61,7 +66,7 @@ export function photopeaSheet(store) {
         sendBtn.disabled = false;
         // Photopea answers «done» after every message, so the ready line is written once — otherwise it
         // overwrites what the last action actually said.
-        if (first) say(L('Photopea جاهز — اضغط «افتح التصميم».', 'Photopea is ready — press «Open the design».'));
+        if (first) say(L('Photopea جاهز — اضغط «افتح التصميم».', 'Photopea is ready — press «Open the design».'), 10);
         return;
       }
       if (e.data instanceof ArrayBuffer) {
@@ -85,19 +90,19 @@ export function photopeaSheet(store) {
     timer = setTimeout(() => {
       if (ready) return;
       finishWait();
-      say(L('Photopea مفتحش. اتأكد من النت وجرّب تاني.', 'Photopea did not load. Check the connection and try again.'));
+      say(L('Photopea مفتحش. اتأكد من النت وجرّب تاني.', 'Photopea did not load. Check the connection and try again.'), 0);
     }, READY_TIMEOUT_MS);
 
     sendBtn?.addEventListener('click', async () => {
       sendBtn.disabled = true;
-      say(L('بيتحمّل التصميم…', 'Sending the design…'));
+      say(L('بيتحمّل التصميم…', 'Sending the design…'), 35);
       try {
         const { blob } = await exportPsd(store.doc, { compressed: true });
         const buf = await blob.arrayBuffer();
         post(buf);
         opened = true;
         backBtn.disabled = false;
-        say(L(`راح لـPhotopea (${kb(buf.byteLength)}). عدّل وارجع اضغط «رجّع لبيكسلز».`, `Sent to Photopea (${kb(buf.byteLength)}). Edit it, then press «Bring it back».`));
+        say(L(`راح لـPhotopea (${kb(buf.byteLength)}). عدّل وارجع اضغط «رجّع لبيكسلز».`, `Sent to Photopea (${kb(buf.byteLength)}). Edit it, then press «Bring it back».`), 60);
       } catch (err) {
         sendBtn.disabled = false;
         say(L('التصدير فشل — مفيش حاجة اتبعتت.', 'The export failed — nothing was sent.'));
@@ -106,34 +111,43 @@ export function photopeaSheet(store) {
 
     backBtn?.addEventListener('click', () => {
       if (!opened) return;
-      say(L('بستنى الملف من Photopea…', 'Waiting for the file from Photopea…'));
+      say(L('بستنى الملف من Photopea…', 'Waiting for the file from Photopea…'), 80);
       post('app.activeDocument.saveToOE("psd")');
     });
 
     async function onReturned(buffer) {
       try {
-        say(L('وصل الملف — بيفتح…', 'The file arrived — opening…'));
+        say(L('وصل الملف — بيفتح…', 'The file arrived — opening…'), 90);
         const parsed = readPsd(buffer);
         if (!parsed || !parsed.ok) throw new Error('unreadable');
         // The editor's document, rebuilt from the file: same layers, same names, same rectangles.
-        const doc = { ...store.doc, width: parsed.width, height: parsed.height, layers: parsed.layers.filter((z) => z.kind === 'layer').map((z) => z.rec).map((rec, i) => ({
-          id: `pp-${Date.now()}-${i}`,
-          name: rec.name || `Layer ${i + 1}`,
-          type: 'raster',
-          visible: rec.visible !== false,
-          x: rec.rect.left,
-          y: rec.rect.top,
-          w: Math.max(1, rec.width),
-          h: Math.max(1, rec.height),
-          opacity: rec.opacity ?? 1,
-          blend: rec.blend || 'normal',
-          ops: [{ type: 'image', src: layerPng(parsed, rec), x: 0, y: 0, w: Math.max(1, rec.width), h: Math.max(1, rec.height) }]
-        })) };
+        // The file's tree is walked as a tree: groups keep their children. Reading only the flat layer
+        // list would drop every layer that sits inside a folder, which is most real designs.
+        const groups = [];
+        const flat = [];
+        let gid = 0;
+        const walk = (nodes, groupId) => {
+          for (const node of nodes || []) {
+            if (node.kind === 'group') {
+              const id = `ppg-${Date.now()}-${gid}`;
+              gid += 1;
+              groups.push({ id, name: node.name || `Group ${gid}`, visible: node.visible !== false, blend: node.blend || 'normal' });
+              walk(node.children, id);
+            } else if (node.rec) {
+              flat.push(makeLayer(parsed, node.rec, groupId));
+            }
+          }
+        };
+        walk(parsed.layers, null);
+        // The reader hands back top-first; the document keeps its layers bottom-first.
+        flat.reverse();
+        const doc = { ...store.doc, width: parsed.width, height: parsed.height, layers: flat, groups };
         snapshot = JSON.parse(JSON.stringify({ layers: store.doc.layers, groups: store.doc.groups || [] }));
         store.doc.layers = doc.layers;
+        store.doc.groups = doc.groups;
         store.commit?.('photopea-import', { coalesce: false });
         undoBtn.hidden = false;
-        say(L(`رجع من Photopea (${kb(buffer.byteLength)}). الضغط عندنا صغّره لـ${kb((await exportPsd(store.doc, { compressed: true })).blob.size)}.`, `Back from Photopea (${kb(buffer.byteLength)}), saved here at ${kb((await exportPsd(store.doc, { compressed: true })).blob.size)}.`));
+        say(L(`رجع من Photopea (${kb(buffer.byteLength)}) بـ${flat.length} طبقة و${groups.length} مجموعة. الضغط عندنا صغّره لـ${kb((await exportPsd(store.doc, { compressed: true })).blob.size)}.`, `Back from Photopea (${kb(buffer.byteLength)}), saved here at ${kb((await exportPsd(store.doc, { compressed: true })).blob.size)}.`), 100);
       } catch (err) {
         say(L('الملف الراجع مش مقروء — المستند زي ما هو.', 'The returned file could not be read — the document is unchanged.'));
       }
@@ -153,6 +167,24 @@ export function photopeaSheet(store) {
   }
 
   return { title: L('Photopea', 'Photopea'), html, bind };
+}
+
+// One layer of the returned document, with its rectangle, opacity and blend kept.
+function makeLayer(parsed, rec, groupId) {
+  return {
+    id: `pp-${Date.now()}-${Math.round(Math.random() * 1e6)}`,
+    name: rec.name || 'Layer',
+    type: 'raster',
+    visible: rec.visible !== false,
+    x: rec.rect.left,
+    y: rec.rect.top,
+    w: Math.max(1, rec.width),
+    h: Math.max(1, rec.height),
+    opacity: rec.opacity ?? 1,
+    blend: rec.blend || 'normal',
+    group: groupId || undefined,
+    ops: [{ type: 'image', src: layerPng(parsed, rec), x: 0, y: 0, w: Math.max(1, rec.width), h: Math.max(1, rec.height) }]
+  };
 }
 
 // One layer's pixels as a PNG data URL, taken from the file Photopea returned.

@@ -26,11 +26,24 @@ const setup = await p.evaluate(async () => {
   const a = store.addImageLayer(c.toDataURL('image/png'), 600, 600, 'طبقة أولى');
   a.x = 100; a.y = 100;
   const hid = store.addImageLayer(c.toDataURL('image/png'), 400, 400, 'مخفية'); hid.visible = false; hid.x = 300;
-  store.commit('setup', { coalesce: false }); await w(700);
-  return { layers: store.doc.layers.length };
+  const grouped = store.addImageLayer(c.toDataURL('image/png'), 300, 300, 'جوه المجموعة'); grouped.x = 500; grouped.y = 500;
+  store.commit('setup', { coalesce: false }); await w(300);
+  // A real folder with a layer inside it: the return trip has to keep it, not flatten it away.
+  store.addGroup('فولدر', { layerId: grouped.id });
+  store.commit('setup2', { coalesce: false }); await w(500);
+  return { layers: store.doc.layers.length, groups: (store.doc.groups || []).length };
 });
 
-await p.evaluate(async () => { await window.__pixexls.ui.openSheet('photopea'); });
+const fromExport = await p.evaluate(async () => {
+  await window.__pixexls.ui.openSheet('export');
+  await new Promise((r) => setTimeout(r, 600));
+  const btn = document.querySelector('#ex-photopea');
+  if (!btn) return { found: false };
+  btn.click();
+  await new Promise((r) => setTimeout(r, 1200));
+  return { found: true, frame: !!document.querySelector('#pp-frame') };
+});
+check('0 · الزرار موجود في لوحة التصدير ويفتح Photopea', fromExport.found === true && fromExport.frame === true, JSON.stringify(fromExport));
 // wait for Photopea to announce itself inside the sheet
 let readyText = '';
 for (let i = 0; i < 60; i += 1) {
@@ -59,9 +72,12 @@ const back = await p.evaluate(async () => {
   const t0 = Date.now();
   let text = '';
   while (Date.now() - t0 < 40000) { await new Promise((r) => setTimeout(r, 400)); text = document.querySelector('#pp-state')?.textContent || ''; if (/رجع من Photopea|Back from/.test(text) || /مش مقروء/.test(text)) break; }
-  return { before, after: store.doc.layers.length, text, names: store.doc.layers.map((l) => l.name).slice(0, 6), undo: document.querySelector('#pp-undo')?.hidden };
+  return { before, after: store.doc.layers.length, text, names: store.doc.layers.map((l) => l.name).slice(0, 6), undo: document.querySelector('#pp-undo')?.hidden, bar: document.querySelector('#pp-bar')?.style.width };
 });
 check('4 · الملف رجع واتفتح بالطبقات', /رجع من Photopea/.test(back.text), back.text.slice(0, 100));
+// Groups are not preserved yet: our PSD writer emits a flat layer list, so the file that goes to
+// Photopea has no folders in it. What must hold is that a layer inside a folder is not lost.
+check('4b · الطبقة اللي جوه المجموعة رجعت موجودة', back.names.includes('جوه المجموعة'), back.names.join(' | '));
 check('5 · والطبقات اللي في الملف هي اللي في المستند', back.after > 0 && back.names.length > 0, `${back.before} → ${back.after} · ${back.names.join(' | ').slice(0, 80)}`);
 check('6 · والتراجع ظاهر بعد الاستيراد', back.undo === false);
 
@@ -71,6 +87,7 @@ const undone = await p.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 700));
   return { layers: store.doc.layers.length, names: store.doc.layers.map((l) => l.name).slice(0, 4) };
 });
+check('6b · شريط التقدم وصل ١٠٠٪', back.bar === '100%', String(back.bar));
 check('7 · التراجع رجّع المستند القديم', undone.names.includes('طبقة أولى'), JSON.stringify(undone));
 check('8 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
 

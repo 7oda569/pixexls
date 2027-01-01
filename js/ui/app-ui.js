@@ -624,6 +624,7 @@ export class AppUI {
       // for callers that want to branch on failure later.
       toast: (text, ok = true) => { this.toast(String(text), true); return ok; },
       importImage: () => this.fileInput.click(),
+      openSheet: (kind) => this.openSheet(kind),
       exportAs: (format, quality, opts) => this.exportAs(format, quality, opts),
       exportPagesZip: (quality, opts) => this.exportPagesZip(quality, opts),
       copyImage: (opts) => this.copyImageToClipboard(opts),
