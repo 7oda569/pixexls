@@ -10,6 +10,7 @@
 // No model, no key, nothing leaves the device.
 
 import { formatById, genreById } from './cinematic-knowledge.js';
+import { lintPrompt, PACK } from './prompt-builder.js';
 
 // The seven sections the reference guide builds a prompt from, in its own order. Every generated prompt
 // is assembled section by section so a missing one is visible, not buried in a comma run.
@@ -128,7 +129,15 @@ export function buildPrompt(direction, { provider = 'pollinations', formatId = n
   ];
 
   let prompt = sections.map((x) => x.text).filter(Boolean).join(', ');
-  if (prompt.length > p.maxChars) prompt = prompt.slice(0, p.maxChars).replace(/,\s*[^,]*$/, '');
+  // The budget comes from the shared pack when the provider entry here does not carry one, so the
+  // cinematic path and the prompt-builder path cannot drift apart on what a provider accepts.
+  const packProvider = provider === 'pollinations' ? 'pollinations-sana' : 'worker-flux';
+  const packBudget = (PACK.promptSkeleton.lengthBudget[packProvider] || [300, 900])[1];
+  const limit = Math.min(p.maxChars || packBudget, packBudget);
+  if (prompt.length > limit) prompt = prompt.slice(0, limit).replace(/,\s*[^,]*$/, '');
+  // One lint, shared with the builder: an Arabic word, a provider budget overrun, a request the model
+  // cannot honour. It is reported in `why`, where every other decision in this prompt already lives.
+  const lint = lintPrompt(prompt, packProvider);
 
   // Only what the provider supports: a negative prompt sent to a model that ignores it is noise.
   const negatives = p.negative
@@ -146,8 +155,9 @@ export function buildPrompt(direction, { provider = 'pollinations', formatId = n
     negative: negatives.join(', '),
     negativesSupported: p.negative,
     chars: prompt.length,
-    maxChars: p.maxChars,
-    why,
+    maxChars: limit,
+    lint: lint.map((w) => w.ar || w.en || w.id),
+    why: why.concat(lint.map((w) => `فحص: ${w.ar || w.en || w.id}`)),
     note: 'البرومبت جاهز — بس مفيش موديل متوصل، فمفيش صورة اتولدت. محتاج مفتاح مجاني من الإعدادات.'
   };
 }

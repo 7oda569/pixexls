@@ -65,3 +65,19 @@ const out = await runModel('matte', { image: sourceCanvas, width, height }, {});
 - **العدّاد تقديري**: بيتحسب محليًا على الجهاز، ومش شايف أجهزة تانية على نفس الـWorker.
 - **٣٠ طلب/دقيقة لكل IP** على الـWorker — الرسالة بتقول كده لما تحصل.
 - **الـWorker بيقبل من أصل واحد**: `https://7oda569.github.io`. أي أصل تاني بياخد 403 مقصود.
+
+
+## Measured on 1 January 2027 — three corrections
+
+| What was assumed | What the provider actually does |
+| --- | --- |
+| Pollinations runs `flux` | `GET /models` answers `["sana"]`, and the returned file's EXIF says `"model":"sana"` |
+| Ask for 1024×1024, get 1024×1024 | 1024×1024 comes back **768×768**; 768×1024 comes back **665×886**. The free path is clamped to **768** on its longest side, and the app now reports the size it really asked for |
+| `nologo=true` gives a clean picture | The stamp is burned into the pixels anyway. The UI says so, and the crop tool can take the strip off |
+
+FLUX 2 on the Worker (`@cf/black-forest-labs/flux-2-klein-4b`) answers **502 — required properties at
+'/' are 'multipart'**. The Worker is JSON-only, so `flux-1-schnell` stays the only usable model and
+FLUX 2 is not offered as an option.
+
+Measured, same prompt: Worker **1387ms / 394KB**, Pollinations **4090ms / 51KB**. The Worker stays
+first, Pollinations underneath as the fallback.

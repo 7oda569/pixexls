@@ -172,7 +172,7 @@ export async function generateImage(prompt, opts = {}) {
       fr.readAsDataURL(blob);
     });
     if (!dataUrl.startsWith('data:image/')) return { ok: false, reason: 'notAnImage' };
-    return { ok: true, dataUrl, bytes: blob.size, width, height, url, provider: 'pollinations', fallbackReason: opts.fallbackReason || null };
+    return { ok: true, dataUrl, bytes: blob.size, width: freeWidth, height: freeHeight, url, provider: 'pollinations', fallbackReason: opts.fallbackReason || null };
   } catch (err) {
     return { ok: false, reason: 'network', message: String(err && err.message || err) };
   }

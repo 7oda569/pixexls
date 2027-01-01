@@ -238,10 +238,12 @@ export function buildImagePrompt(input = {}) {
   }
 
   const budget = PACK.promptSkeleton.lengthBudget[providerId] || [300, 900];
-  const maxChars = (provider.constraints && provider.constraints.maxChars) || budget[1];
+  // The number the panel shows must be the number the trim below enforces, not the provider's ceiling:
+  // a prompt that says 2048 and is cut at 900 is a lying counter.
+  const maxChars = Math.min((provider.constraints && provider.constraints.maxChars) || budget[1], budget[1]);
   // Trim from the least important end (background, then colours), so the first sections survive.
   const droppable = ['background', 'colors'];
-  while (prompt.length > Math.min(maxChars, budget[1]) && sections.length > 3) {
+  while (prompt.length > maxChars && sections.length > 3) {
     const victim = [...sections].reverse().find((s) => droppable.includes(s.id)) || sections[sections.length - 1];
     sections.splice(sections.indexOf(victim), 1);
     prompt = sections.map((s) => s.en).filter(Boolean).join(JOIN);
