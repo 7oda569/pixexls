@@ -209,7 +209,10 @@ export function measureSentence(sectionId, measures, paletteName = '') {
     case 'background':
       return `background: ${g('background.blur').value}px gaussian blur at final size, ${g('background.luminance').value}% luminance`;
     case 'colors': {
-      const hexes = paletteHexes(paletteName) || PRECISION.colors.fallbackHex;
+      const measured = m['colors.hex'];
+      const hexes = (measured && measured.from === 'measured' && measured.value)
+        ? String(measured.value).split(/[\s,]+/).filter(Boolean)
+        : (paletteHexes(paletteName) || PRECISION.colors.fallbackHex);
       return `colour palette: ${hexes.join(', ')} at ${PRECISION.colors.coveragePct.dominant}/${PRECISION.colors.coveragePct.secondary}${hexes[2] ? `/${PRECISION.colors.coveragePct.accent}` : ''} coverage`;
     }
     case 'subject':
@@ -246,8 +249,12 @@ export function measureLabels(sectionId, measures, paletteName = '') {
     add('background.luminance', `${m['background.luminance'].value}%`);
   }
   if (sectionId === 'colors') {
-    const hexes = paletteHexes(paletteName);
-    if (hexes) out.push({ id: 'colors.hex', text: hexes.join(' '), from: 'rule', why: 'ألوان البريف بالهيكس' });
+    const meas = m['colors.hex'];
+    if (meas && meas.from === 'measured' && meas.value) out.push({ id: 'colors.hex', text: String(meas.value), from: 'measured', why: meas.why });
+    else {
+      const hexes = paletteHexes(paletteName);
+      if (hexes) out.push({ id: 'colors.hex', text: hexes.join(' '), from: 'rule', why: 'ألوان البريف بالهيكس' });
+    }
   }
   return out;
 }

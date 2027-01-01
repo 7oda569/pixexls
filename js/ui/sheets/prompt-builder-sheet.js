@@ -4,6 +4,7 @@
 // never overwrites what you typed, and says so when a control change cannot be applied any more.
 import { getLang } from '../../core/i18n.js';
 import { buildImagePrompt, aspectFor, PACK } from '../../engines/prompt-builder.js';
+import { measureImage } from '../../engines/reference-measure.js';
 import { generateImage } from '../../engines/ai-engine.js';
 
 const RATIOS = ['1:1', '4:5', '3:4', '2:3', '9:16', '1:1.414', '3:2', '16:9', '21:9'];
@@ -22,13 +23,19 @@ const PROVIDERS = [
 export function promptBuilderSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
-  const state = { presetId: null, aspect: '4:5', space: 'none', provider: 'worker-flux', precision: true, built: null, userEdited: false, lastImage: null };
+  const state = { presetId: null, aspect: '4:5', space: 'none', provider: 'worker-flux', precision: true, reference: null, built: null, userEdited: false, lastImage: null };
 
   const html = `
     <div class="group">
       <h3>${L('ابنِ البرومبت', 'Build the prompt')}</h3>
       <p class="small-note">${L('اكتب فكرتك بالمصري أو الإنجليزي، أو اختار بريف جاهز. البرومبت بيطلع إنجليزي بأقسام مرتبة، وكل قسم مكتوب جنبه جه منين — وتقدر تعدّله قبل التوليد.', 'Write your idea in Arabic or English, or pick a ready brief. The prompt comes out in English with its sections in order, each labelled with where it came from — and you can edit it before generating.')}</p>
       <textarea class="text" id="pb-idea" rows="3" style="width:100%;margin-top:8px" placeholder="${L('مثال: بوستر مباراة كورة في استاد بالليل، مساحة فاضية فوق للعنوان', 'e.g. a football match poster in a floodlit stadium at night, empty space at the top for the headline')}"></textarea>
+      <div class="row wrap" style="gap:8px;margin-top:10px;align-items:center">
+        <button class="btn" id="pb-ref" type="button">${L('اقيس من صورة مرجعية', 'Measure a reference picture')}</button>
+        <input type="file" id="pb-ref-file" accept="image/*" hidden>
+        <span class="small-note" id="pb-ref-note">${L('الصورة بتتقري على جهازك — مش بتترفع لأي حتة.', 'The picture is measured on your device — it is never uploaded.')}</span>
+      </div>
+      <div id="pb-ref-out" style="margin-top:8px"></div>
       <div class="row wrap" style="gap:6px;margin-top:8px" id="pb-presets">
         ${PACK.presets.map((p) => `<button class="chip" id="pb-preset-${p.id}" data-preset="${p.id}" type="button">${ar ? p.ar : p.id}</button>`).join('')}
       </div>
@@ -104,7 +111,12 @@ export function promptBuilderSheet(store) {
       // and its reason on hover, so nothing in precision mode is a claim without a value.
       // .chip is a block button in this app, so a run of them stacks one per row; these are read-only
       // values, so they get their own inline row instead of fourteen full-width lines.
-      const chips = (s) => (s.measures || []).map((m) => `<span class="chip" title="${esc(m.why || '')}" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0">${esc(m.text)}</span>`).join('');
+      // A value that came off a reference picture says so on the chip itself: the whole point of
+      // measuring is that the person can tell a measured number from a rule's default at a glance.
+      const chips = (s) => (s.measures || []).map((m) => {
+        const tag = m.from === 'measured' ? L('مقاس', 'measured') + ' · ' : '';
+        return `<span class="chip" title="${esc(m.why || '')}" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0${m.from === 'measured' ? ';border-color:rgba(250,204,21,.55)' : ''}">${esc(tag + m.text)}</span>`;
+      }).join('');
       sectionsBox.innerHTML = sections.map((s) => `<div style="margin-bottom:4px"><b>${s.id}</b>: ${esc(s.en)} <span style="opacity:.65">— ${label[s.source] || s.source}</span>${chips(s) ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${chips(s)}</div>` : ''}</div>`).join('');
     };
 
@@ -146,7 +158,8 @@ export function promptBuilderSheet(store) {
         aspect: aspect.value,
         emptySpace: space.value,
         provider: provider.value,
-        precision: state.precision
+        precision: state.precision,
+        measured: state.reference ? state.reference.measured : null
       });
       if (!r.ok) {
         state.built = null;
@@ -174,6 +187,54 @@ export function promptBuilderSheet(store) {
       if (preset && preset.aspect) { aspect.value = preset.aspect; }
       onChange();
     }));
+    // A reference picture: read it here, measure it here, and let every measured value outrank the rule
+    // that would otherwise have guessed it. The file input is the only way in, and nothing is uploaded.
+    const refBtn = root.querySelector('#pb-ref');
+    const refFile = root.querySelector('#pb-ref-file');
+    const refOut = root.querySelector('#pb-ref-out');
+    const refNote = root.querySelector('#pb-ref-note');
+    const paintReference = () => {
+      if (!refOut) return;
+      if (!state.reference) { refOut.innerHTML = ''; return; }
+      const m = state.reference;
+      const chips = [
+        m.colours.map((c) => `${c.hex} ${c.coverage}%`).join(' · '),
+        `${m.light.angle}° ${m.light.soft ? L('ناعم', 'soft') : L('حاد', 'hard')}`,
+        `${m.kelvin.kelvin}K ${L('تقديري', 'estimate')}`,
+        `${m.stats.stops} stops`,
+        `${m.place.centreX}% / ${m.place.centreY}%`
+      ];
+      refOut.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:4px">${chips.map((t) => `<span class="chip" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0">${esc(t)}</span>`).join('')}</div>
+        <p class="small-note" style="margin:6px 0 0">${L('القيم دي اتقاست من صورتك وبتغلب قواعد الجدول — وكل واحدة موسومة «اتقاس من الصورة» تحت.', 'These values were measured from your picture and outrank the table’s rules — each one is marked “measured” below.')}</p>`;
+    };
+    refBtn?.addEventListener('click', () => refFile?.click());
+    refFile?.addEventListener('change', async () => {
+      const file = refFile.files && refFile.files[0];
+      if (!file) return;
+      if (refNote) refNote.textContent = L('بيتقري…', 'Measuring…');
+      try {
+        const bitmap = await createImageBitmap(file);
+        // 512 on the long side is enough for colour, light and placement, and keeps the loop instant.
+        const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+        const w = Math.max(1, Math.round(bitmap.width * scale));
+        const h = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(bitmap, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h);
+        const m = measureImage({ data: data.data, width: w, height: h });
+        m.ratio = `${bitmap.width}×${bitmap.height}`;
+        state.reference = m;
+        state.userEdited = false;
+        if (refNote) refNote.textContent = `${L('اتقاست', 'Measured')} — ${bitmap.width}×${bitmap.height}`;
+        paintReference();
+        if (idea.value.trim() || state.presetId) build();
+      } catch (err) {
+        if (refNote) refNote.textContent = L('مش قادر أقرا الصورة دي — جرّب صورة تانية.', 'Could not read that picture — try another one.');
+      }
+    });
+
     precisionBtn?.addEventListener('click', () => {
       state.precision = !state.precision;
       state.userEdited = false;
@@ -223,6 +284,7 @@ export function promptBuilderSheet(store) {
     paintSize();
     paintCount();
     paintPrecision();
+    paintReference();
   }
 
   return { title: L('بناء البرومبت', 'Prompt builder'), html, bind };

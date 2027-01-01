@@ -245,7 +245,7 @@ export function buildImagePrompt(input = {}) {
       if (measures[k]) measures[k] = { ...measures[k], ...v, from: 'measured' };
     }
     const paletteName = (preset && preset.defaults && preset.defaults.colors) || (parsed.found && parsed.found.colors) || '';
-    if (measures['colors.hex']) {
+    if (measures['colors.hex'] && measures['colors.hex'].from !== 'measured') {
       const hexes = paletteHexes(paletteName);
       measures['colors.hex'].value = hexes ? hexes.join(' ') : null;
       measures['colors.hex'].why = hexes ? 'ألوان البريف بالهيكس' : 'البريف مسمّاش بالِت معروف — مفيش هيكس مخترع';
