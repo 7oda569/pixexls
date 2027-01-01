@@ -11,7 +11,7 @@ const OUT = process.env.OUT || '/tmp/prove-four.json';
 const MAX_IMAGES = Number(process.env.MAX_IMAGES || 5);
 
 const VARIANTS = [
-  { id: 'lighting.quality', find: 'hard 8°', put: 'soft 60°', label: 'hard 8° → soft 60°', attr: 'soft' },
+  { id: 'lighting.quality', find: 'hard key light', put: 'soft key light', label: 'hard key light → soft key light', attr: 'soft' },
   { id: 'composition.headline', find: 'top 33%', put: 'top 0%', label: 'top 33% → top 0%', attr: 'headline' },
   { id: 'composition.margin', find: '8% margin', put: '20% margin', label: 'margin 8% → 20%', attr: 'margin' },
   { id: 'composition.negative', find: '20% negative space', put: '60% negative space', label: 'negative 20% → 60%', attr: 'negative' }
