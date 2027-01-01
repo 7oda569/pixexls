@@ -56,9 +56,27 @@ export function dataVersion() {
 
 // Runs every migration the device still needs. Safe to call on every boot: a device already at the
 // current version does nothing at all.
+// A brand-new visitor has no stored data at all, so there is nothing to migrate — and saying
+// «بياناتك المحفوظة اتحدّثت» to someone who has never saved anything is a lie about their own device.
+// The version is still written, silently, so the next boot is a no-op.
+function hasStoredData(storage) {
+  try {
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i);
+      if (!k || k === VERSION_KEY || k === 'pixexls.lastMigration') continue;
+      if (k.startsWith('pixexls.')) return true;
+    }
+  } catch { /* private mode */ }
+  return false;
+}
+
 export function migrateData({ storage = storageOf() } = {}) {
   if (!storage) return { ok: false, reason: 'noStorage', from: DATA_VERSION, to: DATA_VERSION, steps: [] };
   const from = dataVersion();
+  if (from < DATA_VERSION && !hasStoredData(storage)) {
+    try { storage.setItem(VERSION_KEY, String(DATA_VERSION)); } catch { /* private mode */ }
+    return { ok: true, from: DATA_VERSION, to: DATA_VERSION, steps: [], changed: false, fresh: true };
+  }
   if (from >= DATA_VERSION) return { ok: true, from, to: from, steps: [], changed: false };
   const steps = [];
   let current = from;
