@@ -22,8 +22,11 @@ const out = await p.evaluate(async () => {
   const w = (ms) => new Promise((r) => setTimeout(r, ms));
   document.querySelector('#fr-skip')?.click(); await w(500);
   const store = window.__pixexls.store;
-  const { exportPsd } = await import('/js/engines/export-engine.js');
-  const { readPsd, compositePsd, compareWithMerged } = await import('/js/engines/psd-reader.js');
+  // Resolved against the page itself, so the same test runs on the local server and on the published
+  // site (which serves the app from a subfolder, not from the domain root).
+  const base = new URL('.', location.href).href;
+  const { exportPsd } = await import(`${base}js/engines/export-engine.js`);
+  const { readPsd, compositePsd, compareWithMerged } = await import(`${base}js/engines/psd-reader.js`);
 
   const paint = (size) => {
     const c = document.createElement('canvas'); c.width = size; c.height = size;

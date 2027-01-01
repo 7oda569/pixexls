@@ -168,7 +168,12 @@ export function applyCleanup(doc, plan, { crop = true, dropHidden = true, shrink
       const dx = x0 - Math.round(l.x || 0);
       const dy = y0 - Math.round(l.y || 0);
       const ops = (l.ops || []).map((op) => ({ ...op, x: (op.x || 0) - dx, y: (op.y || 0) - dy }));
-      return { ...l, x: x0, y: y0, w, h, ops };
+      const next = { ...l, x: x0, y: y0, w, h, ops };
+      // The cached canvas still has the old rectangle's size, so the renderer draws the uncropped picture
+      // (or nothing at all) instead of the cropped one. It goes with the old shape.
+      delete next.canvas;
+      delete next.bitmap;
+      return next;
     });
   return {
     ok: true,
