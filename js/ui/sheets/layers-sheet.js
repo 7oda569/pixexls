@@ -48,7 +48,7 @@ export function layersSheet(store, { compact = false } = {}) {
       <canvas class="layer-thumb" width="34" height="34" data-thumb="${layer.id}"></canvas>
       <div class="layer-meta">
         <div class="layer-name">${esc(layer.name)}</div>
-        <div class="layer-sub">${layer.smartId ? 'Smart · ' : ''}${esc(t(layer.type))} · ${Math.round(layer.opacity * 100)}%${layer.blend !== 'normal' ? ` · ${esc(layer.blend)}` : ''}</div>
+        <div class="layer-sub">${layer.smartId ? 'Smart · ' : ''}${esc(t(layer.type))} · ${Math.round((layer.opacity == null ? 1 : layer.opacity) * 100)}%${layer.blend !== 'normal' ? ` · ${esc(layer.blend)}` : ''}</div>
       </div>
       <div class="layer-btns">
         <button class="mini-btn ${layer.visible ? 'on' : ''}" data-act="visible" title="${t('visible')}">

@@ -208,14 +208,16 @@ select{appearance:none;padding-inline-end:22px;background-image:linear-gradient(
 /* layers */
 .layer-list{display:flex;flex-direction:column;gap:6px}
 .layer-item{
-  display:flex;align-items:center;gap:8px;padding:7px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);
+  /* The row wraps instead of crushing the name: seven buttons at 36px on a phone leave no room for a
+     name, and a layer you cannot name is a layer you cannot find. */
+  display:flex;align-items:center;gap:8px;padding:7px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);flex-wrap:wrap;
 }
 .layer-item.active{border-color:var(--accent);background:var(--panel-3)}
 .layer-thumb{width:34px;height:34px;border-radius:7px;background:var(--panel-2);border:1px solid var(--line);flex:0 0 auto;object-fit:contain}
-.layer-meta{flex:1;min-width:0}
+.layer-meta{flex:1 1 110px;min-width:0}
 .layer-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
 .layer-sub{font-size:10px;color:var(--muted)}
-.layer-btns{display:flex;gap:2px}
+.layer-btns{display:flex;gap:2px;margin-inline-start:auto}
 .mini-btn{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
 .mini-btn.on{color:var(--accent)}
 .mini-btn svg{width:16px;height:16px}
@@ -1308,7 +1310,7 @@ html{height:100%;overflow:hidden}
     <link rel="modulepreload" href="js/build/chunk-ATIVIOBT.js" />
     <link rel="modulepreload" href="js/build/chunk-L6HP5TR7.js" />
     <link rel="modulepreload" href="js/build/chunk-DDNTVTPQ.js" />
-    <link rel="modulepreload" href="js/build/chunk-LGC26V3E.js" />
+    <link rel="modulepreload" href="js/build/chunk-5DIRG35R.js" />
     <link rel="modulepreload" href="js/build/chunk-RASC6PDH.js" />
     <link rel="modulepreload" href="js/build/chunk-TUOEVQMH.js" />
     <link rel="modulepreload" href="js/build/chunk-ACGSSHG4.js" />
