@@ -1,0 +1,33 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Photopea probe</title></head>
+<body>
+<iframe id="pp" src="https://www.photopea.com/" style="width:800px;height:600px;border:0"></iframe>
+<script>
+  // Measures the whole trip: does the frame load at all, does it answer "done", does it take a PSD as an
+  // ArrayBuffer, and can it hand an edited PSD back without any server.
+  window.__log = [];
+  const log = (m) => { window.__log.push({ t: Date.now(), m }); };
+  window.__started = Date.now();
+  window.__got = { ready: false, opened: false, returned: null, doneCount: 0 };
+  const frame = document.getElementById('pp');
+  window.addEventListener('message', (e) => {
+    // Photopea runs inside its own nested frame, so the sender is not our iframe's window directly:
+    // accept anything coming from the photopea origin, and record where it came from.
+    if (!/photopea\.com$/.test(new URL(e.origin || 'https://x/').hostname) && e.origin !== 'null') { log(`other ${e.origin}`); return; }
+    if (e.data === 'done') { window.__got.doneCount += 1; log(`done #${window.__got.doneCount}`); if (!window.__got.ready) window.__got.ready = true; else window.__got.opened = true; return; }
+    if (e.data instanceof ArrayBuffer) { window.__got.returned = e.data.byteLength; log(`arraybuffer ${e.data.byteLength}`); return; }
+    log(`msg ${String(e.data).slice(0, 40)}`);
+  });
+  window.__open = async (b64) => {
+    const bin = atob(b64); const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) buf[i] = bin.charCodeAt(i);
+    frame.contentWindow.postMessage(buf.buffer, '*');
+  };
+  window.__ask = () => frame.contentWindow.postMessage('app.activeDocument.saveToOE("psd")', '*');
+  window.__send = (buf) => frame.contentWindow.postMessage(buf, '*');
+  // Some integrations only hear back after the first message; poke it and see.
+  window.__poke = () => frame.contentWindow.postMessage('app.echoToOE("hi")', '*');
+  window.__all = [];
+  window.addEventListener('message', (e) => { window.__all.push({ origin: e.origin, type: Object.prototype.toString.call(e.data), peek: typeof e.data === 'string' ? e.data.slice(0, 40) : 'binary' }); });
+</script>
+</body></html>
