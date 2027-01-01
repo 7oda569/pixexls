@@ -50,7 +50,9 @@ function glow(src, amount) {
   const out = makeCanvas(w, h);
   const ctx = out.getContext('2d');
   ctx.drawImage(src, 0, 0);
-  const halo = blurCanvas(src, Math.max(4, Math.round(Math.max(w, h) / 90)));
+  // The halo radius is a number of pixels, not a fraction of the canvas: «40» has to mean the same halo
+  // on a 1080 story and on a 4200 poster. 0–100 maps to 2–40px.
+  const halo = blurCanvas(src, Math.max(2, Math.round(Math.min(1, amount) * 40)));
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = Math.min(1, amount);
@@ -147,7 +149,9 @@ function denoise(src, strength) {
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
   const copy = new Uint8ClampedArray(d);
-  const passes = strength > 66 ? 2 : 1;
+  // Three stages, not two: 1–33 one pass, 34–66 two, 67–100 three. A slider that only changes at 66 is
+  // a switch wearing a slider's clothes.
+  const passes = strength <= 33 ? 1 : strength <= 66 ? 2 : 3;
   const win = [];
   for (let pass = 0; pass < passes; pass += 1) {
     const srcData = pass === 0 ? copy : d.slice();
@@ -182,7 +186,8 @@ function clarity(src, amount) {
   const a = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
   const b = soft.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
   const da = a.data, db = b.data;
-  const k = (amount / 100) * 1.2;
+  // 100 means 100%. The hidden 1.2 gain is gone, so the number in the panel is the number applied.
+  const k = amount / 100;
   for (let i = 0; i < da.length; i += 4) {
     if (da[i + 3] === 0) continue;
     for (let c = 0; c < 3; c += 1) {

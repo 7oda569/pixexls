@@ -1,7 +1,8 @@
 // Color adjustments panel — brightness/contrast, saturation, hue, Levels and a real Curves editor.
 // Everything is non-destructive: values live on the layer, the pixels are re-rendered from them.
 import { t, getLang } from '../../core/i18n.js';
-import { slider, bindSlider } from '../ui-kit.js';
+import { slider, bindSlider, bindDesc } from '../ui-kit.js';
+import { describeControl } from '../../engines/retouch-units.js';
 import { buildCurveLUT, isIdentity } from '../../engines/color-engine.js';
 import { histogramFromImageData, crushWithLevels, sourceForHistogram } from '../../engines/histogram.js';
 
@@ -15,20 +16,20 @@ export function adjustSheet(store) {
   const html = `
     <div class="group">
       <h3>${t('adjustments')}</h3>
-      ${slider({ id: 'adj-brightness', label: t('brightness'), value: a.brightness || 0, min: -100, max: 100 })}
-      ${slider({ id: 'adj-contrast', label: t('contrast'), value: a.contrast || 0, min: -100, max: 100 })}
-      ${slider({ id: 'adj-saturation', label: t('saturation'), value: a.saturation || 0, min: -100, max: 100 })}
-      ${slider({ id: 'adj-hue', label: t('hue'), value: a.hue || 0, min: -180, max: 180 })}
+      ${slider({ desc: '', id: 'adj-brightness', label: t('brightness'), value: a.brightness || 0, min: -100, max: 100 })}
+      ${slider({ desc: '', id: 'adj-contrast', label: t('contrast'), value: a.contrast || 0, min: -100, max: 100 })}
+      ${slider({ desc: '', id: 'adj-saturation', label: t('saturation'), value: a.saturation || 0, min: -100, max: 100 })}
+      ${slider({ desc: '', id: 'adj-hue', label: t('hue'), value: a.hue || 0, min: -180, max: 180 })}
     </div>
     <div class="group">
       <h3>${t('levels')}</h3>
       <div class="curves-wrap"><canvas id="hist-canvas" width="512" height="160"></canvas></div>
       <p class="small-note" id="hist-note" style="margin:4px 0 8px"></p>
-      ${slider({ id: 'lv-inBlack', label: t('blackPoint'), value: lv.inBlack, min: 0, max: 254 })}
-      ${slider({ id: 'lv-inWhite', label: t('whitePoint'), value: lv.inWhite, min: 1, max: 255 })}
-      ${slider({ id: 'lv-gamma', label: t('gamma'), value: lv.gamma, min: 0.1, max: 4, step: 0.05 })}
-      ${slider({ id: 'lv-outBlack', label: t('outputBlack'), value: lv.outBlack, min: 0, max: 255 })}
-      ${slider({ id: 'lv-outWhite', label: t('outputWhite'), value: lv.outWhite, min: 1, max: 255 })}
+      ${slider({ desc: '', id: 'lv-inBlack', label: t('blackPoint'), value: lv.inBlack, min: 0, max: 254 })}
+      ${slider({ desc: '', id: 'lv-inWhite', label: t('whitePoint'), value: lv.inWhite, min: 1, max: 255 })}
+      ${slider({ desc: '', id: 'lv-gamma', label: t('gamma'), value: lv.gamma, min: 0.1, max: 4, step: 0.05 })}
+      ${slider({ desc: '', id: 'lv-outBlack', label: t('outputBlack'), value: lv.outBlack, min: 0, max: 255 })}
+      ${slider({ desc: '', id: 'lv-outWhite', label: t('outputWhite'), value: lv.outWhite, min: 1, max: 255 })}
     </div>
     <div class="group">
       <h3>${t('curves')}</h3>
@@ -47,6 +48,12 @@ export function adjustSheet(store) {
     </div>`;
 
   function bind(root) {
+    for (const id of ['adj-brightness','adj-contrast','adj-saturation','adj-hue','lv-inBlack','lv-inWhite','lv-gamma','lv-outBlack','lv-outWhite']) {
+      bindDesc(root, id, (v) => {
+        const d = describeControl(id, v);
+        return d ? `${d.text} · ${d.formula}` : '';
+      });
+    }
     bindSlider(root, 'adj-brightness', (v) => store.setAdjust({ brightness: v }));
     bindSlider(root, 'adj-contrast', (v) => store.setAdjust({ contrast: v }));
     bindSlider(root, 'adj-saturation', (v) => store.setAdjust({ saturation: v }));

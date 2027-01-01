@@ -3,13 +3,26 @@ export function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-export function slider({ id, label, value, min, max, step = 1, unit = '' }) {
+export function slider({ id, label, value, min, max, step = 1, unit = '', desc = '' }) {
   return `<div class="field">
     <div class="row"><span class="lbl">${esc(label)}</span><span class="grow"></span>
       <input type="number" class="num" id="${id}-num" value="${value}" step="${step}" aria-label="${esc(label)}">
     </div>
     <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" data-unit="${unit}" aria-label="${esc(label)}">
+    ${desc || `<span id="${id}-desc"></span>` ? `<div class="small-note" id="${id}-desc" style="margin-top:2px;opacity:.8">${esc(desc)}</div>` : ''}
   </div>`;
+}
+
+// Keeps a slider's description in step with its value: «strength 40» is not allowed to stand alone.
+export function bindDesc(root, id, fn) {
+  const box = root.querySelector(`#${id}-desc`);
+  const range = root.querySelector(`#${id}`);
+  if (!box || !range) return;
+  const paint = () => { try { box.textContent = fn(Number(range.value)) || ''; } catch { box.textContent = ''; } };
+  range.addEventListener('input', paint);
+  const num = root.querySelector(`#${id}-num`);
+  if (num) num.addEventListener('input', paint);
+  paint();
 }
 
 export function bindSlider(root, id, onChange) {

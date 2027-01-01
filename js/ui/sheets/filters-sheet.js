@@ -1,6 +1,7 @@
 // Filters panel — blur, sharpen, glow, grain, vignette, applied to the active layer.
 import { t, getLang } from '../../core/i18n.js';
-import { slider, bindSlider } from '../ui-kit.js';
+import { slider, bindSlider, bindDesc } from '../ui-kit.js';
+import { describeControl } from '../../engines/retouch-units.js';
 import { LOOKS } from '../../engines/looks.js';
 
 export function filtersSheet(store) {
@@ -17,22 +18,22 @@ export function filtersSheet(store) {
       <p class="small-note">${t('looksHint')}</p>
     </div>
     <div class="group">
-      ${slider({ id: 'fl-blur', label: t('blur'), value: Math.round(f.blur || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-sharpen', label: t('sharpen'), value: Math.round(f.sharpen || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-glow', label: t('glow'), value: Math.round(f.glow || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-noise', label: t('noise'), value: Math.round(f.noise || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-vignette', label: t('vignette'), value: Math.round(f.vignette || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-denoise', label: t('denoise'), value: Math.round(f.denoise || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-clarity', label: t('clarity'), value: Math.round(f.clarity || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-blur', label: t('blur'), value: Math.round(f.blur || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-sharpen', label: t('sharpen'), value: Math.round(f.sharpen || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-glow', label: t('glow'), value: Math.round(f.glow || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-noise', label: t('noise'), value: Math.round(f.noise || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-vignette', label: t('vignette'), value: Math.round(f.vignette || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-denoise', label: t('denoise'), value: Math.round(f.denoise || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-clarity', label: t('clarity'), value: Math.round(f.clarity || 0), min: 0, max: 100 })}
     </div>
     <div class="group">
       <h3>${t('motionBlur')}</h3>
-      ${slider({ id: 'fl-motion', label: t('motionBlur'), value: Math.round(f.motion || 0), min: 0, max: 100 })}
-      ${slider({ id: 'fl-motion-angle', label: t('angle'), value: Math.round(f.motionAngle || 0), min: 0, max: 360 })}
+      ${slider({ desc: '', id: 'fl-motion', label: t('motionBlur'), value: Math.round(f.motion || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-motion-angle', label: t('angle'), value: Math.round(f.motionAngle || 0), min: 0, max: 360 })}
     </div>
     <div class="group">
       <h3>${t('gradMap')}</h3>
-      ${slider({ id: 'fl-gradmap', label: t('gradMap'), value: Math.round(f.gradMap || 0), min: 0, max: 100 })}
+      ${slider({ desc: '', id: 'fl-gradmap', label: t('gradMap'), value: Math.round(f.gradMap || 0), min: 0, max: 100 })}
       <div class="row">
         <div class="field"><span class="lbl">${t('shadowColor')}</span><input type="color" id="fl-grad-from" value="${f.gradFrom || '#1b1b3a'}"></div>
         <div class="field"><span class="lbl">${t('highlightColor')}</span><input type="color" id="fl-grad-to" value="${f.gradTo || '#e8b464'}"></div>
@@ -40,6 +41,13 @@ export function filtersSheet(store) {
     </div>
     <button class="btn block" id="fl-reset">${t('resetFilters')}</button>`;
   function bind(root) {
+    // Every slider says what it changes, with a number and a unit — «strength» alone is not allowed.
+    for (const id of ['fl-blur','fl-sharpen','fl-glow','fl-noise','fl-vignette','fl-denoise','fl-clarity','fl-motion','fl-motion-angle','fl-gradmap']) {
+      bindDesc(root, id, (v) => {
+        const d = describeControl(id, v);
+        return d ? `${d.text} · ${d.formula}` : '';
+      });
+    }
     bindSlider(root, 'fl-blur', (v) => store.setFilters({ blur: v }));
     bindSlider(root, 'fl-sharpen', (v) => store.setFilters({ sharpen: v }));
     bindSlider(root, 'fl-glow', (v) => store.setFilters({ glow: v }));
