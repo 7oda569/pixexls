@@ -66,12 +66,21 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
   background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--on-accent);font-weight:700;
 }
 .doc-name{
-  flex:1;min-width:0;background:transparent;border:0;border-bottom:1px dashed transparent;
-  font-size:14px;font-weight:600;padding:4px 2px;text-overflow:ellipsis;
+  /* A long project name must stay readable: it keeps a floor width and truncates with an ellipsis,
+     instead of being squeezed to nothing by the buttons on a phone-width bar. */
+  flex:1 1 auto;min-width:96px;max-width:46vw;background:transparent;border:0;border-bottom:1px dashed transparent;
+  font-size:14px;font-weight:600;padding:4px 2px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
 }
 .doc-name:focus{outline:none;border-bottom-color:var(--line)}
 .top-actions{display:flex;align-items:center;gap:6px}
 .save-state{font-size:10px;color:var(--muted);min-width:0;max-width:64px;text-align:center;line-height:1.1}
+/* On a phone the save state is a coloured dot: the words are already in the toast, and the project
+   name needs the room more than a label that says "saved" all day. */
+@media (max-width:520px){
+  .save-state{max-width:10px;width:10px;height:10px;border-radius:50%;background:var(--muted);font-size:0;line-height:0;overflow:hidden}
+  .save-state.saving{background:var(--accent)}
+  .save-state.error{background:var(--danger)}
+}
 .save-state.saving{color:var(--accent)}
 .save-state.error{color:var(--danger)}
 
