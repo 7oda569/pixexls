@@ -1,0 +1,33 @@
+import{a as c,e as w,f as x,g as S,h as L}from"./chunk-J55L5K7F.js";import{c as h}from"./chunk-ZP3WPWNF.js";import"./chunk-ULXZGPLS.js";import"./chunk-JTL2RAAV.js";import"./chunk-M7AD2PUT.js";var l=a=>String(a??"").replace(/[<>&"]/g,d=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"})[d]),P=L;function z(a){let d=h()==="ar",e=(n,v)=>d?n:v,A=Object.keys(c),k=`
+    <div class="group">
+      <h3 style="margin:0 0 6px">${e("\u0627\u0644\u0648\u0631\u0642 \u0627\u0644\u0644\u064A \u0647\u064A\u062A\u0637\u0628\u0639 \u0639\u0644\u064A\u0647","The paper it will print on")}</h3>
+      <div class="row wrap">
+        <div class="field grow"><span class="lbl">${e("\u0627\u0644\u0648\u0631\u0642","Paper")}</span>
+          <select class="input" id="pf-paper">
+            ${A.map(n=>`<option value="${n}"${n==="A4"?" selected":""}>${n} \u2014 ${c[n].w}\xD7${c[n].h} ${e("\u0645\u0645","mm")}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field"><span class="lbl">${e("bleed (\u0645\u0645)","bleed (mm)")}</span>
+          <input class="input" id="pf-bleed" type="number" min="0" max="20" step="0.5" value="3" style="width:80px">
+        </div>
+        <div class="field"><span class="lbl">${e("\u062F\u0642\u0629 \u0645\u0637\u0644\u0648\u0628\u0629 (dpi)","target dpi")}</span>
+          <input class="input" id="pf-dpi" type="number" min="72" max="600" step="1" value="300" style="width:88px">
+        </div>
+      </div>
+      <div class="row wrap" style="margin-top:8px">
+        <button class="btn primary" id="pf-run">${e("\u0627\u0641\u062D\u0635 \u0644\u0644\u0637\u0628\u0627\u0639\u0629","Run preflight")}</button>
+        <button class="btn" id="pf-copy">${e("\u0627\u0646\u0633\u062E \u0627\u0644\u062A\u0642\u0631\u064A\u0631","Copy the report")}</button>
+      </div>
+      <p class="small-note" style="margin:6px 0 0">${e("\u0627\u0644\u0645\u0642\u0627\u0633 \u0628\u0627\u0644\u0628\u0643\u0633\u0644 \u0645\u0634 \u0628\u0627\u0644\u0645\u0644\u064A\u0645\u062A\u0631\u060C \u0641\u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0628\u064A\u062A\u0642\u0627\u0633 \u0639\u0644\u0649 \u0627\u0644\u0648\u0631\u0642 \u0627\u0644\u0644\u064A \u062A\u062E\u062A\u0627\u0631\u0647: \u0646\u0641\u0633 \u0627\u0644\u0640\u0662\u0664\u0668\u0660 \u0628\u0643\u0633\u0644 = \u0663\u0660\u0660ppi \u0639\u0644\u0649 A4 \u0648\u0661\u0662\u0662ppi \u0639\u0644\u0649 A2. \u0627\u0644\u0641\u062D\u0635 \u0628\u064A\u0642\u064A\u0633 \u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u062E\u0637\u0648\u0637 \u0648\u0627\u0644\u0642\u0635 \u2014 \u0645\u0634 \u0628\u064A\u0639\u0645\u0644 \u0628\u0631\u0648\u0641\u0627\u064A\u0644 \u0623\u0644\u0648\u0627\u0646 \u0648\u0644\u0627 \u0628\u064A\u062D\u0648\u0651\u0644 CMYK\u060C \u0648\u0623\u0644\u0648\u0627\u0646 \u0627\u0644\u0634\u0627\u0634\u0629 \u0645\u0634 \u0623\u0644\u0648\u0627\u0646 \u0627\u0644\u0645\u0637\u0628\u0639\u0629.","The document is sized in pixels, not millimetres, so it is measured against the paper you pick: the same 2480px is 300ppi on A4 and 122ppi on A2. This checks pictures, fonts and the trim \u2014 it does not do a colour profile or a CMYK conversion, and screen colour is not press colour.")}</p>
+    </div>
+    <div id="pf-out"></div>`;return{title:e("\u0641\u062D\u0635 \u0627\u0644\u0637\u0628\u0627\u0639\u0629","Print preflight"),html:k,bind(n,v){let y=n.querySelector("#pf-out"),f=n.querySelector("#pf-paper"),g=n.querySelector("#pf-bleed"),b=n.querySelector("#pf-dpi"),r=null,E=()=>({paper:c[f.value]||c.A4,bleedMm:Number(g.value),targetDpi:Number(b.value)||300}),M=t=>{let o={ok:"#16a34a",minor:"#d97706",blocked:"#dc2626"}[t.verdict]||"#666",m=t.verdict==="ok"?e("\u062C\u0627\u0647\u0632 \u0644\u0644\u0637\u0628\u0627\u0639\u0629","ready to print"):t.verdict==="minor"?e("\u0641\u064A\u0647 \u0645\u0644\u0627\u062D\u0638\u0627\u062A","has notes"):e("\u0641\u064A\u0647 \u0645\u0634\u0627\u0643\u0644 \u062A\u0645\u0646\u0639 \u0627\u0644\u0637\u0628\u0627\u0639\u0629","blocking problems"),u=`<div class="group" data-verdict="${l(t.verdict)}" style="border-left:4px solid ${o}">
+          <h3 style="margin:0">${e("\u0627\u0644\u0646\u062A\u064A\u062C\u0629","Verdict")}: <span style="color:${o}">${m}</span></h3>
+          <p class="small-note" style="margin:4px 0 0" data-counts="${t.errors}/${t.warns}">${t.errors} ${e("\u062E\u0637\u0623","errors")} \xB7 ${t.warns} ${e("\u062A\u062D\u0630\u064A\u0631","warnings")} \xB7 ${t.notes} ${e("\u0645\u0644\u0627\u062D\u0638\u0629","notes")} \xB7 ${e("\u0627\u0644\u0648\u0631\u0642","paper")} ${t.paper.w}\xD7${t.paper.h} ${e("\u0645\u0645","mm")} \u2192 ${t.ppi} ppi \xB7 ${e("\u0635\u0648\u0631","pictures")} ${t.counts.images} \xB7 ${e("\u0646\u0635\u0648\u0635","texts")} ${t.counts.texts}</p>
+        </div>`,$=t.issues.map(s=>{let i=s.severity==="error"?"#dc2626":s.severity==="warn"?"#d97706":"#6b7280",q=s.severity==="error"?"\u2715":s.severity==="warn"?"\u26A0":"\xB7",I=s.layerId?`<div class="row" style="margin-top:6px"><button class="chip pf-pick" data-layer="${l(s.layerId)}">${e("\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0637\u0628\u0642\u0629","Select layer")}</button></div>`:"";return`<div class="group" data-kind="${l(s.kind)}" data-severity="${l(s.severity)}">
+            <div class="row wrap" style="justify-content:space-between;align-items:baseline">
+              <strong style="color:${i}">${q} ${l(s.title)}</strong>
+              <span style="font-variant-numeric:tabular-nums">${s.value==null?"":l(s.value)+" "+l(s.unit||"")}</span>
+            </div>
+            <p class="small-note" style="margin:4px 0 0">${l(s.detail)}</p>
+            ${I}
+          </div>`}).join("");y.innerHTML=u+$,y.querySelectorAll(".pf-pick").forEach(s=>{s.addEventListener("click",()=>{let i=s.dataset.layer;a&&typeof a.setActiveLayer=="function"&&a.setActiveLayer(i)&&(s.textContent=e("\u0627\u062A\u0627\u062E\u062A\u0627\u0631\u062A","Selected"),s.disabled=!0)})})},p=async()=>{let t=a&&a.doc;if(!t){y.innerHTML=`<div class="group"><p class="small-note">${e("\u0645\u0641\u064A\u0634 \u0645\u0633\u062A\u0646\u062F.","No document.")}</p></div>`;return}let o=n.querySelector("#pf-run");o.disabled=!0;let m=x(),u=new Map;for(let i of t.layers)i.type==="raster"&&u.set(i.id,await m(i));let $=E(),s=w(t,{...$,families:P,natural:i=>u.get(i.id)||null});r=s,M(s),o.disabled=!1};n.querySelector("#pf-run")?.addEventListener("click",p),n.querySelector("#pf-copy")?.addEventListener("click",async()=>{if(r||await p(),!r)return;let t=S(r,d);try{await navigator.clipboard.writeText(t)}catch{}}),f?.addEventListener("change",()=>{r&&p()}),g?.addEventListener("change",()=>{r&&p()}),b?.addEventListener("change",()=>{r&&p()})}}}export{z as preflightSheet};
