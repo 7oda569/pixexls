@@ -61,18 +61,17 @@ async function readPsdAsync(buf, inflate, readPsd) {
     return readPsd(buf, { inflate: null });
   } catch (err) {
     if (!/zipNeedsInflate/.test(String(err && err.message))) throw err;
+    // One key function for the whole dance: the probe collected channels under one key and the final
+    // pass looked them up under another, so every lookup missed and every channel came back empty.
+    const keyOf = (u) => `${u.length}:${u[0]}:${u[u.length - 1]}`;
     const cache = new Map();
-    const memo = (u) => {
-      const key = u.length + ':' + u[0] + ':' + u[u.length - 1];
-      if (!cache.has(key)) cache.set(key, inflate(u));
-      return cache.get(key);
-    };
-    // Re-run with a sync-looking inflate backed by pre-inflated channels.
     const need = new Map();
-    const probe = readPsd(buf, { inflate: (u) => { const k = u.length + ':' + u[0]; need.set(k, u); return new Uint8Array(0); } });
-    void probe;
+    try {
+      readPsd(buf, { inflate: (u) => { need.set(keyOf(u), u); return new Uint8Array(0); } });
+    } catch { /* the probe is allowed to fail: it only exists to collect the compressed channels */ }
     for (const [k, u] of need) cache.set(k, await inflate(u));
-    return readPsd(buf, { inflate: (u) => cache.get(u.length + ':' + u[0]) || new Uint8Array(0) });
+    const missing = () => new Uint8Array(0);
+    return readPsd(buf, { inflate: (u) => cache.get(keyOf(u)) || missing() });
   }
 }
 

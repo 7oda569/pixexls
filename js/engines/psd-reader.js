@@ -215,8 +215,10 @@ export function readPsd(buffer, { inflate = null } = {}) {
         if (typeof process !== 'undefined' && process.env && process.env.PSD_DEBUG) console.log('[ch]', rec.name, ch.id, 'comp', compression, 'start', start, 'end', end, 'len', ch.len);
         p = end;
       } else {
-        // ZIP channels are length-prefixed in the record; trust that length.
-        const end = start + ch.len;
+        // The record's channel length counts the 2-byte compression tag we just read, so the data ends
+        // two bytes earlier than start + len. Reading it the naive way walked two bytes further on every
+        // channel, and the drift is what surfaced later as «unsupportedCompression».
+        const end = start + Math.max(0, ch.len - 2);
         rec.planes[ch.id] = decodeChannel(bytes, view, start, end, compression, W, H);
         p = end;
       }

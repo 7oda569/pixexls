@@ -895,6 +895,6 @@ Object.assign(dict.fr, { aiDone: "Terminé — le résultat est sur le calque" }
 Object.assign(dict.ar, { cinematicMenu: "الاستوديو السينمائي" });
 Object.assign(dict.en, { cinematicMenu: "Cinematic studio" });
 Object.assign(dict.fr, { cinematicMenu: "Studio cinématographique" });
-Object.assign(dict.ar, { designKnowledgeMenu: "معرفة التصميم", promptBuilderMenu: "بناء البرومبت" });
-Object.assign(dict.en, { designKnowledgeMenu: "Design knowledge", promptBuilderMenu: "Prompt builder" });
-Object.assign(dict.fr, { designKnowledgeMenu: "Connaissance du design", promptBuilderMenu: "Constructeur de prompt" });
+Object.assign(dict.ar, { designKnowledgeMenu: "معرفة التصميم", promptBuilderMenu: "بناء البرومبت", psdCompressed: "PSD مضغوط (ZIP — نفس الطبقات والأسماء)" });
+Object.assign(dict.en, { designKnowledgeMenu: "Design knowledge", promptBuilderMenu: "Prompt builder", psdCompressed: "Compressed PSD (ZIP — same layers and names)" });
+Object.assign(dict.fr, { designKnowledgeMenu: "Connaissance du design", promptBuilderMenu: "Constructeur de prompt", psdCompressed: "PSD compressé (ZIP)" });

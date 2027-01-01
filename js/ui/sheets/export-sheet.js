@@ -69,6 +69,10 @@ export function exportSheet(store, handlers) {
       <h3>${t('exportPsd')} · ${t('exportSvg')} · ${t('exportPdf')}</h3>
       <div class="row wrap">
         <button class="btn" id="ex-psd">${t('exportPsd')}</button>
+        <label class="small-note" style="display:flex;gap:6px;align-items:center;margin-top:6px">
+          <input type="checkbox" id="ex-psd-zip" checked>
+          ${t('psdCompressed')}
+        </label>
         <button class="btn" id="ex-svg">${t('exportSvg')}</button>
         <button class="btn" id="ex-pdf">${t('exportPdf')}</button>
         <button class="btn" id="ex-pdf-cmyk" title="${getLang() === 'ar' ? 'PDF للطباعة: الصورة بـDeviceCMYK مش RGB — تحويل حسابي، مش بروفايل مطبعة' : 'Print PDF: the image is DeviceCMYK, not RGB — arithmetic conversion, not a press profile'}">PDF للطباعة (CMYK)</button>
@@ -537,7 +541,7 @@ export function exportSheet(store, handlers) {
     if (copyImage) copyImage.addEventListener('click', () => {
       if (handlers.copyImage) handlers.copyImage({ scale: state.scale, transparent: state.transparent, bleed: state.bleed });
     });
-    root.querySelector('#ex-psd').addEventListener('click', () => handlers.exportAs('psd'));
+    root.querySelector('#ex-psd').addEventListener('click', () => handlers.exportAs('psd', 0.92, { psdCompressed: root.querySelector('#ex-psd-zip')?.checked !== false }));
     root.querySelector('#ex-svg').addEventListener('click', () => handlers.exportAs('svg'));
     root.querySelector('#ex-pdf-text')?.addEventListener('click', () => {
       const q = Math.max(30, Math.min(100, Number(root.querySelector('#ex-jpg-q')?.value) || 92)) / 100;

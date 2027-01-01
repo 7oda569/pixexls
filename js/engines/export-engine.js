@@ -190,10 +190,10 @@ export async function exportPagesZip(doc, quality = 0.92, { format = 'png', scal
   return { blob, fileName: safeFileName(doc.name, 'zip'), count: files.filter((f) => !f.name.endsWith('.pdf')).length, names: files.map((f) => f.name) };
 }
 
-export async function exportPsd(doc) {
+export async function exportPsd(doc, { compressed = false } = {}) {
   const { buildPsd } = await import('./psd-writer.js');
-  const blob = await buildPsd(doc);
-  return { blob, fileName: safeFileName(doc.name, 'psd') };
+  const blob = await buildPsd(doc, { compressed });
+  return { blob, fileName: safeFileName(doc.name, compressed ? 'compressed.psd' : 'psd'), compressed };
 }
 
 export async function exportSvg(doc) {

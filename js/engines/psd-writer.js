@@ -55,6 +55,29 @@ function rleChannel(plane, width, height) {
   return out;
 }
 
+// ZIP (zlib) for a channel, and the smaller of RLE/ZIP wins per channel. Photographic content compresses
+// better with ZIP; flat graphics usually better with RLE — so the choice is made per channel, from the
+// bytes, not from a preference. The 2-byte compression tag in front is what tells the reader which one.
+async function deflateBytes(bytes) {
+  if (typeof CompressionStream === 'undefined') return null;
+  try {
+    const cs = new CompressionStream('deflate');
+    const stream = new Blob([bytes]).stream().pipeThrough(cs);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch { return null; }
+}
+
+async function channelData(plane, width, height, compressed) {
+  const rle = rleChannel(plane, width, height);
+  if (!compressed) return { data: rle, kind: 'rle' };
+  const zip = await deflateBytes(plane);
+  if (!zip) return { data: rle, kind: 'rle' };
+  const zipped = new Uint8Array(2 + zip.length);
+  zipped[0] = 0; zipped[1] = 2; // compression = ZIP without prediction
+  zipped.set(zip, 2);
+  return zipped.length < rle.length ? { data: zipped, kind: 'zip' } : { data: rle, kind: 'rle' };
+}
+
 function pascalName(name) {
   const ascii = String(name || 'Layer').replace(/[^\x20-\x7e]/g, '').trim() || 'Layer';
   const bytes = [];
@@ -133,7 +156,7 @@ function layerPixels(doc, layer, { withoutMask = false } = {}) {
   return ctx.getImageData(0, 0, doc.width, doc.height).data;
 }
 
-export function buildPsd(doc) {
+export async function buildPsd(doc, { compressed = false } = {}) {
   const w = doc.width, h = doc.height;
   const layers = doc.layers;
   const chunks = [];
@@ -176,8 +199,15 @@ export function buildPsd(doc) {
       planes[2].plane[p] = pixels[o + 1];
       planes[3].plane[p] = pixels[o + 2];
     }
-    const encoded = planes.map((c) => ({ id: c.id, data: rleChannel(c.plane, w, h) }));
-    if (maskPlane) encoded.push({ id: -2, data: rleChannel(maskPlane, w, h) });
+    const encoded = [];
+    for (const c of planes) {
+      const got = await channelData(c.plane, w, h, compressed);
+      encoded.push({ id: c.id, data: got.data, kind: got.kind });
+    }
+    if (maskPlane) {
+      const got = await channelData(maskPlane, w, h, compressed);
+      encoded.push({ id: -2, data: got.data, kind: got.kind });
+    }
 
     const rec = [];
     rec.push(...u32(0), ...u32(0), ...u32(h), ...u32(w)); // top,left,bottom,right
@@ -260,8 +290,26 @@ export function buildPsd(doc) {
     compPlanes[2][p] = comp[o + 2];
     compPlanes[3][p] = comp[o + 3];
   }
-  push(u16(1)); // RLE
-  for (const plane of compPlanes) push(rleChannel(plane, w, h));
+  // The merged section carries ONE compression tag for all four channels, so the choice is made on the
+  // total, not per channel.
+  let mergedKind = 'rle';
+  let merged = compPlanes.map((plane) => rleChannel(plane, w, h));
+  if (compressed) {
+    const zips = [];
+    let ok = true;
+    for (const plane of compPlanes) {
+      const zip = await deflateBytes(plane);
+      if (!zip) { ok = false; break; }
+      zips.push(zip);
+    }
+    if (ok) {
+      const rleTotal = merged.reduce((t, c) => t + c.length, 0);
+      const zipTotal = zips.reduce((t, c) => t + c.length, 0);
+      if (zipTotal < rleTotal) { merged = zips; mergedKind = 'zip'; }
+    }
+  }
+  push(u16(mergedKind === 'zip' ? 2 : 1)); // 1 = RLE, 2 = ZIP — one tag for all four channels
+  for (const chunk of merged) push(chunk);
 
   const total = chunks.reduce((s, c) => s + c.length, 0);
   const out = new Uint8Array(total);

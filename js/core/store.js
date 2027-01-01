@@ -3104,7 +3104,7 @@ export class Store {
     this._lastExportBlank = false;
     this._lastExportLowContrast = false;
     let result;
-    if (format === 'psd') result = await exportPsd(this.doc);
+    if (format === 'psd') result = await exportPsd(this.doc, { compressed: !!(opts && opts.psdCompressed) });
     else if (format === 'svg') result = await exportSvg(this.doc);
     else if (format === 'pdf') result = await exportPdf(this.doc, quality, opts);
     else if (format === 'pdf-text') result = await exportVectorPdf(this.doc, quality, opts);
