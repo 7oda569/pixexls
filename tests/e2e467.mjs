@@ -67,7 +67,20 @@ const autoPath = await p.evaluate(async () => {
 });
 check('9 · مسار القياس التلقائي بيشتغل على data URL (نفس اللي المولّد بيرجّعه)', autoPath.ok && autoPath.rows === 2, JSON.stringify(autoPath));
 check('10 · وزرار «عيد التوليد» جوه الشاشة مش بينقلك لمكان تاني', await p.evaluate(() => !!document.querySelector('#pp2-regen')) === true);
-check('11 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
+// A closed panel is not a lost reading.
+const persisted = await p.evaluate(async () => {
+  const w = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector('[data-close]')?.click();
+  await w(400);
+  await window.__pixexls.ui.openSheet('precisePrompt');
+  await w(700);
+  return {
+    rows: document.querySelectorAll('#pp2-rows .row').length,
+    verdict: document.querySelector('#pp2-verdict')?.textContent || ''
+  };
+});
+check('11 · القياس الأخير بيرجع لما تفتح الشاشة تاني', persisted.rows >= 5 && /قريب|بعيد/.test(persisted.verdict), `${persisted.rows} صف`);
+check('12 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
 
 await p.screenshot({ path: '/downloads/precise-prompt-0149-55.png' });
 await b.close();

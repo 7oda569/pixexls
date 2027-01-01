@@ -120,9 +120,17 @@ export function precisePromptSheet(store, handlers = {}) {
       if (!state.built) { genState.textContent = L('ابنِ البرومبت الأول.', 'Build the prompt first.'); return; }
       const btn = root.querySelector('#pp2-gen');
       btn.disabled = true;
-      genState.textContent = L('بيولّد… (ممكن ياخد ثواني)', 'Generating… (this can take a few seconds)');
+      if (regen) regen.disabled = true;
+      const t0 = Date.now();
+      const tick = setInterval(() => {
+        const s = Math.round((Date.now() - t0) / 1000);
+        genState.textContent = L(`بيولّد… ${s} ثانية`, `Generating… ${s}s`);
+      }, 500);
+      genState.textContent = L('بيولّد… ٠ ثانية', 'Generating… 0s');
       const r = await generateImage(state.built.prompt, { width: 1024, height: 1024, seed: (state.built.seed || 0) + seedBump, negative: state.built.negative || '' });
+      clearInterval(tick);
       btn.disabled = false;
+      if (regen) regen.disabled = false;
       if (!r.ok) {
         genState.textContent = r.reason === 'permissionDenied'
           ? L('إرسال البرومبت للمولّد مقفول في «صلاحيات الـAI».', 'Sending the prompt to the generator is off in AI permissions.')
@@ -156,6 +164,10 @@ export function precisePromptSheet(store, handlers = {}) {
 
     // «عيد التوليد» stays in this screen too: same prompt, next seed, measured again straight away.
     regen?.addEventListener('click', () => runGeneration(1));
+
+    // A closed panel is not a lost reading: the last measurement comes back when the screen opens again.
+    if (state.reading) showReading(state.reading);
+    if (state.built) { const ideaEl = root.querySelector('#pp2-idea'); if (ideaEl && !ideaEl.value) ideaEl.value = state.idea; }
   }
 
   return { title: L('البرومبت الدقيق', 'Precise prompt'), html, bind };
