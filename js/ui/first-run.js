@@ -13,6 +13,18 @@ export function markOnboarded() {
   try { localStorage.setItem(FLAG, String(Date.now())); } catch { /* private mode: it shows again, no harm */ }
 }
 
+// Opening any panel is the person moving on, so the takeover comes down and does not come back. This was
+// already being called by openSheet — but it was never exported, so the import threw and the catch
+// swallowed it, and the card stayed on top of every panel.
+export function dismissFirstRun() {
+  if (typeof document === 'undefined') return false;
+  const card = document.getElementById('first-run');
+  if (!card) return false;
+  markOnboarded();
+  card.remove();
+  return true;
+}
+
 export function showFirstRun({ store, ui, onPickTemplate = null, onPreview = null } = {}) {
   if (typeof document === 'undefined' || document.getElementById('first-run')) return null;
   const card = document.createElement('div');
