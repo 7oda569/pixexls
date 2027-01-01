@@ -162,13 +162,17 @@ export function applyCleanup(doc, plan, { crop = true, dropHidden = true, shrink
       const w = Math.max(1, x1 - x0);
       const h = Math.max(1, y1 - y0);
       if (w === l.w && h === l.h && x0 === l.x && y0 === l.y) return l;
-      // The layer rectangle moves to the intersection and the ops move with it by the same amount. Their
-      // own width and height stay put: an op is drawn at its size inside the layer, so resizing it here
-      // would stretch the picture instead of cropping it.
+      // The rectangle moves to the intersection of the layer and the artboard, and every op moves by the
+      // same amount. The op keeps its own width and height: it is drawn at that size inside the layer, so
+      // resizing it here stretches the picture instead of cropping it.
       const dx = x0 - Math.round(l.x || 0);
       const dy = y0 - Math.round(l.y || 0);
       const ops = (l.ops || []).map((op) => ({ ...op, x: (op.x || 0) - dx, y: (op.y || 0) - dy }));
-      return { ...l, x: x0, y: y0, w, h, ops };
+      // A cached canvas of the old size would be drawn instead of the cropped content, so it goes.
+      const next = { ...l, x: x0, y: y0, w, h, ops };
+      delete next.canvas;
+      delete next.bitmap;
+      return next;
     });
   return {
     ok: true,

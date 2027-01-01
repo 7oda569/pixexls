@@ -122,7 +122,12 @@ export function psdCleanSheet(store) {
       store.commit?.('psd-clean', { coalesce: false });
       const after = await psdSize();
       const pct = before ? Math.round((1 - after / before) * 100) : 0;
-      if (sizeBox) sizeBox.textContent = L(`ملف PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`, `PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`);
+      // Below a megabyte one decimal of a megabyte hides the whole saving, so the unit follows the size.
+      const fmt = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.round(b / 1024)}KB`);
+      // A step can save pixels and still not save a byte: the writer stores every layer at the full
+      // artboard size, so the number is reported as measured instead of being dressed up.
+      const tail = after < before ? ` (−${pct}%)` : L(' — الحجم زي ما هو', ' — same size');
+      if (sizeBox) sizeBox.textContent = L(`ملف PSD: ${fmt(before)} → ${fmt(after)}${tail}`, `PSD: ${fmt(before)} → ${fmt(after)}${tail}`);
       const removed = snapshot.layers.length - cur.layers.length;
       if (state) state.textContent = L(`اتشال ${removed} طبقة. الحد: ${LOOK_STOP.meanDiff} مستوى من ٢٥٥ و${LOOK_STOP.changedPct}% من البكسلات.`, `Removed ${removed} layers. Stop threshold: ${LOOK_STOP.meanDiff} of 255 and ${LOOK_STOP.changedPct}% of pixels.`);
       if (undoBtn) undoBtn.hidden = false;

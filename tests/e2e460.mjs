@@ -70,7 +70,7 @@ const applied = await p.evaluate(async () => {
 });
 check('5 · التنفيذ شال الطبقتين المخفيتين بس', applied.before - applied.after === 2, `${applied.before} → ${applied.after}`);
 check('6 · والمقفول فضل مكانه', applied.after >= 2, applied.state.slice(0, 60));
-check('7 · والحجم اتقاس قبل/بعد', /MB → .*MB/.test(applied.size), applied.size);
+check('7 · والحجم اتقاس قبل/بعد', /\d+\s*(KB|MB)/.test(applied.size) && applied.size.includes('%'), JSON.stringify(applied.size));
 check('8 · والتراجع بقى ظاهر', applied.undoHidden === false);
 const stepLines = applied.steps.split('\n').filter(Boolean);
 check('9 · كل خطوة مكتوبة بفرق الشكل بتاعها', stepLines.length === 2, stepLines.join(' | ').slice(0, 160));
