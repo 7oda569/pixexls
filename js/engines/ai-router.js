@@ -43,9 +43,11 @@ export const REGISTRY = [
     name: 'Pollinations (صور)',
     base: 'https://image.pollinations.ai/prompt/',
     key: false,
-    models: [{ id: 'flux', caps: ['image'] }],
-    limits: { rpm: 20, day: null, note: 'الصور المجانية دايمًا' },
-    measured: { ms: 0, ok: true, note: 'متحقق من زمان بـ32,600 بايت JPEG' },
+    // Measured 1 Jan 2027: GET /models returns ["sana"] and the image EXIF says "model":"sana" — this
+    // used to claim flux, which was never the model behind the endpoint.
+    models: [{ id: 'sana', caps: ['image'] }],
+    limits: { rpm: 20, day: null, note: 'الصور المجانية دايمًا', maxPixels: 589824, maxSide: 768 },
+    measured: { ms: 4090, ok: true, note: '١ يناير ٢٠٢٧: ٤٠٩٠ms · ٥١KB · ٧٦٨×٧٦٨ · شعار محروق في الركن' },
     verified: true
   },
   {

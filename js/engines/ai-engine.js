@@ -132,6 +132,10 @@ export async function generateImage(prompt, opts = {}) {
   const { can } = await import('./ai-permissions.js');
   if (!can('externalImage')) return { ok: false, reason: 'permissionDenied' };
   const settings = readSettings();
+  // Pollinations answers at 768 on its longest side whatever is asked (measured 1 Jan 2027: a request
+  // for 1024×1024 came back 768×768, and 768×1024 came back 665×886). The clamp below is applied only
+  // on that fallback path, so the Worker's 1024×1024 is untouched.
+  const MAX_FREE_SIDE = 768;
   const width = opts.width || settings.imageWidth;
   // The user's own Worker first: no key anywhere, 1024×1024, no logo, ~1.2s measured. Pollinations
   // stays underneath as the fallback for the day the free allowance runs out.
@@ -148,7 +152,10 @@ export async function generateImage(prompt, opts = {}) {
   const wait = cooldownLeft();
   if (wait > 0) return { ok: false, reason: 'rateLimited', retryAfterMs: wait };
   lastFreeCall = Date.now();
-  const url = freeImageUrl(text, { width, height, seed: opts.seed || 0, negative: opts.negative || '' });
+  const clampFree = (v) => Math.max(256, Math.min(MAX_FREE_SIDE, Math.round(Number(v) || MAX_FREE_SIDE)));
+  const freeWidth = clampFree(width);
+  const freeHeight = clampFree(height);
+  const url = freeImageUrl(text, { width: freeWidth, height: freeHeight, seed: opts.seed || 0, negative: opts.negative || '' });
   try {
     const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) {
