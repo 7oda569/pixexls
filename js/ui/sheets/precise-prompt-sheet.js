@@ -6,7 +6,8 @@
 import { getLang } from '../../core/i18n.js';
 import { buildPrompt, promptBlock, DESIGN_TYPES } from '../../engines/prompt-engine.js';
 import { measuresFor } from '../../engines/precision-lexicon.js';
-import { readPicture } from '../../engines/generation-sensor.js';
+import { readPicture, readDataUrl } from '../../engines/generation-sensor.js';
+import { generateImage } from '../../engines/ai-engine.js';
 import { status as aiStatus } from '../../engines/ai-engine.js';
 import { presetAiPrompt } from './ai-sheet.js';
 
@@ -37,6 +38,7 @@ export function precisePromptSheet(store, handlers = {}) {
         <button class="btn" id="pp2-gen">${L('ولّد من نفس الشاشة', 'Generate from this screen')}</button>
       </div>
       <div class="small-note" id="pp2-genstate" style="margin-top:6px">${ai.note || ''}</div>
+      <div id="pp2-preview" style="margin-top:8px"></div>
     </div>
 
     <div class="group">
@@ -44,6 +46,7 @@ export function precisePromptSheet(store, handlers = {}) {
       <div class="row wrap" style="gap:6px">
         <input type="file" id="pp2-file" accept="image/*" style="max-width:100%">
       </div>
+      <p class="small-note">${L('أو سيبها — القياس بيحصل لوحده على الصورة اللي اتولدت فوق.', 'Or leave it — the picture generated above is measured by itself.')}</p>
       <div id="pp2-rows" style="margin-top:8px"></div>
       <div class="small-note" id="pp2-verdict" style="margin-top:6px;font-weight:600"></div>
     </div>
@@ -95,6 +98,46 @@ export function precisePromptSheet(store, handlers = {}) {
       handlers.openSheet?.('ai');
     });
 
+    const showReading = (reading) => {
+      if (!reading || !reading.ok) { verdict.textContent = L('الصورة مش مقروءة.', 'The picture could not be read.'); return; }
+      state.reading = reading;
+      rows.innerHTML = reading.rows.map((r) => `<div class="row" style="justify-content:space-between;gap:8px;margin:2px 0">
+        <span class="small-note">${r.label}</span>
+        <span class="small-note">${L('المطلوب', 'asked')}: <b>${r.required}</b></span>
+        <span class="small-note">${L('اللي طلع', 'got')}: <b>${r.actual}</b></span>
+        <span class="small-note" style="color:${r.close ? '#63c47a' : '#e06c5a'}">${r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}${r.unit}`}</span>
+      </div>`).join('');
+      verdict.textContent = reading.sentence;
+      verdict.style.color = reading.verdict === 'close' ? '#63c47a' : '#e06a58';
+      fix.textContent = reading.suggestion ? `${L('اقتراح', 'Suggestion')}: ${reading.suggestion}` : L('مفيش اقتراح — القياس جوّه السماحية.', 'No suggestion — the reading is within tolerance.');
+      regen.hidden = reading.verdict !== 'far';
+    };
+
+    // Generation happens here: the prompt goes out, the picture comes back into this screen, and it is
+    // measured immediately. Nothing is opened, and the prompt is not touched.
+    const preview = root.querySelector('#pp2-preview');
+    const runGeneration = async (seedBump = 0) => {
+      if (!state.built) { genState.textContent = L('ابنِ البرومبت الأول.', 'Build the prompt first.'); return; }
+      const btn = root.querySelector('#pp2-gen');
+      btn.disabled = true;
+      genState.textContent = L('بيولّد… (ممكن ياخد ثواني)', 'Generating… (this can take a few seconds)');
+      const r = await generateImage(state.built.prompt, { width: 1024, height: 1024, seed: (state.built.seed || 0) + seedBump, negative: state.built.negative || '' });
+      btn.disabled = false;
+      if (!r.ok) {
+        genState.textContent = r.reason === 'permissionDenied'
+          ? L('إرسال البرومبت للمولّد مقفول في «صلاحيات الـAI».', 'Sending the prompt to the generator is off in AI permissions.')
+          : r.reason === 'rateLimited'
+            ? L('الحد المجاني: صورة كل ٤٥ ثانية.', 'Free limit: one image per 45s.')
+            : r.reason === 'network' ? L('مفيش اتصال — جرّب تاني.', 'No connection — try again.') : L(`التوليد فشل: ${r.reason}`, `Generation failed: ${r.reason}`);
+        return;
+      }
+      if (preview) preview.innerHTML = `<img alt="AI" src="${r.dataUrl}" style="max-width:100%;border-radius:10px">`;
+      genState.textContent = L(`تم — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}${r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ثانية` : ''} — بيتقاس دلوقتي.`, `Done — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height} — measuring now.`);
+      const reading = await readDataUrl(r.dataUrl, state.asked || measuresFor({}), ar ? 'ar' : 'en');
+      showReading(reading);
+    };
+    root.querySelector('#pp2-gen')?.addEventListener('click', () => runGeneration(0));
+
     root.querySelector('#pp2-file')?.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -108,24 +151,11 @@ export function precisePromptSheet(store, handlers = {}) {
       ctx.drawImage(img, 0, 0);
       const reading = readPicture(ctx.getImageData(0, 0, canvas.width, canvas.height), state.asked || measuresFor({}), ar ? 'ar' : 'en');
       URL.revokeObjectURL(url);
-      state.reading = reading;
-      rows.innerHTML = reading.rows.map((r) => `<div class="row" style="justify-content:space-between;gap:8px;margin:2px 0">
-        <span class="small-note">${r.label}</span>
-        <span class="small-note">${L('المطلوب', 'asked')}: <b>${r.required}</b></span>
-        <span class="small-note">${L('اللي طلع', 'got')}: <b>${r.actual}</b></span>
-        <span class="small-note" style="color:${r.close ? '#63c47a' : '#e06c5a'}">${r.delta === null ? '—' : `${r.delta > 0 ? '+' : ''}${r.delta}${r.unit}`}</span>
-      </div>`).join('');
-      verdict.textContent = reading.sentence;
-      verdict.style.color = reading.verdict === 'close' ? '#63c47a' : '#e06a58';
-      fix.textContent = reading.suggestion ? `${L('اقتراح', 'Suggestion')}: ${reading.suggestion}` : L('مفيش اقتراح — القياس جوّه السماحية.', 'No suggestion — the reading is within tolerance.');
-      regen.hidden = reading.verdict !== 'far';
+      showReading(reading);
     });
 
-    regen?.addEventListener('click', () => {
-      if (!state.built) return;
-      presetAiPrompt({ prompt: state.built.prompt, width: 1024, height: 1024, seed: state.built.seed + 1, negative: state.built.negative, design: state.built.design });
-      handlers.openSheet?.('ai');
-    });
+    // «عيد التوليد» stays in this screen too: same prompt, next seed, measured again straight away.
+    regen?.addEventListener('click', () => runGeneration(1));
   }
 
   return { title: L('البرومبت الدقيق', 'Precise prompt'), html, bind };

@@ -147,3 +147,21 @@ export function readPicture(img, requested, lang = 'ar') {
   const result = compareToPrompt(requested, measured.measured);
   return { ...result, measured, sentence: describeSensor(result, lang), suggestion: suggestFix(result, lang) };
 }
+
+// A picture that arrives as a data URL (what the generator hands back) measured the same way as a file.
+// One path for both, so the panel cannot end up measuring one thing and showing another.
+export function readDataUrl(dataUrl, requested, lang = 'ar') {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      try { resolve(readPicture(ctx.getImageData(0, 0, canvas.width, canvas.height), requested, lang)); }
+      catch (err) { resolve({ ok: false, reason: String((err && err.message) || err) }); }
+    };
+    img.onerror = () => resolve({ ok: false, reason: 'unreadable' });
+    img.src = dataUrl;
+  });
+}
