@@ -62,14 +62,20 @@ const applied = await p.evaluate(async () => {
     await new Promise((r) => setTimeout(r, 400));
     after = store.doc.layers.length;
     size = document.querySelector('#pc-size')?.textContent || '';
+
     if (after !== before && size) break;
+    if (document.querySelector('#pc-state')?.textContent?.includes('اتشال')) break;
   }
-  return { before, after, size, undoHidden: document.querySelector('#pc-undo')?.hidden, state: document.querySelector('#pc-state')?.textContent || '' };
+  return { before, after, size, steps: document.querySelector('#pc-steps')?.innerText || '', undoHidden: document.querySelector('#pc-undo')?.hidden, state: document.querySelector('#pc-state')?.textContent || '' };
 });
 check('5 · التنفيذ شال الطبقتين المخفيتين بس', applied.before - applied.after === 2, `${applied.before} → ${applied.after}`);
 check('6 · والمقفول فضل مكانه', applied.after >= 2, applied.state.slice(0, 60));
 check('7 · والحجم اتقاس قبل/بعد', /MB → .*MB/.test(applied.size), applied.size);
 check('8 · والتراجع بقى ظاهر', applied.undoHidden === false);
+const stepLines = applied.steps.split('\n').filter(Boolean);
+check('9 · كل خطوة مكتوبة بفرق الشكل بتاعها', stepLines.length === 2, stepLines.join(' | ').slice(0, 160));
+check('10 · الخطوة اللي عدّت جوّه الحد ومفيش بكسل اتغيّر', /اتعملت.*0 مستوى/.test(applied.steps), (stepLines[0] || '').slice(0, 120));
+check('11 · والحد مكتوب بالطرفين في سطر الحالة', /0\.5 مستوى/.test(applied.state) && /0\.1%/.test(applied.state), applied.state.slice(0, 120));
 
 const undone = await p.evaluate(async () => {
   const store = window.__pixexls.store;
@@ -77,8 +83,8 @@ const undone = await p.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 700));
   return { layers: store.doc.layers.length, state: document.querySelector('#pc-state')?.textContent || '' };
 });
-check('9 · التراجع رجّع كل حاجة', undone.layers === applied.before, `${undone.layers} طبقة · ${undone.state.slice(0, 40)}`);
-check('10 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
+check('12 · التراجع رجّع كل حاجة', undone.layers === applied.before, `${undone.layers} طبقة · ${undone.state.slice(0, 40)}`);
+check('13 · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | '));
 
 await p.screenshot({ path: '/downloads/psd-clean.png' });
 await b.close();

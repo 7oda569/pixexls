@@ -3,6 +3,7 @@
 // and after, not promised from a pixel count.
 import { getLang } from '../../core/i18n.js';
 import { analyseCleanup, applyCleanup, describePlan } from '../../engines/psd-clean.js';
+import { lookFingerprint, compareLooks, describeLook, LOOK_STOP } from '../../engines/psd-look.js';
 
 export function psdCleanSheet(store) {
   const ar = getLang() === 'ar';
@@ -35,6 +36,7 @@ export function psdCleanSheet(store) {
         <button class="btn" id="pc-undo" type="button" hidden>${L('تراجع', 'Undo')}</button>
       </div>
       <div class="small-note" id="pc-state" role="status" aria-live="polite" style="margin-top:8px"></div>
+      <div class="small-note" id="pc-steps" style="margin-top:6px"></div>
       <div class="small-note" id="pc-size" style="margin-top:6px"></div>
     </div>`;
 
@@ -53,21 +55,76 @@ export function psdCleanSheet(store) {
       } catch { return 0; }
     };
 
+    // Each step runs on its own and is judged before the next one starts: render the artboard before,
+    // apply, render again, and put the step back if the picture moved past the stop threshold.
+    const steps = () => [
+      {
+        key: 'hidden',
+        name: L('شيل الطبقات المخفية', 'Remove hidden layers'),
+        run: (doc) => applyCleanup(doc, analyseCleanup(doc), { crop: false, shrinkSmart: false })
+      },
+      {
+        key: 'crop',
+        name: L('قص اللي برّا الأرت بورد', 'Crop what sits outside the artboard'),
+        run: (doc) => applyCleanup(doc, analyseCleanup(doc), { dropHidden: false, shrinkSmart: false })
+      }
+    ];
+
+    const stepLines = [];
+    const paintSteps = () => {
+      const box = root.querySelector('#pc-steps');
+      if (box) box.innerHTML = stepLines.map((l) => `<div>${l}</div>`).join('');
+    };
+
     applyBtn?.addEventListener('click', async () => {
       if (state) state.textContent = L('بيتقاس…', 'Measuring…');
+      stepLines.length = 0; paintSteps();
       const fresh = analyseCleanup(store.doc);
       if (!fresh.totals.bytesTotal) { if (state) state.textContent = L('مفيش حاجة تتنضف.', 'Nothing to clean.'); return; }
       const before = await psdSize();
       // The snapshot is the whole document as it was: undo is putting it back, not reversing steps.
       snapshot = JSON.parse(JSON.stringify({ layers: store.doc.layers, groups: store.doc.groups }));
-      const out = applyCleanup(store.doc, fresh);
-      if (!out.ok) { if (state) state.textContent = L('التنضيف ماقدرش يكمل — مفيش حاجة اتغيرت.', 'The cleanup could not run — nothing changed.'); return; }
-      store.replaceLayers?.(out.layers) || (store.doc.layers = out.layers);
+
+      let cur = { ...store.doc, layers: store.doc.layers.slice(), groups: (store.doc.groups || []).slice() };
+      let applied = 0;
+      for (const step of steps()) {
+        const out = step.run(cur);
+        if (!out || !out.ok) continue;
+        const touched = (out.removed?.length || 0) + (out.cropped?.length || 0);
+        if (!touched) { stepLines.push(`${step.name}: ${L('مفيش حاجة اتغيّرت.', 'nothing to change.')}`); paintSteps(); continue; }
+        const fpBefore = lookFingerprint(cur);
+        const candidate = { ...cur, layers: out.layers };
+        const fpAfter = lookFingerprint(candidate);
+        if (!fpBefore.ok || !fpAfter.ok || fpBefore.blank || fpAfter.blank) {
+          // A blank or missing fingerprint cannot prove the look stayed the same, so the step is not taken.
+          stepLines.push(`${step.name}: ${L('اتأجلت — مش قادر أتحقق من الشكل (الصورة فاضية أو مش اتقاست).', 'held back — could not verify the look (blank or unmeasured picture).')}`);
+          paintSteps();
+          continue;
+        }
+        const cmp = compareLooks(fpBefore, fpAfter);
+        if (!cmp.ok || !cmp.pass) {
+          stepLines.push(`${step.name}: ${L('اترجعت', 'reverted')} — ${describeLook(cmp, ar ? 'ar' : 'en')}`);
+          paintSteps();
+          continue;
+        }
+        cur = candidate; applied += 1;
+        stepLines.push(`${step.name}: ${L('اتعملت', 'done')} — ${describeLook(cmp, ar ? 'ar' : 'en')}`);
+        paintSteps();
+      }
+
+      if (!applied) {
+        if (state) state.textContent = L('مفيش خطوة عدّت فحص الشكل — الملف زي ما هو.', 'No step passed the look check — the file is unchanged.');
+        snapshot = null;
+        return;
+      }
+      store.doc.layers = cur.layers;
+      if (cur.groups) store.doc.groups = cur.groups;
       store.commit?.('psd-clean', { coalesce: false });
       const after = await psdSize();
       const pct = before ? Math.round((1 - after / before) * 100) : 0;
       if (sizeBox) sizeBox.textContent = L(`ملف PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`, `PSD: ${(before / 1048576).toFixed(1)}MB → ${(after / 1048576).toFixed(1)}MB (−${pct}%)`);
-      if (state) state.textContent = L(`اتشال ${out.removed.length} طبقة واتقص ${out.cropped.length} عنصر.`, `Removed ${out.removed.length} layers and cropped ${out.cropped.length}.`);
+      const removed = snapshot.layers.length - cur.layers.length;
+      if (state) state.textContent = L(`اتشال ${removed} طبقة. الحد: ${LOOK_STOP.meanDiff} مستوى من ٢٥٥ و${LOOK_STOP.changedPct}% من البكسلات.`, `Removed ${removed} layers. Stop threshold: ${LOOK_STOP.meanDiff} of 255 and ${LOOK_STOP.changedPct}% of pixels.`);
       if (undoBtn) undoBtn.hidden = false;
     });
 
