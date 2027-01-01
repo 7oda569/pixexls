@@ -47,6 +47,13 @@ export function promptSheet(store, handlers = {}) {
       </div>
     </div>
     <div class="group">
+      <h3>${L('طبقة الواقعية', 'Realism layer')}</h3>
+      <div class="row wrap" style="gap:4px">
+        <button class="chip ${lastOpts.realism ? 'on' : ''}" id="pb-realism" data-realism="${lastOpts.realism ? '1' : '0'}">${L('طبقة زيادة: كلام تصوير حقيقي', 'Extra layer: real photography language')}</button>
+      </div>
+      <p class="small-note">${L('اختيارية ومقفولة افتراضيًا. بتضيف عدسة وفتحة، ومصدر ضوء واحد باتجاه، وخامة حقيقية، وعيوب عدسة خفيفة — على قد نوع التصميم، من غير ما تلمس السبع أقسام ولا تخرج عن ميزانية الطول.', 'Optional, off by default. It adds a lens and aperture, one light with a direction, real material texture and small lens imperfections — scaled to the design type, without touching the seven sections or going over the length budget.')}</p>
+    </div>
+    <div class="group">
       <div class="row wrap">
         <button class="btn primary" id="pb-build">${L('ابنِ البرومبت', 'Build the prompt')}</button>
         <button class="btn" id="pb-again">${L('نسخة تانية', 'Another version')}</button>
@@ -74,6 +81,13 @@ export function promptSheet(store, handlers = {}) {
     const parts = root.querySelector('#pb-parts');
     const note = root.querySelector('#pb-note');
     const ideaEl = root.querySelector('#pb-idea');
+    const realismBtn = root.querySelector('#pb-realism');
+    realismBtn?.addEventListener('click', () => {
+      lastOpts = { ...lastOpts, realism: !lastOpts.realism };
+      realismBtn.dataset.realism = lastOpts.realism ? '1' : '0';
+      realismBtn.classList.toggle('on', !!lastOpts.realism);
+      render();
+    });
     let current = null;
 
     const render = () => {

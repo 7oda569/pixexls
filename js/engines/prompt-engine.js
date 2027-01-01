@@ -142,6 +142,59 @@ export const DESIGN_TYPES = [
 ];
 
 // Natural colour and real materials — the opposite of the plastic, cartoonish look.
+
+// The realism layer: an optional extra sentence that turns a generic description into the language a
+// photographer would use — a real lens and aperture, a named light with a direction, honest material
+// texture, and the small imperfections a real lens leaves. It is scaled by what the design is: a sports
+// poster gets sweat and fabric under floodlights, not the pore-level detail of a portrait.
+export const REALISM_LAYERS = {
+  portrait: {
+    ar: 'بورتريه',
+    full: 'shot on 85mm at f/1.8, window light from the left with a soft fill, visible skin pores and fine hair, real fabric weave, faint chromatic aberration at the edges, natural vignette',
+    short: '85mm f/1.8, window light from the left, real skin texture, faint chromatic aberration, natural vignette'
+  },
+  sports: {
+    ar: 'رياضي',
+    full: 'shot on 200mm at f/2.8, stadium floodlights mixed with cool sky fill, sweat on skin, fabric grain on the kit, slight lens flare, natural vignette',
+    short: '200mm f/2.8, mixed floodlights, sweat and fabric grain, slight flare, natural vignette'
+  },
+  product: {
+    ar: 'منتج',
+    full: 'shot on 100mm macro at f/8, large softbox above right with a white bounce fill, real surface texture and micro-scratches, honest reflections, natural vignette',
+    short: '100mm macro f/8, softbox above right plus bounce, real surface texture, natural vignette'
+  },
+  food: {
+    ar: 'أكل',
+    full: 'shot on 50mm at f/2.8, side window light with a small reflector, visible crumb and steam, honest gloss, shallow depth of field, natural vignette',
+    short: '50mm f/2.8, side window light, real crumb and steam, natural vignette'
+  },
+  place: {
+    ar: 'مكان',
+    full: 'shot on 24mm at f/5.6, available daylight with practical lamps mixed in, real wall texture and wear, correct perspective, natural vignette',
+    short: '24mm f/5.6, available light with practicals, real wall texture, natural vignette'
+  },
+  generic: {
+    ar: 'عام',
+    full: 'shot on 50mm at f/2.8, one clear light source from the side, real material texture, faint chromatic aberration, natural vignette',
+    short: '50mm f/2.8, one light from the side, real texture, natural vignette'
+  }
+};
+
+// Which layer a design gets. A person in the frame is the one case where skin is the point.
+export function realismLayerFor({ design = 'post', kind = '' } = {}) {
+  // A person in the frame is the one case where skin detail is the point; everything else follows the
+  // design type, so a thumbnail of a product does not get pore-level language.
+  if (kind === 'person') return REALISM_LAYERS.portrait;
+  if (design === 'product') return REALISM_LAYERS.product;
+  if (design === 'story' || design === 'banner') return REALISM_LAYERS.place;
+  if (design === 'thumb') return REALISM_LAYERS.sports;
+  return REALISM_LAYERS.generic;
+}
+
+// The prompt has a length the providers still read properly. The layer goes in whole when there is room,
+// and in its short form when there is not — never by dropping a section.
+export const PROMPT_BUDGET = 620;
+
 const REALISM = 'photorealistic, natural colour grading, real materials, no plastic look';
 
 const NEGATIVE = 'text, watermark, logo watermark, extra limbs, deformed hands, blurry, low resolution, jpeg artifacts, oversaturated, cluttered background';
@@ -229,6 +282,16 @@ export function buildPrompt(idea, opts = {}) {
     `--ar ${ratio.id}`
   ].filter(Boolean);
 
+  // The realism layer is extra, not a rule: off unless asked for, and it never replaces a section.
+  let realismNote = null;
+  if (opts.realism) {
+    const layer = realismLayerFor({ design: design.id, kind: subject.kind });
+    const base = parts.join(', ');
+    const withFull = `${base}, ${layer.full}`;
+    parts.push(withFull.length <= PROMPT_BUDGET ? layer.full : layer.short);
+    realismNote = `طبقة الواقعية (زيادة، مش قاعدة): ${layer.ar} — ${withFull.length <= PROMPT_BUDGET ? 'الصيغة الكاملة' : 'الصيغة المختصرة'} (${parts.join(', ').length} حرف)`;
+  }
+
   const negative = realistic ? `${NEGATIVE}, ${NEGATIVE_REAL}` : NEGATIVE;
   return {
     ok: true,
@@ -245,7 +308,8 @@ export function buildPrompt(idea, opts = {}) {
       `الموضوع: ${subject.subject}`,
       `الستايل: ${style.ar} · اللقطة: ${shot.ar} · النسبة: ${ratio.ar} (${ratio.note})`,
       `الإضاءة: ${lighting}`,
-      `الألوان: ${palette}`
+      `الألوان: ${palette}`,
+      ...(realismNote ? [realismNote] : [])
     ]
   };
 }
