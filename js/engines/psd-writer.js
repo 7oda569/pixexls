@@ -148,6 +148,33 @@ function maskPlaneFor(layer, w, h) {
 
 // The box a layer's own pixels occupy, in artboard coordinates. A layer with nothing drawn in it still
 // needs a rectangle a PSD reader accepts, so it gets one pixel at the top-left corner.
+
+// The file's layer order is bottom-to-top, and a group is written as three things in that order: a
+// section divider (type 3) that opens the run, the children, then the folder record itself (type 1 open,
+// 2 closed). Our reader — and Photoshop, and Photopea — rebuild the tree from exactly that.
+function emitOrder(layers, groups) {
+  const byId = new Map((groups || []).map((g) => [g.id, g]));
+  const out = [];
+  const used = new Set();
+  const emitGroup = (groupId) => {
+    const group = byId.get(groupId);
+    const children = layers.filter((l) => l.group === groupId);
+    if (!group || !children.length) return;
+    out.push({ kind: 'divider', group });
+    for (const child of children) {
+      if (child.group && child.group !== groupId && byId.has(child.group)) emitGroup(child.group);
+      else out.push({ kind: 'layer', layer: child });
+    }
+    out.push({ kind: 'folder', group });
+    used.add(groupId);
+  };
+  for (const layer of layers) {
+    if (layer.group && byId.has(layer.group)) { if (!used.has(layer.group)) emitGroup(layer.group); }
+    else out.push({ kind: 'layer', layer });
+  }
+  return out;
+}
+
 function contentRect(pixels, w, h) {
   let top = h; let left = w; let right = -1; let bottom = -1;
   for (let y = 0; y < h; y += 1) {
@@ -199,8 +226,30 @@ export async function buildPsd(doc, { compressed = false } = {}) {
   // --- layer and mask information ---
   const layerRecords = [];
   const layerChannels = [];
-  for (let i = 0; i < layers.length; i += 1) {
-    const layer = layers[i];
+  // Dividers are written through the same record code as a layer — a zero-size layer that carries a
+  // section type. Reusing the proven path keeps every length and padding rule in one place.
+  const ordered = emitOrder(layers, doc.groups).map((item) => {
+    if (item.kind === 'layer') return item;
+    const isFolder = item.kind === 'folder';
+    const name = isFolder ? (item.group.name || 'Group') : '</Layer group>';
+    return {
+      kind: 'layer',
+      layer: {
+        id: `__section-${isFolder ? 'folder' : 'end'}-${item.group.id}`,
+        name,
+        type: 'raster',
+        visible: isFolder ? item.group.visible !== false : true,
+        x: 0, y: 0, w: 0, h: 0,
+        ops: [],
+        opacity: isFolder ? (item.group.opacity ?? 1) : 1,
+        blend: isFolder ? (item.group.blend || 'normal') : 'normal',
+        section: isFolder ? (item.group.visible === false ? 2 : 1) : 3
+      }
+    };
+  });
+  for (let i = 0; i < ordered.length; i += 1) {
+    const item = ordered[i];
+    const layer = item.layer;
     // The mask goes into a real channel and a real mask block, so a PSD editor shows an editable mask
     // instead of pixels we already cut. Without a mask the layer is written exactly as before.
     const maskPlane = maskPlaneFor(layer, w, h);
@@ -263,13 +312,19 @@ export async function buildPsd(doc, { compressed = false } = {}) {
     const maskBlock = maskPlane
       ? [...u32(rect.top), ...u32(rect.left), ...u32(rect.bottom), ...u32(rect.right), 0, 0, 0, 0]
       : [];
-    const extraLen = 4 + maskBlock.length + 4 + nameBytes.length + unicode.length;
+    // A group record carries its section type in an 'lsct' block: 0 = other, 1 = open folder,
+    // 2 = closed folder, 3 = the divider that closes a run. Without it the file is a flat list.
+    const lsct = layer.section
+      ? [...Array.from('8BIM', (c) => c.charCodeAt(0)), ...Array.from('lsct', (c) => c.charCodeAt(0)), ...u32(12), ...u32(layer.section), ...Array.from('8BIM', (c) => c.charCodeAt(0)), ...u32(0)]
+      : [];
+    const extraLen = 4 + maskBlock.length + 4 + nameBytes.length + unicode.length + lsct.length;
     rec.push(...u32(extraLen));
     rec.push(...u32(maskBlock.length));             // layer mask data length
     for (const b of maskBlock) rec.push(b);
     rec.push(...u32(0));                            // blending ranges length
     rec.push(...nameBytes);
     rec.push(...unicode);
+    if (lsct.length) rec.push(...lsct);
     layerRecords.push(rec);
     layerChannels.push(encoded);
   }
@@ -282,7 +337,7 @@ export async function buildPsd(doc, { compressed = false } = {}) {
 
   push(u32(layerMaskLen));
   push(u32(layerInfoLen));
-  push(u16(layers.length));
+  push(u16(ordered.length));
   for (const rec of layerRecords) push(rec);
   for (const enc of layerChannels) {
     for (const c of enc) push(c.data);
