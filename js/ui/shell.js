@@ -593,6 +593,32 @@ export class Shell {
   // Switch the docked panel from code (a menu item or the options bar asking for a panel). On a wide
   // screen the panel is already on screen, so the same request must dock it instead of opening the
   // phone sheet on top of the canvas.
+  // A workspace profile is a named arrangement of the editor's own panels. Applying one goes through
+  // the same two places a press goes through — the docked side panel and the docked bottom panel — so a
+  // profile can never put the interface in a state the tabs cannot show.
+  applyWorkspace(layout) {
+    const side = layout && layout.side;
+    const bottom = layout && layout.bottom;
+    let changed = 0;
+    if (side && DOCK_SIDES.includes(side) && side !== this.docked.side) {
+      this.docked.side = side;
+      this.renderSide();
+      this.syncSideTabs();
+      changed += 1;
+    }
+    if (bottom && bottom !== this.docked.bottom) {
+      const has = document.querySelector(`[data-btab="${bottom}"]`);
+      if (has) {
+        this.docked.bottom = bottom;
+        this.renderBottom();
+        this.syncBottomTabs?.();
+        changed += 1;
+      }
+    }
+    saveLayout({ side: this.docked.side, bottom: this.docked.bottom });
+    return { changed, layout: { side: this.docked.side, bottom: this.docked.bottom } };
+  }
+
   setSide(kind) {
     if (!DOCK_SIDES.includes(kind)) return false;
     if (!this.isDesktop()) return false;

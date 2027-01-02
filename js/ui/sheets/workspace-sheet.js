@@ -1,97 +1,90 @@
-// Workspace profiles panel (req. 155): the built-in arrangements plus the user's own, applied with one
-// press. Applying writes the same layout the editor already restores between reloads, then repaints
-// both docks so what the user sees changes immediately.
+// «تخطيط اللوحات» — the editor's own panels, arranged and named: social, photo, video, colour inspect,
+// plus whatever the person saves. A profile touches nothing in the document; it only says which panel
+// sits on the side and which sits at the bottom, and it goes through the same path a press goes through.
 import { getLang } from '../../core/i18n.js';
-import { allProfiles, saveProfile, updateProfile, deleteProfile, setActive, activeId, matches, label, loadProfiles } from '../../engines/workspace-profiles.js';
-import { saveLayout } from '../layout-state.js';
+import { allProfiles, saveProfile, updateProfile, deleteProfile, setActive, activeId, matches } from '../../engines/workspace-profiles.js';
 
-export function workspaceSheet(store, deps = {}) {
+export function workspaceSheet(store, handlers = {}) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
-  const esc = (v) => String(v == null ? '' : v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  // The shell owns the docks; it is reached through the same handle the app exposes, so the panel can
-  // repaint them the moment a profile is applied.
-  const shell = deps.shell || (typeof window !== 'undefined' ? window.__pixexls?.shell : null);
+  const shell = () => (handlers.shell || window.__pixexls?.shell || null);
+  const current = () => {
+    const s = shell();
+    return s && s.docked ? { side: s.docked.side, bottom: s.docked.bottom } : { side: 'layers', bottom: 'properties' };
+  };
+  // A profile's name may be a plain string (saved here) or {ar,en} (the built-ins). Both read the same.
+  const nameOf = (p) => (typeof p.name === 'string' ? p.name : (p.name && (ar ? p.name.ar : p.name.en)) || p.id);
+  const sideText = { layers: L('الطبقات', 'Layers'), channels: L('القنوات', 'Channels'), paths: L('المسارات', 'Paths') };
+  const bottomText = { properties: L('الخصائص', 'Properties'), color: L('اللون', 'Colour'), timeline: L('التايم لاين', 'Timeline') };
 
   const html = `
     <div class="group">
-      <h3>${L('مساحات العمل', 'Workspace profiles')}</h3>
-      <p class="small-note">${L('ترتيب اللوحات لكل نوع شغل: السوشيال بيحتاج الطبقات والخصائص، تحرير الصور بيحتاج الألوان، الفيديو بيحتاج الخط الزمني. اختار واحد أو احفظ ترتيبك.', 'A panel arrangement per kind of work: social needs layers and properties, photo editing needs colour, video needs the timeline. Pick one, or save your own.')}</p>
-      <div class="small-note" id="wp-state" role="status" aria-live="polite"></div>
-    </div>
-    <div class="group"><h3>${L('جاهزة', 'Built in')}</h3><div id="wp-builtin"></div></div>
-    <div class="group"><h3>${L('بتاعتك', 'Yours')}</h3><div id="wp-mine"></div>
-      <div class="row wrap" style="gap:6px;margin-top:10px">
-        <input type="text" class="grow" id="wp-name" placeholder="${L('اسم مساحة جديدة…', 'Name a new workspace…')}">
-        <button class="btn primary" id="wp-save">${L('احفظ الوضع الحالي', 'Save the current layout')}</button>
+      <h3>${L('تخطيط اللوحات', 'Workspace layout')}</h3>
+      <p class="small-note">${L('التخطيط بيحدد اللوحة اللي على الجنب واللوحة اللي تحت — مش بيلمس التصميم نفسه. اختار تخطيط وبيتطبّق فورًا ويفضل معاك بعد ما تقفل.', 'A layout decides which panel sits on the side and which at the bottom — it never touches the design. Pick one and it applies at once and stays after a reload.')}</p>
+      <div class="row wrap" style="gap:8px;margin-top:8px">
+        <button class="btn primary" id="ws-save" type="button">${L('احفظ التخطيط الحالي', 'Save the current layout')}</button>
+        <span class="small-note" id="ws-state" role="status" aria-live="polite"></span>
       </div>
-      <div class="small-note" id="wp-msg" role="status" aria-live="polite"></div>
+      <div class="small-note" id="ws-now" style="margin-top:6px"></div>
+    </div>
+    <div class="group">
+      <div id="ws-list"></div>
     </div>`;
 
-  const bind = (root) => {
-    const state = root.querySelector('#wp-state');
-    const builtin = root.querySelector('#wp-builtin');
-    const mine = root.querySelector('#wp-mine');
-    const msg = root.querySelector('#wp-msg');
-    const nameInput = root.querySelector('#wp-name');
-
-    const current = () => ({ side: shell?.docked?.side || 'layers', bottom: shell?.docked?.bottom || 'properties' });
-
-    const rowHtml = (p, { removable = false } = {}) => `
-      <div class="row wrap" data-wp-row="${esc(p.id)}" style="gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)">
-        <b style="flex:1;min-width:0">${esc(label(p, ar))}</b>
-        <span class="small-note" dir="ltr">${esc(p.layout.side)} · ${esc(p.layout.bottom)}</span>
-        <span class="badge ${matches(p, current()) ? 'ok' : ''}" data-wp-here="${esc(p.id)}">${matches(p, current()) ? L('إنت هنا', 'you are here') : ''}</span>
-        <button class="chip" data-wp-apply="${esc(p.id)}">${L('طبّق', 'Apply')}</button>
-        ${removable ? `<button class="chip" data-wp-update="${esc(p.id)}">${L('حدّثه من الحالي', 'Update from current')}</button>
-        <button class="chip" data-wp-delete="${esc(p.id)}">${L('احذف', 'Delete')}</button>` : ''}
-      </div>`;
+  function bind(root) {
+    const list = root.querySelector('#ws-list');
+    const state = root.querySelector('#ws-state');
+    const now = root.querySelector('#ws-now');
+    const saveBtn = root.querySelector('#ws-save');
 
     const paint = () => {
       const cur = current();
-      if (state) state.textContent = L(`الوضع الحالي: ${cur.side} · ${cur.bottom}`, `Current layout: ${cur.side} · ${cur.bottom}`);
-      if (builtin) builtin.innerHTML = allProfiles().filter((p) => p.builtin).map((p) => rowHtml(p)).join('');
-      const list = loadProfiles();
-      if (mine) mine.innerHTML = list.length ? list.map((p) => rowHtml(p, { removable: true })).join('') : `<p class="small-note">${L('مفيش مساحات من عندك لسه.', 'No workspaces of your own yet.')}</p>`;
-      root.querySelectorAll('[data-wp-apply]').forEach((b) => b.addEventListener('click', () => {
-        const p = allProfiles().find((x) => x.id === b.dataset.wpApply);
-        if (!p) return;
-        if (shell) { shell.docked = { ...p.layout }; }
-        saveLayout(p.layout);
-        setActive(p.id);
-        shell?.renderSide?.();
-        shell?.renderBottom?.();
-        shell?.syncSideTabs?.();
-        shell?.syncBottomTabs?.();
-        paint();
-        if (msg) msg.textContent = L(`اتطبقت «${label(p, ar)}».`, `Applied “${label(p, ar)}”.`);
-      }));
-      root.querySelectorAll('[data-wp-update]').forEach((b) => b.addEventListener('click', () => {
-        const res = updateProfile(b.dataset.wpUpdate, current());
-        paint();
-        if (msg) msg.textContent = res.ok ? L('اتحدّثت من الوضع الحالي.', 'Updated from the current layout.') : L('مقدرتش أحدّثها.', 'Could not update it.');
-      }));
-      root.querySelectorAll('[data-wp-delete]').forEach((b) => b.addEventListener('click', () => {
-        const res = deleteProfile(b.dataset.wpDelete);
-        paint();
-        if (msg) msg.textContent = res.ok ? L('اتحذفت.', 'Deleted.') : L('مقدرتش أحذفها.', 'Could not delete it.');
-      }));
+      now.textContent = `${L('دلوقتي', 'Now')}: ${sideText[cur.side] || cur.side} · ${bottomText[cur.bottom] || cur.bottom}`;
+      const active = activeId();
+      list.innerHTML = allProfiles().map((p) => {
+        const on = matches(p, cur) || p.id === active;
+        return `<div class="row wrap" style="gap:6px;margin:0 0 6px;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid ${on ? 'rgba(99,196,122,.6)' : 'rgba(255,255,255,.12)'}" data-ws-row="${p.id}">
+          <span style="font-weight:600;font-size:13px">${nameOf(p)}</span>
+          <span class="small-note">${sideText[p.layout.side] || p.layout.side} · ${bottomText[p.layout.bottom] || p.layout.bottom}</span>
+          <button class="btn" data-ws-act="apply" type="button">${L('طبّق', 'Apply')}</button>
+          ${p.builtin ? '' : `<button class="btn" data-ws-act="update" type="button">${L('حدّثه', 'Update')}</button>
+          <button class="btn" data-ws-act="delete" type="button">${L('امسحه', 'Delete')}</button>`}
+        </div>`;
+      }).join('');
     };
 
-    root.querySelector('#wp-save')?.addEventListener('click', () => {
-      const res = saveProfile(nameInput?.value, current());
-      if (msg) {
-        msg.textContent = res.ok ? L(`اتحفظت «${res.profile.name}».`, `Saved “${res.profile.name}”.`)
-          : res.reason === 'duplicate' ? L('فيه مساحة بالاسم ده — غيّر الاسم أو حدّث اللي موجودة.', 'A workspace already has that name — rename it or update the existing one.')
-          : res.reason === 'noName' ? L('اكتب اسم الأول.', 'Give it a name first.')
-          : L('مقدرتش أحفظ (التخزين ممتلئ أو المتصفح مانع).', 'Could not save (storage full or blocked).');
-      }
-      if (res.ok && nameInput) nameInput.value = '';
+    const apply = (id) => {
+      const p = allProfiles().find((x) => x.id === id);
+      if (!p) return;
+      const s = shell();
+      if (!s || typeof s.applyWorkspace !== 'function') { state.textContent = L('الواجهة مش جاهزة — جرّب تاني.', 'The interface is not ready — try again.'); return; }
+      const r = s.applyWorkspace(p.layout);
+      setActive(p.id);
+      state.textContent = r.changed ? L('اتطبّق.', 'Applied.') : L('التخطيط ده هو اللي شغال دلوقتي.', 'That is the layout already running.');
+      paint();
+    };
+
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ws-act]');
+      if (!b) return;
+      const id = b.closest('[data-ws-row]')?.dataset.wsRow;
+      if (!id) return;
+      if (b.dataset.wsAct === 'apply') { apply(id); return; }
+      if (b.dataset.wsAct === 'update') { updateProfile(id, current()); setActive(id); state.textContent = L('اتحدّث على التخطيط الحالي.', 'Updated to the current layout.'); paint(); return; }
+      if (b.dataset.wsAct === 'delete') { deleteProfile(id); state.textContent = L('اتمسح.', 'Deleted.'); paint(); }
+    });
+
+    saveBtn.addEventListener('click', () => {
+      const name = window.prompt(L('اسم التخطيط؟', 'Name the layout?'), L('تخطيطي', 'My layout'));
+      if (!name) return;
+      const p = saveProfile(name.trim().slice(0, 40), current());
+      setActive(p.id);
+      state.textContent = L(`اتحفظ «${nameOf(p)}».`, `Saved “${nameOf(p)}”.`);
       paint();
     });
 
     paint();
-  };
+  }
 
-  return { title: L('مساحات العمل', 'Workspace profiles'), html, bind };
+  return { title: L('تخطيط اللوحات', 'Workspace layout'), html, bind };
 }
