@@ -5,7 +5,7 @@
 
 import { buildLog, loadNotes } from './decision-log.js';
 import { list as listKnowledge } from './knowledge-versions.js';
-import { listVersions } from './prompt-history.js';
+import { listVersions, listPrompts } from './prompt-history.js';
 import { ADRS } from './adr.js';
 import { listCollections } from './reference-collections.js';
 
@@ -86,6 +86,20 @@ export function buildIndex(store, { limit = 400 } = {}) {
       body: text([a.context, a.decision, a.alternatives].filter(Boolean).join(' ')),
       at: 0,
       ref: a.id
+    });
+  }
+
+  // The prompt panel writes every built prompt into its history, and the saved versions are a second,
+  // smaller list. Indexing only the versions left «نسخة برومبت: ٠» after a person had built ten prompts
+  // — measured on the published site, which is how this line got here.
+  for (const h of listPrompts()) {
+    items.push({
+      id: `prompt:hist:${h.at}`,
+      kind: 'prompt',
+      title: text(h.idea) || 'برومبت من السجل',
+      body: text(`${h.idea} ${h.prompt}`),
+      at: h.at || 0,
+      ref: h.at
     });
   }
 
