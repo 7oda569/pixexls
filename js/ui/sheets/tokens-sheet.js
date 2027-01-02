@@ -86,6 +86,9 @@ export function tokensSheet(store) {
   }
 
   function bind(root) {
+    // The panel used to open with no tokens at all, so both "apply" buttons returned silently — a button
+    // that does nothing on the first press. The numbers come off the design the moment it opens.
+    if (!tokens) build(root);
     root.querySelector('#tk-build')?.addEventListener('click', () => build(root));
     root.querySelector('#tk-apply-space')?.addEventListener('click', () => {
       if (!tokens) return;
