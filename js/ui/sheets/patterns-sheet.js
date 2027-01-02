@@ -23,7 +23,7 @@ export function patternsSheet(store) {
       <div class="small-note" id="pt-state" role="status" aria-live="polite"></div>
     </div>
     <div class="group">
-      <div id="pt-list"></div>
+      <div id="pt-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px"></div>
     </div>`;
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,7 +38,7 @@ export function patternsSheet(store) {
     if (!list) return;
     const shown = PATTERNS.filter((p) => cat === 'all' || p.cat === cat);
     list.innerHTML = shown.map((p) => `
-      <div class="group" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">
+      <div class="group" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:0">
         <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
           <div data-pt-prev="${esc(p.id)}" style="flex:0 0 110px;max-width:110px"></div>
           <div style="flex:1 1 120px;min-width:0">
