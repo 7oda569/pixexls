@@ -230,9 +230,18 @@ export function artDirectorSheet(store) {
     mergeBtn.addEventListener('click', () => {
       const merged = mergeBrief(state.rank, state.attempts);
       if (!merged.ok) { roundsNote.textContent = L('مفيش مقارنة تصلح للدمج.', 'No comparison to merge from.'); return; }
-      for (const p of merged.picks) { const el = root.querySelector(`#ad-${p.field}`); if (el && p.value) el.value = p.value; }
+      const changed = [];
+      for (const pick of merged.picks) {
+        const el = root.querySelector(`#ad-${pick.field}`);
+        if (!el || !pick.value) continue;
+        if (el.value !== pick.value) { el.value = pick.value; changed.push(pick); }
+      }
       build();
-      roundsNote.textContent = L(`البريف المدموج: ${merged.summary}`, `Merged brief: ${merged.summary}`);
+      // A merge that lands on the choices already picked is a real answer, not a no-op: say so, with the
+      // numbers, instead of leaving the person pressing a button that looks dead.
+      roundsNote.textContent = changed.length
+        ? L(`البريف المدموج — ${changed.map((c) => `${c.label} من المحاولة ${c.from} (${c.number})`).join(' · ')}`, `Merged — ${changed.map((c) => `${c.label} from attempt ${c.from} (${c.number})`).join(' · ')}`)
+        : L(`اختياراتك الحالية كسبت في كل حقل — مفيش تغيير. ${merged.summary}`, `Your current choices won every field — nothing to change. ${merged.summary}`);
     });
 
     refBtn.addEventListener('click', () => refFile.click());
