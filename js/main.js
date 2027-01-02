@@ -304,7 +304,17 @@ window.addEventListener('error', (e) => {
 // Offline shell: register the service worker (skipped on file:// and in tests).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* offline shell is a bonus, not a requirement */ });
+    // A new build must not pass silently: the worker keeps the old version running until every tab closes,
+    // so a person could work a whole day on a build that was replaced. The notice appears when one is
+    // waiting, and the reload happens on the press.
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      import('./engines/sw-update.js').then((m) => {
+        const announce = () => m.showUpdateNotice(() => m.applyUpdate(reg));
+        m.watchUpdates(reg, announce);
+        // A tab left open for hours still learns about a new build.
+        setInterval(() => { reg.update().catch(() => {}); }, 30 * 60 * 1000);
+      }).catch(() => {});
+    }).catch(() => { /* offline shell is a bonus, not a requirement */ });
     // Background sync: the worker asks the page to flush the save queue when the browser
     // has a connection again. Browsers without SyncManager get the plain online event.
     navigator.serviceWorker.addEventListener('message', (event) => {
