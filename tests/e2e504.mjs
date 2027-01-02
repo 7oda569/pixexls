@@ -29,12 +29,14 @@ for (let i = 0; i < 30; i += 1) {
   }));
   if (out.cards.length >= 4 || /فشل/.test(out.note)) break;
 }
-const before = await p.evaluate(() => ({ frame: document.querySelector('#ad-frame').value, light: document.querySelector('#ad-light').value }));
+const before = await p.evaluate(() => ({ frame: document.querySelector('#ad-frame').value, light: document.querySelector('#ad-light').value, angle: document.querySelector('#ad-angle').value, mood: document.querySelector('#ad-mood').value }));
 await p.evaluate(() => document.querySelector('#ad-merge')?.click());
 await new Promise((r) => setTimeout(r, 1200));
 const after = await p.evaluate(() => ({
   frame: document.querySelector('#ad-frame').value,
   light: document.querySelector('#ad-light').value,
+  angle: document.querySelector('#ad-angle').value,
+  mood: document.querySelector('#ad-mood').value,
   note: (document.querySelector('#ad-rounds-note')?.textContent || '').trim(),
   prompt: (document.querySelector('#ad-prompt')?.value || '').slice(0, 90)
 }));
@@ -43,7 +45,8 @@ check('١ · أربع محاولات اتولدت واتعرضت', out.cards.len
 check('٢ · كل محاولة ليها أرقام مقاسة', scored.length >= 3, scored[0] || out.note.slice(0, 80));
 check('٣ · اللوحة قالت مين كسب إيه', /محاولة \d/.test(out.note), out.note.slice(0, 110));
 check('٤ · زرار الدمج اتفعّل بعد المقارنة', out.mergeOn === true);
-check('٥ · الدمج بيقول نتيجته بالظبط: تغيير أو إن اختيارك كسب', (before.frame !== after.frame || before.light !== after.light) || /كسبت في كل حقل/.test(after.note), `${before.frame}/${before.light} → ${after.frame}/${after.light} · ${after.note.slice(0, 60)}`);
+const moved = ['frame', 'light', 'angle', 'mood'].filter((k) => before[k] !== after[k]);
+check('٥ · الدمج بيقول نتيجته بالظبط: تغيير مسمّى أو إن اختيارك كسب', moved.length > 0 || /كسبت في كل حقل/.test(after.note), `${moved.join('+') || 'مفيش تغيير'} · ${after.note.slice(0, 70)}`);
 check('٦ · والبرومبت اتبنى تاني بعد الدمج', after.prompt.length > 40, after.prompt.slice(0, 60));
 check('٧ · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | ').slice(0, 90));
 await p.evaluate(() => document.querySelector('#ad-rounds-out')?.scrollIntoView({ block: 'center' }));
