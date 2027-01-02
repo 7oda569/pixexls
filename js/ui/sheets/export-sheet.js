@@ -66,6 +66,9 @@ export function exportSheet(store, handlers) {
       </div>
     </div>
     <div class="group">
+      <p class="small-note" id="ex-self-contained">${getLang() === 'ar'
+        ? 'ملف المشروع بيضمّن كل الصور جوّاه — مفيش ربط بمسار خارجي، فمفيش صورة بتضيع لو اتنقلت من مكانها. الثمن إن الملف بيكبر مع كل صورة.'
+        : 'A project file carries every picture inside it — nothing is linked to an outside path, so nothing goes missing when a file moves. The cost is that the file grows with every picture.'}</p>
       <h3>${t('exportPsd')} · ${t('exportSvg')} · ${t('exportPdf')}</h3>
       <div class="row wrap">
         <button class="btn" id="ex-psd">${t('exportPsd')}</button>

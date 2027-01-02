@@ -47,6 +47,14 @@ const low = await p.evaluate(async () => {
 await press('file:5');
 const lowToast = await p.evaluate(() => (document.querySelector('.toast, #toast')?.textContent || '').trim());
 check('رسالة التصدير قصيرة ومقروءة على الموبايل', lowToast.length > 0 && lowToast.length <= 70, `${lowToast.length} حرف — ${lowToast}`);
+// The written limit: the file carries its pictures, there is no outside link.
+const note = await p.evaluate(async () => {
+  const w = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector('#sheet-close')?.click(); await w(200);
+  await window.__pixexls.ui.openSheet('export'); await w(700);
+  return (document.querySelector('#ex-self-contained')?.textContent || '').trim();
+});
+check('لوحة التصدير بتقول إن الملف بيضمّن الأصول', /بيضمّن|carries every picture/i.test(note), note.slice(0, 70));
 check('مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | ').slice(0, 90));
 await b.close();
 console.log(`\n${pass} passed, ${fail} failed`);
