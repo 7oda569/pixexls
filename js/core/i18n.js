@@ -173,7 +173,7 @@ Object.assign(dict.en, { preflightMenu: 'Print preflight', ocrLayerAdded: 'The e
 
 Object.assign(dict.ar, {
   exportedButEmpty: 'اتصدّر — بس التصميم فاضي، مفيش طبقات ظاهرة',
-  exportLowContrast: 'اتصدّر — بس مش هيبان: المحتوى قريب جدًا من لون الخلفية. جرّب تصدير بخلفية شفافة أو غيّر لون النص',
+  exportLowContrast: 'اتصدّر — بس قريب جدًا من لون الخلفية، مش هيبان',
   templatesLoaded: 'القوالب اتحدّثت',
   noDoc: 'افتح مستند الأول',
   exportPsd: 'تصدير PSD', exportSvg: 'تصدير SVG (صورة مدمجة)', exportPdf: 'تصدير PDF (صورة)',
@@ -181,7 +181,7 @@ Object.assign(dict.ar, {
 });
 Object.assign(dict.en, {
   exportedButEmpty: 'Exported — but the design is empty, no visible layers',
-  exportLowContrast: 'Exported — but it will not show: the content is too close to the background colour. Try a transparent background or change the text colour',
+  exportLowContrast: 'Exported — but too close to the background to show',
   templatesLoaded: 'Templates updated',
   noDoc: 'Open a document first',
   exportPsd: 'Export PSD', exportSvg: 'Export SVG (embedded image)', exportPdf: 'Export PDF (image)',
