@@ -1,0 +1,21 @@
+import puppeteer from 'puppeteer-core';
+const BASE='https://7oda569.github.io/pixexls';
+const b=await puppeteer.launch({executablePath:'/opt/google/chrome/chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setCacheEnabled(false);
+await p.setViewport({width:1280,height:900});
+await p.goto(`${BASE}/?cb=${Date.now()}`,{waitUntil:'networkidle2',timeout:90000});
+await new Promise(r=>setTimeout(r,2200));
+await p.evaluate(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));document.querySelector('#fr-skip')?.click();await w(400);
+  await window.__pixexls.ui.openSheet('artDirector');await w(700);
+  document.querySelector('#ad-idea').value='لاعب كورة واقف في الاستاد بعد المباراة';
+  document.querySelector('#ad-subject').value='footballer in a red kit, sweat on his face, stadium floodlights behind';
+  document.querySelector('#ad-mood').value='sports'; document.querySelector('#ad-light').value='rimfill';
+  document.querySelector('#ad-build').click();await w(600);
+  document.querySelector('#ad-generate').click();});
+for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,2500));const ok=await p.evaluate(()=>!!document.querySelector('#ad-preview img'));if(ok)break;}
+await p.evaluate(()=>{const el=document.querySelector('#ad-img-wrap'); el?.scrollIntoView({block:'center'}); const sb=document.querySelector('.sheet-body'); if(sb) sb.scrollTop = sb.scrollHeight;});
+await new Promise(r=>setTimeout(r,800));
+const info=await p.evaluate(()=>({note:(document.querySelector('#ad-note')?.textContent||'').trim(), img:document.querySelector('#ad-preview img')?.src?.slice(0,30), layers:window.__pixexls.store.doc.layers.map(l=>l.name).slice(0,3)}));
+console.log(JSON.stringify(info));
+await p.screenshot({path:'/downloads/art-director-result-0149-79.png'});
+await b.close();
