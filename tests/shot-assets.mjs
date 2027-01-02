@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/opt/google/chrome/chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setCacheEnabled(false);
+await p.setViewport({width:412,height:1100});
+await p.goto(`https://7oda569.github.io/pixexls/?cb=${Date.now()}`,{waitUntil:'networkidle2',timeout:90000});
+await new Promise(r=>setTimeout(r,2000));
+await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+ document.querySelector('#fr-skip')?.click(); await w(300);
+ const s=window.__pixexls.store;
+ s.doc.layers.push({id:'broken-1',name:'صورة تالفة',type:'image',src:'data:image/png;base64,AAAA',x:10,y:10,w:100,h:100,visible:true,opacity:1,blend:'normal'});
+ s.doc.layers.push({id:'broken-2',name:'من غير مصدر',type:'image',src:'',x:20,y:20,w:80,h:80,visible:true,opacity:1,blend:'normal'});
+ s.commit('test-broken',{coalesce:false});
+ await window.__pixexls.ui.openSheet('assetHealth'); await w(2500);});
+await p.screenshot({path:'/downloads/asset-health-list-0149-65.png'});
+await b.close(); console.log('shot');

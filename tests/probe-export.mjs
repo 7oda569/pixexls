@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/opt/google/chrome/chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setCacheEnabled(false);
+const errs=[]; p.on('pageerror',e=>errs.push(String(e.message||e)));
+await p.setViewport({width:1280,height:900});
+await p.goto(`https://7oda569.github.io/pixexls/?cb=${Date.now()}`,{waitUntil:'networkidle2',timeout:90000});
+await new Promise(r=>setTimeout(r,2500));
+const st=await p.evaluate(async()=>{
+  const w=ms=>new Promise(r=>setTimeout(r,ms));
+  document.querySelector('#fr-skip')?.click(); await w(400);
+  const s=window.__pixexls.store;
+  const info={w:s.doc.width,h:s.doc.height,layers:s.doc.layers.map(l=>({id:l.id,type:l.type,name:l.name,hasSrc:!!l.src}))};
+  await window.__pixexls.ui.openSheet('menu'); await w(300);
+  document.querySelector('[data-menu-run="file:5"]')?.click(); await w(2500);
+  info.toast=(document.querySelector('.toast,#toast')?.textContent||'').trim().slice(0,60);
+  info.sheet=(document.querySelector('#sheet-title')?.textContent||'').trim();
+  return info;
+});
+console.log(JSON.stringify(st,null,1)); console.log('ERR',errs.slice(0,2).join(' | ').slice(0,200));
+await b.close();

@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/opt/google/chrome/chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setCacheEnabled(false);
+await p.setViewport({width:1280,height:900});
+await p.goto(`https://7oda569.github.io/pixexls/?cb=${Date.now()}`,{waitUntil:'networkidle2',timeout:90000});
+await new Promise(r=>setTimeout(r,2200));
+await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+ document.querySelector('#fr-skip')?.click(); await w(400);
+ await window.__pixexls.ui.openSheet('workspaces'); await w(900);});
+await p.screenshot({path:'/downloads/workspace-sheet-0149-67.png'});
+await b.close(); console.log('shot');
