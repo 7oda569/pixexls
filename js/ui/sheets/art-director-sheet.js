@@ -6,6 +6,8 @@ import { getLang } from '../../core/i18n.js';
 import { FRAMES, LIGHTS, ANGLES, MOODS, direct } from '../../engines/art-director.js';
 import { buildImagePrompt } from '../../engines/prompt-builder.js';
 import { generateImage } from '../../engines/ai-engine.js';
+import { measureImage } from '../../engines/reference-measure.js';
+import { lockFromReferences, lockSummary } from '../../engines/person-lock.js';
 
 const RATIOS = ['1:1', '4:5', '3:4', '9:16', '3:2', '16:9'];
 const SPACES = [
@@ -20,7 +22,7 @@ export function artDirectorSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
   const opts = (list, cur) => list.map((x) => `<option value="${x.id}"${x.id === cur ? ' selected' : ''}>${ar ? x.ar : x.en}</option>`).join('');
-  const state = { built: null, prompt: '', image: null };
+  const state = { built: null, prompt: '', image: null, refs: [], lock: null };
 
   const html = `
     <div class="group">
@@ -43,6 +45,17 @@ export function artDirectorSheet(store) {
         <button class="btn" id="ad-generate" type="button">${L('ولّد الصورة', 'Generate the picture')}</button>
       </div>
       <div class="small-note" id="ad-note" role="status" aria-live="polite"></div>
+    </div>
+    <div class="group">
+      <h3>${L('مراجع الشخص (٢–٣ صور)', 'The person, from 2–3 pictures')}</h3>
+      <p class="small-note">${L('حمّل صورتين أو تلاتة لنفس الشخص. الصور بتتقري على جهازك — مش بتترفع لأي حتة، و**مش بتروح للمولّد** (المولّد المجاني بياخد كلام بس). اللي بيروح هو القياس: لون الجلد بالهيكس واختلافه بين الصور، والوش بيتقفل بالأرقام دي في أول البرومبت.', 'Load two or three pictures of the same person. They are measured on your device — never uploaded, and never sent to the generator (the free provider takes text only). What goes in is the measurement: the skin tone as a hex and how far the pictures disagree, and the face is locked with those numbers at the top of the prompt.')}</p>
+      <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
+        <button class="btn" id="ad-ref" type="button">${L('اختار صور الشخص', 'Choose the pictures')}</button>
+        <input type="file" id="ad-ref-file" accept="image/*" multiple hidden>
+        <span class="small-note" id="ad-ref-note">${L('من غير صور، البريف بيكتب الشخص من الوصف بس.', 'Without pictures the brief writes the person from the description only.')}</span>
+      </div>
+      <div id="ad-ref-list" style="margin-top:8px"></div>
+      <div class="small-note" id="ad-ref-lock"></div>
     </div>
     <div class="group" id="ad-brief-wrap" hidden>
       <h3>${L('البريف بالتفصيل', 'The brief, field by field')}</h3>
@@ -94,7 +107,11 @@ export function artDirectorSheet(store) {
         </div>`).join('');
       briefWrap.hidden = false;
       // The builder owns the provider's limits and its measured numbers; the director only fills sections.
-      const built = buildImagePrompt({ idea: input.subject || input.idea, sections: r.sections, aspect: input.ratio, precision: true, provider: 'worker-flux' });
+      const sections = { ...r.sections };
+      // The lock goes first, before the style: a model reads the start of the prompt most strongly, and
+      // Mahmoud's own order puts FACE & SKIN LOCK before anything else.
+      if (state.lock && state.lock.lock) sections.style = `${state.lock.lock} · ${sections.style}`;
+      const built = buildImagePrompt({ idea: input.subject || input.idea, sections, aspect: input.ratio, precision: true, provider: 'worker-flux' });
       promptWrap.hidden = false;
       if (built.ok) {
         state.prompt = built.prompt;
@@ -112,6 +129,48 @@ export function artDirectorSheet(store) {
       return r;
     };
 
+    const refNote = root.querySelector('#ad-ref-note');
+    const refList = root.querySelector('#ad-ref-list');
+    const refLock = root.querySelector('#ad-ref-lock');
+    const refBtn = root.querySelector('#ad-ref');
+    const refFile = root.querySelector('#ad-ref-file');
+
+    const paintRefs = () => {
+      if (!state.refs.length) { refList.innerHTML = ''; refLock.textContent = ''; return; }
+      refList.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px">${state.refs.map((m, i) => `<span class="chip" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0">${L('صورة', 'Photo')} ${i + 1} · ${m.tone || '—'} · ${m.ratio || ''}</span>`).join('')}</div>`;
+      const lock = lockFromReferences(state.refs.map((m) => m.measure));
+      state.lock = lock.ok ? lock : null;
+      refLock.textContent = lockSummary(lock) + (lock.notes && lock.notes.length ? ` — ${lock.notes.map((n) => n.ar).join(' · ')}` : '');
+    };
+
+    refBtn.addEventListener('click', () => refFile.click());
+    refFile.addEventListener('change', async () => {
+      const files = [...(refFile.files || [])].slice(0, 3);
+      if (!files.length) return;
+      refNote.textContent = L('بيتقري…', 'Measuring…');
+      const out = [];
+      for (const file of files) {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+          const w = Math.max(1, Math.round(bitmap.width * scale));
+          const h = Math.max(1, Math.round(bitmap.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(bitmap, 0, 0, w, h);
+          const data = ctx.getImageData(0, 0, w, h);
+          const m = measureImage({ data: data.data, width: w, height: h });
+          out.push({ measure: m, ratio: `${bitmap.width}×${bitmap.height}` });
+        } catch (e) { /* a picture the browser cannot decode is skipped, and the count below says so */ }
+      }
+      state.refs = out;
+      refNote.textContent = out.length === files.length
+        ? L(`${out.length} صور اتقاست`, `${out.length} pictures measured`)
+        : L(`اتقريت ${out.length} من ${files.length} — فيه صورة مش مقروءة`, `Read ${out.length} of ${files.length} — one picture could not be read`);
+      paintRefs();
+    });
+
     root.querySelector('#ad-build').addEventListener('click', build);
 
     genBtn.addEventListener('click', async () => {
@@ -120,7 +179,9 @@ export function artDirectorSheet(store) {
       genBtn.disabled = true;
       note.textContent = L('بيولّد… (ممكن ياخد ثواني)', 'Generating… (this can take a few seconds)');
       const input = read();
-      const built = buildImagePrompt({ idea: input.subject || input.idea, sections: (state.built || {}).sections, aspect: input.ratio, precision: true, provider: 'worker-flux' });
+      const genSections = { ...((state.built || {}).sections || {}) };
+      if (state.lock && state.lock.lock && genSections.style) genSections.style = `${state.lock.lock} · ${genSections.style}`;
+      const built = buildImagePrompt({ idea: input.subject || input.idea, sections: genSections, aspect: input.ratio, precision: true, provider: 'worker-flux' });
       const a = built.ok ? built.aspect : { width: 1024, height: 1024 };
       const r = await generateImage(prompt, { width: a.width, height: a.height, provider: 'worker' });
       genBtn.disabled = false;
