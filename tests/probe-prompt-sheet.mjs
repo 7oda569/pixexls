@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/opt/google/chrome/chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setCacheEnabled(false);
+await p.setViewport({width:1280,height:900});
+await p.goto('https://7oda569.github.io/pixexls/?cb='+Date.now(),{waitUntil:'networkidle2',timeout:90000});
+await new Promise(r=>setTimeout(r,2200));
+const out=await p.evaluate(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));
+  document.querySelector('#fr-skip')?.click();await w(400);
+  await window.__pixexls.ui.openSheet('prompt');await w(1000);
+  const title=(document.querySelector('.sheet h2, .sheet-head h2, .sheet h3')?.textContent||'').trim();
+  const ids=[...document.querySelectorAll('[id^="pb-"]')].map(e=>e.id).slice(0,12);
+  document.querySelector('#pb-idea').value='coffee product poster, dark background, one cup, steam';
+  document.querySelector('#pb-build')?.click(); await w(1500);
+  return {title, ids, note:(document.querySelector('#pb-note')?.textContent||'').trim().slice(0,120), prompt:(document.querySelector('#pb-prompt')?.value||'').slice(0,60), count:(document.querySelector('#pb-count')?.textContent||'').trim()};
+});
+console.log(JSON.stringify(out));
+await b.close();
