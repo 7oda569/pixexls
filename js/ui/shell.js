@@ -382,6 +382,7 @@ export class Shell {
         { label: L('توكنز التصميم', 'Design tokens'), run: () => this.ui.openSheet('tokens') },
         { label: L('التصميم المتجاوب', 'Responsive design'), run: () => this.ui.openSheet('responsive') },
         { label: L('محركات التصميم', 'Design engines'), run: () => this.ui.openSheet('engines') },
+        { label: L('صحة الأصول', 'Asset health'), run: () => this.ui.openSheet('assetHealth') },
         { label: L('سلامة المشروع', 'Project safety'), run: () => this.ui.openSheet('projectSafety') },
         { label: L('بحث الأصول والتشابه', 'Asset search and similarity'), run: () => this.ui.openSheet('assetSearch') },
         { label: L('مكتبة الأنماط', 'Pattern library'), run: () => this.ui.openSheet('patterns') },
