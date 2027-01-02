@@ -102,9 +102,16 @@ export function restore(store, id) {
   if (d.tokens) store.doc.tokens = JSON.parse(JSON.stringify(d.tokens));
   else delete store.doc.tokens;
   store.doc.guides = (d.guides || []).map((g) => ({ ...g }));
+  // The snapshot carries the document's name and background, and those come back. The canvas size does
+  // not: resizing a document from a knowledge version would recrop every layer for a button press the
+  // person read as "put my tokens back". The panel says which half came back.
+  const meta = d.meta || {};
+  if (meta.name) store.doc.name = meta.name;
+  if (meta.background) store.doc.background = meta.background;
+  const sizeKept = !!meta.width && (meta.width !== store.doc.width || meta.height !== store.doc.height);
   store.commit('knowledge-restore', { coalesce: false });
   store.bus?.emit?.('doc:changed', store.doc);
-  return { ok: true, tokens: !!d.tokens, guides: (d.guides || []).length };
+  return { ok: true, tokens: !!d.tokens, guides: (d.guides || []).length, name: meta.name || '', sizeKept, size: sizeKept ? `${meta.width}×${meta.height}` : '' };
 }
 
 export function remove(id) {

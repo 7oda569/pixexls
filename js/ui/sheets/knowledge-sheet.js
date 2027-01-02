@@ -64,7 +64,7 @@ export function knowledgeSheet(store) {
     listEl.querySelectorAll('[data-kv-restore]').forEach((b) => b.addEventListener('click', () => {
       const r = restore(store, b.dataset.kvRestore);
       const out = root.querySelector('#kv-out');
-      if (out) out.textContent = r.ok ? L(`اترجعت المعرفة: ${r.tokens ? 'التوكنز' : 'بدون توكنز'} + ${r.guides} دليل. خطوة واحدة في التراجع.`, `Knowledge restored: ${r.tokens ? 'tokens' : 'no tokens'} + ${r.guides} guides. One undo step.`) : L('مش قادر أرجّع النسخة دي.', 'Could not restore that version.');
+      if (out) out.textContent = r.ok ? L(`اترجعت المعرفة: ${r.tokens ? 'التوكنز' : 'بدون توكنز'} + ${r.guides} دليل${r.name ? ` + اسم المستند «${r.name}»` : ''}. خطوة واحدة في التراجع.${r.sizeKept ? ` المقاس (${r.size}) ما اترجعش — تصغير/تكبير المستند مش من نسخة معرفة.` : ''}`, `Knowledge restored: ${r.tokens ? 'tokens' : 'no tokens'} + ${r.guides} guides${r.name ? ` + the document name “${r.name}”` : ''}. One undo step.${r.sizeKept ? ` The canvas size (${r.size}) was left alone — a knowledge version does not recrop the design.` : ''}`) : L('مش قادر أرجّع النسخة دي.', 'Could not restore that version.');
       render(root);
     }));
     listEl.querySelectorAll('[data-kv-del]').forEach((b) => b.addEventListener('click', () => {
