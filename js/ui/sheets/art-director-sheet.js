@@ -29,7 +29,7 @@ export function artDirectorSheet(store) {
       <label class="small-note" for="ad-idea">${L('الفكرة (بالمصري عادي)', 'The idea (Arabic is fine)')}</label>
       <textarea class="text" id="ad-idea" rows="2" style="width:100%" placeholder="${L('مثال: لاعب كورة واقف في الاستاد بعد المباراة', 'e.g. a footballer standing in the stadium after the match')}"></textarea>
       <label class="small-note" for="ad-subject">${L('الموضوع بالإنجليزي (للتوليد)', 'The subject in English (for generation)')}</label>
-      <input class="text" id="ad-subject" style="width:100%" placeholder="${L('footballer in a red kit, sweat on his face', 'footballer in a red kit, sweat on his face')}">
+      <input type="text" class="text" id="ad-subject" style="width:100%" placeholder="${L('footballer in a red kit, sweat on his face', 'footballer in a red kit, sweat on his face')}">
       <div class="row wrap" style="gap:8px;margin-top:10px">
         <label class="small-note">${L('الفريم', 'Frame')}<select class="text" id="ad-frame">${opts(FRAMES, 'close')}</select></label>
         <label class="small-note">${L('الإضاءة', 'Light')}<select class="text" id="ad-light">${opts(LIGHTS, 'rimfill')}</select></label>
