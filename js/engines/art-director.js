@@ -30,12 +30,12 @@ export const ANGLES = [
 ];
 
 export const MOODS = [
-  { id: 'lux', ar: 'فخم', style: 'editorial luxury advertisement, photorealistic, fine grain, high clarity', colors: 'deep charcoal, warm gold accents, natural muted skin tones', background: 'seamless dark backdrop with a soft gradient behind the subject' },
-  { id: 'sports', ar: 'رياضي', style: 'sports campaign poster, photorealistic, high clarity, crisp detail', colors: 'team red and black, cold white highlights', background: 'floodlit stadium at night, haze in the air, crowd blurred far behind' },
-  { id: 'cinematic', ar: 'سينمائي', style: 'cinematic film still, anamorphic look, subtle grain, shallow depth of field', colors: 'teal shadows, warm skin highlights', background: 'dressed location set, background falling out of focus' },
-  { id: 'minimal', ar: 'مينيمال', style: 'minimal product photography, clean, high key, sharp edges', colors: 'off-white with one accent colour', background: 'plain seamless background, no props' },
-  { id: 'street', ar: 'شارع', style: 'documentary street photography, available light, honest texture', colors: 'muted earth tones', background: 'real street, background thrown out of focus' },
-  { id: 'studio-portrait', ar: 'بورتريه استوديو', style: 'studio portrait, photorealistic, skin texture kept, no beauty smoothing', colors: 'neutral greys, true skin tone', background: 'seamless mid-grey backdrop, subject one metre from it' }
+  { id: 'lux', ar: 'فخم', style: 'editorial luxury advertisement, photorealistic, fine grain, high clarity', colors: 'deep charcoal, warm gold accents, natural muted skin tones', hexes: ['#1F1F22', '#C9A227', '#C08A63'], background: 'seamless dark backdrop with a soft gradient behind the subject' },
+  { id: 'sports', ar: 'رياضي', style: 'sports campaign poster, photorealistic, high clarity, crisp detail', colors: 'team red and black, cold white highlights', hexes: ['#C81D25', '#111111', '#F2F2F2'], background: 'floodlit stadium at night, haze in the air, crowd blurred far behind' },
+  { id: 'cinematic', ar: 'سينمائي', style: 'cinematic film still, anamorphic look, subtle grain, shallow depth of field', colors: 'teal shadows, warm skin highlights', hexes: ['#0E3A45', '#E0B08A'], background: 'dressed location set, background falling out of focus' },
+  { id: 'minimal', ar: 'مينيمال', style: 'minimal product photography, clean, high key, sharp edges', colors: 'off-white with one accent colour', hexes: ['#F5F3EF', '#C81D25'], background: 'plain seamless background, no props' },
+  { id: 'street', ar: 'شارع', style: 'documentary street photography, available light, honest texture', colors: 'muted earth tones', hexes: ['#8A7A63', '#3A3630'], background: 'real street, background thrown out of focus' },
+  { id: 'studio-portrait', ar: 'بورتريه استوديو', style: 'studio portrait, photorealistic, skin texture kept, no beauty smoothing', colors: 'neutral greys, true skin tone', hexes: ['#8C8C8C', '#C08A63'], background: 'seamless mid-grey backdrop, subject one metre from it' }
 ];
 
 const byId = (list, id) => list.find((x) => x.id === id) || null;

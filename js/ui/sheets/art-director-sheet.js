@@ -8,6 +8,7 @@ import { buildImagePrompt } from '../../engines/prompt-builder.js';
 import { generateImage } from '../../engines/ai-engine.js';
 import { measureImage } from '../../engines/reference-measure.js';
 import { lockFromReferences, lockSummary, skinTone } from '../../engines/person-lock.js';
+import { scoreImage, rank, mergeBrief } from '../../engines/design-tournament.js';
 
 const RATIOS = ['1:1', '4:5', '3:4', '9:16', '3:2', '16:9'];
 const SPACES = [
@@ -22,7 +23,7 @@ export function artDirectorSheet(store) {
   const ar = getLang() === 'ar';
   const L = (a, e) => (ar ? a : e);
   const opts = (list, cur) => list.map((x) => `<option value="${x.id}"${x.id === cur ? ' selected' : ''}>${ar ? x.ar : x.en}</option>`).join('');
-  const state = { built: null, prompt: '', image: null, refs: [], lock: null };
+  const state = { built: null, prompt: '', image: null, refs: [], lock: null, attempts: [], rank: null };
 
   const html = `
     <div class="group">
@@ -65,6 +66,16 @@ export function artDirectorSheet(store) {
       <h3>${L('البرومبت اللي بيتولّد بيه', 'The prompt it generates from')}</h3>
       <textarea class="text" id="ad-prompt" rows="5" style="width:100%" dir="ltr"></textarea>
       <div class="small-note" id="ad-prompt-note"></div>
+    </div>
+    <div class="group">
+      <h3>${L('٤ محاولات — وأقوى حاجة في كل واحد', 'Four attempts — the strongest thing in each')}</h3>
+      <p class="small-note">${L('بيولّد ٤ محاولات بنفس البريف مع تغيير واحد في كل واحدة، وبيقيس كل صورة على البكسلات: حدّة · تباين · تطابق البالِت · حجم الموضوع. مفيش موديل بيحكم على الصور — الأرقام هي اللي بتحكم، وكل رقم مكتوب جنبه إيه اللي بيقيسه.', 'It generates four attempts from the same brief, changing one thing in each, and measures every picture on its pixels: sharpness · contrast · palette match · how much of the frame the subject takes. No model judges the pictures — the numbers do, and each number says what it measures.')}</p>
+      <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
+        <button class="btn primary" id="ad-rounds" type="button">${L('ولّد ٤ محاولات وقارن', 'Generate four and compare')}</button>
+        <button class="btn" id="ad-merge" type="button" disabled>${L('اعمل بريف من أقوى حاجة في كل واحد', 'Merge the strongest of each')}</button>
+      </div>
+      <div class="small-note" id="ad-rounds-note" role="status" aria-live="polite"></div>
+      <div id="ad-rounds-out" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:8px;margin-top:8px"></div>
     </div>
     <div class="group" id="ad-img-wrap" hidden>
       <h3>${L('الصورة', 'The picture')}</h3>
@@ -142,6 +153,87 @@ export function artDirectorSheet(store) {
       state.lock = lock.ok ? lock : null;
       refLock.textContent = lockSummary(lock) + (lock.notes && lock.notes.length ? ` — ${lock.notes.map((n) => n.ar).join(' · ')}` : '');
     };
+
+    const roundsBtn = root.querySelector('#ad-rounds');
+    const mergeBtn = root.querySelector('#ad-merge');
+    const roundsNote = root.querySelector('#ad-rounds-note');
+    const roundsOut = root.querySelector('#ad-rounds-out');
+
+    const decode = (url) => new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error('decode'));
+      im.src = url;
+    });
+
+    roundsBtn.addEventListener('click', async () => {
+      const input = read();
+      if (!input.subject && !input.idea) { roundsNote.textContent = L('اكتب الفكرة أو الموضوع الأول.', 'Write the idea or the subject first.'); return; }
+      const base = direct(input);
+      if (!base.ok) { roundsNote.textContent = base.message_ar; return; }
+      // One thing changes per attempt, so the comparison compares choices and not luck.
+      const nextOf = (list, id) => { const i = list.findIndex((x) => x.id === id); return list[(i + 1) % list.length].id; };
+      const plans = [
+        { frame: input.frame, light: input.light, angle: input.angle, mood: input.mood },
+        { frame: nextOf(FRAMES, input.frame), light: input.light, angle: input.angle, mood: input.mood },
+        { frame: input.frame, light: nextOf(LIGHTS, input.light), angle: input.angle, mood: input.mood },
+        { frame: input.frame, light: input.light, angle: nextOf(ANGLES, input.angle), mood: input.mood }
+      ];
+      const moodHexes = (MOODS.find((m) => m.id === input.mood) || {}).hexes || [];
+      roundsBtn.disabled = true; mergeBtn.disabled = true;
+      roundsOut.innerHTML = ''; state.attempts = []; state.rank = null;
+      for (let i = 0; i < plans.length; i += 1) {
+        const plan = plans[i];
+        roundsNote.textContent = L(`بيولّد المحاولة ${i + 1} من ٤…`, `Generating attempt ${i + 1} of 4…`);
+        const d = direct({ ...input, ...plan });
+        const sections = { ...d.sections };
+        if (state.lock && state.lock.lock) sections.style = `${state.lock.lock} · ${sections.style}`;
+        const built = buildImagePrompt({ idea: input.subject || input.idea, sections, aspect: input.ratio, precision: true, provider: 'worker-flux' });
+        const prompt = built.ok ? built.prompt : Object.values(sections).filter(Boolean).join('. ');
+        const a = built.ok ? built.aspect : { width: 1024, height: 1024 };
+        const r = await generateImage(prompt, { width: a.width, height: a.height, provider: 'worker' });
+        if (!r.ok) { roundsNote.textContent = r.message || L(`المحاولة ${i + 1} فشلت: ${r.reason}`, `Attempt ${i + 1} failed: ${r.reason}`); continue; }
+        let score = { ok: false };
+        try {
+          const im = await decode(r.dataUrl);
+          const c = document.createElement('canvas');
+          const sc = Math.min(1, 512 / Math.max(im.width, im.height));
+          c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
+          const x = c.getContext('2d', { willReadFrequently: true });
+          x.drawImage(im, 0, 0, c.width, c.height);
+          const px = x.getImageData(0, 0, c.width, c.height);
+          score = scoreImage({ data: px.data, width: c.width, height: c.height }, { palette: moodHexes });
+        } catch (e) { /* a picture that will not decode cannot be measured, and is not ranked */ }
+        state.attempts.push({ id: i + 1, url: r.dataUrl, choices: plan, prompt, score });
+      }
+      roundsBtn.disabled = false;
+      const rk = rank(state.attempts);
+      state.rank = rk.ok ? rk : null;
+      roundsOut.innerHTML = state.attempts.map((a2) => {
+        const s = a2.score || {};
+        const lead = rk.ok ? Object.entries(rk.leaders).filter(([, v]) => v && v.id === a2.id).map(([k]) => (rk.metrics.find((m) => m.id === k) || {}).ar) : [];
+        return `<div style="border:1px solid var(--line);border-radius:12px;padding:8px">
+          <img alt="${L('محاولة', 'Attempt')} ${a2.id}" src="${a2.url}" style="width:100%;border-radius:8px">
+          <div class="small-note" style="margin-top:6px">${L('محاولة', 'Attempt')} ${a2.id} · ${FRAMES.find((f) => f.id === a2.choices.frame)?.ar || ''} · ${LIGHTS.find((l) => l.id === a2.choices.light)?.ar || ''}</div>
+          <div class="small-note">${L('الإجمالي', 'Total')}: <b>${s.total ?? '—'}</b> · ${L('حدّة', 'sharp')} ${s.sharpness ?? '—'} · ${L('تباين', 'contrast')} ${s.contrast ?? '—'} · ${L('بالِت', 'palette')} ${s.paletteMatch ?? '—'} · ${L('موضوع', 'subject')} ${s.subjectScale ?? '—'}%</div>
+          ${lead.length ? `<div class="small-note" style="color:var(--accent)">${L('أقوى', 'Best')}: ${lead.join(' · ')}</div>` : ''}
+        </div>`;
+      }).join('');
+      if (rk.ok) {
+        mergeBtn.disabled = false;
+        roundsNote.textContent = L(`الأرقام حكمت: المحاولة ${rk.winner} أعلى إجمالي. ${rk.metrics.map((m) => `${m.ar}: محاولة ${rk.leaders[m.id] ? rk.leaders[m.id].id : '—'}`).join(' · ')}`, `The numbers decided: attempt ${rk.winner} has the highest total. ${rk.metrics.map((m) => `${m.ar}: attempt ${rk.leaders[m.id] ? rk.leaders[m.id].id : '—'}`).join(' · ')}`);
+      } else if (state.attempts.length) {
+        roundsNote.textContent = L('المحاولات أقل من اتنين — مش ممكن مقارنة.', 'Fewer than two attempts — nothing to compare.');
+      }
+    });
+
+    mergeBtn.addEventListener('click', () => {
+      const merged = mergeBrief(state.rank, state.attempts);
+      if (!merged.ok) { roundsNote.textContent = L('مفيش مقارنة تصلح للدمج.', 'No comparison to merge from.'); return; }
+      for (const p of merged.picks) { const el = root.querySelector(`#ad-${p.field}`); if (el && p.value) el.value = p.value; }
+      build();
+      roundsNote.textContent = L(`البريف المدموج: ${merged.summary}`, `Merged brief: ${merged.summary}`);
+    });
 
     refBtn.addEventListener('click', () => refFile.click());
     refFile.addEventListener('change', async () => {
