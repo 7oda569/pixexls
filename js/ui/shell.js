@@ -482,7 +482,9 @@ export class Shell {
       ] },
       { id: 'help', label: L('مساعدة', 'Help'), items: [
         { label: L('عن البرنامج', 'About Pixexls'), run: A.openAbout },
-        { label: L('كل الأوامر', 'All commands'), run: A.openMenuSheet },
+        // Inside the menu this used to re-open the menu — a button that did nothing. It opens the
+        // command palette, which is what the label promises.
+        { label: L('كل الأوامر', 'All commands'), run: () => { this.ui.closeSheet?.(); setTimeout(() => this.openPalette(), 120); } },
         { label: L('الاختصارات', 'Keyboard shortcuts'), run: A.openShortcuts },
         { label: L('الأمان في المتصفح', 'Browser security'), run: () => this.ui.openSheet('security') },
         { label: L('سجل القرارات الهندسية', 'Architecture decisions'), run: () => this.ui.openSheet('adr') },
