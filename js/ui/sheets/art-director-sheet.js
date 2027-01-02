@@ -7,7 +7,7 @@ import { FRAMES, LIGHTS, ANGLES, MOODS, direct } from '../../engines/art-directo
 import { buildImagePrompt } from '../../engines/prompt-builder.js';
 import { generateImage } from '../../engines/ai-engine.js';
 import { measureImage } from '../../engines/reference-measure.js';
-import { lockFromReferences, lockSummary } from '../../engines/person-lock.js';
+import { lockFromReferences, lockSummary, skinTone } from '../../engines/person-lock.js';
 
 const RATIOS = ['1:1', '4:5', '3:4', '9:16', '3:2', '16:9'];
 const SPACES = [
@@ -137,7 +137,7 @@ export function artDirectorSheet(store) {
 
     const paintRefs = () => {
       if (!state.refs.length) { refList.innerHTML = ''; refLock.textContent = ''; return; }
-      refList.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px">${state.refs.map((m, i) => `<span class="chip" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0">${L('صورة', 'Photo')} ${i + 1} · ${m.tone || '—'} · ${m.ratio || ''}</span>`).join('')}</div>`;
+      refList.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px">${state.refs.map((m, i) => `<span class="chip" style="cursor:default;display:inline-flex;width:auto;font-size:11px;padding:1px 7px;margin:0">${L('صورة', 'Photo')} ${i + 1} · ${skinTone(m.measure) || L('مفيش لون جلد', 'no skin tone')} · ${m.ratio || ''}</span>`).join('')}</div>`;
       const lock = lockFromReferences(state.refs.map((m) => m.measure));
       state.lock = lock.ok ? lock : null;
       refLock.textContent = lockSummary(lock) + (lock.notes && lock.notes.length ? ` — ${lock.notes.map((n) => n.ar).join(' · ')}` : '');
