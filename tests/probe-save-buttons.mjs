@@ -1,0 +1,31 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/opt/google/chrome/chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setCacheEnabled(false);
+await p.setViewport({width:1280,height:900});
+await p.goto('https://7oda569.github.io/pixexls/?cb='+Date.now(),{waitUntil:'networkidle2',timeout:90000});
+await new Promise(r=>setTimeout(r,2200));
+const out=await p.evaluate(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));
+  document.querySelector('#fr-skip')?.click();await w(400);
+  const res={};
+  // References panel: create a collection from the UI, then add an item if the UI offers it.
+  await window.__pixexls.ui.openSheet('referenceSets');await w(900);
+  document.querySelector('#rc-name').value='مجموعة من الواجهة';
+  document.querySelector('#rc-create')?.click(); await w(900);
+  res.refsState=(document.querySelector('#rc-state')?.textContent||'').trim().slice(0,90);
+  res.refsList=(document.querySelector('#rc-list')?.textContent||'').replace(/\s+/g,' ').trim().slice(0,90);
+  const rcAdd=[...document.querySelectorAll('[data-rc-add],[id^="rc-add"]')].map(e=>e.id||e.dataset.rcAdd);
+  res.rcAdd=rcAdd.slice(0,4);
+  const rcFile=!!document.querySelector('#rc-file,input[type=file]');
+  res.rcFile=rcFile;
+  // Prompt panel: does anything save a version?
+  await window.__pixexls.ui.openSheet('prompt');await w(900);
+  const btns=[...document.querySelectorAll('#pb-history button, [id^="pb-history"]')].map(e=>(e.id||'')+':'+(e.textContent||'').trim().slice(0,14));
+  res.pbHistBtns=btns.slice(0,6);
+  document.querySelector('#pb-idea').value='coffee cup, dark table, steam';
+  document.querySelector('#pb-build')?.click(); await w(1200);
+  document.querySelector('#pb-history')?.click(); await w(800);
+  res.pbHist=(document.querySelector('#pb-history')?.textContent||'').replace(/\s+/g,' ').trim().slice(0,90);
+  res.pbOut=(document.querySelector('#pb-out')?.textContent||'').replace(/\s+/g,' ').trim().slice(0,60);
+  return res;});
+console.log(JSON.stringify(out,null,1));
+await b.close();
