@@ -48,7 +48,7 @@ export function artDirectorSheet(store) {
     </div>
     <div class="group">
       <h3>${L('مراجع الشخص (٢–٣ صور)', 'The person, from 2–3 pictures')}</h3>
-      <p class="small-note">${L('حمّل صورتين أو تلاتة لنفس الشخص. الصور بتتقري على جهازك — مش بتترفع لأي حتة، و**مش بتروح للمولّد** (المولّد المجاني بياخد كلام بس). اللي بيروح هو القياس: لون الجلد بالهيكس واختلافه بين الصور، والوش بيتقفل بالأرقام دي في أول البرومبت.', 'Load two or three pictures of the same person. They are measured on your device — never uploaded, and never sent to the generator (the free provider takes text only). What goes in is the measurement: the skin tone as a hex and how far the pictures disagree, and the face is locked with those numbers at the top of the prompt.')}</p>
+      <p class="small-note">${L('حمّل صورتين أو تلاتة لنفس الشخص. الصور بتتقري على جهازك — مش بتترفع لأي حتة، ومش بتروح للمولّد (المولّد المجاني بياخد كلام بس). اللي بيروح هو القياس: لون الجلد بالهيكس واختلافه بين الصور، والوش بيتقفل بالأرقام دي في أول البرومبت.', 'Load two or three pictures of the same person. They are measured on your device — never uploaded, and never sent to the generator (the free provider takes text only). What goes in is the measurement: the skin tone as a hex and how far the pictures disagree, and the face is locked with those numbers at the top of the prompt.')}</p>
       <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
         <button class="btn" id="ad-ref" type="button">${L('اختار صور الشخص', 'Choose the pictures')}</button>
         <input type="file" id="ad-ref-file" accept="image/*" multiple hidden>

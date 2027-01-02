@@ -58,7 +58,9 @@ check('٥ · والهيكس اللي في القفل هو اللي في البر
 check('٦ · الصور المختلفة مش بتتقفل', /مختلفة|مش مقفول/.test(out.lockMixed), out.lockMixed.slice(0, 90));
 check('٧ · وبرومبت الصور المختلفة مفيهوش قفل كاذب', !out.promptMixed.includes('FACE & SKIN LOCK'), out.promptMixed.slice(0, 60));
 check('٨ · مفيش أخطاء صفحة', errs.length === 0, errs.slice(0, 2).join(' | ').slice(0, 90));
-await p.screenshot({ path: '/downloads/person-lock-0149-80.png' });
+await p.evaluate(() => document.querySelector('#ad-ref-lock')?.scrollIntoView({ block: 'center' }));
+await new Promise((r) => setTimeout(r, 600));
+await p.screenshot({ path: '/downloads/person-lock-0149-81.png' });
 await b.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
