@@ -3,6 +3,7 @@
 import { t, getLang } from '../../core/i18n.js';
 import { GUIDE_SECTIONS, GUIDE_TOPICS, searchGuide } from '../../engines/user-guide.js';
 import { DEV_SECTIONS, DEV_TOPICS, searchDevGuide } from '../../engines/dev-guide.js';
+import { contextTopics } from '../../engines/context-help.js';
 
 export function guideSheet(store, { openSheet = () => {}, setTool = () => {} } = {}) {
   const ar = getLang() === 'ar';
@@ -30,6 +31,11 @@ export function guideSheet(store, { openSheet = () => {}, setTool = () => {} } =
   };
 
   const html = `
+    <div class="group" id="guide-now-wrap">
+      <h3>${L('اللي يخصك دلوقتي', 'What applies to you right now')}</h3>
+      <div class="row wrap" id="guide-now" style="gap:6px"></div>
+      <div class="small-note" id="guide-now-why"></div>
+    </div>
     <div class="group">
       <div class="row wrap" id="guide-audience">
         <button class="chip on" data-audience="user">${t('guideForUser')}</button>
@@ -77,8 +83,34 @@ export function guideSheet(store, { openSheet = () => {}, setTool = () => {} } =
       paintSections();
       render();
     }));
+    // The four topics that fit the document as it is now, each with its reason, and a press that takes the
+    // person straight to it. This is the difference between a help centre and a search box.
+    const paintNow = () => {
+      const box = root.querySelector('#guide-now');
+      const why = root.querySelector('#guide-now-why');
+      const wrap = root.querySelector('#guide-now-wrap');
+      const picks = audience === 'dev' ? [] : contextTopics(store);
+      if (!box || !wrap) return;
+      if (!picks.length) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      box.innerHTML = picks.map((pk) => `<button class="chip" data-goto="${pk.id}" title="${escAttr(ar ? pk.ar : pk.en)}">${escAttr(ar ? pk.ar : pk.en)}</button>`).join('');
+      if (why) why.textContent = L('مقترحة من اللي في التصميم دلوقتي، مش من قائمة ثابتة.', 'Suggested from what is in the document right now, not from a fixed list.');
+      box.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => {
+        section = 'all';
+        query = '';
+        const q = root.querySelector('#guide-q');
+        if (q) q.value = '';
+        paintSections();
+        render();
+        const el = root.querySelector(`[data-topic="${b.dataset.goto}"]`);
+        if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('is-new'); setTimeout(() => el.classList.remove('is-new'), 1600); }
+      }));
+    };
+    const escAttr = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
     paintSections();
     render();
+    paintNow();
   };
 
   return { title: t('docCenter'), html, bind };
