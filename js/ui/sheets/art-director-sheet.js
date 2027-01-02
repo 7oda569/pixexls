@@ -9,6 +9,7 @@ import { generateImage } from '../../engines/ai-engine.js';
 import { measureImage } from '../../engines/reference-measure.js';
 import { lockFromReferences, lockSummary, skinTone } from '../../engines/person-lock.js';
 import { scoreImage, rank, mergeBrief } from '../../engines/design-tournament.js';
+import { fitPlan, fitSummary } from '../../engines/margin-fit.js';
 
 const RATIOS = ['1:1', '4:5', '3:4', '9:16', '3:2', '16:9'];
 const SPACES = [
@@ -40,6 +41,7 @@ export function artDirectorSheet(store) {
         <label class="small-note">${L('المزاج', 'Mood')}<select class="text" id="ad-mood">${opts(MOODS, 'sports')}</select></label>
         <label class="small-note">${L('المقاس', 'Ratio')}<select class="text" id="ad-ratio">${RATIOS.map((r) => `<option${r === '4:5' ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
         <label class="small-note">${L('مساحة فاضية', 'Empty space')}<select class="text" id="ad-space">${opts(SPACES, 'none')}</select></label>
+        <label class="small-note">${L('الهامش بعد التوليد', 'Margin after generation')}<select class="text" id="ad-margin">${[0, 10, 20, 30].map((v) => `<option value="${v}"${v === 0 ? ' selected' : ''}>${v}%</option>`).join('')}</select></label>
       </div>
       <div class="row wrap" style="gap:8px;margin-top:10px;align-items:center">
         <button class="btn primary" id="ad-build" type="button">${L('اكتب البريف', 'Write the brief')}</button>
@@ -103,6 +105,7 @@ export function artDirectorSheet(store) {
       angle: root.querySelector('#ad-angle').value,
       mood: root.querySelector('#ad-mood').value,
       space: root.querySelector('#ad-space').value,
+      margin: Number(root.querySelector('#ad-margin').value) || 0,
       ratio: root.querySelector('#ad-ratio').value
     });
 
@@ -292,11 +295,36 @@ export function artDirectorSheet(store) {
           : r.message || L(`التوليد فشل: ${r.reason}`, `Generation failed: ${r.reason}`);
         return;
       }
-      state.image = r.dataUrl;
+      // The provider ignores a margin asked for in words (measured: asked 20%, got 0%), so the frame is
+      // fitted here, after the fact, and the panel says it was the app and not the model.
+      let shown = r.dataUrl;
+      let fitLine = '';
+      try {
+        const im = await decode(r.dataUrl);
+        const c = document.createElement('canvas');
+        c.width = im.width; c.height = im.height;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(im, 0, 0);
+        const px = cx.getImageData(0, 0, c.width, c.height);
+        const plan = fitPlan({ data: px.data, width: c.width, height: c.height }, { percent: input.margin });
+        fitLine = fitSummary(plan);
+        if (plan.ok && plan.changed) {
+          const out = document.createElement('canvas');
+          out.width = c.width; out.height = c.height;
+          const ox = out.getContext('2d');
+          ox.fillStyle = `rgb(${plan.bg.r},${plan.bg.g},${plan.bg.b})`;
+          ox.fillRect(0, 0, out.width, out.height);
+          ox.drawImage(c, plan.dx, plan.dy, c.width * plan.scale, c.height * plan.scale);
+          shown = out.toDataURL('image/jpeg', 0.95);
+        }
+      } catch (e) {
+        fitLine = L('مش قادر أقيس الهامش في الصورة دي — سبتها زي ما هي.', 'Could not measure the margin in this picture — left as it is.');
+      }
+      state.image = shown;
       imgWrap.hidden = false;
-      preview.innerHTML = `<img alt="${L('صورة مولّدة', 'Generated image')}" src="${r.dataUrl}" style="max-width:100%;border-radius:10px">`;
-      const layer = store.doc ? store.addImageLayer(r.dataUrl, r.width, r.height, L('مخرج فني', 'Art directed')) : null;
-      note.textContent = `${L('تم', 'Done')} — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}${r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ${L('ثانية', 's')}` : ''}${layer ? L(' · اتضافت كطبقة ✓', ' · added as a layer ✓') : ''}`;
+      preview.innerHTML = `<img alt="${L('صورة مولّدة', 'Generated image')}" src="${shown}" style="max-width:100%;border-radius:10px">`;
+      const layer = store.doc ? store.addImageLayer(shown, r.width, r.height, L('مخرج فني', 'Art directed')) : null;
+      note.textContent = `${L('تم', 'Done')} — ${Math.round(r.bytes / 1024)}KB · ${r.width}×${r.height}${r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ${L('ثانية', 's')}` : ''}${layer ? L(' · اتضافت كطبقة ✓', ' · added as a layer ✓') : ''}${fitLine ? ` · ${fitLine}` : ''}`;
     });
   };
 
