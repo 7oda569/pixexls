@@ -43,10 +43,10 @@ export function workspaceSheet(store, handlers = {}) {
       const active = activeId();
       list.innerHTML = allProfiles().map((p) => {
         const on = matches(p, cur) || p.id === active;
-        return `<div class="row wrap" style="gap:6px;margin:0 0 6px;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid ${on ? 'rgba(99,196,122,.6)' : 'rgba(255,255,255,.12)'}" data-ws-row="${p.id}">
-          <span style="font-weight:600;font-size:13px">${nameOf(p)}</span>
-          <span class="small-note">${sideText[p.layout.side] || p.layout.side} · ${bottomText[p.layout.bottom] || p.layout.bottom}</span>
-          <button class="btn" data-ws-act="apply" type="button">${L('طبّق', 'Apply')}</button>
+        return `<div class="row" style="gap:6px;margin:0 0 6px;align-items:center;flex-wrap:nowrap;padding:4px 8px;border-radius:10px;border:1px solid ${on ? 'rgba(99,196,122,.6)' : 'rgba(255,255,255,.12)'}" data-ws-row="${p.id}">
+          <span style="font-weight:600;font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nameOf(p)}</span>
+          <span class="small-note" style="white-space:nowrap;font-size:11px">${sideText[p.layout.side] || p.layout.side} · ${bottomText[p.layout.bottom] || p.layout.bottom}</span>
+          <button class="btn" data-ws-act="apply" type="button" style="padding:2px 10px;font-size:12px">${L('طبّق', 'Apply')}</button>
           ${p.builtin ? '' : `<button class="btn" data-ws-act="update" type="button">${L('حدّثه', 'Update')}</button>
           <button class="btn" data-ws-act="delete" type="button">${L('امسحه', 'Delete')}</button>`}
         </div>`;

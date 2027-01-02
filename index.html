@@ -820,10 +820,10 @@ body{background:var(--bg);color:var(--txt)}
 .tl-prop:hover{border-color:#a78bfa}
 
 /* command palette */
-.cp-scrim{position:fixed;inset:0;background:rgba(8,5,16,.62);backdrop-filter:blur(3px);z-index:400;display:flex;align-items:flex-start;justify-content:center;padding-top:12vh}
+.cp-scrim{position:fixed;inset:0;background:rgba(8,5,16,.62);backdrop-filter:blur(3px);z-index:400;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh;padding-bottom:8vh}
 .cp-box{width:min(560px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
 .cp-input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:14px;padding:14px 16px;outline:none}
-.cp-list{max-height:46vh;overflow:auto;padding:6px}
+.cp-list{max-height:min(46vh,420px);overflow:auto;padding:6px 6px 10px}
 .cp-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:transparent;border:0;color:var(--txt);font-family:inherit;font-size:13px;padding:9px 10px;border-radius:8px;cursor:pointer;text-align:start}
 .cp-item.active,.cp-item:hover{background:rgba(139,92,246,.22)}
 .cp-group{font-size:10.5px;color:var(--muted)}
@@ -938,6 +938,8 @@ h3, .sheet h3 { text-wrap: balance }
 #big-preview{position:fixed;inset:0;z-index:9000;background:#0a0c10;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:14px;padding:16px}
 #big-preview .bp-stage{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+#big-preview .bp-stage{position:relative}
+#big-preview .bp-empty{position:absolute;inset-inline:16px;bottom:14px;text-align:center;font:600 12.5px/1.6 system-ui,sans-serif;color:#f0d9a8;background:rgba(58,42,18,.82);border:1px solid #7a5a1f;border-radius:12px;padding:8px 12px}
 #big-preview canvas{max-width:100%;max-height:100%;border-radius:10px;background:#111418;
   box-shadow:0 18px 60px rgba(0,0,0,.55);image-rendering:auto}
 #big-preview .bp-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -1294,7 +1296,7 @@ html{height:100%;overflow:hidden}
   </div>
 </div>
 <!-- preload:start -->
-    <link rel="modulepreload" href="js/build/chunk-LIMECXQL.js" />
+    <link rel="modulepreload" href="js/build/chunk-FS25WBSQ.js" />
     <link rel="modulepreload" href="js/build/chunk-5RGCCSHO.js" />
     <link rel="modulepreload" href="js/build/chunk-L4SB2SDO.js" />
     <link rel="modulepreload" href="js/build/chunk-4ONB327S.js" />

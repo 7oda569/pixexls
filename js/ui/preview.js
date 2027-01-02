@@ -74,7 +74,7 @@ export class Preview {
     const root = document.createElement('div');
     root.id = 'big-preview';
     root.innerHTML = `
-      <div class="bp-stage"><canvas id="bp-canvas"></canvas></div>
+      <div class="bp-stage"><canvas id="bp-canvas"></canvas>${(doc.layers || []).filter((l) => l && l.visible !== false).length <= 1 ? `<div class="bp-empty">${L('التصميم فاضي — مفيش غير الخلفية. اقفل المعاينة وابدأ ارسم.', 'The design is empty — nothing but the background. Close the preview and start drawing.')}</div>` : ''}</div>
       <div class="bp-bar">
         <button class="chip" id="bp-play">${L('إيقاف مؤقت', 'Pause')}</button>
         <button class="chip" id="bp-loop" aria-pressed="true">${L('تكرار', 'Loop')}</button>

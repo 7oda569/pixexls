@@ -16,19 +16,21 @@ export function showUpdateNotice(onApply, ar = true) {
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
     el.style.cssText = 'position:fixed;top:104px;left:50%;transform:translateX(-50%);z-index:var(--z-float,80);'
-      + 'display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;'
-      + 'background:#1d2438;border:1px solid #3b4a6b;color:#dbe4ff;font-size:12px';
+      + 'display:flex;gap:8px;align-items:center;flex-wrap:nowrap;padding:4px 8px;border-radius:999px;line-height:1.2;'
+      + 'background:#1d2438;border:1px solid #3b4a6b;color:#dbe4ff;font-size:12px;'
+      + 'white-space:nowrap;max-width:calc(100vw - 24px)';
     document.body.appendChild(el);
   }
   el.innerHTML = '';
   const text = document.createElement('span');
-  text.textContent = ar ? 'فيه نسخة جديدة من البرنامج' : 'A newer version is available';
+  text.textContent = ar ? 'نسخة جديدة' : 'New version';
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'btn';
   btn.id = 'update-apply';
   btn.textContent = ar ? 'حدّث' : 'Update';
-  btn.style.cssText = 'padding:2px 10px;font-size:12px';
+  // .btn carries a tall minimum for the toolbar; inside a one-line pill it has to be a small button.
+  btn.style.cssText = 'height:22px;min-height:0;padding:0 10px;font-size:12px;line-height:20px;border-radius:999px';
   btn.addEventListener('click', () => { btn.disabled = true; onApply(); });
   el.appendChild(text);
   el.appendChild(btn);
