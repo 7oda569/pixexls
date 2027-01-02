@@ -130,6 +130,7 @@ const MENU_ITEMS = [
   { kind: 'ocr', label: 'ocrPanel' },
   { kind: 'preflight', label: 'preflightMenu' },
   { kind: 'prompt', label: 'promptBuilder' },
+  { kind: 'artDirector', label: 'artDirector' },
   { kind: 'scene3d', label: 'scene3d' },
   { kind: 'ai', label: 'aiAssistant' },
   { kind: 'settingsIO', label: 'settingsIO' },
@@ -697,7 +698,7 @@ export class AppUI {
       case 'consistency': {
         const m = await import('./sheets/consistency-sheet.js');
         // Every sheet kind this build can open, so a menu row that points nowhere is caught.
-        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','metrics','preflight','elements','colourCorrect','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','knowledgeIndex','knowledgeUpdates','ossCompliance','aiRouter','analysisAgent','language','menu','promptBuilder','assetHealth','psdClean','photopea','sensor','precisePrompt'];
+        const known = ['layers','text','adjust','transform','doc','projects','filters','mask','shapes','smartLayout','templates','perspective','videoLayer','videoTrim','faceSwap','assets','aiKilo','history','versions','export','share','plugins','ocr','prompt','scene3d','ai','analysis','extract','assistant','workflow','apiKeys','pages','settingsIO','chat','a11y','guide','about','shortcuts','review','approvals','orchestrator','aiPermissions','compare','theme','chart','consistency','issue','localEdit','colorManage','colourAnalysis','improvements','reference','tokens','responsive','engines','projectSafety','assetSearch','patterns','decisions','metrics','preflight','elements','colourCorrect','knowledge','security','adr','perf','apiContract','docsHub','resources','dependencies','workspaces','referenceSets','knowledgeIndex','knowledgeUpdates','ossCompliance','aiRouter','analysisAgent','language','menu','promptBuilder','artDirector','assetHealth','psdClean','photopea','sensor','precisePrompt'];
         return m.consistencySheet({ menuItems: MENU_ITEMS, knownSheets: known });
       }
       case 'workflow': { const m = await import('./sheets/pack1.js'); return m.workflowSheet(this.store, { openImport: () => handlers.importImage() }); }
@@ -711,6 +712,7 @@ export class AppUI {
       case 'cinematic': { const m = await import('./sheets/cinematic-sheet.js'); return m.cinematicSheet(this.store); }
       case 'designKnowledge': { const m = await import('./sheets/design-knowledge-sheet.js'); return m.designKnowledgeSheet(this.store); }
       case 'promptBuilder': { const m = await import('./sheets/prompt-builder-sheet.js'); return m.promptBuilderSheet(this.store); }
+      case 'artDirector': { const m = await import('./sheets/art-director-sheet.js'); return m.artDirectorSheet(this.store); }
       case 'psdClean': { const m = await import('./sheets/psd-clean-sheet.js'); return m.psdCleanSheet(this.store); }
       case 'photopea': { const m = await import('./sheets/photopea-sheet.js'); return m.photopeaSheet(this.store); }
       case 'sensor': { const m = await import('./sheets/sensor-sheet.js'); return m.sensorSheet(this.store, handlers); }
