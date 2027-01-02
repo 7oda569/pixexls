@@ -144,7 +144,9 @@ export function drawLayer(ctx, layer, scale = 1) {
   if (!layer.visible || layer.groupHidden) return;
   lastDrawn.set(layer, (drawTick += 1));
   const bitmap = layerBitmap(layer);
-  if (!bitmap) return;
+  // A layer whose picture has not decoded yet hands back an empty canvas. Drawing it throws and takes the
+  // whole frame down; skipping it costs one frame of that layer and nothing else.
+  if (!bitmap || !bitmap.width || !bitmap.height) return;
   const w = layer.w, h = layer.h;
   const pad = bitmap._effectsPad || 0;
   // A layer with keys is drawn at its pose for this moment; everything else uses its own values.
